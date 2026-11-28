@@ -96,9 +96,19 @@ export function registerDataIpc(
       // Written from a page an account switch left behind: not this account's.
       if (from.leftBehind) return;
       const undoable = (options as MutateOptions | undefined)?.undoable;
-      write(mutation, paramsOfMutation(mutation, raw), {
-        record: undoable !== false,
-      });
+      let params;
+      try {
+        params = paramsOfMutation(mutation, raw);
+      } catch (error) {
+        // Refused at the door: no write sees it.
+        errors.record({
+          source: 'data',
+          command: mutation,
+          message: errorMessage(error),
+        });
+        throw error;
+      }
+      write(mutation, params, { record: undoable !== false });
     },
   );
 

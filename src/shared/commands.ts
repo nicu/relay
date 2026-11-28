@@ -11,7 +11,6 @@ import {
   CALENDAR_LAYOUT_SHOWN,
   type CalendarBy,
 } from './issue-calendar';
-import type { PlaceHistory } from './place';
 import type { FilterField } from './issue-filters';
 import type { FetchPhase } from './stores';
 import type {
@@ -30,6 +29,30 @@ import type {
 } from './conversations';
 import type { SkillsImportPreview } from './skills';
 import type { PlaybooksImportPreview } from './playbooks-file';
+import type { z } from 'zod';
+import {
+  parseInput,
+  type CommandHost,
+  type Palette,
+  type PaletteRow,
+  type SpecsOf,
+} from './operations';
+import { TIMER_COMMANDS } from './features/timers/operations';
+import { ACTIVITY_COMMANDS } from './features/activity/operations';
+import { BROWSER_COMMANDS } from './features/browser/operations';
+import { INBOX_COMMANDS } from './features/inbox/operations';
+import { ISSUE_COMMANDS } from './features/issues/operations';
+import { ISSUE_READ_COMMANDS } from './features/issues/reads';
+import { PLAYBOOK_COMMANDS } from './features/playbooks/operations';
+import { RULE_COMMANDS } from './features/rules/operations';
+import { TAB_COMMANDS } from './features/tabs/operations';
+
+export {
+  PALETTE_SECTIONS,
+  type CommandHost,
+  type PaletteSection,
+  type SelectionKind,
+} from './operations';
 import type {
   ChangeSetOutcome,
   ChangeSetSource,
@@ -41,9 +64,7 @@ import type {
   IssueStatus,
   MoveAsks,
   MoveOutcome,
-  MoveWorklog,
 } from './data/models';
-import type { MoveInput } from './move';
 import type { DemoSeed } from './demo-seed';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { Action } from './actions';
@@ -61,28 +82,14 @@ import type { Topic } from './data/topics';
 import type { AccessLevel } from './access';
 import type { McpClientKind } from './mcp';
 import type { ActivityView } from './activity';
-import type {
-  BrowserTab,
-  PageAct,
-  PageSnapshot,
-  PageTool,
-  ShotArea,
-  VideoOptions,
-} from './browser';
+import type { PageTool, ShotArea } from './browser';
 import type {
   RecordingCapture,
   ScreenshotCapture,
   VideoCapture,
 } from './captures';
 import type { HarOptions, recordingSummary } from './har';
-import type {
-  RuleCheck,
-  RuleDraftResult,
-  RuleSpec,
-  SaveImpact,
-  StatusMatch,
-} from './rules/check';
-import type { RunResult } from './rules/run';
+import type { SaveImpact, StatusMatch } from './rules/check';
 import type {
   ClearDataTarget,
   PreferenceKey,
@@ -95,19 +102,10 @@ import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
 import type { DecisionSource } from './decisions';
-import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
 import type { StatusRoute } from './status-routes';
-import type { PlannedStep, PlaybookTrigger } from './playbooks';
+import type { PlaybookTrigger } from './playbooks';
 import type { ViewState } from './view-state';
-
-/**
- * Where a command's handler runs.
- * - `main`: once, in the main process (app-wide effects, Jira, windows).
- * - `window`: in one window's renderer (UI state of that window). When run
- *   from main (a menu item), it goes to the focused window.
- */
-export type CommandHost = 'main' | 'window';
 
 interface Spec<P = void, R = void> {
   params: P;
@@ -127,7 +125,7 @@ export interface SelectionField {
 // key in `changed`, or `unchanged`), as the batches do; a write the app
 // can't make throws, recorded on the Errors page.
 
-export interface CommandMap {
+interface LegacyCommandMap {
   // App
   'app.openMainWindow': Spec;
   'app.openSetupWindow': Spec;
@@ -268,12 +266,6 @@ export interface CommandMap {
   'issues.copyKey': Spec<{ key: string }>;
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
   'issues.copyLink': Spec<{ key: string; commentId?: string }>;
-  /**
-   * Reads every list and the projects from Jira again (Refresh all). The
-   * refreshes share one shape: by hand they read now; `ifStale` (not asked
-   * by hand) only what is older than Sync every.
-   */
-  'sync.refreshAll': Spec<{ ifStale?: boolean } | undefined>;
   /**
    * ⌘R: reads again from Jira everything the window shows now (the page's
    * list, the epic, the open issue, its comments, the inbox, worklogs).
@@ -640,11 +632,6 @@ export interface CommandMap {
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issues.changeAssignee': Spec<SelectionField>;
   /**
-   * People to mention whose name contains `query`: those the app holds,
-   * then Jira's user search when online (at most `limit`, default 8).
-   */
-  'people.search': Spec<{ query: string; limit?: number }, Person[]>;
-  /**
    * What the New issue form offers: the projects the app knows (the most
    * used first), and for `projectKey` (default: the first) its issue types
    * and epics. Online, the types come from Jira and are kept for offline.
@@ -696,45 +683,6 @@ export interface CommandMap {
    * what it wants, so Jira isn't asked again.
    */
   // Playbooks (docs/plans/playbooks.md › Playbooks).
-  /**
-   * What running a playbook on an issue would do: its steps (nested ones
-   * flattened in), each to run or skipped with why, and for each move its
-   * status found by name, else the statuses to pick from.
-   */
-  'playbooks.plan': Spec<
-    { id: string; key: string },
-    {
-      key: string;
-      projectKey: string;
-      steps: PlannedStep[];
-      moves: Record<string, { statusId?: string; choices: IssueStatus[] }>;
-    }
-  >;
-  /**
-   * Runs a playbook on issues, each step as the app's own command: `skip`
-   * the optional steps unticked, `statuses` a move step's picked status by
-   * step id (`remember`: kept for the issue's project).
-   */
-  'playbooks.run': Spec<
-    {
-      id: string;
-      keys: string[];
-      skip?: string[];
-      statuses?: Record<string, string>;
-      remember?: boolean;
-    },
-    {
-      runs: {
-        key: string;
-        steps: {
-          id: string;
-          label: string;
-          state: 'done' | 'skipped' | 'failed';
-          reason?: string;
-        }[];
-      }[];
-    }
-  >;
   /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
   'playbooks.open': Spec<{ id: string; key?: string }>;
   /** Reads the linked repositories' branches now: new and merged ones offer their playbook. */
@@ -778,22 +726,6 @@ export interface CommandMap {
    * those it allows. A move goes as `issues.move` does (`asks`: its dialog's).
    */
   'actions.run': Spec<{ action: Action }, MoveOutcome | { state: 'done' }>;
-  'issues.move': Spec<
-    MoveInput & {
-      key: string;
-      statusId: string;
-      logFirst?: MoveWorklog;
-      /**
-       * Answers by the screen's field name or id (an MCP client's, a
-       * plugin's), resolved against what Jira asks; `fields` wins.
-       */
-      named?: Record<string, string | string[]>;
-      checked?: boolean;
-      /** The rule's ask this move approves: resolved with it, back with its undo. */
-      approves?: string;
-    },
-    MoveOutcome
-  >;
   /**
    * Does what a rule's Jira action waiting in the review asked
    * (`transition`, `comment`, `set_field`, `add_to_release`), and resolves
@@ -855,10 +787,6 @@ export interface CommandMap {
   >;
   /** The site's priorities: kept, else read from Jira now. */
   'issues.priorities': Spec<undefined, { id: string; name: string }[]>;
-  'issues.sprintChoices': Spec<
-    { key: string },
-    { sprints: { id: number; name: string; active: boolean }[] }
-  >;
   /** Opens the sprint menu of an issue (its sprints, and the backlog). */
   'issues.changeSprint': Spec<SelectionField>;
   /**
@@ -1057,55 +985,7 @@ export interface CommandMap {
   'timesheet.acceptAllDrafts': Spec;
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
   'timesheet.discardAllDrafts': Spec;
-  // Timers (docs/plans/playbooks.md › Timers): local only, undoable.
-  /**
-   * Starts a timer on an issue (now, or at `startedAt`, epoch ms). An issue
-   * already timed keeps its running timer: `started` false.
-   */
-  'timers.start': Spec<
-    {
-      key: string;
-      startedAt?: number;
-      source?: TimerSource;
-      /** Where it was started from; a window's default: `window`. */
-      from?: TimerOrigin;
-    },
-    { id: string; started: boolean }
-  >;
-  /** Stop Other Timers: the issue's timer runs (started if it wasn't), every other one stops. */
-  'timers.switch': Spec<
-    { key: string; source?: TimerSource; from?: TimerOrigin },
-    { id: string }
-  >;
-  /**
-   * Stops running timers: these entries, and the running entries of `key`
-   * or `keys`; at `at` (epoch ms) or now.
-   */
-  'timers.stop': Spec<
-    { key?: string; keys?: string[]; ids?: string[]; at?: number },
-    { stopped: number }
-  >;
-  /** Stops every running timer. */
-  'timers.stopAll': Spec<void, { stopped: number }>;
-  /**
-   * Sets a timer entry's start or the time it holds (a drag, the dialog);
-   * a running one runs on from there.
-   */
-  'timers.adjust': Spec<{ id: string; startedAt?: number; seconds?: number }>;
-  /** Opens the dialog to add time you forgot to time, on the issue asked for or shown. */
-  'timers.addTime': Spec<{ key: string } | undefined>;
-  /**
-   * Opens the Timesheet on the day of the issue's timer (today's), its
-   * range kept, with the timer's entry selected.
-   */
-  'timers.show': Spec<{ key: string } | undefined>;
-  /** Takes an issue off the sidebar's Timers until it runs again (×). */
-  'timers.hide': Spec<{ key: string }>;
-  /** Adds time the user forgot to time, to the issue's entry for that day. */
-  'timers.add': Spec<
-    { key: string; startedAt: number; seconds: number },
-    { id: string }
-  >;
+  // Timers: src/shared/features/timers/operations.ts.
   'issues.assignToMe': Spec<{ key: string }, BatchOutcome>;
   /**
    * A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`),
@@ -1201,12 +1081,6 @@ export interface CommandMap {
   >;
   /** Stops a running Fetch Everything after the request in flight. */
   'issues.cancelFetchEverything': Spec;
-  /**
-   * Scans the linked repositories for the user's commits and reads their own
-   * Jira activity (docs/plans/activity.md); with `ifStale` (a page shown),
-   * only what is older than a couple of minutes.
-   */
-  'activity.refresh': Spec<{ ifStale?: boolean } | undefined>;
   /** A commit (a linked repository's, by name) on its remote's site; its sha copied without one. */
   'activity.openCommit': Spec<{ repo: string; sha: string }>;
   /** A branch on its remote's site; its name copied without one. */
@@ -1294,39 +1168,16 @@ export interface CommandMap {
   // Tabs (main; docs/commands.md › Tabs). Each changes the `tabs` store;
   // the window decides what to show after. Without an id they act on the
   // tab the main window shows (`nav.shown`).
-  /**
-   * Opens a new tab on a page (or an issue's): an undo step from a window,
-   * unless `quiet` (a window's first tab). `history`: back and forward it
-   * starts with. Returns its id.
-   */
-  'tabs.open': Spec<
-    {
-      page?: string;
-      key?: string;
-      pinned?: boolean;
-      history?: PlaceHistory | null;
-      quiet?: boolean;
-    },
-    { id: string }
-  >;
   /** Shows a page in a tab, after what it showed (not an undo step). */
   'tabs.navigate': Spec<{ id: string; page: string }>;
   /** Back (-1) or forward (+1) in a tab's history. */
   'tabs.step': Spec<{ id: string; by: 1 | -1 }>;
   /** Records a page (or an issue's) as just viewed, for Recently viewed and ⌘P. */
   'tabs.visit': Spec<{ key?: string; page?: string }>;
-  /** Closes tabs by id, or the tabs showing these issues; none: the shown one. */
-  'tabs.close': Spec<{ ids?: string[]; keys?: string[] } | undefined>;
   /** Closes every unpinned tab but this one. */
   'tabs.closeOthers': Spec<{ id?: string } | undefined>;
   /** Closes every unpinned tab. */
   'tabs.closeAll': Spec;
-  /**
-   * Pins or unpins a tab: by id, or an issue (unpinning, every tab on it;
-   * pinning, the shown tab on it, else one on it, else a new one); neither:
-   * the shown one.
-   */
-  'tabs.setPinned': Spec<{ id?: string; key?: string; pinned: boolean }>;
   /** Moves a tab before another, or to the end of its part of the strip (a drag). */
   'tabs.move': Spec<{ id: string; before?: string | null }>;
   /**
@@ -1505,17 +1356,6 @@ export interface CommandMap {
     until?: number;
     condition?: SnoozeCondition;
   }>;
-  'inbox.wake': Spec<{ ids: string[] }>;
-  /** These items done: they leave Inbox (an undo step from a window). */
-  'inbox.done': Spec<{ ids: string[] }>;
-  /** These items Not mine: they leave Inbox (an undo step from a window). */
-  'inbox.dismiss': Spec<{ ids: string[] }>;
-  /** These items snoozed until a time or a condition (an undo step from a window). */
-  'inbox.snooze': Spec<{
-    ids: string[];
-    until?: number;
-    condition?: SnoozeCondition;
-  }>;
   /**
    * "Hide changes like this": a rule pre-filled from one of an item's events
    * (its latest when `eventId` is absent; the open item when no params), in a
@@ -1641,15 +1481,6 @@ export interface CommandMap {
   'timesheet.showMonth': Spec;
 
   // Rules (main): the engine and files.
-  /**
-   * A dry run of every kind of rule over the stored data: the given rules
-   * (default: every enabled one) over the given issues (default: every
-   * involved issue). Nothing is stored (MCP `preview_rules`).
-   */
-  'rules.run': Spec<
-    { ruleIds?: string[]; issueKeys?: string[] } | undefined,
-    RunResult
-  >;
   /** Saves rules to a JSON file the user picks (all rules when `ids` is absent). */
   'rules.export': Spec<{ ids?: string[] } | undefined>;
   /** Asks for a rules file and returns its rules, each marked against the current list. */
@@ -1696,17 +1527,8 @@ export interface CommandMap {
    * (the whole list as it would be; absent: as saved) would move in Inbox.
    */
   'rules.saveImpact': Spec<{ rules?: Rule[] } | undefined, SaveImpact>;
-  /**
-   * Main: a draft's heads-up among the other rules (docs/rules.md ›
-   * Heads-up), its examples and what saving it would move in Inbox.
-   * `replaces`: the saved rule it edits (else the one with its id, if any;
-   * a new rule goes first). Nothing changes.
-   */
-  'rules.check': Spec<{ rule: Rule; replaces?: string }, RuleCheck>;
   /** Main: the stored statuses a spoken name may mean, best first. */
   'rules.findStatus': Spec<{ query: string; project?: string }, StatusMatch[]>;
-  /** Main: a rule built from an agent's description. */
-  'rules.draft': Spec<{ spec: RuleSpec }, RuleDraftResult>;
   /** Window: "Notify me when…" for an issue (the shown one when no params). */
   'rules.forIssue': Spec<{ key: string } | undefined>;
   /**
@@ -1777,36 +1599,6 @@ export interface CommandMap {
    */
   'browser.install': Spec<void, { browsers: string[] }>;
   /**
-   * The tabs on sites the extension is on for, each with its tools when
-   * last read; with none, `note` says why (no browser connected, or no site
-   * turned on).
-   */
-  'browser.tabs': Spec<
-    void,
-    { browsers: number; tabs: BrowserTab[]; note?: string }
-  >;
-  /** A tab's WebMCP tools, read now. */
-  'browser.pageTools': Spec<
-    { tab: string },
-    { tab: string; url: string; tools: PageTool[]; note?: string }
-  >;
-  /**
-   * Runs a page's tool with `input`: its result (null when it navigated),
-   * where the tab is after, and the page's tools then (a new page's, once
-   * it registered them).
-   */
-  'browser.pageCall': Spec<
-    { tab: string; tool: string; input?: Record<string, unknown> },
-    {
-      tab: string;
-      result: string | null;
-      navigated: boolean;
-      url: string;
-      tools: PageTool[];
-      note?: string;
-    }
-  >;
-  /**
    * Waits until the tab's page has tools (other than `except`, the names it
    * had), up to `timeoutMs` (10s by default); its tools then.
    */
@@ -1824,14 +1616,6 @@ export interface CommandMap {
     { tab: string; capture: ScreenshotCapture; path: string }
   >;
   /**
-   * Starts recording the tab's network and console (`bodies`: keep text
-   * responses' bodies); Chrome's debugging bar shows until it stops.
-   */
-  'browser.recordStart': Spec<
-    { tab: string; bodies?: boolean },
-    { tab: string; recording: true }
-  >;
-  /**
    * Stops recording: a HAR with the noise left out and secrets redacted (as
    * `HarOptions` say), and the console, kept in Relay's captures folder; the
    * capture, its files, and what went wrong in short.
@@ -1846,14 +1630,6 @@ export interface CommandMap {
       summary: ReturnType<typeof recordingSummary>;
     }
   >;
-  /**
-   * Starts a video of what the tab shows (up to `maxWidth` × `maxHeight` at
-   * `fps`), until `browser.videoStop`, the extension's popup, or 10 minutes.
-   */
-  'browser.videoStart': Spec<
-    { tab: string } & Partial<VideoOptions>,
-    { tab: string; recording: true }
-  >;
   /** Stops it and keeps the video in Relay's captures folder: the capture and its file. */
   'browser.videoStop': Spec<
     { tab: string; by?: string },
@@ -1861,40 +1637,6 @@ export interface CommandMap {
   >;
   /** Opens a capture's file (a picture, a recording's HAR, a video) in its app. */
   'browser.openCapture': Spec<{ id: string }>;
-  /**
-   * Opens a URL on a site the extension is on for: in `tab`, or in a new
-   * tab; the page's tools once it has them.
-   */
-  'browser.open': Spec<
-    { url: string; tab?: string },
-    { tab: string; url: string; tools: PageTool[]; note?: string }
-  >;
-  /** The tab's page as an outline of its accessibility tree, each element with its ref. */
-  'browser.snapshot': Spec<{ tab: string }, PageSnapshot & { tab: string }>;
-  /**
-   * Trusted input on the tab's page (a click, typing, a key, a scroll, a
-   * hover) on an element of its snapshot by ref; the snapshot after.
-   */
-  'browser.act': Spec<
-    { tab: string; act: PageAct },
-    PageSnapshot & { tab: string }
-  >;
-  /**
-   * Lets AI assistants act in the browser on `host` (`browserSites`) from
-   * now on, then runs `then`, the browser call that asked: what approving
-   * the review's "Let … act on host" does.
-   */
-  'browser.allowSite': Spec<
-    { host: string; then?: { command: string; params?: unknown } },
-    unknown
-  >;
-  /** Takes `host` off the sites AI assistants may act on without asking. */
-  'browser.forgetSite': Spec<{ host: string }>;
-  /** Goes back a page in the tab; that page's tools. */
-  'browser.back': Spec<
-    { tab: string },
-    { tab: string; url: string; tools: PageTool[]; note?: string }
-  >;
   /**
    * The user's turn in the tab (a payment, a check the agent mustn't do):
    * the extension's popup and a toast say `message`; it waits until the
@@ -1972,15 +1714,6 @@ export interface CommandMap {
   'captures.deleteSelected': Spec;
   /** Opens the captures folder in Finder (Explorer, the file manager). */
   'captures.showFolder': Spec;
-  /**
-   * Attaches a capture's files to an issue, through the outbox (a
-   * recording's HAR and console both): the names they have there. A
-   * recording that kept its secrets is refused.
-   */
-  'captures.attach': Spec<
-    { id: string; key: string },
-    { key: string; attached: string[] }
-  >;
   /** Picks an issue to attach the selected capture to (`captures.attach`). */
   'captures.attachSelected': Spec;
   /**
@@ -2112,6 +1845,24 @@ export interface RulesImportPreview {
   entries: RulesImportEntry[];
 }
 
+/**
+ * Every feature's command definitions (`src/shared/features/*`): the
+ * catalog's entries, parsed at every door. The rest are still in the
+ * hand-written tables above and below, until their feature moves.
+ */
+const DEFINED_COMMANDS = {
+  ...TIMER_COMMANDS,
+  ...ACTIVITY_COMMANDS,
+  ...BROWSER_COMMANDS,
+  ...INBOX_COMMANDS,
+  ...ISSUE_COMMANDS,
+  ...ISSUE_READ_COMMANDS,
+  ...PLAYBOOK_COMMANDS,
+  ...RULE_COMMANDS,
+  ...TAB_COMMANDS,
+};
+
+export type CommandMap = LegacyCommandMap & SpecsOf<typeof DEFINED_COMMANDS>;
 export type CommandId = keyof CommandMap;
 export type CommandParams<K extends CommandId> = CommandMap[K]['params'];
 export type CommandResult<K extends CommandId> = CommandMap[K]['result'];
@@ -2132,6 +1883,8 @@ export interface CommandSpec<K extends CommandId = CommandId> {
   title: string;
   /** How the command palette offers it; without it, the palette never does. */
   palette?: PaletteSpec<K>;
+  /** What it takes, once its feature defines it: parsed at every door. */
+  input?: z.ZodType;
 }
 
 /** The Automation page's kinds: its views' lists. */
@@ -2140,82 +1893,16 @@ export type AutomationKind = 'rule' | 'skill' | 'playbook';
 /** An Automation list command's target: its kind, else the shown view's. */
 export type AutomationTarget = { kind?: AutomationKind } | undefined;
 
-/** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind =
-  | 'inboxItem'
-  | 'issue'
-  | 'rule'
-  | 'skill'
-  | 'playbook'
-  | 'error'
-  | 'capture';
-
-/** The palette's sections for global commands, in display order. */
-export const PALETTE_SECTIONS = {
-  go: 'Go to',
-  view: 'View',
-  inbox: 'Inbox',
-  tabs: 'Tabs',
-  calendar: 'Calendar',
-  rules: 'Rules',
-  skills: 'Skills',
-  playbooks: 'Playbooks',
-  assistant: 'Assistant',
-  timers: 'Timers',
-  app: 'App',
-} as const;
-export type PaletteSection = keyof typeof PALETTE_SECTIONS;
-
 /**
- * A command's place in the command palette: either a global command in a
- * section, or a selection command listed under the page's current selection.
+ * A command's place in the command palette (`Palette`), its rows' params
+ * the command's own.
  */
-export interface PaletteSpec<K extends CommandId> {
-  /** Global command: the section it lists under. */
-  section?: PaletteSection;
-  /**
-   * Selection command: what it acts on. `inboxItem` and `rule` commands take
-   * no params (they act on the page's selection); `issue` commands take
-   * `{ key }` and run once per selected issue.
-   */
-  appliesTo?: SelectionKind;
-  /** Selection command for one item only. */
-  single?: boolean;
-  /**
-   * An `issue` command that, with several selected, runs once for all of
-   * them: `{ key, keys }` (`SelectionField`), its menu changing every one.
-   */
-  many?: boolean;
-  /**
-   * Palette label when the menu title reads wrong out of its menu. A
-   * selection command may name its one issue with `{key}`; with several
-   * selected, the catalog title stands instead.
-   */
-  title?: string;
-  /** Other words it's found by ("fetch" for Refresh), never shown. */
-  keywords?: string;
-  /**
-   * The command whose shortcut does the same for the shown issue, when this
-   * one has none of its own (Open in tab: `issues.openInTab`'s ⌘T).
-   */
+export type PaletteSpec<K extends CommandId> = Palette<CommandParams<K>> & {
   keysOf?: CommandId;
-  /** One palette row per entry, each with fixed params (Go to › a page). */
-  entries?: PaletteEntry<K>[];
-}
+};
 
-/**
- * One of a command's rows. A command that acts on several kinds of thing
- * (`automation.new` for a rule, a skill, a playbook) gives each kind's row
- * its own `section` or `appliesTo`, over the command's.
- */
-export interface PaletteEntry<K extends CommandId> {
-  title: string;
-  params: CommandParams<K>;
-  section?: PaletteSection;
-  appliesTo?: SelectionKind;
-  single?: boolean;
-  keywords?: string;
-}
+/** One of a command's rows (`PaletteRow`). */
+export type PaletteEntry<K extends CommandId> = PaletteRow<CommandParams<K>>;
 
 /** ⌘K: "Settings", then "Settings › <row>" for every row. */
 const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
@@ -2230,7 +1917,9 @@ const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
   ),
 ];
 
-export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
+const LEGACY_COMMANDS: {
+  [K in keyof LegacyCommandMap]: CommandSpec<K>;
+} = {
   'app.openMainWindow': { host: 'main', title: 'Open Relay' },
   'app.openSetupWindow': { host: 'main', title: 'Connect to Jira…' },
   'setup.afterConnect': { host: 'main', title: 'Finish connecting' },
@@ -2340,15 +2029,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Peek',
     palette: { appliesTo: 'issue', single: true, title: 'Peek' },
   },
-  'tabs.open': { host: 'main', title: 'Open in tab' },
   'tabs.navigate': { host: 'main', title: 'Show page in tab' },
   'tabs.step': { host: 'main', title: 'Step tab history' },
   'tabs.visit': { host: 'main', title: 'Record viewed page' },
-  'tabs.close': {
-    host: 'main',
-    title: 'Close tab',
-    palette: { section: 'tabs' },
-  },
   'tabs.closeOthers': {
     host: 'main',
     title: 'Close other tabs',
@@ -2359,7 +2042,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Close all tabs',
     palette: { section: 'tabs' },
   },
-  'tabs.setPinned': { host: 'main', title: 'Pin' },
   'tabs.move': { host: 'main', title: 'Move tab' },
   'tabs.reopen': {
     host: 'main',
@@ -2435,15 +2117,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issues.jqlSearch': { host: 'main', title: 'Search Jira with JQL' },
   'issues.lookup': { host: 'main', title: 'Look up issue in Jira' },
-  'sync.refreshAll': {
-    host: 'main',
-    title: 'Refresh all from Jira',
-    palette: {
-      section: 'app',
-      title: 'Refresh all lists and projects from Jira',
-      keywords: 'fetch sync reload all',
-    },
-  },
   'view.refresh': {
     host: 'window',
     title: 'Refresh',
@@ -3001,20 +2674,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       ],
     },
   },
-  'people.search': { host: 'main', title: 'Find people' },
   'tabs.renameIssue': { host: 'main', title: 'Rename issue tab' },
   'tabs.forget': { host: 'main', title: 'Forget issue tabs' },
   'issues.createOptions': { host: 'main', title: 'New issue options' },
   'issues.newDraftKey': { host: 'main', title: 'New issue draft key' },
-  'issues.sprintChoices': { host: 'main', title: 'Sprint choices' },
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status choices' },
   'issues.moveAsks': { host: 'main', title: 'Move requirements' },
   'actions.run': { host: 'main', title: 'Run an action' },
-  'issues.move': { host: 'main', title: 'Move issue' },
   'issues.routes': { host: 'main', title: 'Status routes' },
-  'playbooks.plan': { host: 'main', title: 'Plan playbook' },
-  'playbooks.run': { host: 'main', title: 'Run playbook' },
   'nav.playbooks': {
     host: 'window',
     title: 'Playbooks',
@@ -3407,51 +3075,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Change assignee of {key}…',
     },
   },
-  'timers.start': {
-    host: 'main',
-    title: 'Start timer',
-    palette: { appliesTo: 'issue', title: 'Start timer on {key}' },
-  },
-  'timers.switch': {
-    host: 'main',
-    title: 'Stop other timers',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Stop other timers, keep {key} running',
-    },
-  },
-  'timers.stop': {
-    host: 'main',
-    title: 'Stop timer',
-    palette: { appliesTo: 'issue', title: 'Stop timer on {key}' },
-  },
-  'timers.stopAll': {
-    host: 'main',
-    title: 'Stop all timers',
-    palette: { section: 'timers' },
-  },
-  'timers.adjust': { host: 'main', title: 'Adjust timer' },
-  'timers.addTime': {
-    host: 'window',
-    title: 'Add timer time…',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Add timer time on {key}…',
-    },
-  },
-  'timers.show': {
-    host: 'window',
-    title: 'Show timer in Timesheet',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Show the timer of {key} in Timesheet',
-    },
-  },
-  'timers.hide': { host: 'main', title: 'Remove from timers' },
-  'timers.add': { host: 'main', title: 'Add timer time' },
   'issues.assignToMe': {
     host: 'main',
     title: 'Assign to me',
@@ -3554,16 +3177,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'calendar',
       keywords: 'standup daily notes yesterday today blockers clipboard',
-    },
-  },
-  'activity.refresh': {
-    host: 'main',
-    title: 'Refresh activity',
-    palette: {
-      section: 'app',
-      // By hand: past the cache, as the pages' own reads aren't.
-      title: 'Refresh activity from Git and Jira',
-      keywords: 'scan commits repositories heatmap',
     },
   },
   'issues.fetchEverything': {
@@ -3799,10 +3412,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Hide changes like this…',
     palette: { appliesTo: 'inboxItem', single: true },
   },
-  'inbox.wake': { host: 'main', title: 'Bring back' },
-  'inbox.done': { host: 'main', title: 'Done' },
-  'inbox.dismiss': { host: 'main', title: 'Not mine' },
-  'inbox.snooze': { host: 'main', title: 'Snooze' },
   'inbox.toggleRead': { host: 'main', title: 'Mark as read/unread' },
   'inbox.markUnreadFrom': { host: 'main', title: 'Mark as unread from here' },
   'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
@@ -4057,30 +3666,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'browser chrome brave edge webmcp native host bridge',
     },
   },
-  'browser.tabs': { host: 'main', title: 'List browser tabs' },
-  'browser.pageTools': { host: 'main', title: 'Read a page’s tools' },
-  'browser.pageCall': { host: 'main', title: 'Run a page’s tool' },
   'browser.waitForTools': { host: 'main', title: 'Wait for a page’s tools' },
   'browser.screenshot': { host: 'main', title: 'Screenshot a browser tab' },
-  'browser.recordStart': { host: 'main', title: 'Record a browser tab' },
   'browser.recordStop': { host: 'main', title: 'Stop recording a browser tab' },
-  'browser.videoStart': {
-    host: 'main',
-    title: 'Record a video of a browser tab',
-  },
   'browser.videoStop': {
     host: 'main',
     title: 'Stop the video of a browser tab',
   },
-  'browser.open': { host: 'main', title: 'Open a page in the browser' },
-  'browser.back': { host: 'main', title: 'Go back in a browser tab' },
-  'browser.allowSite': { host: 'main', title: 'Let assistants act on a site' },
-  'browser.forgetSite': {
-    host: 'main',
-    title: 'Stop assistants acting on a site',
-  },
-  'browser.snapshot': { host: 'main', title: 'Read a browser page' },
-  'browser.act': { host: 'main', title: 'Act on a browser page' },
   'browser.waitForUser': {
     host: 'main',
     title: 'Wait for me in a browser tab',
@@ -4092,11 +3684,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'plugins.setAccess': { host: 'main', title: 'Set plugin access' },
   'plugins.restart': { host: 'main', title: 'Restart plugin' },
 
-  'rules.run': { host: 'main', title: 'Dry run rules' },
   'rules.saveImpact': { host: 'main', title: 'What saving changes' },
-  'rules.check': { host: 'main', title: 'Check rule' },
   'rules.findStatus': { host: 'main', title: 'Find status' },
-  'rules.draft': { host: 'main', title: 'Draft rule' },
   'rules.openDraft': { host: 'window', title: 'Edit rule draft' },
   'rules.forIssue': {
     host: 'window',
@@ -4215,7 +3804,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Delete capture',
     palette: { appliesTo: 'capture', keywords: 'remove trash' },
   },
-  'captures.attach': { host: 'main', title: 'Attach capture to issue' },
   'captures.attachSelected': {
     host: 'window',
     title: 'Attach to issue…',
@@ -4333,18 +3921,29 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
 };
 
+export const COMMANDS = {
+  ...LEGACY_COMMANDS,
+  ...DEFINED_COMMANDS,
+} as { [K in CommandId]: CommandSpec<K> };
+
 export function isCommandId(value: unknown): value is CommandId {
   return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
 }
 
 /**
- * Params typed code can't pair with their id, taken as the command's: from
- * IPC or a stored MCP request (only their shape checked, `isParams`), or a
- * palette row built from the catalog by id. Each handler checks its own
- * fields, so this is the one place they're taken on trust.
+ * Params from outside typed code, as the command's: from IPC, a plugin, a
+ * stored MCP request, or a palette row built from the catalog by id. A
+ * command its feature defines parses them with its schema (`parseInput`,
+ * throwing what was wrong); one not yet moved takes them on trust, its
+ * handler checking its own fields.
  */
-export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
-  params as CommandParams<K>;
+export function paramsOfCommand<K extends CommandId>(
+  id: K,
+  params: unknown,
+): CommandParams<K> {
+  const input = COMMANDS[id].input;
+  return (input ? parseInput(id, input, params) : params) as CommandParams<K>;
+}
 
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([

@@ -1,6 +1,6 @@
 # Foundations
 
-Status: Building. Phase 1 is built (Nov 28): `createTestApp` (`src/test/app.ts`) on a fake Electron, the fake Jira answering in process, MCP served by level (`servedTools`), and eight flows in `src/main/__tests__/flows/` (the outbox offline and refused, a rule's ask approved and undone, a change set applied and undone, MCP at read and at read & write, a rule turned off and applied, a move through a screen and undone); the e2e specs they cover (`jira-outbox`, `jira-rule-asks`, `jira-issues`) keep only what the window shows, waiting for an e2e run to confirm. The Assistant and plugins wait: their utility processes don't start in it. Phases 2–7 are next.
+Status: Building. Phase 1 is built (Nov 28): `createTestApp` (`src/test/app.ts`) on a fake Electron, the fake Jira answering in process, MCP served by level (`servedTools`), and eight flows in `src/main/__tests__/flows/` (the outbox offline and refused, a rule's ask approved and undone, a change set applied and undone, MCP at read and at read & write, a rule turned off and applied, a move through a screen and undone); the e2e specs they cover (`jira-outbox`, `jira-rule-asks`, `jira-issues`) keep only what the window shows, confirmed by an e2e run. The Assistant and plugins wait: their utility processes don't start in it. Phase 2 is building: the definitions and their checks at every door (`src/shared/operations.ts`, `paramsOfCommand` / `paramsOfQuery` / `paramsOfMutation` parsing, a refusal recorded), with Timers moved whole and every operation an MCP client or a plugin reaches moved next (29 commands, 38 mutations, 44 queries, in `src/shared/features/{issues,worklogs,decisions,releases,activity,inbox,rules,skills,playbooks,conversations,errors,tabs,browser}/`); a rule, a skill, a rule's spec, a snooze condition, a browser act and two key lists stay `typed<T>()`, unchecked, since their handlers normalise what a schema would refuse. The window-only operations are next. Phases 3–7 after.
 
 ## Why
 
@@ -53,13 +53,16 @@ Line 6.
 
 Lines 1 and 2.
 
-- **`defineCommand`, `defineQuery`, `defineMutation`** in `src/shared/`: one object per operation, holding everything known about it:
-  - `input` and `output` as zod schemas (zod is already a dependency), the TypeScript types inferred from them;
-  - `host`, `title`, `effect`, `access`;
-  - for a query, `reads` (Phase 4) and `jira` (what to fetch); for a mutation, `undo`.
-- **Defined in the feature's folder**: `src/shared/features/<feature>/operations.ts`, next to the feature's pure decisions. `src/shared/commands.ts` and `src/shared/data/{queries,mutations}.ts` become collections of the features' definitions, and their types are derived from them.
-- **One IPC router** (`src/main/ipc/`) for commands, queries and mutations. It checks the sender (including `leftBehind`, today repeated in `ipc/data.ts` and `core/bus-ipc.ts`), then parses params with the operation's schema; a parse failure is recorded through `context.errors.record` with the operation's name. The `paramsOfX` casts and `isParams` go.
-- **MCP and plugins use the same schemas.** A tool that runs one operation takes its input schema, narrowed or described for the model where needed; no tool restates an operation's fields.
+- **`command`, `query`, `mutation`** in `src/shared/operations.ts`: one object per operation, holding everything known about it:
+  - `input` as a zod schema (zod is already a dependency), the TypeScript types inferred from it; `output` a result's type (`typed<T>()`, not checked at run time: the handler's own typed code makes it);
+  - a command's `host`, `title` and `palette`; a query's `topic`; a mutation's `touches` (so `QUERY_TOPICS` and `MUTATION_TOPICS` are derived already);
+  - for a query, `reads` (Phase 4) and `jira` (what to fetch).
+  - **As built**: a command's `effect` and a mutation's `access` stay in `src/shared/access.ts`'s tables until Phase 3 derives them. `access.ts` reading the definitions at load would close an import cycle (`settings.ts` imports `access.ts`, `commands.ts` imports `settings.ts`).
+- **Defined in the feature's folder**: `src/shared/features/<feature>/operations.ts`, next to the feature's pure decisions. `src/shared/commands.ts` and `src/shared/data/{queries,mutations}.ts` collect the features' definitions (`DEFINED_COMMANDS`, `DEFINED_QUERIES`, `DEFINED_MUTATIONS`), and their types are derived from them; what hasn't moved stays in their hand-written tables (`LegacyCommandMap`, …) until the phase's last commit.
+- **Checked at every door.** As built, every door from outside typed code already went through one of three functions: `paramsOfCommand` (a window's `command:run`, a plugin, a stored MCP request, a palette row), `paramsOfQuery` (`data:read`, the read worker, a plugin) and `paramsOfMutation` (`data:mutate`, a plugin, a stored MCP request). They parse a defined operation's params with its schema (`parseInput`), and the window's two doors record a refusal (`source: 'data'`, the operation's name) before throwing it back. The sender checks were already one function (`appSender`), so no separate router was needed. The casts for operations not yet moved, and `isParams`, go in the phase's last commit.
+- **MCP and plugins use the same schemas.** A tool that runs one operation takes its input schema, narrowed or described for the model where needed; no tool restates an operation's fields. Timers' tools wrap two commands each (`start_timer` is `timers.start` or `timers.switch`), so they keep their own.
+- **Order, as built**: what reaches the app from outside it first (MCP, plugins, stored requests), then the window's own. A feature's outside-reachable operations moved before its window-only ones, so a feature may be in its folder and the tables at once until those follow.
+- **typemockr** reads zod as an opaque module (`tsconfig.mocks.json`, `scripts/zod-for-mocks.d.ts`): it follows the data models' imports into the registries, and walking zod's types overflowed its stack.
 
 **Done when:** each operation is defined in one place, no cast stands between IPC and a handler, and `commands.ts` is a list of imports.
 **You test:** the app as usual, plus one MCP write and one plugin write.

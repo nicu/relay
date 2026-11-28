@@ -13,7 +13,7 @@ Nothing in the app is wired point to point. Every action is a **command** with a
 
 ## Commands
 
-- **Catalog**: `src/shared/commands.ts` lists every command: its params and result types, its `host`, and its `title` (used for menu labels and a future command palette). Adding a command starts here.
+- **Catalog**: `src/shared/commands.ts` lists every command: its params and result types, its `host`, and its `title` (used for menu labels and the palette). A feature that has moved (docs/plans/foundations.md › Phase 2: Timers whole, and every operation an MCP client or a plugin reaches) defines its commands once in `src/shared/features/<feature>/operations.ts` with `command({ host, title, palette?, input, output? })` (`src/shared/operations.ts`): `input` is a zod schema the types are inferred from, `output` a result's type (`typed<T>()`), and the catalog collects them (`DEFINED_COMMANDS`). What a window, a plugin, a stored MCP request or a palette row hands a defined command is parsed by its schema at the door (`paramsOfCommand`); refused, it's thrown back naming what was wrong, recorded (`source: 'data'`, the command's id), and no handler runs. A schema is as loose as the handler's own normalising was (an unknown `from` is dropped, `.catch(undefined)`) and never transforms. Commands of a feature not yet moved are still in the catalog's two tables, their params taken on trust. Adding a command starts in its feature's `operations.ts`, or the catalog's tables while its feature hasn't moved.
 - **Host** decides where the handler runs:
   - `main`: one handler in the main process, registered by a feature module with `commands.handle(id, handler)`. Use it for app-wide effects: Jira, windows, settings, clipboard, the OS.
   - `window`: handled in a renderer with `useCommandHandler(id, handler, enabled?)` (registered only while `enabled`, so ⌘K hides a command that would do nothing), for UI state of one window (panels, focus, navigation) and for choosing (a menu, a dialog). Run from main, it goes to the window it came from (`origin`), else the focused one; what is the main window's (Settings…, Go's pages, a notification's issue or timer, a branch's playbook) runs through `runInMainWindow` (`main/windows/open-main.ts`), which opens the main window if there's none, waits for it to load, and runs it there.
@@ -85,7 +85,7 @@ Where they're composed:
 
 ## Adding a capability
 
-1. Add the command(s) to `src/shared/commands.ts` (and a store to `stores.ts` if views need live state; a shortcut to `keymap.ts` if it has one).
+1. Define the command(s) in the feature's `src/shared/features/<feature>/operations.ts` (`command`, with an `input` schema), or, while the feature hasn't moved, add them to `src/shared/commands.ts`'s tables (and a store to `stores.ts` if views need live state; a shortcut to `keymap.ts` if it has one).
 2. Implement the handler: in a feature module for `main` (the default: see Choosing the host), or with `useCommandHandler` in the container or hook that owns the state for `window`.
 3. Trigger it from wherever it belongs (`runCommand` in a container, a menu item, a keymap entry). Presenters stay unaware: they receive callbacks, and the container's callback runs the command.
 

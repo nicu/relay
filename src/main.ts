@@ -266,7 +266,10 @@ function startApp() {
     // never reads them as gone.
     registerBuiltinModels(context);
 
-    registerBusIpc(base.commands, base.stores);
+    registerBusIpc(base.commands, base.stores, {
+      // The shown account's error log, whichever account that is now.
+      record: (error) => context.errors.record(error),
+    });
     registerWindowIpc((contents) => ({
       ...windows.frameInfo(contents),
       // The demo's clock: the window follows main's (renderer/demoClock.ts).

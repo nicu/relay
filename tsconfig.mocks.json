@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": { "zod": ["./scripts/zod-for-mocks.d.ts"] }
+  }
+}

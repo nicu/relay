@@ -94,6 +94,35 @@ export type Topic =
   | 'triage'
   | 'releases';
 
+/** The list of an epic's issues. */
+export const epicList = (key: string): IssueListView => `epic:${key}`;
+
+/** The list of a project's issues (its page). */
+export const projectList = (key: string): IssueListView => `project:${key}`;
+
+/**
+ * One release's issues across projects (its page), by `releaseKey`: `4.2`
+ * and `v4.2.0` are both `release:#4.2`.
+ */
+export const releaseList = (key: string): IssueListView => `release:${key}`;
+
+/** The Releases page's list: its releases' lists together (`releaseLanes`). */
+export const RELEASES_LIST: IssueListView = 'releases';
+
+/** A project's done issues, older ones too (its page's figures and burn-up). */
+export const projectDoneList = (key: string): IssueListView =>
+  `project-done:${key}`;
+
+/**
+ * What rules look at: the involved set, issues the user was @mentioned on,
+ * and Inbox's own issues.
+ */
+export const RULE_SCOPE: IssueListView[] = [
+  'involved',
+  'mentioned',
+  'needs-me',
+];
+
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
   list: (view: IssueListView): Topic => `list:${view}`,

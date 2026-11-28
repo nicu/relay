@@ -239,7 +239,9 @@ export async function createTestApp(
   });
   // Jira starts from the seed as written, before anything the test changes.
   void jira?.state;
-  registerBusIpc(commands, stores);
+  registerBusIpc(commands, stores, {
+    record: (error) => account.errors.record(error),
+  });
   const page = electron.openPage();
 
   const handler = (channel: string) => {

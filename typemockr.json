@@ -6,6 +6,7 @@
   ],
   "baseDir": ["src/shared/data"],
   "outDir": "src/test/mocks",
+  "tsconfig": "tsconfig.mocks.json",
   "optional": "never",
   "maxDepth": 2,
   "arrayCount": 2,

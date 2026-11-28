@@ -1,7 +1,14 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import { confirmed as answeredYes } from '../outbound/dialogs';
 import { BUS_IPC } from '../../shared/bridge';
-import { COMMANDS, isCommandId, paramsOfCommand } from '../../shared/commands';
+import {
+  COMMANDS,
+  isCommandId,
+  paramsOfCommand,
+  type CommandId,
+} from '../../shared/commands';
+import { errorMessage } from '../../shared/errors';
+import type { ErrorRecorder } from '../errors/log';
 import type { StoreId } from '../../shared/stores';
 import { appSender, ipcSender } from '../windows/ipc-sender';
 import type { CommandBus } from './commands';
@@ -25,8 +32,29 @@ const confirmed = (ask: WindowAsk, window: BrowserWindow | null) =>
     window,
   );
 
-/** Lets renderers run main-hosted commands and read stores. */
-export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
+/**
+ * Lets renderers run main-hosted commands and read stores. Params a
+ * command's schema refuses are recorded (`errors`, the shown account's) and
+ * thrown back to the window: no handler sees them.
+ */
+export function registerBusIpc(
+  commands: CommandBus,
+  stores: StoreHub,
+  errors: Pick<ErrorRecorder, 'record'>,
+) {
+  const checked = <K extends CommandId>(id: K, params: unknown) => {
+    try {
+      return paramsOfCommand(id, params);
+    } catch (error) {
+      errors.record({
+        source: 'data',
+        command: id,
+        message: errorMessage(error),
+      });
+      throw error;
+    }
+  };
+
   ipcMain.handle(BUS_IPC.run, async (event, id: unknown, params: unknown) => {
     const from = appSender(event);
     if (!isCommandId(id)) throw new Error(`Unknown command: ${String(id)}`);
@@ -34,7 +62,7 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     // (`CommandBus.run`): automation and the window run it the same way.
     if (COMMANDS[id].host === 'window') {
       if (!from.leftBehind && from.window)
-        return commands.run(id, paramsOfCommand(id, params), from.window);
+        return commands.run(id, checked(id, params), from.window);
       return undefined;
     }
     // A page an account switch left behind acts on the next account: dropped.
@@ -50,7 +78,7 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
       stores.get('plugins.list') ?? [],
     );
     if (ask && !(await confirmed(ask, window))) return undefined;
-    return commands.run(id, paramsOfCommand(id, params), window);
+    return commands.run(id, checked(id, params), window);
   });
 
   ipcMain.on(BUS_IPC.storeGet, (event, id: unknown) => {

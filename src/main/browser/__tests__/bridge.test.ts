@@ -142,6 +142,9 @@ describe('the browser bridge', () => {
     const socket = net.connect(path.join(dir, 'browser.sock'));
     sockets.push(socket);
     await new Promise((resolve) => socket.once('connect', resolve));
+    // Read what the bridge sends (its challenge): a socket with data left
+    // unread never ends, so it would never close.
+    socket.resume();
     let closed = false;
     socket.on('close', () => (closed = true));
     socket.write(`${JSON.stringify({ type: 'hello', version: '0.1.0' })}\n`);
@@ -151,6 +154,7 @@ describe('the browser bridge', () => {
     // Silent: dropped when its time is up.
     const silent = net.connect(path.join(dir, 'browser.sock'));
     sockets.push(silent);
+    silent.resume();
     let gone = false;
     silent.on('close', () => (gone = true));
     await until(() => gone);

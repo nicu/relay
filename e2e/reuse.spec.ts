@@ -710,7 +710,9 @@ test.describe('the frame of a page', () => {
     await issueRow(page, 'NW-118').click();
     await page.keyboard.press('Space');
     await expect(page.getByTestId('issue-panel')).toBeVisible();
-    const peek = await issueHeader();
+    // The click shows the row's issue in My work's own panel first, and
+    // Space swaps the peek in over it: measured once that has settled.
+    await expect.poll(issueHeader).toEqual(inbox);
     await show(page, 'activity');
     const activity = await rows(...pane);
     await showErrors(page);
@@ -729,7 +731,6 @@ test.describe('the frame of a page', () => {
     const panels = [activity, errors, epic, epicPeek];
     expectSameLook([...panels.map((panel) => panel.title), rule.title]);
     expectSameLook(panels.map((panel) => panel.toolbar));
-    expect(peek).toEqual(inbox);
     expect(inbox.component).toBe(activity.title.component);
   });
 
@@ -800,7 +801,8 @@ test.describe('the frame of a page', () => {
 
     await press(page, 'Mod+P');
     await page.getByTestId('quick-open-input').fill('NW-204');
-    await expect(item).toBeVisible();
+    // Its rows for what's typed, not the palette's last ones going away.
+    await expect(item).toContainText('NW-204');
     expect(await look(item)).toEqual(inPalette);
   });
 

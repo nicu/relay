@@ -221,6 +221,11 @@ test('a draft peeked on My work discards from its header, a published issue offe
   await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
 
   await undo(page, 'Empty price list copy');
+  // Undo shows its page again: wait for that before going on, or it
+  // lands over My work.
+  await expect(
+    page.getByTestId('window-frame-main').getByTestId('issue-header-key'),
+  ).toHaveText('D-1');
   await show(page, 'myWork');
   await expect(draftRow(page)).toBeVisible();
 });

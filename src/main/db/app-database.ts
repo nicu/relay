@@ -5,20 +5,23 @@ import {
   ONCE_APP_WIDE,
   preferencesIn,
 } from '../../shared/settings';
-import appSettings from './app-migrations/0001_app_settings.sql?raw';
-import mcpClients from './app-migrations/0002_mcp_clients.sql?raw';
 import { makePrivate, migrate, type Database } from './database';
+import { migrationsFrom, type MigrationCode } from './migration-list';
 import { recordTables } from './tables';
 import { createSettings, type Settings } from './settings';
 
 /** The app's own database, beside `accounts.json` in userData. */
 export const APP_DB_FILE = 'app.db';
 
-/** app.db's migrations: its own list, numbered apart from an account's. */
-export const APP_MIGRATIONS = [
-  { name: '0001_app_settings', step: appSettings },
-  { name: '0002_mcp_clients', step: mcpClients },
-];
+/** app.db's migrations: its own folder, numbered apart from an account's. */
+export const APP_MIGRATIONS = migrationsFrom(
+  import.meta.glob<string>('./app-migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+  import.meta.glob<MigrationCode>('./app-migrations/*.ts', { eager: true }),
+);
 
 /**
  * userData/app.db: what is the app's whichever account is shown

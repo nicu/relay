@@ -1,192 +1,31 @@
 import { chmodSync } from 'node:fs';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
-import init from './migrations/0001_init.sql?raw';
-import issues from './migrations/0002_issues.sql?raw';
-import worklogs from './migrations/0003_worklogs.sql?raw';
-import inbox from './migrations/0004_inbox.sql?raw';
-import rules from './migrations/0005_rules.sql?raw';
-import issueDetails from './migrations/0006_issue_details.sql?raw';
-import mcp from './migrations/0007_mcp.sql?raw';
-import mcpRequests from './migrations/0008_mcp_requests.sql?raw';
-import attachments from './migrations/0009_attachments.sql?raw';
-import mcpClientAccess from './migrations/0010_mcp_client_access.sql?raw';
-import search from './migrations/0011_search.sql?raw';
-import searchDirtyTriggers from './migrations/0012_search_dirty_triggers.sql?raw';
-import searched from './migrations/0013_searched.sql?raw';
-import issueSeen from './migrations/0014_issue_seen.sql?raw';
-import issueLinks from './migrations/0015_issue_links.sql?raw';
-import outbox from './migrations/0016_outbox.sql?raw';
-import issueTransitions from './migrations/0017_issue_transitions.sql?raw';
-import issueWorklogs from './migrations/0018_issue_worklogs.sql?raw';
-import fieldEdits from './migrations/0019_field_edits.sql?raw';
-import richText from './migrations/0020_rich_text.sql?raw';
-import recipes from './migrations/0021_recipes.sql?raw';
-import skills from './migrations/0038_skills.sql?raw';
-import issuePeople from './migrations/0039_issue_people.sql?raw';
-import docSources from './migrations/0040_doc_sources.sql?raw';
-import conversations from './migrations/0022_conversations.sql?raw';
-import issueFields from './migrations/0023_issue_fields.sql?raw';
-import repoQuestions from './migrations/0025_repo_questions.sql?raw';
-import ruleCards from './migrations/0026_rule_cards.sql?raw';
-import summaryMatches from './migrations/0027_summary_matches.sql?raw';
-import activity from './migrations/0028_activity.sql?raw';
-import worklogDrafts from './migrations/0029_worklog_drafts.sql?raw';
-import draftEvidence from './migrations/0030_draft_evidence.sql?raw';
-import dropUnassignedDrafts from './migrations/0031_drop_unassigned_drafts.sql?raw';
-import agentHandoffs from './migrations/0033_agent_handoffs.sql?raw';
-import draftRuns from './migrations/0032_draft_runs.sql?raw';
-import chatTags from './migrations/0034_chat_tags.sql?raw';
-import knowledge from './migrations/0034_knowledge.sql?raw';
-import knowledgeIndexFile from './migrations/0035_knowledge_index_file.sql?raw';
-import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
-import errorLog from './migrations/0037_error_log.sql?raw';
-import issueMentions from './migrations/0037_issue_mentions.sql?raw';
-import triageDismissed from './migrations/0048_triage_dismissed.sql?raw';
-import changeSets from './migrations/0042_change_sets.sql?raw';
-import dropCaptures from './migrations/0043_drop_captures.sql?raw';
-import decisions from './migrations/0044_decisions.sql?raw';
-import dropUnreadData from './migrations/0045_drop_unread_data.sql?raw';
-import draftPinned from './migrations/0046_draft_pinned.sql?raw';
-import evidenceDismissals from './migrations/0047_evidence_dismissals.sql?raw';
-import releaseNotes from './migrations/0049_release_notes.sql?raw';
-import actorIndexes from './migrations/0050_actor_indexes.sql?raw';
-import dropBounceBack from './migrations/0051_drop_bounce_back.sql?raw';
-import dropEvidenceRules from './migrations/0052_drop_evidence_rules.sql?raw';
-import timers from './migrations/0053_timers.sql?raw';
-import timerStretches from './migrations/0054_timer_stretches.sql?raw';
-import timerStartedFrom from './migrations/0055_timer_started_from.sql?raw';
-import timerEntries from './migrations/0056_timer_entries.sql?raw';
-import dropProductKnowledge from './migrations/0057_drop_product_knowledge.sql?raw';
-import statusHistory from './migrations/0058_status_history.sql?raw';
-import readCache from './migrations/0059_read_cache.sql?raw';
-import issueIndexes from './migrations/0060_issue_indexes.sql?raw';
-import worklogsIssue from './migrations/0061_worklogs_issue.sql?raw';
 import { errorMessage } from '../../shared/errors';
+import {
+  ACCOUNT_PAST,
+  migrationsFrom,
+  type Migration,
+  type MigrationCode,
+} from './migration-list';
 import { recordTables } from './tables';
 
-/**
- * 0024: the columns 0023 adds, on a database that recorded 0023 before it
- * held them (an early build ran it empty). Adds only those missing, so it
- * does nothing where 0023 ran in full.
- */
-function addMissingIssueFieldColumns(db: DatabaseSync) {
-  const columns = new Set(
-    (
-      db.prepare('PRAGMA table_info(issue_details)').all() as { name: string }[]
-    ).map((column) => column.name),
-  );
-  for (const column of ['rich_fields', 'field_screen']) {
-    if (!columns.has(column))
-      db.exec(`ALTER TABLE issue_details ADD COLUMN ${column} TEXT`);
-  }
-}
+export type { Migration } from './migration-list';
 
-/** A migration's step: SQL, or a function for a step SQL can't say. */
-type Step = string | ((db: DatabaseSync) => void);
-
-/** Whether a column is on a table: for steps a past build may have skipped. */
-const hasColumn = (db: DatabaseSync, table: string, column: string) =>
-  (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some(
-    (row) => row.name === column,
-  );
-
-interface Migration {
-  /** Its file's name, recorded once it has run: never changed or reused. */
-  name: string;
-  step: Step;
-  /**
-   * For one past the steps every build shared while user_version counted
-   * them: whether a database counted past it really has it (a build from
-   * another branch had a different one at its place).
-   */
-  present?: (db: DatabaseSync) => boolean;
-  /**
-   * It frees much of the file (drops a big table): once it has run, the
-   * database is compacted (`compactIfFreed`), outside its transaction.
-   */
-  compacts?: boolean;
-}
-
-// Applied in order, each once: `schema_migrations` records the names that
-// have run, so a database opened by a build with other migrations (another
-// branch's) keeps theirs and gets the ones it lacks. Each is SQL, or a
-// function for a step SQL can't say (adding a column only if it's missing).
-// A shipped migration is never edited or renamed: append a new one.
-export const MIGRATIONS: Migration[] = [
-  { name: '0001_init', step: init },
-  { name: '0002_issues', step: issues },
-  { name: '0003_worklogs', step: worklogs },
-  { name: '0004_inbox', step: inbox },
-  { name: '0005_rules', step: rules },
-  { name: '0006_issue_details', step: issueDetails },
-  { name: '0007_mcp', step: mcp },
-  { name: '0008_mcp_requests', step: mcpRequests },
-  { name: '0009_attachments', step: attachments },
-  { name: '0010_mcp_client_access', step: mcpClientAccess },
-  { name: '0011_search', step: search },
-  { name: '0012_search_dirty_triggers', step: searchDirtyTriggers },
-  { name: '0013_searched', step: searched },
-  { name: '0014_issue_seen', step: issueSeen },
-  { name: '0015_issue_links', step: issueLinks },
-  { name: '0016_outbox', step: outbox },
-  { name: '0017_issue_transitions', step: issueTransitions },
-  { name: '0018_issue_worklogs', step: issueWorklogs },
-  { name: '0019_field_edits', step: fieldEdits },
-  { name: '0020_rich_text', step: richText },
-  { name: '0021_recipes', step: recipes },
-  { name: '0022_conversations', step: conversations },
-  { name: '0023_issue_fields', step: issueFields },
-  {
-    name: '0024_missing_issue_field_columns',
-    step: addMissingIssueFieldColumns,
-  },
-  { name: '0025_repo_questions', step: repoQuestions },
-  { name: '0026_rule_cards', step: ruleCards },
-  { name: '0027_summary_matches', step: summaryMatches },
-  { name: '0028_activity', step: activity },
-  { name: '0029_worklog_drafts', step: worklogDrafts },
-  { name: '0030_draft_evidence', step: draftEvidence },
-  { name: '0031_drop_unassigned_drafts', step: dropUnassignedDrafts },
-  { name: '0032_draft_runs', step: draftRuns },
-  {
-    name: '0033_agent_handoffs',
-    step: agentHandoffs,
-    present: (db) => hasColumn(db, 'conversation_messages', 'handoff'),
-  },
-  { name: '0034_chat_tags', step: chatTags },
-  { name: '0034_knowledge', step: knowledge },
-  { name: '0035_knowledge_index_file', step: knowledgeIndexFile },
-  { name: '0036_knowledge_docs_only', step: knowledgeDocsOnly },
-  { name: '0037_error_log', step: errorLog },
-  { name: '0037_issue_mentions', step: issueMentions },
-  { name: '0038_skills', step: skills },
-  { name: '0039_issue_people', step: issuePeople },
-  { name: '0040_doc_sources', step: docSources },
-  { name: '0042_change_sets', step: changeSets },
-  { name: '0043_drop_captures', step: dropCaptures },
-  { name: '0044_decisions', step: decisions },
-  { name: '0045_drop_unread_data', step: dropUnreadData },
-  { name: '0046_draft_pinned', step: draftPinned },
-  { name: '0047_evidence_dismissals', step: evidenceDismissals },
-  { name: '0048_triage_dismissed', step: triageDismissed },
-  { name: '0049_release_notes', step: releaseNotes },
-  { name: '0050_actor_indexes', step: actorIndexes },
-  { name: '0051_drop_bounce_back', step: dropBounceBack },
-  { name: '0052_drop_evidence_rules', step: dropEvidenceRules },
-  { name: '0053_timers', step: timers },
-  { name: '0054_timer_stretches', step: timerStretches },
-  { name: '0055_timer_started_from', step: timerStartedFrom },
-  { name: '0056_timer_entries', step: timerEntries },
-  {
-    name: '0057_drop_product_knowledge',
-    step: dropProductKnowledge,
-    compacts: true,
-  },
-  { name: '0058_status_history', step: statusHistory },
-  { name: '0059_read_cache', step: readCache },
-  { name: '0060_issue_indexes', step: issueIndexes },
-  { name: '0061_worklogs_issue', step: worklogsIssue },
-];
+// The account database's migrations: every file in migrations/, in the
+// order of its name (migration-list.ts), each applied once.
+// `schema_migrations` records the names that have run, so a database
+// opened by a build with other migrations (another branch's) keeps theirs
+// and gets the ones it lacks. A shipped migration is never edited or
+// renamed: add a file numbered after the last.
+export const MIGRATIONS: Migration[] = migrationsFrom(
+  import.meta.glob<string>('./migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+  import.meta.glob<MigrationCode>('./migrations/*.ts', { eager: true }),
+  ACCOUNT_PAST,
+);
 
 export type Database = DatabaseSync;
 

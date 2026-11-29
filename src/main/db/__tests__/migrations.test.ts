@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compactIfFreed, MIGRATIONS, migrate, openDatabase } from '../database';
+import { migrationsFrom, numberingProblems } from '../migration-list';
 
 const names = MIGRATIONS.map((migration) => migration.name);
 
@@ -350,5 +351,68 @@ describe('0060, the issues’ indexes', () => {
       plan("SELECT list FROM issue_lists WHERE issue_key = 'NW-1'"),
     ).toMatch(/issue_lists_issue_key/);
     db.close();
+  });
+});
+
+describe('migrations, from their folder', () => {
+  it('are in the order databases counted them before the record', () => {
+    // adoptUserVersion takes the first user_version of these as run.
+    expect(names.slice(0, 33)).toEqual([
+      ...Array.from({ length: 23 }, (_, i) =>
+        expect.stringMatching(
+          new RegExp(`^${String(i + 1).padStart(4, '0')}_`),
+        ),
+      ),
+      '0024_missing_issue_field_columns',
+      '0025_repo_questions',
+      '0026_rule_cards',
+      '0027_summary_matches',
+      '0028_activity',
+      '0029_worklog_drafts',
+      '0030_draft_evidence',
+      '0031_drop_unassigned_drafts',
+      '0032_draft_runs',
+      '0033_agent_handoffs',
+    ]);
+  });
+
+  it('take what a step’s .ts says beside its SQL, or the step itself', () => {
+    const byName = new Map(MIGRATIONS.map((m) => [m.name, m]));
+    expect(typeof byName.get('0024_missing_issue_field_columns')?.step).toBe(
+      'function',
+    );
+    expect(typeof byName.get('0033_agent_handoffs')?.step).toBe('string');
+    expect(byName.get('0033_agent_handoffs')?.present).toBeTypeOf('function');
+    expect(byName.get('0057_drop_product_knowledge')?.compacts).toBe(true);
+  });
+
+  it('are sorted by name, whatever order the files come in', () => {
+    const list = migrationsFrom(
+      { './m/0002_b.sql': 'B', './m/0001_a.sql': 'A' },
+      { './m/0003_c.ts': { step: () => undefined } },
+    );
+    expect(list.map((m) => m.name)).toEqual(['0001_a', '0002_b', '0003_c']);
+  });
+
+  it('refuse a number two share, one skipped, or a step said twice or not at all', () => {
+    expect(numberingProblems(['0001_a', '0001_b', '0003_c'])).toEqual([
+      '0001_a and 0001_b share 0001',
+      'no migration is numbered 0002',
+    ]);
+    expect(() =>
+      migrationsFrom(
+        { './m/0001_a.sql': 'A' },
+        { './m/0001_a.ts': { step: () => undefined }, './m/0002_b.ts': {} },
+      ),
+    ).toThrow(/0001_a has both SQL and a step; 0002_b has no SQL and no step/);
+  });
+
+  it('let the numbering that shipped before the check stand', () => {
+    expect(
+      numberingProblems(['0001_a', '0001_b', '0003_c'], {
+        shared: ['0001'],
+        missing: ['0002'],
+      }),
+    ).toEqual([]);
   });
 });

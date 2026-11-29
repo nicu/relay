@@ -4,7 +4,6 @@
 import { ApiError } from 'jira.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutboxKind } from '../../../shared/data/outbox';
-import { topics } from '../../../shared/data/topics';
 import {
   ANA,
   DOING,
@@ -412,16 +411,11 @@ describe('fields, in the local rows', () => {
     h.issues.joinList('assigned', 'NW-1');
     const releases = () => h.issues.listsHolding('NW-1', 'release:');
 
+    h.written();
     const id = h.write('field', 'NW-1', 'fixVersions', to, from);
     expect(releases()).toEqual(['release:#4.3']);
-    // The page it left hears of it too, and the Releases page.
-    expect(h.lastChange()?.topics).toEqual(
-      expect.arrayContaining([
-        topics.list('release:#4.2'),
-        topics.list('release:#4.3'),
-        topics.list('releases'),
-      ]),
-    );
+    // Both releases' pages and the Releases page read the lists again.
+    expect(h.written()).toContain('issue_lists');
     h.outbox.discard(id as number);
     expect(releases()).toEqual(['release:#4.2']);
   });
@@ -446,6 +440,7 @@ describe('fields, in the local rows', () => {
     h.seed('NW-1', { epic_key: 'NW-8', epic_summary: 'Old' });
     h.issues.joinList('assigned', 'NW-1');
     h.issues.joinList('epic:NW-8', 'NW-1');
+    h.written();
     h.write(
       'field',
       'NW-1',
@@ -462,10 +457,8 @@ describe('fields, in the local rows', () => {
       key: 'NW-9',
       fields: { summary: 'New' },
     });
-    expect(h.lastChange()?.topics).toEqual([
-      topics.list('epic:NW-9'),
-      topics.list('epic:NW-8'),
-    ]);
+    // Both epics' pages read the lists again.
+    expect(h.written()).toContain('issue_lists');
   });
 
   it('an epic’s old page keeps it when no other list would', () => {
@@ -1078,10 +1071,9 @@ describe('links', () => {
         inwardIssue: { key: 'NW-1', fields: { summary: 'NW-1 summary' } },
       },
     ]);
-    expect(h.lastChange()).toEqual({
-      keys: ['NW-1'],
-      topics: [topics.issue('NW-2')],
-    });
+    // NW-2's own row changed too: whatever shows it reads it again.
+    expect(h.lastChange()).toEqual({ keys: ['NW-1'] });
+    expect(h.written()).toContain('issues');
   });
 
   it('makes it in Jira, and the local link takes its id on both', async () => {
@@ -1129,7 +1121,7 @@ describe('links', () => {
     ) as number;
     expect(h.fieldsOf('NW-1').issuelinks).toEqual([]);
     expect(h.fieldsOf('NW-2').issuelinks).toEqual([]);
-    expect(h.lastChange()?.topics).toEqual([topics.issue('NW-2')]);
+    expect(h.written()).toContain('issues');
     h.outbox.discard(id);
     expect(h.fieldsOf('NW-1').issuelinks).toMatchObject([{ id: '7' }]);
 

@@ -87,13 +87,11 @@ export const ERROR_MUTATIONS = {
   errorDelete: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({ ids }),
-    touches: [topics.errors()],
   }),
   /** Drops every error kept now; undo puts them back. */
   errorsClear: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({}),
-    touches: [topics.errors()],
   }),
 };
 

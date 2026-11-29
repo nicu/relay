@@ -1,4 +1,5 @@
 import { app, net } from 'electron';
+import { onWritten } from '../db/tables';
 import { isRateLimitError } from 'jira.js';
 import type { CommandResult } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
@@ -96,10 +97,8 @@ export function registerOutbox(
         });
       }
     },
-    changed: (keys, touched = []) => {
-      sync.changed([...keys.map((key) => topics.issue(key)), ...touched]);
-      publish();
-    },
+    // Its store follows; windows hear the rows by table.
+    changed: () => publish(),
     isOfflineError,
     me: () => settings.get('jira.account')?.id ?? null,
     siteUrl: () => settings.get('jira.site')?.url ?? null,
@@ -254,11 +253,13 @@ export function registerOutbox(
   });
   context.scope.on(app, 'browser-window-focus', () => outbox.kick());
   sync.onOnline(() => outbox.kick());
-  // With no window to report `online`: a sync that got through means Jira
-  // is reachable again.
-  sync.onChanged(() => {
-    if (stores.get('outbox').entries.length > 0) outbox.kick();
-  });
+  // With no window to report `online`: a sync that got through (its
+  // `sync_state` written) means Jira is reachable again.
+  context.scope.add(
+    onWritten(db, ['sync_state'], () => {
+      if (stores.get('outbox').entries.length > 0) outbox.kick();
+    }),
+  );
   if (settings.get('jira.account')) outbox.kick();
   // Its account closed: nothing more goes out (what's waiting goes the next
   // time it's shown, or before the switch if the user chose to wait).

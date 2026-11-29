@@ -57,7 +57,6 @@ function setup(
     ],
   };
   const resolved: string[] = [];
-  const changed: unknown[] = [];
   const reopened: string[] = [];
   const undos: (() => void)[] = [];
   const discarded: number[] = [];
@@ -149,7 +148,6 @@ function setup(
       resolveAsk: (id: string) => void resolved.push(id),
       reopenAsk: (id: string) => void reopened.push(id),
     },
-    (topics) => changed.push(topics),
     {
       discard: (id) => void discarded.push(id),
       // D-3 goes in draft epic D-9.
@@ -176,7 +174,6 @@ function setup(
     writes,
     batches,
     resolved,
-    changed,
     commandsRan,
     discarded,
     reopened,

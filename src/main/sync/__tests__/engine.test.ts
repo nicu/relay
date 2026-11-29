@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { onWritten } from '../../db/tables';
 import type { TopicSyncStatus } from '../../../shared/data/sync';
 import type { Topic } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
@@ -14,18 +15,17 @@ const TOPIC = 'list:assigned' as Topic;
 const offlineError = new Error('offline');
 
 function setup() {
-  const syncState = createSyncStateRepository(testDatabase());
+  const db = testDatabase();
+  const syncState = createSyncStateRepository(db);
   const host = {
     isOnline: true,
-    changed: [] as Topic[][],
     statuses: [] as TopicSyncStatus[],
   };
   const sync = new SyncEngine(syncState, (error) => error === offlineError, {
     online: () => host.isOnline,
-    announceChanged: (topics) => host.changed.push(topics),
     announceStatus: (status) => host.statuses.push(status),
   });
-  return { sync, syncState, host };
+  return { sync, syncState, host, db };
 }
 
 describe('SyncEngine', () => {
@@ -47,42 +47,13 @@ describe('SyncEngine', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('announces a topic with what’s related, to clients and listeners', async () => {
-    const { sync, host } = setup();
+  it('writes when its topic synced: windows hear it by table', async () => {
+    const { sync, db } = setup();
     const heard = vi.fn();
+    onWritten(db, ['sync_state'], heard);
     sync.register(TOPIC, async () => undefined);
-    sync.declareDependencies(
-      {
-        issues: { listsHolding: () => [] },
-        detailTopics: new Set(),
-        epicTopics: new Set(),
-        projectTopics: new Set(),
-        releaseTopics: new Set(),
-      },
-      [
-        {
-          name: 'search follows the topic',
-          topics: () => ['search' as Topic],
-          dependsOn: (changed) => changed === TOPIC,
-        },
-      ],
-    );
-    sync.onChanged(heard);
     await sync.refresh(TOPIC);
-    expect(host.changed).toEqual([[TOPIC, 'search']]);
-    expect(heard).toHaveBeenCalledWith([TOPIC, 'search']);
-  });
-
-  it('times main-side listeners once per change, nested ones included', () => {
-    const { sync } = setup();
-    const timed: number[] = [];
-    sync.timeListeners((ms) => timed.push(ms));
-    sync.onChanged((topics) => {
-      if (topics[0] === TOPIC) sync.changed(['search' as Topic]);
-    });
-    sync.changed([TOPIC]);
-    expect(timed).toHaveLength(1);
-    expect(timed[0]).toBeGreaterThanOrEqual(0);
+    expect(heard).toHaveBeenCalled();
   });
 
   it('reports syncing, then idle', async () => {
@@ -128,7 +99,6 @@ describe('SyncEngine', () => {
 
     const after = new SyncEngine(syncState, () => false, {
       online: () => true,
-      announceChanged: () => undefined,
       announceStatus: (status) => host.statuses.push(status),
     });
     expect(after.failed()).toEqual([TOPIC]);

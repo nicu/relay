@@ -26,7 +26,7 @@ interface Kept {
   /** Other lists whose issues' copies follow what changed. */
   alsoCopiedIn?: IssueListView[];
   /** Synced either way. */
-  after?: (wrote: boolean) => void;
+  after?: () => void;
 }
 
 /**
@@ -65,9 +65,8 @@ export function registerListTopics(deps: TopicDeps) {
         ? null
         : await changes.changedSince(client, pass.since);
       if (stale()) return;
-      let wrote = true;
       if (changed && me) {
-        wrote = changes.keep(
+        changes.keep(
           list,
           changed,
           {
@@ -90,7 +89,7 @@ export function registerListTopics(deps: TopicDeps) {
           topic,
           passed(passes, { at: began, full: !changed || !me, scope }),
         );
-      kept.after?.(wrote);
+      kept.after?.();
     });
   };
 
@@ -104,10 +103,6 @@ export function registerListTopics(deps: TopicDeps) {
         issues.addToList('involved', rows);
       }),
     alsoCopiedIn: ['involved', 'mentioned'],
-    // The engine announces `assigned` itself; the involved list changed too.
-    after: (wrote) => {
-      if (wrote) sync.changed([topics.list('involved')]);
-    },
   });
 
   /**

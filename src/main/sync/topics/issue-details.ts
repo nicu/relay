@@ -1,5 +1,5 @@
 import { isApiError, isRateLimitError } from 'jira.js';
-import { topics, type Topic } from '../../../shared/data/topics';
+import { topics } from '../../../shared/data/topics';
 import { isIssueKey } from '../../../shared/issue-key';
 import { transaction } from '../../db/database';
 import type {
@@ -212,12 +212,9 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
   };
   const queueDetails = createDetailsQueue(deps.client, site);
   const { readDevelopment, readExtras } = createExtrasReader(deps);
-  const detailTopics = new Set<Topic>();
-
   sync.registerFamily(
     ISSUE_PREFIX,
     (topic) => {
-      detailTopics.add(topic);
       return async (stale, forced) => {
         const client = deps.client();
         const key = topic.slice(ISSUE_PREFIX.length);
@@ -324,7 +321,6 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
           issues.upsertRows(fetched.filter((r) => !known.has(r.key)));
         });
         stored += rows.length;
-        sync.changed(rows.map((row) => topics.issue(row.key)));
         done += batch.length;
         onProgress(done);
       }
@@ -332,16 +328,9 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     return stored;
   };
 
-  /**
-   * `announce`: told of the issue's topic once stored; by default
-   * `sync.changed` at once (Fetch Everything gathers them into batches).
-   */
   const storeExtras = async (
     key: string,
-    {
-      force = false,
-      announce = (topic: Topic) => sync.changed([topic]),
-    }: { force?: boolean; announce?: (topic: Topic) => void } = {},
+    { force = false }: { force?: boolean } = {},
   ) => {
     const client = deps.client();
     if (!client) return;
@@ -352,8 +341,7 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     if (deps.client() !== client) return;
     issueDetails.replaceExtras(key, extras, Date.now());
     if (holds) cache.mark(extrasId(key));
-    announce(topics.issue(key));
   };
 
-  return { detailTopics, storeDetails, storeExtras };
+  return { storeDetails, storeExtras };
 }

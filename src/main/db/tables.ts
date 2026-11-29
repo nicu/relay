@@ -8,6 +8,7 @@
 // `reads` to what it does).
 
 import { constants, type DatabaseSync, type StatementSync } from 'node:sqlite';
+import type { Source } from '../../shared/data/tables';
 
 /** The tables one statement reads and writes, triggers' writes included. */
 interface Touched {
@@ -26,6 +27,11 @@ export interface TableRecorder {
    * the files on disk), heard as a write is, by its one owner.
    */
   mark(sources: readonly string[]): void;
+  /**
+   * Hears how long the listeners took per committed write, those its
+   * listeners' own writes set off included (the load log).
+   */
+  timeListeners(report: (ms: number) => void): void;
   /**
    * Records the tables statements read from now until the returned call,
    * which says what they were: a query answered later (in slices) is read
@@ -84,11 +90,20 @@ export function recordTables(db: DatabaseSync): TableRecorder {
   const pending = new Set<string>();
   let read: Set<string> | null = null;
 
+  let timed: ((ms: number) => void) | null = null;
+  let flushing = 0;
   const flush = () => {
     if (pending.size === 0) return;
     const tables = [...pending];
     pending.clear();
-    for (const listener of listeners) listener(tables);
+    const at = flushing === 0 ? performance.now() : 0;
+    flushing++;
+    try {
+      for (const listener of listeners) listener(tables);
+    } finally {
+      flushing--;
+      if (flushing === 0) timed?.(performance.now() - at);
+    }
   };
 
   const prepare = db.prepare.bind(db);
@@ -138,6 +153,9 @@ export function recordTables(db: DatabaseSync): TableRecorder {
         listeners.delete(listener);
       };
     },
+    timeListeners(report) {
+      timed = report;
+    },
     mark(sources) {
       for (const source of sources) pending.add(source);
       if (!db.isTransaction) flush();
@@ -169,4 +187,22 @@ function watched(
     });
   }
   return statement;
+}
+
+/**
+ * Calls `listener` after each committed write to any of `tables` (every
+ * write, with none named) on `db`, with what was written: how main's own
+ * features follow the data, as windows do (docs/data-layer.md › Refresh by
+ * table). Returns the call that stops it.
+ */
+export function onWritten(
+  db: DatabaseSync,
+  tables: readonly Source[] | null,
+  listener: (written: string[]) => void,
+): () => void {
+  const wanted = tables && new Set<string>(tables);
+  return recordTables(db).onWritten((written) => {
+    if (!wanted || written.some((table) => wanted.has(table)))
+      listener(written);
+  });
 }

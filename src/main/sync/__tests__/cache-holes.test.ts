@@ -123,7 +123,8 @@ describe('Jira out of reach, the network up', () => {
     announced.length = 0;
     data.cache.mark('versions:A');
     await data.sync.refresh(topics.releases(), { stale: true });
-    expect(announced.flat()).not.toContain(topics.releases());
+    // The versions are settings: none written.
+    expect(announced.flat()).not.toContain('settings');
   });
 });
 
@@ -185,7 +186,6 @@ describe('what would be lost', () => {
     settings.set('jira.versions', {
       A: [{ versionId: '1', name: 'BE - 3.8.3' }],
     });
-    data.sync.changed([topics.releases()]);
     jira.searchIssues.mockClear();
     await data.sync.read(page);
     expect(jira.searchIssues).toHaveBeenCalled();

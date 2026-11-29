@@ -24,7 +24,7 @@ export function createRepoQuestions(deps: {
   /** Links a folder the user picks; nothing when they cancel. */
   linkRepository: () => Promise<{ id: string } | null | undefined>;
 }) {
-  const { repo, queries, chats, turns, runner } = deps;
+  const { repo, queries, turns, runner } = deps;
 
   const findQuestion = (messageId: string) => {
     const message = repo.message(messageId);
@@ -49,7 +49,6 @@ export function createRepoQuestions(deps: {
       ...message,
       repoQuestion: { ...rest, answer, answeredAt: Date.now() },
     });
-    chats.chatsChanged();
     if (!paused) return;
     const state = turns.get(paused.turnId)?.state;
     const request = repo.message(paused.requestId);
@@ -118,7 +117,6 @@ export function createRepoQuestions(deps: {
         endedAt: Date.now(),
       }));
     }
-    chats.chatsChanged();
   };
 
   /**
@@ -134,7 +132,6 @@ export function createRepoQuestions(deps: {
     const request = repo.message(paused.requestId);
     if (!request) throw new Error('The question it answers was deleted.');
     repo.removeMessage(message.id);
-    chats.chatsChanged();
     runner.enqueue({
       conversation,
       request,
@@ -171,7 +168,6 @@ export function createRepoQuestions(deps: {
         ),
       },
     });
-    chats.chatsChanged();
   };
 
   return { answerRepos, answerWithoutCode, skip, retry, linkAndRead, reopen };

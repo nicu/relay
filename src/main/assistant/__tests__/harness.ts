@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
+import { onWritten } from '../../db/tables';
 import type { AssistantTurn } from '../../../shared/assistant';
 import type { MessageRule } from '../../../shared/conversations';
-import type { Topic } from '../../../shared/data/topics';
 import type { Skill } from '../../../shared/skills';
 import type { IssueRichField } from '../../../shared/rich-fields';
 import {
@@ -134,7 +134,9 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
   };
   let turns: Record<string, AssistantTurn> = {};
   const workers: FakeWorker[] = [];
-  const changes: Topic[][] = [];
+  // What each committed write wrote, by table.
+  const changes: string[][] = [];
+  onWritten(db, null, (tables) => void changes.push(tables));
   const written: { mutation: string; params: unknown }[] = [];
   const skills: Skill[] = [];
   const fields: IssueRichField[] = [];
@@ -204,7 +206,6 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
       issueSetField: write('issueSetField'),
     } as unknown as Mutations,
     record: undo.record,
-    changed: (topics) => changes.push(topics),
     mcpTools: { tools: () => tools },
     turnsCell: {
       get: () => turns,

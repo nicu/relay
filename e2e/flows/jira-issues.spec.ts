@@ -178,14 +178,17 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();
-  // Its actions show on hover; the popover settles as its rows arrive and
-  // can move the row from under the pointer, so hover until they show.
+  // Its actions show on hover; the popover (anchored upward) settles as its
+  // heading and rows arrive and can move the row from under the pointer:
+  // once it says it's offline, hover and press together until it takes.
+  await expect(page.getByTestId('outbox-popover-sentence')).toHaveText(
+    'Sends when you’re back online.',
+  );
   const discard = change.getByRole('button', { name: 'Discard' });
   await expect(async () => {
     await change.hover();
-    await expect(discard).toBeVisible({ timeout: 500 });
+    await discard.click({ timeout: 500 });
   }).toPass();
-  await discard.click();
   await expect(toast(page)).toContainText(
     'Discarded new issue “Empty price list copy” and 1 comment',
   );

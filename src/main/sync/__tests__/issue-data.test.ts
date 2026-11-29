@@ -44,7 +44,7 @@ describe('list topics', () => {
     jira.answers.search = () => [issueDto('NW-1')];
     await data.sync.refresh(assigned);
     expect(keys('involved')).toEqual(['NW-1']);
-    expect(announced.flat()).toContain(topics.list('involved'));
+    expect(announced.flat()).toContain('issue_lists');
   });
 
   it('asks Jira nothing while a topic is fresh, unless forced', async () => {
@@ -166,10 +166,12 @@ describe('epic topics', () => {
 
     // Once stale: while fresh it's kept (cache.test.ts).
     data.syncState.markSynced(epic, Date.now() - SYNC_EVERY - 1);
+    const before = announced.length;
     data.keepEpicLists([]);
     expect(keys(epicList('NW-1'))).toEqual([]);
     expect(data.syncState.get(epic).lastSyncedAt).toBeNull();
-    expect(announced.at(-1)).toContain(epic);
+    // The epic's page reads its list again.
+    expect(announced.slice(before).flat()).toContain('issue_lists');
   });
 
   it('keeps the epics asked for', async () => {

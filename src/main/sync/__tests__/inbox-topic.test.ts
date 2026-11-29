@@ -150,15 +150,15 @@ describe('the inbox’s items', () => {
   it('are built once per change, shared by every read', () => {
     vi.useFakeTimers();
     try {
-      const { data, inbox } = setup();
+      const { settings, inbox } = setup();
       const first = inbox.shown();
       expect(inbox.shown()).toBe(first);
-      // Any change, Inbox's or not, builds it again at the next read.
-      data.sync.changed([topics.list('epics')]);
+      // Any write, Inbox's or not, builds it again at the next read.
+      settings.set('jira.offScreen', {});
       const second = inbox.shown();
       expect(second).not.toBe(first);
       expect(inbox.shown()).toBe(second);
-      data.sync.changed([inboxTopic]);
+      settings.set('jira.offScreen', { a: 1 } as never);
       expect(inbox.shown()).not.toBe(second);
     } finally {
       vi.useRealTimers();
@@ -183,20 +183,13 @@ describe('the inbox’s items', () => {
     }
   });
 
-  it('show a write nobody announced at the next read after a moment', () => {
-    vi.useFakeTimers();
-    try {
-      const { inbox } = setup();
-      const before = inbox.shown();
-      // Written without an announcement, as the demo's seed writes.
-      inbox.rules.addAsk(draftAsk('a1'));
-      expect(inbox.shown()).toBe(before);
-      vi.advanceTimersByTime(SHOWN_FOR);
-      expect(inbox.shown()).not.toBe(before);
-      expect(inbox.shown().items.map((item) => item.id)).toEqual(['ask:a1']);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('show a write that went straight to a repository at the next read', () => {
+    const { inbox } = setup();
+    const before = inbox.shown();
+    // Written with no mutation, as the demo's seed writes: its table says so.
+    inbox.rules.addAsk(draftAsk('a1'));
+    expect(inbox.shown()).not.toBe(before);
+    expect(inbox.shown().items.map((item) => item.id)).toEqual(['ask:a1']);
   });
 
   it('never hold a change set waiting for review, nor count it', () => {

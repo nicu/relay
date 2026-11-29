@@ -1,13 +1,8 @@
 // `field`: one Jira field's edit, in the app's shapes until it's pushed.
 
 import { adfMarkdown } from '../../../shared/adf';
-import {
-  RELEASES_LIST,
-  epicList,
-  releaseList,
-} from '../../../shared/data/queries';
+import { epicList, releaseList } from '../../../shared/data/queries';
 import { releaseKey } from '../../../shared/release-readiness';
-import { topics } from '../../../shared/data/topics';
 import { isRichFieldId } from '../../../shared/rich-fields';
 import {
   editField,
@@ -194,24 +189,6 @@ export const fieldKinds = (ctx: OpContext): Record<'field', KindImpl> => ({
       setField(ctx, op.issueKey, op.target, op.payload as FieldValue),
     revert: (op) =>
       setField(ctx, op.issueKey, op.target, op.base as FieldValue),
-    // A new epic moves it between the epics' pages, a fix version between
-    // the releases' (the one it left holds it no more, so says nothing).
-    topics: (op) => {
-      if (op.target === 'fixVersions')
-        return [
-          ...[op.payload, op.base].flatMap((value) =>
-            releaseListsOf(value as FieldValue).map(topics.list),
-          ),
-          topics.list(RELEASES_LIST),
-        ];
-      return op.target === 'parent'
-        ? [op.payload, op.base].flatMap((value) =>
-            value && typeof value === 'object' && 'key' in value
-              ? [topics.list(epicList(String(value.key)))]
-              : [],
-          )
-        : [];
-    },
     push: async (client, op) => {
       const mine = op.payload as FieldValue;
       const theirs = await readField(client, op.issueKey, op.target);

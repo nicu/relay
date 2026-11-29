@@ -3,7 +3,6 @@
 
 import { isApiError } from 'jira.js';
 import { isoDate, startOfWeek } from '../../../shared/calendar';
-import { topics } from '../../../shared/data/topics';
 import type { JiraAccount } from '../../../shared/jira-connection';
 import { transaction } from '../../db/database';
 import type { IssueWorklogRow } from '../../db/issue-details';
@@ -80,11 +79,6 @@ const localIssueWorklog = (op: OutboxOp): IssueWorklogRow => {
   };
 };
 
-const weekTopics = (fields: unknown) => {
-  const at = (fields as { startedAt?: number } | null)?.startedAt;
-  return at === undefined ? [] : [topics.worklogs(worklogWeek(at))];
-};
-
 export function worklogKinds(
   ctx: OpContext,
 ): Record<'worklog.add' | 'worklog.edit' | 'worklog.delete', KindImpl> {
@@ -151,7 +145,6 @@ export function worklogKinds(
     'worklog.add': {
       label: (op) =>
         `Logged ${formatDuration((op.payload as WorklogAddPayload).seconds)}`,
-      topics: (op) => weekTopics(op.payload),
       apply: (op) => putWorklog(op),
       revert: (op) => removeWorklog(op.target),
       push: async (client, op) => {
@@ -178,7 +171,6 @@ export function worklogKinds(
     'worklog.edit': {
       label: (op) =>
         `Worklog changed to ${formatDuration((op.payload as WorklogFields).seconds)}`,
-      topics: (op) => [...weekTopics(op.payload), ...weekTopics(op.base)],
       apply: (op) => editWorklog(op.target, op.payload as WorklogFields),
       revert: (op) =>
         op.base && editWorklog(op.target, op.base as WorklogFields),
@@ -194,10 +186,6 @@ export function worklogKinds(
     },
     'worklog.delete': {
       label: () => 'Worklog deleted',
-      topics: (op) => {
-        const row = (op.base as WorklogDeleteBase | null)?.row;
-        return row ? [topics.worklogs(row.week)] : [];
-      },
       apply: (op) => removeWorklog(op.target),
       revert: (op) => {
         const base = op.base as WorklogDeleteBase | null;

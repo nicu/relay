@@ -4,7 +4,6 @@ import type { AppContext } from '../core/context';
 import type { RecordUndo } from '../data/mutations';
 import { UndoStack, type UndoEntry } from '../data/undo';
 import { transaction } from '../db/database';
-import type { SyncEngine } from '../sync/engine';
 
 /** Steps kept; older ones fall off. */
 const DEPTH = 50;
@@ -46,10 +45,7 @@ async function editingText(contents: WebContents) {
  * `app.undo` store tells menus and ⌘K what they would do, and `app.toast`
  * confirms each step. MCP writes never reach `record`.
  */
-export function registerUndo(
-  context: AppContext,
-  sync: SyncEngine,
-): { record: RecordUndo } {
+export function registerUndo(context: AppContext): { record: RecordUndo } {
   const { commands, stores, db } = context;
   const stack = new UndoStack(DEPTH, context.errors);
 
@@ -96,7 +92,7 @@ export function registerUndo(
       return revert;
     });
 
-  const record: RecordUndo = (plan, topics) => {
+  const record: RecordUndo = (plan) => {
     let revert: UndoEntry['revert'];
     try {
       revert = applyStep({ plan });
@@ -105,7 +101,7 @@ export function registerUndo(
       plan.release?.();
       throw error;
     }
-    stack.push(plan, topics, revert, stores.get('app.page') ?? undefined);
+    stack.push(plan, revert, stores.get('app.page') ?? undefined);
     publish();
     toast(plan.done, undoAction);
   };
@@ -125,7 +121,6 @@ export function registerUndo(
       throw error;
     }
     stack.pushUndone(entry);
-    sync.changed(entry.topics);
     publish();
     toast(`Undone: ${entry.plan.label}`, redoAction);
     // Back where the step was made, so the change is in view; then the
@@ -152,7 +147,6 @@ export function registerUndo(
       throw error;
     }
     stack.pushRedone(entry);
-    sync.changed(entry.topics);
     publish();
     toast(`Redone: ${entry.plan.label}`, undoAction);
     if (entry.place) {

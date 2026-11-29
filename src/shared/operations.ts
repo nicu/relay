@@ -187,7 +187,11 @@ export const query = <I extends z.ZodType, O extends z.ZodType>(
   definition: QueryDefinition<I, O>,
 ) => definition;
 
-/** A mutation, defined once: what it takes and the topics it touches. */
+/**
+ * A mutation, defined once: what it takes and who may run it. What it
+ * writes, windows and main's listeners hear by table (docs/data-layer.md ›
+ * Refresh by table).
+ */
 export interface MutationDefinition<I extends z.ZodType = z.ZodType> {
   /**
    * What it does (`Effect`): a caller outside Relay's windows may run it
@@ -195,8 +199,6 @@ export interface MutationDefinition<I extends z.ZodType = z.ZodType> {
    */
   access: Effect | WindowOnly;
   input: I;
-  /** What it touches: fixed, or from its params (one issue's topic). */
-  touches: Topic[] | ((params: z.input<I>) => Topic[]);
 }
 
 export const mutation = <I extends z.ZodType>(

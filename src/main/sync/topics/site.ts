@@ -50,11 +50,10 @@ export function registerReleaseTopic({
     releases,
     async (_stale, forced) => {
       const failures: unknown[] = [];
-      let read = 0;
       const projects = stores.get('jira.projects');
       await mapLimit(projects, PROJECTS_AT_ONCE, (key) =>
         site.readVersions(key, { forced }).then(
-          (fetched) => void (fetched && read++),
+          () => undefined,
           (error: unknown) => void failures.push(error),
         ),
       );
@@ -64,7 +63,6 @@ export function registerReleaseTopic({
         );
         return times.length > 0 ? Math.min(...times) : undefined;
       }
-      if (read > 0) sync.changed([releases]);
       throw failures[0];
     },
     { freshFor: VERSIONS_FRESH_FOR },

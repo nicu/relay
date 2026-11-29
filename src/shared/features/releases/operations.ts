@@ -35,7 +35,6 @@ export const RELEASE_MUTATIONS = {
       key: z.string(),
       text: z.string().nullable(),
     }),
-    touches: [topics.releases()],
   }),
 };
 

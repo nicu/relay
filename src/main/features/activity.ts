@@ -79,7 +79,6 @@ export function registerActivity(
           scannedAt: Date.now(),
           errors,
         });
-        sync.changed([topic]);
       })
       .finally(() => {
         scanning = null;
@@ -129,14 +128,6 @@ export function registerActivity(
       (passes || weeks.every((w) => sync.isFresh(topics.worklogs(w))))
     )
       syncState.setCursor(topic, passed(passes, { at: started, full }));
-  });
-
-  // Own activity, drafts' status and standup notes (docs/plans/standup.md)
-  // depend on the inbox, the weeks' worklogs and the user's issues: the
-  // table says so (sync/depends-on.ts). So do the working days, days off and Settings › Timesheet's rules.
-  stores.subscribe((id) => {
-    if (id === 'app.preferences' || id === 'calendar.feed')
-      sync.changed([topics.standup()]);
   });
 
   commands.handle('activity.refresh', async (params) => {
@@ -193,7 +184,6 @@ export function registerActivity(
       ...stores.get('activity.scan'),
       scannedAt: null,
     });
-    sync.changed([topic]);
   });
 
   return { activity };

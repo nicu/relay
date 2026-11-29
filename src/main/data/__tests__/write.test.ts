@@ -20,22 +20,16 @@ function setup() {
       }),
     },
   } as unknown as Mutations;
-  const changed: string[][] = [];
-  const write = createWrite(
-    mutations,
-    (plan) => {
-      const revert = plan.capture();
-      plan.apply();
-      steps.push({ plan, revert });
-    },
-    (topics) => void changed.push(topics),
-  );
+  const write = createWrite(mutations, (plan) => {
+    const revert = plan.capture();
+    plan.apply();
+    steps.push({ plan, revert });
+  });
   const also = {
     apply: () => void log.push('resolve'),
     revert: () => void log.push('reopen'),
-    topics: ['inbox' as const],
   };
-  return { log, steps, changed, write, also };
+  return { log, steps, write, also };
 }
 
 describe('a write with something going with it', () => {
@@ -62,16 +56,6 @@ describe('a write with something going with it', () => {
     expect(t.log).toEqual(['write', 'resolve']);
     expect(t.steps).toEqual([]);
   });
-
-  it('announces its topics with the write’s', () => {
-    const t = setup();
-    t.write(
-      'issueCommentAdd',
-      { key: 'NW-1', body: 'Hi' },
-      { record: false, also: t.also },
-    );
-    expect(t.changed.at(-1)).toEqual(['issue:NW-1', 'inbox']);
-  });
 });
 
 describe('several writes made together', () => {
@@ -93,16 +77,11 @@ describe('several writes made together', () => {
         },
       },
     } as unknown as Mutations;
-    const changed: string[][] = [];
-    const write = createWrite(
-      mutations,
-      (step) => {
-        const revert = step.capture();
-        step.apply();
-        steps.push({ plan: step, revert });
-      },
-      (topics) => void changed.push(topics),
-    );
+    const write = createWrite(mutations, (step) => {
+      const revert = step.capture();
+      step.apply();
+      steps.push({ plan: step, revert });
+    });
     const calls = ['NW-1', 'NW-2', 'NW-3', 'NW-4'].map((key) => ({
       mutation: 'issueAssign' as const,
       params: { key, accountId: 'ana' },
@@ -111,7 +90,7 @@ describe('several writes made together', () => {
       label: `Assign ${count} issues`,
       done: `Assigned ${count} issues`,
     });
-    return { log, steps, changed, write, calls, step };
+    return { log, steps, write, calls, step };
   }
 
   it('is one undo step, and one undo puts every one back', () => {
@@ -129,7 +108,6 @@ describe('several writes made together', () => {
     expect(t.log).toEqual(['assign NW-1', 'assign NW-2']);
     t.steps[0].revert();
     expect(t.log.slice(2)).toEqual(['unassign NW-2', 'unassign NW-1']);
-    expect(t.changed).toEqual([['issue:NW-1', 'issue:NW-2']]);
   });
 
   it('just writes each when nothing is recorded', () => {
@@ -156,12 +134,7 @@ describe('a write that fails', () => {
       },
     } as unknown as Mutations;
     const errors = fakeErrors();
-    const write = createWrite(
-      mutations,
-      () => undefined,
-      () => undefined,
-      errors,
-    );
+    const write = createWrite(mutations, () => undefined, errors);
     return { write, errors, mend: () => void (broken = false) };
   }
   const params = { key: 'NW-1', accountId: 'ana' };

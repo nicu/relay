@@ -37,11 +37,8 @@ export interface McpToolDeps {
   commands: Pick<CommandBus, 'run'>;
   /** `app.preferences` (mode, ask before write). */
   stores: Pick<StoreHub, 'get'>;
-  /** Refreshes read topics, reports sync status, announces changes. */
-  sync: Pick<
-    SyncEngine,
-    'read' | 'refresh' | 'refreshAll' | 'status' | 'changed'
-  > &
+  /** Refreshes read topics and reports sync status. */
+  sync: Pick<SyncEngine, 'read' | 'refresh' | 'refreshAll' | 'status'> &
     Partial<Pick<SyncEngine, 'pausedUntil'>>;
   /** MCP approval requests. */
   requests: McpRequestRepository;
@@ -388,7 +385,6 @@ export async function writeOrAsk(
   const request = askInReview(
     {
       requests: deps.requests,
-      changed: (changed) => deps.sync.changed(changed),
       now: deps.now,
       newId: deps.newId,
     },
@@ -437,8 +433,6 @@ export function runNow(
 const callDeps = (deps: McpToolDeps) => ({
   mutations: () => deps.mutations,
   commands: deps.commands,
-  changed: (changed: Parameters<McpToolDeps['sync']['changed']>[0]) =>
-    deps.sync.changed(changed),
 });
 
 /** A result without empty fields or highlight offsets: shorter for a model. */

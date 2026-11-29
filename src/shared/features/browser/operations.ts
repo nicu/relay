@@ -401,7 +401,6 @@ export const CAPTURE_MUTATIONS = {
   captureDelete: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({ ids: z.array(z.string()) }),
-    touches: [topics.captures()],
   }),
 };
 

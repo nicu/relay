@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import { pageOf, type TabsByOwner } from '../../../shared/tabs';
 import { toIssueRow } from '../../jira/issues';
 import {
@@ -23,6 +22,7 @@ function setup(before?: (harness: ReturnType<typeof issueHarness>) => void) {
   const plans: UndoPlan[] = [];
   const undos: (() => void)[] = [];
   const tabs = createTabs({
+    db: harness.db,
     data: harness.data,
     settings: harness.settings,
     stores: harness.stores,
@@ -48,11 +48,12 @@ function setup(before?: (harness: ReturnType<typeof issueHarness>) => void) {
 
 describe('tabs', () => {
   it('opens a tab on any page and keeps it across a restart', () => {
-    const { tabs, pages, settings, stores, data } = setup();
+    const { tabs, pages, settings, stores, data, db } = setup();
     tabs.open({ page: 'my-work' }, headless);
     tabs.open({ page: 'issue:NW-1' }, headless);
     expect(pages()).toEqual(['my-work', 'issue:NW-1']);
     const again = createTabs({
+      db,
       data,
       settings,
       stores,
@@ -148,14 +149,12 @@ describe('tabs', () => {
 
     // Another issue's change during a sync: the tabs look the same.
     data.issues.upsertRows([toIssueRow(issueDto('NW-2'))!]);
-    data.sync.changed([topics.issue('NW-2')]);
     expect(tabsSent()).toBe(0);
 
     // The tab's own issue changed: its row goes out.
     data.issues.upsertRows([
       toIssueRow(issueDto('NW-1', { summary: 'Renamed' }))!,
     ]);
-    data.sync.changed([topics.issue('NW-1')]);
     expect(tabsSent()).toBe(1);
     expect(state().issues['NW-1']?.summary).toBe('Renamed');
   });
@@ -297,6 +296,7 @@ describe('tabs', () => {
     first.tabs.open({ page: 'issue:D-1' }, headless);
     first.tabs.open({ page: 'issue:NW-1' }, headless);
     const again = createTabs({
+      db: first.db,
       data: first.data,
       settings: first.settings,
       stores: first.stores,

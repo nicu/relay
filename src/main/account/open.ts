@@ -2,7 +2,6 @@
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
 
-import { topics } from '../../shared/data/topics';
 import { app, net, powerMonitor } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +11,7 @@ import { adoptAppSettings } from '../db/app-database';
 import { createScope } from './scope';
 import { ownerKey } from '../accounts';
 import { openDatabase } from '../db/database';
-import { recordTables } from '../db/tables';
+import { onWritten, recordTables } from '../db/tables';
 import { clearDataSizes } from '../db/storage';
 import { createSettings } from '../db/settings';
 import { registerAppFeature } from '../features/app';
@@ -159,9 +158,16 @@ export function openAccount(base: AppBase): AccountContext {
       // Offline, the demo's Search Jira finds its issues stored nowhere yet.
       DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
     );
-    load.watch(data.sync);
+    load.watch(db);
     registerIndexing({
-      sync: data.sync,
+      marked: (listener) =>
+        context.scope.add(
+          onWritten(
+            db,
+            ['issue_search_dirty', 'issue_mentions_dirty'],
+            listener,
+          ),
+        ),
       search: data.search,
       mentions: data.mentions,
       errors: context.errors,
@@ -172,16 +178,13 @@ export function openAccount(base: AppBase): AccountContext {
           if (!scope.closed) work();
         }),
     });
-    registerErrors(context, {
-      changed: (changed) => data.sync.changed(changed),
-    });
+    registerErrors(context);
     // The Assistant's default skills, once as the account opens, so reading
     // them never writes (docs/skills.md).
-    if (repositoriesOf(db).skills.seed()) data.sync.changed([topics.skills()]);
+    repositoriesOf(db).skills.seed();
     // A capture saved, deleted or brought back: this account's windows hear.
     context.scope.add(
       context.captures.onChange(() => {
-        data.sync.changed([topics.captures()]);
         recordTables(db).mark(['captures']);
       }),
     );
@@ -194,7 +197,6 @@ export function openAccount(base: AppBase): AccountContext {
     const attachments = registerAttachments(context, {
       jira,
       issueDetails: data.issueDetails,
-      changed: (changed) => data.sync.changed(changed),
       reads: data.cache,
       pendingFiles,
     });
@@ -215,7 +217,7 @@ export function openAccount(base: AppBase): AccountContext {
     registerWeek(context);
     registerSearch(context);
     const activity = registerActivity(context, jira, data);
-    const undo = registerUndo(context, data.sync);
+    const undo = registerUndo(context);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
     registerSetup(context);
@@ -325,12 +327,7 @@ export function openAccount(base: AppBase): AccountContext {
         me: () => settings.get('jira.account')?.id ?? null,
       }),
     };
-    const write = createWrite(
-      inbox.mutations,
-      undo.record,
-      (touched) => data.sync.changed(touched),
-      context.errors,
-    );
+    const write = createWrite(inbox.mutations, undo.record, context.errors);
     scope.add(
       registerDataIpc(queries, write, data.sync, context.errors, load.read),
     );
@@ -340,14 +337,7 @@ export function openAccount(base: AppBase): AccountContext {
       sync: data.sync,
       took: load.readInWorker,
     });
-    registerWriteCommands(
-      context,
-      write,
-      queries,
-      inbox.rules,
-      (touched) => data.sync.changed(touched),
-      outbox,
-    );
+    registerWriteCommands(context, write, queries, inbox.rules, outbox);
     registerDecisions(context, { write });
     // One action vocabulary's executor (docs/actions.md).
     registerActions(context, { write, queries });
@@ -367,7 +357,8 @@ export function openAccount(base: AppBase): AccountContext {
           : null;
       },
       me: () => settings.get('jira.account')?.id ?? null,
-      onChanged: (listener) => data.sync.onChanged(listener),
+      settingsWritten: (listener) =>
+        context.scope.add(onWritten(db, ['settings'], listener)),
     });
     registerPlaybookFiles(context, {
       playbooks: () => context.stores.get('playbooks'),
@@ -404,8 +395,10 @@ export function openAccount(base: AppBase): AccountContext {
             issue.summary,
           ]),
         ),
-      onChanged: (listener) => data.sync.onChanged(listener),
-      changed: (touched) => data.sync.changed(touched),
+      written: (listener) =>
+        context.scope.add(
+          onWritten(db, ['timer_entries', 'timer_events', 'issues'], listener),
+        ),
       drafts: repositoriesOf(db).worklogDrafts,
       worklogs: data.worklogs,
       // The user's latest commit or Jira change on an issue (Activity's
@@ -436,13 +429,11 @@ export function openAccount(base: AppBase): AccountContext {
       write,
       queries,
       repo: inbox.changeSets,
-      changed: (touched) => data.sync.changed(touched),
     });
     registerPlugins(context, {
       queries,
       write,
       requests: inbox.requests,
-      changed: (touched) => data.sync.changed(touched),
     });
     // Tests' seeds (e2e/helpers.ts `seed`): only in the demo.
     if (DEMO_DIR)
@@ -450,7 +441,6 @@ export function openAccount(base: AppBase): AccountContext {
         issues: data.issues,
         rules: inbox.rules,
         requests: inbox.requests,
-        changed: (touched) => data.sync.changed(touched),
       });
     const mcpTools = createMcpToolset({
       made: inbox.made,
@@ -467,18 +457,16 @@ export function openAccount(base: AppBase): AccountContext {
       queries,
       mutations: inbox.mutations,
       record: undo.record,
-      changed: (changed) => data.sync.changed(changed),
       mcpTools,
       proposeChanges: changeSets.propose,
     });
     registerAgents(context, { queries });
     registerStandup(context, { queries });
-    registerHandover(context, { queries, sync: data.sync });
+    registerHandover(context, { queries });
     const mcp = registerMcp(context, {
       host: context.mcp,
       toolset: mcpTools,
       requests: inbox.requests,
-      changed: (changed) => data.sync.changed(changed),
     });
     preferences.attachData({
       data,

@@ -1,7 +1,7 @@
 import { createRunMade, type RunMade } from '../../shared/asking';
+import { onWritten } from '../db/tables';
 import { workingHoursPerDay } from '../../shared/calendar';
 import { unreadCount } from '../../shared/data/inbox';
-import { topics } from '../../shared/data/topics';
 import { isoDate } from '../../shared/calendar';
 import { standingReleases } from '../../shared/release-lanes';
 import type { Preferences } from '../../shared/settings';
@@ -53,6 +53,18 @@ import { createReleaseMutations } from './release-mutations';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
 import { repositoriesOf } from '../db/repositories';
+
+/** The tables an inbox build reads that change what it holds. */
+const INBOX_BUILT_FROM = [
+  'inbox_events',
+  'inbox_state',
+  'event_levels',
+  'rule_asks',
+  'rule_matches',
+  'rules',
+  'issues',
+  'worklogs',
+] as const;
 
 export interface InboxData {
   /** Inbox built now, from what's stored (writes that read it back). */
@@ -141,15 +153,12 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   refreshItems(): boolean;
 } {
   const { db, settings, stores, data, onItems } = deps;
-  const { issues, worklogs, syncState, sync } = data;
+  const { issues, worklogs, syncState } = data;
   const repositories = repositoriesOf(db);
   const { inbox, rules, statuses, notifications, changeSets } = repositories;
-  const inboxTopic = topics.inbox();
-  // An expired request leaves the review, so windows hear about it.
-  // Deferred: expiry can happen inside a read.
-  const requests = createMcpRequestRepository(db, {
-    onExpire: () => queueMicrotask(() => sync.changed([topics.requests()])),
-  });
+  // An expired request leaves the review: windows hear `mcp_requests`
+  // written, as for any write.
+  const requests = createMcpRequestRepository(db);
   requests.expire(Date.now());
   const made = createRunMade();
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
@@ -225,7 +234,6 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     held = keys.join();
     issues.keep('needs-me', keys);
     // A list like any other: whoever reads it hears it changed.
-    sync.changed([topics.list('needs-me')]);
   };
 
   // Built once per broadcast and shared by every window's read, instead of
@@ -261,13 +269,15 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     visible = built.items.map((item) => item.id).join();
     return visible !== before;
   };
-  // Any change may be what an item shows: built again at the next read.
-  sync.onChanged(() => {
+  // Any write may be what an item shows: built again at the next read.
+  onWritten(db, null, () => {
     latest = null;
   });
-  // The inbox, or what it's computed from (My work, the weeks, the rules:
-  // sync/depends-on.ts), changed: its items now. After the line above.
-  sync.onTopic(inboxTopic, () => void refreshItems());
+  // What the inbox is built from changed (its events, its state, the
+  // rules and what they decided, the issues, the worklogs): its items now.
+  // After the line above. Not `sync_state` or the settings, which every
+  // sync writes: a build reads every stored event.
+  onWritten(db, INBOX_BUILT_FROM, () => void refreshItems());
   refreshItems();
 
   const mutations = allMutations(deps, {
@@ -287,9 +297,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   const ownIssue = siteIssue(() => stores.get('jira.projects'), issues);
   const dropForeign = () => {
     if (stores.get('jira.projects').length === 0) return;
-    const drafts = repositoriesOf(db).worklogDrafts;
-    if (dropForeignDrafts(drafts, ownIssue) > 0)
-      sync.changed([topics.drafts()]);
+    dropForeignDrafts(repositoriesOf(db).worklogDrafts, ownIssue);
   };
   dropForeign();
   stores.subscribe((id) => {
@@ -418,7 +426,6 @@ function allMutations(
       mutations: () => mutations,
       commands,
       requests,
-      changed: (touched) => data.sync.changed(touched),
       onApproved: (id) => made.approved(id),
     }),
     ...createChangeSetMutations({ changeSets, mutations: () => mutations }),

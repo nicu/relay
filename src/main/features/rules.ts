@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
+import { onWritten } from '../db/tables';
 import path from 'node:path';
 import { powerMonitor } from 'electron';
 import { pickToOpen, pickToSave } from '../outbound/dialogs';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
-import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import {
   normalizeRule,
@@ -94,7 +94,6 @@ function registerNotifications(
     inbox.notifications.add(
       batch.map((entry) => ({ ...entry, at, batch: at })),
     );
-    sync.changed([topics.notifications()]);
     const prefs = context.stores.get('app.preferences');
     if (prefs.notifyFor === 'off') return;
     const reason = holdReason(prefs, at);
@@ -125,24 +124,17 @@ function registerNotifications(
 function recheckOnWorklogs(
   context: AppContext,
   sync: Sync,
-  { rules, rulesService }: InboxFeature,
+  { rulesService }: InboxFeature,
 ) {
-  const holdingNow = () =>
-    rules
-      .activeMatches()
-      .map((m) => `${m.ruleId}:${m.subject}`)
-      .sort()
-      .join();
   registerWorklogRecheck({
     sync,
+    worklogsWritten: (listener) =>
+      context.scope.add(onWritten(context.db, ['worklogs'], listener)),
     recheck: () => {
       // Due as its account closed: its rules and database are gone.
-      if (context.scope.closed) return false;
-      const before = holdingNow();
+      if (context.scope.closed) return;
       rulesService.recheckState();
-      return holdingNow() !== before;
     },
-    announce: () => sync.changed([topics.inbox()]),
     runsAfterSync: () =>
       context.stores.get('app.preferences').rulesRunAfterSync,
   });
@@ -279,7 +271,6 @@ function startScheduler(
       dryRun: false,
       only: due,
     });
-    sync.changed([topics.rules(), topics.inbox()]);
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wake = () => {
@@ -301,8 +292,9 @@ function startScheduler(
   context.scope.on(powerMonitor, 'resume', wake);
   context.scope.on(powerMonitor, 'unlock-screen', wake);
   context.scope.add(() => clearTimeout(timer));
-  // Deferred: a scheduled run itself announces `rules`.
-  sync.onTopic(topics.rules(), () => setImmediate(wake));
+  // Rules saved or run: what's due may have moved. Deferred: a scheduled
+  // run writes them itself.
+  context.scope.add(onWritten(context.db, ['rules'], () => setImmediate(wake)));
   return wake;
 }
 
@@ -340,23 +332,31 @@ function registerDrafts({ commands }: AppContext, inbox: InboxFeature) {
  * deleted), its item leaves. Returns what reads the turns: they're live
  * state, so each is looked at once.
  */
-function registerReviews(sync: Sync, { rulesService }: InboxFeature) {
+function registerReviews(
+  context: AppContext,
+  sync: Sync,
+  { rulesService }: InboxFeature,
+) {
   const reviewed = new Set<string>();
   const reviewTurns = (turns: Record<string, AssistantTurn> | undefined) => {
-    let added = false;
     for (const turn of Object.values(turns ?? {})) {
       if (reviewed.has(turn.id) || turn.origin.kind === 'app') continue;
       if (turn.state === 'queued' || turn.state === 'running') continue;
       reviewed.add(turn.id);
-      if (rulesService.reviewTurn(turn)) added = true;
+      rulesService.reviewTurn(turn);
     }
-    if (added) sync.changed([topics.inbox(), topics.notifications()]);
   };
 
   const resolveReviews = () => {
-    if (rulesService.resolveReviews()) sync.changed([topics.inbox()]);
+    rulesService.resolveReviews();
   };
-  sync.onTopic(topics.conversations(), resolveReviews);
+  context.scope.add(
+    onWritten(
+      context.db,
+      ['conversations', 'conversation_messages'],
+      resolveReviews,
+    ),
+  );
   resolveReviews();
   return reviewTurns;
 }
@@ -379,6 +379,7 @@ export function registerRules(
   );
   const refreshStatuses = registerStatusTopic({
     client: () => jira.client(),
+    db: context.db,
     sync,
     cache: data.cache,
     issues: data.issues,
@@ -393,7 +394,7 @@ export function registerRules(
   registerRuleCommands(context, inbox);
   const wake = startScheduler(context, sync, inbox, notifications);
   registerDrafts(context, inbox);
-  const reviewTurns = registerReviews(sync, inbox);
+  const reviewTurns = registerReviews(context, sync, inbox);
 
   context.stores.subscribe((id, value) => {
     if (id === 'assistant.turns') {

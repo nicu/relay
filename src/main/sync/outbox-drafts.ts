@@ -7,7 +7,6 @@ import {
   newIssueKey,
 } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
-import { topics, type Topic } from '../../shared/data/topics';
 import { transaction } from '../db/database';
 import type { NewOutboxOp, OutboxOp } from '../db/outbox';
 import type { FieldValue } from '../jira/issue-edits';
@@ -27,9 +26,6 @@ export interface DraftContext
     Pick<OpContext, 'db' | 'issues' | 'outbox' | 'reapply' | 'kick'>,
     Pick<OutboxDeps, 'changed' | 'renamed' | 'discarded'> {
   cancelOp(op: OutboxOp): void;
-  topicsOf(
-    ...ops: Pick<OutboxOp, 'kind' | 'target' | 'payload' | 'base'>[]
-  ): Topic[];
 }
 
 /** A draft's field and assignee edits folded into its create's payload. */
@@ -141,7 +137,7 @@ export function unpublishDraft(ctx: DraftContext, to: string, from: string) {
     ctx.reapply([from]);
   });
   ctx.renamed?.(to, from);
-  ctx.changed([to, from], [topics.list('drafts'), topics.list('assigned')]);
+  ctx.changed([to, from]);
 }
 
 /**
@@ -169,10 +165,7 @@ export function discardDrafts(
       ctx.issues.forget(key);
     }
   });
-  ctx.changed(
-    [...new Set([...drafts, ...ops.map((op) => op.issueKey)])],
-    ctx.topicsOf(...ops),
-  );
+  ctx.changed([...new Set([...drafts, ...ops.map((op) => op.issueKey)])]);
   ctx.discarded?.(drafts);
   return ops.map((op) => ({
     issueKey: op.issueKey,
@@ -192,5 +185,5 @@ export function restoreDrafts(ctx: DraftContext, ops: NewOutboxOp[]) {
     for (const op of ops) ctx.outbox.add(op);
     ctx.reapply(keys);
   });
-  ctx.changed(keys, ctx.topicsOf(...ops));
+  ctx.changed(keys);
 }

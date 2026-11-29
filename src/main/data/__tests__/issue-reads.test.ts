@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import {
   issueDto,
   issueHarness,
@@ -69,7 +68,7 @@ describe('JQL search', () => {
     const found = await reads.jqlSearch('project = NW');
     expect(found.map((issue) => issue.key)).toEqual(['NW-1']);
     expect(keys('jql')).toEqual(['NW-1']);
-    expect(announced.flat()).toContain(topics.list('jql'));
+    expect(announced.flat()).toContain('issue_lists');
   });
 
   it('words a syntax error for the caller', async () => {
@@ -100,16 +99,6 @@ describe('text search', () => {
     };
     expect(await reads.textSearch('and')).toEqual([]);
   });
-
-  it('tells lists only when it refreshed a row they may show', async () => {
-    const { reads, jira, announced } = issueHarness();
-    jira.answers.search = () => [issueDto('NW-1')];
-    await reads.textSearch('login');
-    expect(announced.at(-1)).not.toContain(topics.list('assigned'));
-    // Another text: the same again is the cache's (cache.test.ts).
-    await reads.textSearch('login page');
-    expect(announced.at(-1)).toContain(topics.list('assigned'));
-  });
 });
 
 describe('Search Jira', () => {
@@ -124,7 +113,7 @@ describe('Search Jira', () => {
       keys: ['NW-7', 'NW-3'],
     });
     expect(keys('searched').sort()).toEqual(['NW-3', 'NW-7']);
-    expect(announced.flat()).toContain(topics.search());
+    expect(announced.flat()).toContain('issue_lists');
   });
 
   it('asks nothing for operators alone', async () => {

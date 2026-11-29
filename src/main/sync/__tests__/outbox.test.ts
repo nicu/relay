@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { RateLimitError } from 'jira.js';
+import { QUERY_READS } from '../../../shared/data/queries';
 import {
   CLIENT_REFUSED,
   JiraAuthError,
   SIGN_IN_EXPIRED,
 } from '../../jira/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import { worklogWeek } from '../ops/worklogs';
 import {
   ANA,
@@ -1909,7 +1909,6 @@ describe('drafts', () => {
 
 describe('what a worklog tells its week', () => {
   const week = worklogWeek(T0);
-  const topic = topics.worklogs(week);
 
   const stored = (h: Harness) =>
     h.worklogs.put({
@@ -1925,23 +1924,31 @@ describe('what a worklog tells its week', () => {
       raw: '{}',
     });
 
-  it('a delete names it, on an op that stays', () => {
+  /** Its week shows it: the worklogs written (windows read them again). */
+  const toldWeek = (h: Harness) => {
+    expect(h.lastChange()?.keys).toEqual(['NW-1']);
+    expect(h.written()).toContain('worklogs');
+  };
+
+  it('a delete tells it, on an op that stays', () => {
     const h = offline();
     h.seed('NW-1');
     stored(h);
+    h.written();
     h.write('worklog.delete', 'NW-1', '9', null);
-    expect(h.lastChange()).toEqual({ keys: ['NW-1'], topics: [topic] });
+    toldWeek(h);
   });
 
-  it('a delete that drops a worklog not yet in Jira names it', () => {
+  it('a delete that drops a worklog not yet in Jira tells it', () => {
     const h = offline();
     h.seed('NW-1');
     h.write('worklog.add', 'NW-1', 'local:1', worklog());
+    h.written();
     h.write('worklog.delete', 'NW-1', 'local:1', null);
-    expect(h.lastChange()).toEqual({ keys: ['NW-1'], topics: [topic] });
+    toldWeek(h);
   });
 
-  it('a delete that drops an edited worklog names the week it ended up in', () => {
+  it('a delete that drops an edited worklog leaves the week it ended up in', () => {
     const h = offline();
     h.seed('NW-1');
     const later = T0 + 7 * 24 * 3600_000;
@@ -1951,50 +1958,54 @@ describe('what a worklog tells its week', () => {
       seconds: 60,
       comment: null,
     });
+    expect(h.worklogs.week(worklogWeek(later)).length).toBe(1);
+    h.written();
     h.write('worklog.delete', 'NW-1', 'local:1', null);
-    expect(h.lastChange()).toEqual({
-      keys: ['NW-1'],
-      topics: [topics.worklogs(worklogWeek(later))],
-    });
+    toldWeek(h);
+    expect(h.worklogs.week(worklogWeek(later))).toEqual([]);
   });
 
-  it('a delete behind a waiting edit names it', () => {
+  it('a delete behind a waiting edit tells it', () => {
     const h = offline();
     h.seed('NW-1');
     stored(h);
     const base = { startedAt: T0, seconds: 3600, comment: null };
     h.write('worklog.edit', 'NW-1', '9', { ...base, seconds: 60 }, base);
+    h.written();
     h.write('worklog.delete', 'NW-1', '9', null);
     expect(h.ops().map((op) => op.kind)).toEqual([
       'worklog.edit',
       'worklog.delete',
     ]);
-    expect(h.lastChange()).toEqual({ keys: ['NW-1'], topics: [topic] });
+    toldWeek(h);
   });
 
-  it('a delete behind the add’s push names it', async () => {
+  it('a delete behind the add’s push tells it', async () => {
     const h = outboxHarness();
     h.seed('NW-1');
-    let changed;
+    let tables: string[] = [];
     h.jira.issueWorklogs.addWorklog.mockImplementationOnce(async () => {
+      h.written();
       h.write('worklog.delete', 'NW-1', 'local:1', null);
-      changed = h.lastChange();
+      tables = h.written();
       return { id: '55', timeSpentSeconds: 3600 } as never;
     });
     h.write('worklog.add', 'NW-1', 'local:1', worklog());
     await h.flush();
-    expect(changed).toEqual({ keys: ['NW-1'], topics: [topic] });
+    expect(tables).toContain('worklogs');
     expect(h.jira.issueWorklogs.deleteWorklog).toHaveBeenCalledWith({
       issueIdOrKey: 'NW-1',
       id: '55',
     });
   });
 
-  it('a delete of a worklog no week holds names none', () => {
+  it('a delete of a worklog no week holds writes none', () => {
     const h = offline();
     h.seed('NW-1');
+    h.written();
     h.write('worklog.delete', 'NW-1', '9', null);
-    expect(h.lastChange()).toEqual({ keys: ['NW-1'], topics: [] });
+    expect(h.lastChange()).toEqual({ keys: ['NW-1'] });
+    expect(h.written()).not.toContain('worklogs');
   });
 
   it('a delete with its base named by the caller keeps it', () => {
@@ -2002,47 +2013,51 @@ describe('what a worklog tells its week', () => {
     h.seed('NW-1');
     stored(h);
     const row = h.worklogs.row('9');
+    h.written();
     h.write('worklog.delete', 'NW-1', '9', null, { row, issueRow: null });
     expect(h.ops()[0].base).toEqual({ row, issueRow: null });
-    expect(h.lastChange()?.topics).toEqual([topic]);
+    toldWeek(h);
   });
 
-  it('cancelling and discarding a delete name it, and put it back', () => {
+  it('cancelling and discarding a delete tell it, and put it back', () => {
     const h = offline();
     h.seed('NW-1');
     stored(h);
     const id = h.write('worklog.delete', 'NW-1', '9', null) as number;
+    h.written();
     h.outbox.cancel(id);
-    expect(h.lastChange()?.topics).toEqual([topic]);
+    toldWeek(h);
     expect(h.worklogs.row('9')).not.toBeNull();
 
     const again = h.write('worklog.delete', 'NW-1', '9', null) as number;
+    h.written();
     h.outbox.discard(again);
-    expect(h.lastChange()?.topics).toEqual([topic]);
+    toldWeek(h);
     expect(h.worklogs.row('9')).not.toBeNull();
   });
 
-  it('a push names it, before and after', async () => {
+  it('a push tells it, through the outbox its week reads', async () => {
     const h = outboxHarness();
     h.seed('NW-1');
     stored(h);
     h.write('worklog.delete', 'NW-1', '9', null);
+    h.written();
     await h.flush();
-    // Marked pushing, written, pushed.
-    expect(h.changes.map((change) => change.topics)).toEqual([
-      [topic],
-      [topic],
-      [topic],
-    ]);
+    // The row went at the write; the push moves its op (pushing, then
+    // done), which the week's pending marks are read from.
+    expect(h.written()).toContain('outbox');
+    expect(QUERY_READS.worklogs).toContain('outbox');
   });
 
-  it('an add and an edit name theirs, both weeks for a moved one', () => {
+  it('an add and an edit tell theirs, a moved one going to its new week', () => {
     const h = offline();
     h.seed('NW-1');
+    h.written();
     h.write('worklog.add', 'NW-1', 'local:1', worklog());
-    expect(h.lastChange()?.topics).toEqual([topic]);
+    toldWeek(h);
     stored(h);
     const later = T0 + 7 * 24 * 3600_000;
+    h.written();
     h.write(
       'worklog.edit',
       'NW-1',
@@ -2050,10 +2065,7 @@ describe('what a worklog tells its week', () => {
       { startedAt: later, seconds: 60, comment: null },
       { startedAt: T0, seconds: 60, comment: null },
     );
-    expect(h.lastChange()?.topics).toEqual([
-      topics.worklogs(worklogWeek(later)),
-      topic,
-    ]);
+    toldWeek(h);
     expect(h.worklogs.row('9')?.week).toBe(worklogWeek(later));
   });
 });

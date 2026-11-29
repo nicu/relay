@@ -292,11 +292,6 @@ export function registerInboxTopic({
         passed(passes, { at: began, full, scope, read }),
       );
     }
-    sync.changed([
-      topics.rules(),
-      topics.notifications(),
-      topics.list('mentioned'),
-    ]);
   });
 
   let keepDays = stores.get('app.preferences').keepDays;

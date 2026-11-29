@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import type { Topic } from '../../../shared/data/topics';
+import { onWritten } from '../../db/tables';
 import type { TimersState } from '../../../shared/timers';
 import { toolHarness } from '../../mcp/__tests__/harness';
 import { createTimerRepository } from '../../db/timers';
@@ -69,18 +69,11 @@ function setup() {
     }),
   } as Mutations;
   const steps: { plan: UndoPlan; revert: () => void }[] = [];
-  const listeners: ((topics: Topic[]) => void)[] = [];
-  const announce = (topics: Topic[]) =>
-    listeners.forEach((listener) => listener(topics));
-  const write = createWrite(
-    mutations,
-    (plan) => {
-      const revert = plan.capture();
-      plan.apply();
-      steps.push({ plan, revert });
-    },
-    announce,
-  );
+  const write = createWrite(mutations, (plan) => {
+    const revert = plan.capture();
+    plan.apply();
+    steps.push({ plan, revert });
+  });
   const handlers = new Map<string, Handler>();
   let store: TimersState = { day: '', entries: [] };
   const power = new Map<string, () => void>();
@@ -111,8 +104,12 @@ function setup() {
     write,
     timers: repo,
     summaries: (keys) => new Map(keys.map((key) => [key, `Summary of ${key}`])),
-    onChanged: (listener) => void listeners.push(listener),
-    changed: announce,
+    written: (listener) =>
+      void onWritten(
+        harness.db,
+        ['timer_entries', 'timer_events', 'issues'],
+        listener,
+      ),
     drafts,
     worklogs: worklogs as never,
     lastSignal: () => undefined,
@@ -127,7 +124,6 @@ function setup() {
     write,
     {} as never,
     {} as never,
-    () => undefined,
     {} as never,
   );
   const command = (id: string, params?: unknown, inWindow = true) =>

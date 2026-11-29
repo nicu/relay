@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { onWritten } from '../../db/tables';
 import { NOW, toolHarness } from '../../mcp/__tests__/harness';
 import { createChangeSetRepository } from '../../db/change-sets';
 import { registerDecisions } from '../../features/decisions';
@@ -30,16 +31,14 @@ function setup() {
     createChangeSetMutations({ changeSets: repo, mutations: () => mutations }),
   );
   const steps: { plan: UndoPlan; revert: () => void }[] = [];
+  // What each committed write wrote, by table.
   const changed: string[][] = [];
-  const write = createWrite(
-    mutations,
-    (plan) => {
-      const revert = plan.capture();
-      plan.apply();
-      steps.push({ plan, revert });
-    },
-    (topics) => void changed.push(topics),
-  );
+  onWritten(harness.db, null, (tables) => void changed.push(tables));
+  const write = createWrite(mutations, (plan) => {
+    const revert = plan.capture();
+    plan.apply();
+    steps.push({ plan, revert });
+  });
   const handlers = new Map<string, Handler>();
   registerDecisions(
     {
@@ -57,7 +56,6 @@ function setup() {
     queries: harness.queries,
     commands: { run: (async () => undefined) as never },
     projects: () => ['NW'],
-    changed: () => undefined,
   });
   harness.addIssue('NW-100', {
     issue_type: 'Epic',

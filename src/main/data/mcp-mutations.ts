@@ -11,11 +11,9 @@ import type { CommandBus } from '../core/commands';
 import { MCP_REQUEST_TTL } from '../../shared/mcp';
 import { paramsOfCommand } from '../../shared/commands';
 import {
-  mutationTopics,
   paramsOfMutation,
   type MutationParams,
 } from '../../shared/data/mutations';
-import { topics, type Topic } from '../../shared/data/topics';
 import type {
   McpRequestRepository,
   McpWriteCall,
@@ -29,8 +27,6 @@ export interface McpCallDeps {
   /** The composed mutations (late-bound: they include these). */
   mutations: () => Mutations;
   commands: Pick<CommandBus, 'run'>;
-  /** Announces committed changes (sync.changed). */
-  changed: (topics: Topic[]) => void;
 }
 
 /** What a done write reports to the client. */
@@ -43,7 +39,7 @@ export interface McpWriteDone {
 
 /**
  * Runs a stored call now, outside the undo stack (MCP writes are never
- * recorded), and announces what it touched.
+ * recorded).
  */
 export async function performMcpCall(
   deps: McpCallDeps,
@@ -52,9 +48,7 @@ export async function performMcpCall(
 ): Promise<McpWriteDone> {
   if ('mutation' in call) {
     const params = paramsOfMutation(call.mutation, call.params);
-    const touched = mutationTopics(call.mutation, params);
-    runMutation(deps.mutations(), call.mutation, params, touched);
-    deps.changed(touched);
+    runMutation(deps.mutations(), call.mutation, params);
     return { status: 'done', message: `Done: ${summary}.` };
   }
   const result = await deps.commands.run(
@@ -74,14 +68,13 @@ export interface ReviewAsker {
 
 /**
  * Stores a write that waits for the user's OK in Relay's review (the
- * sidebar's `N to review`, never Inbox) and announces it; the same request
+ * sidebar's `N to review`, never Inbox); the same request
  * whoever asked (an MCP client, the Assistant, a plugin). Approving it runs
  * the call as `performMcpCall` would have.
  */
 export function askInReview(
   deps: {
     requests: Pick<McpRequestRepository, 'create'>;
-    changed: (topics: Topic[]) => void;
     now?: () => number;
     newId?: () => string;
   },
@@ -103,7 +96,6 @@ export function askInReview(
     summary: input.summary,
     at: (deps.now ?? Date.now)(),
   });
-  deps.changed([topics.requests()]);
   return request;
 }
 
@@ -134,30 +126,12 @@ export function createMcpMutations(
     return request;
   };
 
-  /**
-   * What approving touches: the review, and what the stored write does (a
-   * command's call announces its own as it runs).
-   */
-  const approvedTopics = (id: string): Topic[] => {
-    const call = requests.get(id)?.call;
-    return [
-      topics.requests(),
-      ...(call && 'mutation' in call
-        ? mutationTopics(
-            call.mutation,
-            paramsOfMutation(call.mutation, call.params),
-          )
-        : []),
-    ];
-  };
-
   /** A command's outcome landed: the review shows it. */
   const landed = (
     id: string,
     outcome: { result?: unknown; error?: string },
   ) => {
     requests.setOutcome(id, outcome);
-    deps.changed([topics.requests()]);
   };
 
   /** Not recorded: approve with no undo (or nothing to undo). */
@@ -237,7 +211,6 @@ export function createMcpMutations(
     mcpRequestApprove: {
       run: ({ id }) => approve(id),
       undoable: ({ id }) => approvePlan(id),
-      topics: ({ id }) => approvedTopics(id),
     },
     mcpRequestDeny: {
       run: ({ id }) => {

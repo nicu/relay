@@ -97,11 +97,7 @@ const json = (value: unknown) =>
 
 export function createMcpRequestRepository(
   db: Database,
-  options: {
-    now?: () => number;
-    /** Called when pending requests expired (on any read or `expire`). */
-    onExpire?: () => void;
-  } = {},
+  options: { now?: () => number } = {},
 ): McpRequestRepository {
   const now = options.now ?? Date.now;
   const insert = db.prepare(
@@ -138,7 +134,6 @@ export function createMcpRequestRepository(
       expire.run(MCP_REQUEST_TTL, at - MCP_REQUEST_TTL).changes,
     );
     prune.run(at - 7 * MCP_REQUEST_TTL);
-    if (changed > 0) options.onExpire?.();
     return changed;
   };
 

@@ -6,14 +6,13 @@ export const RECHECK_AFTER = 200;
 
 interface RecheckDeps {
   sync: {
-    onChanged(listener: (topics: Topic[]) => void): unknown;
     status(): TopicSyncStatus[];
     settled(topic: Topic): Promise<void>;
   };
-  /** Re-checks state and day rules; true when what holds moved. */
-  recheck(): boolean;
-  /** Announces Inbox when it did. */
-  announce(): void;
+  /** Calls back after each committed write to the user's worklogs. */
+  worklogsWritten(listener: () => void): void;
+  /** Re-checks state and day rules (what it moves, windows hear by table). */
+  recheck(): void;
   /** "Run rules after sync": an inbox sync's own run decides what holds. */
   runsAfterSync(): boolean;
   /** `setTimeout` (a test passes its own). */
@@ -29,8 +28,8 @@ interface RecheckDeps {
  */
 export function registerWorklogRecheck({
   sync,
+  worklogsWritten,
   recheck,
-  announce,
   runsAfterSync,
   later = (work, ms) => setTimeout(work, ms),
 }: RecheckDeps) {
@@ -38,9 +37,7 @@ export function registerWorklogRecheck({
   let waiting = false;
   const inboxSyncing = () =>
     sync.status().some((s) => s.topic === inboxTopic && s.state === 'syncing');
-  const check = () => {
-    if (recheck()) announce();
-  };
+  const check = () => recheck();
   const fire = () => {
     waiting = false;
     if (!inboxSyncing()) {
@@ -55,8 +52,7 @@ export function registerWorklogRecheck({
       check();
     });
   };
-  sync.onChanged((changed) => {
-    if (!changed.some((t) => t.startsWith('worklogs:'))) return;
+  worklogsWritten(() => {
     if (waiting) return;
     waiting = true;
     later(fire, RECHECK_AFTER);

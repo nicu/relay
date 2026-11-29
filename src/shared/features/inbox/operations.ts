@@ -161,7 +161,6 @@ export const INBOX_MUTATIONS = {
   inboxMarkRead: mutation({
     access: 'local',
     input: z.object({ ids }),
-    touches: [topics.inbox()],
   }),
   /**
    * Marks items unread: all of each item, or from one event on (`from`, the
@@ -170,25 +169,21 @@ export const INBOX_MUTATIONS = {
   inboxMarkUnread: mutation({
     access: 'local',
     input: z.object({ ids, from: z.number().optional() }),
-    touches: [topics.inbox()],
   }),
   /** Marks every listed (not snoozed) item read, or unread. */
   inboxMarkAll: mutation({
     access: windowOnly('local', 'window'),
     input: z.object({ read: z.boolean() }),
-    touches: [topics.inbox()],
   }),
   /** Clears items until something new happens on them. */
   inboxClear: mutation({
     access: windowOnly('local', 'command'),
     input: z.object({ ids, how: z.enum(['done', 'dismissed']) }),
-    touches: [topics.inbox()],
   }),
   /** Marks every listed (not snoozed) item done, or only the read ones. */
   inboxClearAll: mutation({
     access: windowOnly('local', 'window'),
     input: z.object({ onlyRead: z.boolean().optional() }),
-    touches: [topics.inbox()],
   }),
   /** Hides items until a time or a condition, whichever is given. */
   inboxSnooze: mutation({
@@ -198,13 +193,11 @@ export const INBOX_MUTATIONS = {
       until: z.number().optional(),
       condition: condition.optional(),
     }),
-    touches: [topics.inbox()],
   }),
   /** Brings snoozed items back now. */
   inboxWake: mutation({
     access: windowOnly('local', 'command'),
     input: z.object({ ids }),
-    touches: [topics.inbox()],
   }),
 };
 

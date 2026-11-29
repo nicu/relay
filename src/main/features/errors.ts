@@ -1,11 +1,10 @@
 // Error log (docs/data-layer.md › Error log): the store, commands and upkeep
 // around `context.errors`, which every source records into. Keeps
-// `errors.unseen` for the sidebar, tells windows the `errors` topic changed,
-// drops what is older than the keep window, and records the Assistant's
+// `errors.unseen` for the sidebar (windows hear `error_log` as it's
+// written), drops what is older than the keep window, and records the Assistant's
 // failed turns from its store, so its worker needs no hook of its own.
 
 import type { AssistantTurn } from '../../shared/assistant';
-import { topics, type Topic } from '../../shared/data/topics';
 import { errorReport } from '../../shared/errors';
 import { keepWindow } from '../../shared/settings';
 import type { AppContext } from '../core/context';
@@ -13,16 +12,17 @@ import type { AppContext } from '../core/context';
 /** How often what is past the keep window goes. */
 const PRUNE_EVERY = 60 * 60_000;
 
-export function registerErrors(
-  { commands, stores, errors, scope }: AppContext,
-  { changed }: { changed: (topics: Topic[]) => void },
-) {
+export function registerErrors({
+  commands,
+  stores,
+  errors,
+  scope,
+}: AppContext) {
   const { repository } = errors;
 
   stores.define('errors.unseen', repository.unseen());
   errors.onChange(() => {
     stores.set('errors.unseen', repository.unseen());
-    changed([topics.errors()]);
   });
 
   // Kept for as long as other history is (Settings › Data › Keep history for).

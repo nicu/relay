@@ -127,11 +127,13 @@ export const ACTIVITY_QUERIES = {
     access: 'read',
     input: z.object({ from: day, to: day }),
     output: typed<Activity>(),
+    // And the linked repositories (preferences, in `settings`): a scan reads them.
     reads: [
       'activity_events',
       'git_commits',
       'inbox_events',
       'issues',
+      'settings',
       'sync_state',
       'worklogs',
     ],
@@ -146,11 +148,13 @@ export const ACTIVITY_QUERIES = {
     access: 'read',
     input: z.object({}),
     output: typed<WorkedOn>(),
+    // And the linked repositories (preferences, in `settings`): a scan reads them.
     reads: [
       'activity_events',
       'git_commits',
       'inbox_events',
       'issues',
+      'settings',
       'sync_state',
       'worklogs',
     ],
@@ -164,8 +168,10 @@ export const ACTIVITY_QUERIES = {
     access: 'read',
     input: z.object({ date: day }),
     output: typed<Standup>(),
+    // And the calendar feed’s days off (`calendar`, held in memory).
     reads: [
       'activity_events',
+      'calendar',
       'git_commits',
       'inbox_events',
       'issue_lists',
@@ -181,8 +187,10 @@ export const ACTIVITY_QUERIES = {
     access: 'read',
     input: z.object({ date: day }),
     output: typed<Issue[]>(),
+    // And the calendar feed’s days off (`calendar`, held in memory).
     reads: [
       'activity_events',
+      'calendar',
       'git_commits',
       'inbox_events',
       'issue_lists',
@@ -224,7 +232,9 @@ export const ACTIVITY_QUERIES = {
     access: 'read',
     input: z.object({ date: day.optional() }).optional(),
     output: typed<Handover>(),
+    // And the calendar feed’s days off (`calendar`, held in memory).
     reads: [
+      'calendar',
       'inbox_events',
       'issue_comments',
       'issue_development',

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
+import { onWritten } from '../../db/tables';
 import { testDatabase } from '../../../test/db';
 import { MockIssueRow } from '../../../test/rows';
 import { createIssueRepository } from '../../db/issues';
@@ -18,7 +18,9 @@ function setup() {
   const issues = createIssueRepository(db);
   const rules = createRulesRepository(db);
   const requests = createMcpRequestRepository(db, { now: () => 5 });
+  // What each committed write wrote, by table.
   const announced: string[][] = [];
+  onWritten(db, null, (tables) => void announced.push(tables));
   // The handler as the bus would run it (core/commands.ts needs Electron).
   let handler: (seed: DemoSeed) => void = () => undefined;
   const commands = {
@@ -36,7 +38,6 @@ function setup() {
       issues,
       rules,
       requests,
-      changed: (touched) => announced.push(touched),
       now: () => 5,
     },
   );
@@ -49,6 +50,7 @@ describe('demo.seed', () => {
     issues.upsertRows(
       ['NW-3', 'NW-1', 'NW-2'].map((key) => MockIssueRow({ key })),
     );
+    announced.length = 0;
     await commands.run('demo.seed', {
       lists: [{ list: 'triage', keys: ['NW-3', 'NW-1', 'NW-404'] }],
     });
@@ -56,7 +58,7 @@ describe('demo.seed', () => {
       'NW-3',
       'NW-1',
     ]);
-    expect(announced).toEqual([[topics.list('triage')]]);
+    expect(announced.flat()).toContain('issue_lists');
   });
 
   it('stores a rule’s ask and an MCP request waiting, and announces Inbox and the review', async () => {
@@ -91,7 +93,9 @@ describe('demo.seed', () => {
     expect(requests.pending()).toMatchObject([
       { id: 'request-1', status: 'pending', createdAt: 5 },
     ]);
-    expect(announced).toEqual([[topics.inbox(), topics.requests()]]);
+    expect(announced.flat()).toEqual(
+      expect.arrayContaining(['rule_asks', 'mcp_requests']),
+    );
   });
 
   it('announces nothing for an empty seed', async () => {

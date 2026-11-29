@@ -11,7 +11,6 @@
 import path from 'node:path';
 import { BrowserWindow, utilityProcess } from 'electron';
 import type { TurnOrigin } from '../../shared/assistant';
-import type { Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
 import type { Queries } from '../data/queries';
@@ -27,8 +26,6 @@ export interface ConversationDeps {
   mutations: Mutations;
   /** The undo stack's `record` (features/undo.ts). */
   record: RecordUndo;
-  /** Tells every window the topics changed. */
-  changed: (topics: Topic[]) => void;
   /** Relay's data for general conversations: the MCP server's tools (read ones only). */
   mcpTools: McpToolset;
   /** Proposes a change-set skill's answer for review (features/change-sets.ts). */

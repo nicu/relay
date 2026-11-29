@@ -20,7 +20,6 @@ import type {
   VersionRef,
 } from '../../shared/jira-site';
 import type { SprintRef } from '../../shared/sprints';
-import type { Topic } from '../../shared/data/topics';
 import type { ErrorRecorder } from '../errors/log';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';
 import { SyncEngine, type SyncHost } from '../sync/engine';
@@ -119,14 +118,8 @@ export interface IssueData {
     stop: () => boolean,
     onFailed?: (key: string, error: Error) => void,
   ): Promise<number>;
-  /**
-   * Stores an issue's remote links and development, unless read lately, and
-   * tells `announce` (by default `sync.changed`) of its topic.
-   */
-  storeExtras(
-    key: string,
-    options?: { force?: boolean; announce?: (topic: Topic) => void },
-  ): Promise<void>;
+  /** Stores an issue's remote links and development, unless read lately. */
+  storeExtras(key: string, options?: { force?: boolean }): Promise<void>;
   /**
    * Keeps the issue lists of these epics only (open and recent tabs, the
    * page shown, the sidebar's); the others go, with the issues no other
@@ -208,7 +201,6 @@ export function createIssueData({
     settings,
     stores,
     issues,
-    changed: (changed) => sync.changed(changed),
     cache,
     errors,
   });
@@ -238,16 +230,16 @@ export function createIssueData({
   registerSiteTopic(deps);
   registerReleaseTopic(deps);
   registerWorklogTopics({ ...deps, worklogs });
-  const { detailTopics, storeDetails, storeExtras } = registerIssueTopics({
+  const { storeDetails, storeExtras } = registerIssueTopics({
     ...deps,
     issueDetails,
     toast,
     online: () => host.online(),
   });
-  const { epicTopics, keepEpicLists } = registerEpicTopics(deps);
+  const { keepEpicLists } = registerEpicTopics(deps);
   registerStatusHistoryTopics({ ...deps, statusHistory });
-  const { projectTopics, keepProjectLists } = registerProjectTopics(deps);
-  const { releaseTopics, keepReleaseLists } = registerReleaseListTopics(deps);
+  const { keepProjectLists } = registerProjectTopics(deps);
+  const { keepReleaseLists } = registerReleaseListTopics(deps);
   // A project's list is kept while the sidebar lists the project (every
   // project of the site, and those of My work's issues) or its page is
   // shown; checked when either changes (both stores are defined by then).
@@ -263,14 +255,6 @@ export function createIssueData({
         ? [page.slice(PROJECT_PAGE.length)]
         : []),
     ]);
-  });
-  // What depends on what: one table (sync/depends-on.ts).
-  sync.declareDependencies({
-    issues,
-    detailTopics,
-    epicTopics,
-    projectTopics,
-    releaseTopics,
   });
 
   const reads = createIssueReads({

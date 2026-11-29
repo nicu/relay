@@ -1,5 +1,4 @@
 import { isApiError } from 'jira.js';
-import { topics, type Topic } from '../../shared/data/topics';
 import { inKnownProject } from '../../shared/issue-key';
 import type { RichTextField } from '../../shared/rich-fields';
 import type { IssueLinkType } from '../../shared/data/models';
@@ -43,8 +42,6 @@ interface SiteDeps {
   settings: Settings;
   stores: Stores;
   issues: IssueRepository;
-  /** Announces changed topics (sync.changed): the Settings modal's fields. */
-  changed: (topics: Topic[]) => void;
   cache: ReadCache;
   errors: ErrorRecorder;
 }
@@ -97,7 +94,6 @@ function siteFields({
   stores,
   issues,
   client,
-  changed,
   cache,
   errors,
 }: SiteDeps) {
@@ -232,7 +228,6 @@ function siteFields({
           fieldsRead = true;
           settings.set('jira.fields', read);
           stores.set('jira.siteFields', shown());
-          changed([topics.settings()]);
         },
       );
       settled(errors, 'fields')[0]();
@@ -247,7 +242,6 @@ function siteFields({
     fieldsRead = true;
     stores.set('jira.siteFields', shown());
     await loadProjects(jira);
-    changed([topics.settings()]);
   };
 
   return {

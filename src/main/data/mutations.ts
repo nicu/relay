@@ -6,11 +6,9 @@
 // `inbox_state` rows they touch and restore them on undo.
 
 import {
-  mutationTopics,
   type MutationName,
   type MutationParams,
 } from '../../shared/data/mutations';
-import type { Topic } from '../../shared/data/topics';
 import { emptyState, type InboxRepository, type ItemState } from '../db/inbox';
 import type { BuiltInbox } from './inbox';
 import { combinePlans, type Revert, type UndoPlan } from './undo';
@@ -24,12 +22,6 @@ export interface MutationImpl<P> {
    * runs, or null when it would change nothing (nothing is recorded).
    */
   undoable?(params: P): UndoPlan | null;
-  /**
-   * The topics it touches when what's stored decides them (an MCP request
-   * runs its stored call), in place of `MUTATION_TOPICS`'. Read before it
-   * runs.
-   */
-  topics?(params: P): Topic[];
 }
 
 export type Mutations = {
@@ -213,7 +205,7 @@ export function createMutations(deps: {
 }
 
 /** Records an undoable write instead of running it (see `features/undo.ts`). */
-export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
+export type RecordUndo = (plan: UndoPlan) => void;
 
 /**
  * Runs a mutation by name with its params. With `record` (writes the user
@@ -221,8 +213,9 @@ export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
  * without it (MCP, background work) it simply runs and is never recorded.
  */
 /**
- * A write by name, as any caller makes it: the mutation runs, and what it
- * touched is announced. `record`: it's the user's own action, an undo step.
+ * A write by name, as any caller makes it: the mutation runs (what it wrote,
+ * windows and main's listeners hear by table). `record`: it's the user's own
+ * action, an undo step.
  */
 /**
  * Local state that goes with a write and comes back with its undo, as one
@@ -231,8 +224,6 @@ export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
 export interface WriteAlso {
   apply(): void;
   revert(): void;
-  /** Topics it changes, announced with the write's. */
-  topics: Topic[];
 }
 
 type WriteOne = <M extends MutationName>(
@@ -281,20 +272,9 @@ const withAlso = (plan: UndoPlan, also: WriteAlso): UndoPlan => ({
   },
 });
 
-/** The topics a write touches: the mutation's own say, else the registry's. */
-export function writeTopics<M extends MutationName>(
-  mutations: Mutations,
-  mutation: M,
-  params: MutationParams<M>,
-): Topic[] {
-  const impl = mutations[mutation] as MutationImpl<MutationParams<M>>;
-  return impl.topics?.(params) ?? mutationTopics(mutation, params);
-}
-
 export function createWrite(
   mutations: Mutations,
   recordUndo: RecordUndo,
-  changed: (topics: Topic[]) => void,
   /** Where a write that fails is recorded, once, whoever made it. */
   errors?: Pick<ErrorRecorder, 'record' | 'recovered'>,
 ): Write {
@@ -309,21 +289,16 @@ export function createWrite(
     errors?.recovered(errorRefs.mutation(mutation));
 
   const writeOne: WriteOne = (mutation, params, { record, also }) => {
-    const touched = [
-      ...writeTopics(mutations, mutation, params),
-      ...(also?.topics ?? []),
-    ];
     // Recorded, `also` rides in the step; otherwise it runs after the write.
     let recorded = false;
     const undo: RecordUndo | undefined = record
-      ? (plan, topics) => {
+      ? (plan) => {
           recorded = true;
-          recordUndo(also ? withAlso(plan, also) : plan, topics);
+          recordUndo(also ? withAlso(plan, also) : plan);
         }
       : undefined;
-    runMutation(mutations, mutation, params, touched, undo);
+    runMutation(mutations, mutation, params, undo);
     if (also && !recorded) also.apply();
-    changed(touched);
   };
   const write: WriteOne = (mutation, params, options) => {
     try {
@@ -337,11 +312,9 @@ export function createWrite(
 
   const all: WriteAll = (calls, { record, step }) => {
     const plans: UndoPlan[] = [];
-    const touched: Topic[] = [];
     const planned: number[] = [];
     const results = calls.map(({ mutation, params }, index): WriteResult => {
       const impl = mutations[mutation] as MutationImpl<typeof params>;
-      const topics = writeTopics(mutations, mutation, params);
       try {
         if (record && impl.undoable) {
           const plan = impl.undoable(params);
@@ -353,12 +326,11 @@ export function createWrite(
         failed(mutation, error);
         return { error: errorMessage(error) };
       }
-      touched.push(...topics);
       return 'written';
     });
     if (plans.length > 0) {
       try {
-        recordUndo(combinePlans(plans, step(plans.length)), touched);
+        recordUndo(combinePlans(plans, step(plans.length)));
       } catch (error) {
         // One transaction: none of the step was made.
         for (const index of planned) {
@@ -367,7 +339,6 @@ export function createWrite(
         }
       }
     }
-    if (touched.length > 0) changed(touched);
     return results;
   };
 
@@ -378,11 +349,10 @@ export function runMutation<M extends MutationName>(
   mutations: Mutations,
   mutation: M,
   params: MutationParams<M>,
-  topics: Topic[],
   record?: RecordUndo,
 ) {
   const impl = mutations[mutation] as MutationImpl<MutationParams<M>>;
   const plan = record && impl.undoable?.(params);
-  if (plan) record(plan, topics);
+  if (plan) record(plan);
   else impl.run(params);
 }

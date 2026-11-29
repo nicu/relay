@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
+import { onWritten } from '../../db/tables';
 import { describe, expect, it } from 'vitest';
 import { data, READER, toolHarness } from '../../mcp/__tests__/harness';
 import { createChangeSetRepository } from '../../db/change-sets';
@@ -27,16 +28,14 @@ function setup(
     createChangeSetMutations({ changeSets: repo, mutations: () => mutations }),
   );
   const steps: { plan: UndoPlan; revert: () => void }[] = [];
+  // What each committed write wrote, by table.
   const changed: string[][] = [];
-  const write = createWrite(
-    mutations,
-    (plan) => {
-      const revert = plan.capture();
-      plan.apply();
-      steps.push({ plan, revert });
-    },
-    (topics) => void changed.push(topics),
-  );
+  onWritten(harness.db, null, (tables) => void changed.push(tables));
+  const write = createWrite(mutations, (plan) => {
+    const revert = plan.capture();
+    plan.apply();
+    steps.push({ plan, revert });
+  });
   let draft = 0;
   const changeSets = createChangeSets({
     repo,
@@ -49,7 +48,6 @@ function setup(
       }) as never,
     },
     projects: () => ['NW'],
-    changed: (topics) => void changed.push(topics),
     ...(captureCalls ? { captureCalls } : {}),
   });
   harness.addIssue('NW-1');
@@ -89,8 +87,8 @@ describe('proposing', () => {
     ]);
     const set = t.repo.get(result.id ?? '');
     expect(set?.ops[0].evidence?.start).toBe(SOURCE.indexOf('NW-1 needs'));
-    // Its own topic, never Inbox's: its dialog and the title bar read it.
-    expect(t.changed.at(-1)).toEqual(['changes']);
+    // Its own table, never Inbox's: its dialog and the title bar read it.
+    expect(t.changed.at(-1)).toEqual(['change_sets']);
     const waiting = createChangeSetQueries({ changeSets: t.repo }).changeSets(
       {},
     );

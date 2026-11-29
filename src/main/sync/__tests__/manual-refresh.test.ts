@@ -139,7 +139,6 @@ describe('what a topic reads with it', () => {
       () => false,
       {
         online: () => true,
-        announceChanged: () => undefined,
         announceStatus: () => undefined,
       },
     );

@@ -28,7 +28,6 @@ import { TRIAGE_MUTATIONS } from '../features/triage/operations';
 
 import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
-import { type Topic } from './topics';
 import type { EditableField } from './models';
 
 /** The fields the app edits (issueSetField). */
@@ -120,37 +119,11 @@ export type MutationMap = SelfNamingMutations &
 export type MutationName = keyof MutationMap;
 export type MutationParams<M extends MutationName> = MutationMap[M]['params'];
 
-/** `changeSetApply`, its set's topic and each stored call's own. */
-const CHANGE_SET_APPLY = changeSetApplyMutation((call) =>
-  mutationTopics(call.mutation, call.params as never),
-);
-
 /** Every mutation's definition, by name. */
 export const MUTATION_DEFINITIONS: Record<
   MutationName,
-  { input: z.ZodType; touches: unknown; access: Effect | WindowOnly }
-> = { ...DEFINED_MUTATIONS, changeSetApply: CHANGE_SET_APPLY };
-
-/** What each mutation touches: fixed, or from its params (one issue's topic). */
-export const MUTATION_TOPICS = Object.fromEntries(
-  Object.entries(MUTATION_DEFINITIONS).map(([name, definition]) => [
-    name,
-    definition.touches,
-  ]),
-) as {
-  [M in MutationName]: Topic[] | ((params: MutationParams<M>) => Topic[]);
-};
-
-/** The topics a mutation with these params touches. */
-export function mutationTopics<M extends MutationName>(
-  mutation: M,
-  params: MutationParams<M>,
-): Topic[] {
-  const touched = MUTATION_TOPICS[mutation] as
-    | Topic[]
-    | ((params: MutationParams<M>) => Topic[]);
-  return typeof touched === 'function' ? touched(params) : touched;
-}
+  { input: z.ZodType; access: Effect | WindowOnly }
+> = { ...DEFINED_MUTATIONS, changeSetApply: changeSetApplyMutation };
 
 /** How a renderer asks for a write. */
 export interface MutateOptions {
@@ -162,7 +135,9 @@ export interface MutateOptions {
 }
 
 export function isMutationName(value: unknown): value is MutationName {
-  return typeof value === 'string' && Object.hasOwn(MUTATION_TOPICS, value);
+  return (
+    typeof value === 'string' && Object.hasOwn(MUTATION_DEFINITIONS, value)
+  );
 }
 
 /**

@@ -5,7 +5,6 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { checkedBy, command, mutation, typed } from '../../operations';
-import { topics } from '../../data/topics';
 import { isTriageKind } from '../../triage/suggest';
 import type { TriageAccepted } from '../../commands';
 
@@ -136,6 +135,5 @@ export const TRIAGE_MUTATIONS = {
       /** What it read as ("Refunds v2"), for the toast and Settings. */
       label: z.string().optional(),
     }),
-    touches: [topics.triage(), topics.list('triage')],
   }),
 };

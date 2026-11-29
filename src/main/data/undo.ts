@@ -4,7 +4,6 @@
 // See docs/data-layer.md › Undo.
 
 import type { CommandCall } from '../../shared/commands';
-import type { Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 import { errorRefs, type ErrorRecorder } from '../errors/log';
 
@@ -87,10 +86,9 @@ export function revertOutboxWrite(
   };
 }
 
-/** A recorded step: the plan, the topics it touches, and its current revert. */
+/** A recorded step: the plan and its current revert. */
 export interface UndoEntry {
   plan: UndoPlan;
-  topics: Topic[];
   revert: Revert;
   /** The page the step was made on; undo and redo go back to it. */
   place?: string;
@@ -122,8 +120,8 @@ export class UndoStack {
   };
 
   /** Records a step that has just been applied; clears the redo side. */
-  push(plan: UndoPlan, topics: Topic[], revert: Revert, place?: string) {
-    this.done.push({ plan, topics, revert, place });
+  push(plan: UndoPlan, revert: Revert, place?: string) {
+    this.done.push({ plan, revert, place });
     if (this.done.length > this.depth) this.release(this.done.shift());
     this.undone.splice(0).forEach(this.release);
   }

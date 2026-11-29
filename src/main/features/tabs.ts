@@ -21,7 +21,7 @@ export function registerTabs(
   record: RecordUndo,
 ): TabsFeature {
   const { commands, stores, settings } = context;
-  const tabs = createTabs({ data, settings, stores, record });
+  const tabs = createTabs({ db: context.db, data, settings, stores, record });
 
   commands.handle('tabs.open', ({ page, key, ...rest }, origin) =>
     tabs.open({ ...rest, page: page ?? issuePage(key ?? '') }, origin),

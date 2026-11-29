@@ -65,7 +65,6 @@ export function createTargetQuestions(deps: {
       answer: key,
       answeredAt: Date.now(),
     });
-    chats.chatsChanged();
     if (!paused) return undefined;
     const state = turns.get(paused.turnId)?.state;
     const request = repo.message(paused.requestId);
@@ -131,7 +130,6 @@ export function createTargetQuestions(deps: {
     const { message, question, conversation } = findQuestion(messageId);
     if (!question.answer) return;
     saveQuestion(message, { candidates: conversation.tags });
-    chats.chatsChanged();
   };
 
   return { answer, answerWithMessage, dropOpen, reopen };

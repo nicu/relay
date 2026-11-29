@@ -1,5 +1,5 @@
 import { projectDoneList, projectList } from '../../../shared/data/queries';
-import { topics, type Topic } from '../../../shared/data/topics';
+import { topics } from '../../../shared/data/topics';
 import { fetchProjectDone, fetchProjectIssues } from '../../jira';
 import type { TopicDeps } from '../deps';
 
@@ -29,7 +29,6 @@ export function registerProjectTopics(
   >,
 ) {
   const { issues, site, sync, syncState, stores, cache } = deps;
-  const projectTopics = new Set<Topic>();
   /** How many done issues each project's last read of them brought. */
   const doneId = (key: string) => `done:${key}`;
   const doneDue = (key: string) => {
@@ -41,7 +40,6 @@ export function registerProjectTopics(
     );
   };
   sync.registerFamily(PROJECT_PREFIX, (topic) => {
-    projectTopics.add(topic);
     return async (stale, forced) => {
       const client = deps.client();
       const key = topic.slice(PROJECT_PREFIX.length);
@@ -67,7 +65,6 @@ export function registerProjectTopics(
   });
 
   return {
-    projectTopics,
     /**
      * Keeps the issue lists of these projects only (the site's, the
      * page shown); the others go, done issues too, with the issues no other
@@ -93,9 +90,7 @@ export function registerProjectTopics(
         cache.forget(doneId(keyOf(list)));
         // Opened again later, it's fetched anew rather than counted fresh.
         syncState.forget(topics.list(list));
-        projectTopics.delete(topics.list(list));
       }
-      if (gone.length > 0) sync.changed(gone.map((list) => topics.list(list)));
     },
   };
 }

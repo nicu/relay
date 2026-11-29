@@ -1,6 +1,5 @@
 import { app } from 'electron';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
-import { topics } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import {
   badgeCount,
@@ -32,7 +31,6 @@ export function registerInbox(
   timed?: (name: string, ms: number) => void,
 ): InboxFeature {
   const { db, settings, stores, commands } = context;
-  const { sync } = data;
   const inbox = createInboxData({
     db,
     settings,
@@ -58,7 +56,7 @@ export function registerInbox(
   );
   // Snoozes run out with time alone: re-announce the inbox when they do.
   context.scope.interval(() => {
-    if (inbox.refreshItems()) sync.changed([topics.inbox()]);
+    inbox.refreshItems();
   }, 60_000);
 
   stores.define(

@@ -5,7 +5,6 @@
 
 import type { AssistantProvider } from '../../shared/assistant';
 import type { MessageRule } from '../../shared/conversations';
-import type { Topic } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { Mutations, RecordUndo } from '../data/mutations';
 import { onConversationsRemoved } from '../db/conversations';
@@ -34,8 +33,6 @@ export interface ConversationEngineDeps {
   mutations: Mutations;
   /** The undo stack's `record` (features/undo.ts). */
   record: RecordUndo;
-  /** Tells every window the topics changed. */
-  changed: (topics: Topic[]) => void;
   /** Relay's data for general conversations: the MCP server's tools. */
   mcpTools: McpToolset;
   /** Where the turns are held. */
@@ -58,10 +55,10 @@ export interface ConversationEngineDeps {
 }
 
 export function createConversationEngine(deps: ConversationEngineDeps) {
-  const { db, queries, changed, prefs } = deps;
+  const { db, queries, prefs } = deps;
   const repo = repositoriesOf(db).conversations;
   const turns = createTurnStore(deps.turnsCell);
-  const chats = createChatLog({ repo, changed, prefs });
+  const chats = createChatLog({ repo, prefs });
   const prepare = createTurnPreparer({
     repo,
     queries,
@@ -109,7 +106,6 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     repo,
     mutations: deps.mutations,
     record: deps.record,
-    changed,
   });
 
   const stopRemoved = onConversationsRemoved((ids) => {

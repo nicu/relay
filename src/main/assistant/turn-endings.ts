@@ -155,7 +155,6 @@ export function createTurnEndings(deps: {
       repo.save({ ...conversation, updatedAt: Date.now() });
       return written;
     });
-    chats.chatsChanged();
     end(job, { state: 'done', messageId: message.id });
   };
 

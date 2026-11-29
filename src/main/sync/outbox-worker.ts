@@ -4,7 +4,6 @@
 
 import { isApiError, isRateLimitError } from 'jira.js';
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
-import type { Topic } from '../../shared/data/topics';
 import type { OutboxOp } from '../db/outbox';
 import type { JiraClient } from '../jira/client';
 import {
@@ -32,7 +31,6 @@ const BACKOFF_NETWORK_MAX = 60_000;
 interface WorkerEngine {
   kinds: OpTable;
   now: () => number;
-  topicsOf(op: OutboxOp): Topic[];
   discard(id: number): void;
 }
 
@@ -175,8 +173,7 @@ export class OutboxWorker {
       if (!op || op.state !== 'queued') break;
       if (!urgent && op.nextAt > this.engine.now()) break;
       this.deps.outbox.setState(op.id, 'pushing', { attempt: true });
-      const touched = this.engine.topicsOf(op);
-      this.deps.changed([key], touched);
+      this.deps.changed([key]);
       const kind = this.engine.kinds[op.kind];
       try {
         const adopted =
@@ -190,11 +187,11 @@ export class OutboxWorker {
         this.uncertain.delete(op.id);
         pushed = true;
         this.deps.finished?.(op, 'succeeded');
-        this.deps.changed([key], touched);
+        this.deps.changed([key]);
       } catch (error) {
         if (this.stopped) return;
         this.failed(op, error);
-        this.deps.changed([key], touched);
+        this.deps.changed([key]);
         break;
       }
     }

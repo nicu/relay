@@ -48,17 +48,14 @@ export function registerFilters(context: AppContext, record: RecordUndo) {
       save(view, next);
       return;
     }
-    record(
-      {
-        ...words,
-        capture: () => {
-          const was = state[view] ?? {};
-          return () => save(view, was);
-        },
-        apply: () => save(view, next),
+    record({
+      ...words,
+      capture: () => {
+        const was = state[view] ?? {};
+        return () => save(view, was);
       },
-      [],
-    );
+      apply: () => save(view, next),
+    });
   };
 
   /** A field's values in place of what it had; one undo step from a window. */

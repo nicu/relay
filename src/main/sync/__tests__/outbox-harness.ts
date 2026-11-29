@@ -2,11 +2,11 @@
 // and a hand on the clock: what a user would see, with nothing from Electron.
 
 import { vi } from 'vitest';
+import { onWritten } from '../../db/tables';
 import { ApiError } from 'jira.js';
 import type { OutboxKind } from '../../../shared/data/outbox';
 import type { IssueStatus } from '../../../shared/data/models';
 import type { JiraAccount } from '../../../shared/jira-connection';
-import type { Topic } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
 import { createIssueDetailsRepository } from '../../db/issue-details';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
@@ -218,7 +218,17 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
   };
   /** What happened around the pushes, in order. */
   const log: string[] = [];
-  const changes: { keys: string[]; topics: Topic[] }[] = [];
+  const changes: { keys: string[] }[] = [];
+  /** The tables written since `written()` was last called. */
+  let since = new Set<string>();
+  onWritten(db, null, (tables) => {
+    for (const table of tables) since.add(table);
+  });
+  const written = () => {
+    const tables = [...since].sort();
+    since = new Set();
+    return tables;
+  };
   const renames: [string, string][] = [];
   const discarded: string[][] = [];
   const refusals: { key: string; message: string; reason: string }[] = [];
@@ -238,7 +248,7 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     online: () => world.online,
     settled: async (key) => void log.push(`settled ${key}`),
     refresh: async (key) => void log.push(`refresh ${key}`),
-    changed: (keys, topics = []) => void changes.push({ keys, topics }),
+    changed: (keys) => void changes.push({ keys }),
     isOfflineError: (error) => error instanceof Dropped,
     me: () => ME.id,
     siteUrl: () => world.site,
@@ -298,7 +308,7 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
 
   const ops = () => repo.all();
   const op = (id: number | null) => repo.get(id ?? -1) as OutboxOp;
-  /** The topics of the last change said. */
+  /** The issues the last change named. */
   const lastChange = () => changes.at(-1);
 
   return {
@@ -326,6 +336,7 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     ops,
     op,
     lastChange,
+    written,
   };
 }
 

@@ -8,8 +8,6 @@ import {
   type ConversationMessage,
   type MessageDraft,
 } from '../../shared/conversations';
-import { mutationTopics } from '../../shared/data/mutations';
-import { topics, type Topic } from '../../shared/data/topics';
 import { markdownAdf } from '../../shared/markdown-adf';
 import { adfToEditor, editorToAdf } from '../../shared/rich-text';
 import {
@@ -24,7 +22,6 @@ import type { ConversationsRepository } from '../db/conversations';
 interface DraftWrite {
   plan: UndoPlan | null | undefined;
   run: () => void;
-  touched: Topic[];
 }
 
 /** How the undo stack names a draft's write. */
@@ -46,10 +43,9 @@ export function createDrafts(deps: {
   repo: ConversationsRepository;
   mutations: Mutations;
   record: RecordUndo;
-  changed: (topics: Topic[]) => void;
 }) {
   const { repo, mutations } = deps;
-  const write = createWrite(mutations, deps.record, deps.changed);
+  const write = createWrite(mutations, deps.record);
 
   /** The mutation a draft's target writes through. */
   const draftWrite = (
@@ -63,7 +59,6 @@ export function createDrafts(deps: {
         const params = { key, body: adf };
         const mutation = mutations.issueCommentAdd;
         return {
-          touched: mutationTopics('issueCommentAdd', params),
           plan: undoable ? mutation.undoable?.(params) : null,
           run: () => mutation.run(params),
         };
@@ -78,7 +73,6 @@ export function createDrafts(deps: {
         };
         const mutation = mutations.issueSetField;
         return {
-          touched: mutationTopics('issueSetField', params),
           plan: undoable ? mutation.undoable?.(params) : null,
           run: () => mutation.run(params),
         };
@@ -96,28 +90,24 @@ export function createDrafts(deps: {
     plan: UndoPlan,
     applied: ConversationMessage,
     labels: { label: string; done: string },
-    touched: Topic[],
   ) =>
-    deps.record(
-      {
-        ...labels,
-        capture: () => {
-          const revertWrite = plan.capture();
-          const before = repo.message(applied.id);
-          return () => {
-            revertWrite();
-            if (before && repo.get(before.conversationId)) {
-              repo.saveMessage(before);
-            }
-          };
-        },
-        apply: () => {
-          plan.apply();
-          if (repo.message(applied.id)) repo.saveMessage(applied);
-        },
+    deps.record({
+      ...labels,
+      capture: () => {
+        const revertWrite = plan.capture();
+        const before = repo.message(applied.id);
+        return () => {
+          revertWrite();
+          if (before && repo.get(before.conversationId)) {
+            repo.saveMessage(before);
+          }
+        };
       },
-      touched,
-    );
+      apply: () => {
+        plan.apply();
+        if (repo.message(applied.id)) repo.saveMessage(applied);
+      },
+    });
 
   /** `undoable`: the user's own action, from a window. */
   const apply = (
@@ -145,15 +135,13 @@ export function createDrafts(deps: {
       },
     };
 
-    const { plan, run, touched } = draftWrite(draft.target, key, adf, undoable);
-    const all = [...touched, topics.conversations()];
+    const { plan, run } = draftWrite(draft.target, key, adf, undoable);
     if (plan) {
-      recordApply(plan, applied, draftUndoLabels(draft.target, key), all);
+      recordApply(plan, applied, draftUndoLabels(draft.target, key));
     } else {
       run();
       repo.saveMessage(applied);
     }
-    deps.changed(all);
   };
 
   /**

@@ -15,7 +15,6 @@ import {
   type ConversationMessage,
   type ConversationScope,
 } from '../../shared/conversations';
-import { topics, type Topic } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 
@@ -34,12 +33,9 @@ export const codeDefaults = (prefs: Preferences): [boolean, boolean] => [
 
 export function createChatLog(deps: {
   repo: ConversationsRepository;
-  changed: (topics: Topic[]) => void;
   prefs: () => Preferences;
 }) {
   const { repo } = deps;
-
-  const chatsChanged = () => deps.changed([topics.conversations()]);
 
   const create = (input: {
     scope?: ConversationScope;
@@ -101,7 +97,6 @@ export function createChatLog(deps: {
         updatedAt: Date.now(),
       });
     }
-    chatsChanged();
     return message;
   };
 
@@ -137,5 +132,5 @@ export function createChatLog(deps: {
     return conversation.id;
   };
 
-  return { create, addMessage, post, aim, logHandoff, chatsChanged };
+  return { create, addMessage, post, aim, logHandoff };
 }

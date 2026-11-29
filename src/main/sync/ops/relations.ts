@@ -8,7 +8,6 @@ import type {
 } from '../../../shared/data/models';
 import { otherSide, relationOf } from '../../../shared/issue-relations';
 import { isDraftIssueKey, isLocalIssueKey } from '../../../shared/new-issue';
-import { topics } from '../../../shared/data/topics';
 import { transaction } from '../../db/database';
 import type { IssueRepository } from '../../db/issues';
 import type { OutboxOp } from '../../db/outbox';
@@ -222,10 +221,6 @@ export function relationKinds(
       },
       apply: (op) => setRelation(op, op.target, true),
       revert: (op) => setRelation(op, op.target, false),
-      topics: (op) => {
-        const other = relationOther({ kind: 'relation.add', ...op });
-        return other ? [topics.issue(other)] : [];
-      },
       push: async (client, op) => {
         if (isLocalIssueKey(linkRequest(op).otherKey)) {
           moveRelation(op);
@@ -246,10 +241,6 @@ export function relationKinds(
       },
       apply: (op) => setRelation(op, op.target, false),
       revert: (op) => setRelation(op, op.target, true),
-      topics: (op) => {
-        const other = relationOther({ kind: 'relation.delete', ...op });
-        return other ? [topics.issue(other)] : [];
-      },
       push: async (client, op) => {
         await deleteIssueLink(client, op.target);
         outbox.remove(op.id);

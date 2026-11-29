@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import {
   chatHarness,
   flush,
@@ -24,7 +23,7 @@ describe('asking the Assistant', () => {
     });
     expect(turnId).toBeDefined();
     expect(h.repo.get(conversationId)?.title).toMatch(/^word word.*…$/);
-    expect(h.changes.at(-1)).toEqual([topics.conversations()]);
+    expect(h.changes.flat()).toContain('conversations');
   });
 
   it('starts an empty chat with no turn', () => {
@@ -34,7 +33,7 @@ describe('asking the Assistant', () => {
     });
     expect(rest).toEqual({});
     expect(h.repo.get(conversationId)?.title).toBe('My work');
-    expect(h.changes).toHaveLength(1);
+    expect(h.changes.flat()).toContain('conversations');
   });
 
   it('refuses words that are all blank, and a deleted chat', () => {

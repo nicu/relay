@@ -118,6 +118,9 @@ const CASES: { [Q in QueryName]: Case<Q>[] } = {
   issueMentions: [{ key: 'NW-118' }],
 } as never;
 
+/** What FTS5 keeps beside a full-text table, by suffix. */
+const FTS_SHADOWS = ['data', 'idx', 'content', 'docsize', 'config'];
+
 let app: TestApp;
 /** What each query read, over all its cases. */
 const read = new Map<QueryName, Set<string>>();
@@ -209,7 +212,14 @@ describe('what each query reads', () => {
       .map((row) => row.name);
     const schema = rows
       .map((row) => row.name)
-      .filter((name) => !virtual.some((v) => name.startsWith(`${v}_`)))
+      // A full-text table's own (`issue_search_data`, …), not one of ours
+      // that shares its prefix (`issue_search_dirty`).
+      .filter(
+        (name) =>
+          !virtual.some((v) =>
+            FTS_SHADOWS.some((shadow) => name === `${v}_${shadow}`),
+          ),
+      )
       .sort();
     expect([...TABLES].sort()).toEqual(schema);
   });

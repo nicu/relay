@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { checkedBy, command, mutation, oneOf, typed } from '../../operations';
-import { topics } from '../../data/topics';
 import type {
   EditableField,
   LinkSide,
@@ -142,17 +141,6 @@ export const ISSUE_COMMANDS = {
   }),
 };
 
-const issueTopic = ({ key }: { key: string }) => [topics.issue(key)];
-const bothIssues = ({ key, otherKey }: { key: string; otherKey: string }) => [
-  topics.issue(key),
-  topics.issue(otherKey),
-];
-const draftsTopics = ({ keys }: { keys: string[] }) => [
-  ...keys.map((key) => topics.issue(key)),
-  topics.list('drafts'),
-  topics.list('assigned'),
-];
-
 /** A file's bytes, as a window reads them from disk or the clipboard. */
 const isBytes = (value: unknown): value is Uint8Array =>
   value instanceof Uint8Array;
@@ -173,7 +161,6 @@ export const ISSUE_MUTATIONS = {
   issueMarkSeen: mutation({
     access: windowOnly('local', 'window'),
     input: z.object({ key }),
-    touches: [],
   }),
   /**
    * Attaches a file to an issue, through the outbox: shown at once (from
@@ -183,7 +170,6 @@ export const ISSUE_MUTATIONS = {
   issueAttachmentAdd: mutation({
     access: windowOnly('jira', 'files'),
     input: newFile,
-    touches: issueTopic,
   }),
   /**
    * Keeps a file pasted or dropped into text being written (a comment, the
@@ -194,7 +180,6 @@ export const ISSUE_MUTATIONS = {
   issueAttachmentHold: mutation({
     access: windowOnly('jira', 'files'),
     input: newFile,
-    touches: [],
   }),
   /**
    * Adds a web link to an issue (local only, never sent to Jira). `url` must
@@ -203,13 +188,11 @@ export const ISSUE_MUTATIONS = {
   issueLinkAdd: mutation({
     access: 'jira',
     input: z.object({ key, url: z.string(), title: z.string().optional() }),
-    touches: issueTopic,
   }),
   /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
   issueLinkRemove: mutation({
     access: 'jira',
     input: z.object({ key, id: z.string() }),
-    touches: issueTopic,
   }),
   /**
    * Links an issue to another in Jira, through the outbox: a link type (by
@@ -225,32 +208,27 @@ export const ISSUE_MUTATIONS = {
       // Anything but `inward` the handler read as outward: so it still does.
       side: oneOf(LINK_SIDES).catch('outward'),
     }),
-    touches: bothIssues,
   }),
   /** Removes an issue link (`id` as listed) from both issues, through the outbox. */
   issueRelationRemove: mutation({
     access: 'jira',
     input: z.object({ key, otherKey: key, id: z.string() }),
-    touches: bothIssues,
   }),
   /** Comments on an issue (rich text: ADF, or Markdown), through the outbox. */
   issueCommentAdd: mutation({
     access: 'jira',
     input: z.object({ key, body: richText }),
-    touches: issueTopic,
   }),
   /** Changes a comment's text (ADF, or Markdown), through the outbox. */
   issueCommentEdit: mutation({
     access: 'jira',
     input: z.object({ key, id: z.string(), body: richText }),
-    touches: issueTopic,
   }),
   /** Deletes a comment, through the outbox. */
   issueCommentDelete: mutation({
     // Deletes and drafts, as MCP's tools make them.
     access: 'jira',
     input: z.object({ key, id: z.string() }),
-    touches: issueTopic,
   }),
   /**
    * Creates an issue, through the outbox: shown at once under `key`, the
@@ -269,13 +247,6 @@ export const ISSUE_MUTATIONS = {
       assignToMe: z.boolean().optional(),
       epicKey: key.nullable().optional(),
     }),
-    touches: ({ key, epicKey, projectKey }) => [
-      topics.issue(key),
-      topics.list('assigned'),
-      topics.list('drafts'),
-      ...(epicKey ? [topics.list(`epic:${epicKey}`)] : []),
-      topics.list(`project:${projectKey}`),
-    ],
   }),
   /**
    * Moves an issue to a status (by id), through the outbox, with what its
@@ -294,7 +265,6 @@ export const ISSUE_MUTATIONS = {
        */
       via: z.array(status).optional(),
     }),
-    touches: issueTopic,
   }),
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: mutation({
@@ -307,7 +277,6 @@ export const ISSUE_MUTATIONS = {
         .object({ name: z.string(), avatarUrl: z.string().optional() })
         .optional(),
     }),
-    touches: issueTopic,
   }),
   /**
    * Changes one of an issue's fields, through the outbox: the title, the
@@ -324,7 +293,6 @@ export const ISSUE_MUTATIONS = {
       z.object({ key }),
       checkedBy(isFieldEdit, 'a field the app edits, or a rich-text one'),
     ),
-    touches: issueTopic,
   }),
   /**
    * Removes a file from an issue, through the outbox (Jira's, or one not
@@ -334,7 +302,6 @@ export const ISSUE_MUTATIONS = {
   issueAttachmentRemove: mutation({
     access: 'jira',
     input: z.object({ key, id: z.string() }),
-    touches: issueTopic,
   }),
   /**
    * Publishes drafts: each goes to Jira as a new issue, its fields with it
@@ -344,12 +311,10 @@ export const ISSUE_MUTATIONS = {
   issueDraftPublish: mutation({
     access: 'jira',
     input: z.object({ keys }),
-    touches: draftsTopics,
   }),
   /** Drops drafts and everything under them; undo puts them back. */
   issueDraftDiscard: mutation({
     access: 'draft',
     input: z.object({ keys }),
-    touches: draftsTopics,
   }),
 };

@@ -50,7 +50,6 @@ export const DECISION_MUTATIONS = {
       decidedBy: decidedBy.optional(),
       source: source.optional(),
     }),
-    touches: [topics.decisions()],
   }),
   /** Changes a decision's text, date or who decided; what's left out stays. */
   decisionEdit: mutation({
@@ -61,12 +60,10 @@ export const DECISION_MUTATIONS = {
       decidedAt: decidedAt.optional(),
       decidedBy: decidedBy.optional(),
     }),
-    touches: [topics.decisions()],
   }),
   decisionRemove: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({ id: z.string() }),
-    touches: [topics.decisions()],
   }),
 };
 

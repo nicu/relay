@@ -472,7 +472,7 @@ describe('files', () => {
       const pending = (id: string) => files.pathOf(id) ?? '';
       const attach = (id: string) => {
         const { plan, revert } = h.undoStep(h.m.issueAttachmentAdd, add(id));
-        stack.push(plan, [], revert);
+        stack.push(plan, revert);
       };
 
       attach(FILE_ID);

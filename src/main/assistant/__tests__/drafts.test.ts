@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import { chatHarness, flush, MockSkill, RICH_FIELD } from './harness';
 
 /** An answer in an issue's chat, its draft waiting for the given target. */
@@ -48,7 +47,7 @@ describe('a draft', () => {
       state: 'posted',
       text: '**Steps**',
     });
-    expect(h.changes.at(-1)).toContainEqual(topics.conversations());
+    expect(h.changes.flat()).toContain('conversation_messages');
   });
 
   it('is one undo step from a window: undo takes the post back and the draft returns', async () => {

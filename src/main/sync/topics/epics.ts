@@ -1,5 +1,5 @@
 import { epicList } from '../../../shared/data/queries';
-import { topics, type Topic } from '../../../shared/data/topics';
+import { topics } from '../../../shared/data/topics';
 import { isIssueKey } from '../../../shared/issue-key';
 import type { IssueRow } from '../../db/issues';
 import { EPICS_PER_SEARCH, fetchEpicsChildren } from '../../jira';
@@ -22,7 +22,6 @@ export function registerEpicTopics(
   deps: Pick<TopicDeps, 'client' | 'issues' | 'site' | 'sync' | 'syncState'>,
 ) {
   const { issues, site, sync, syncState } = deps;
-  const epicTopics = new Set<Topic>();
 
   // Epics asked for together (a project's Roadmap reads dozens at once) go
   // in one search per `EPICS_PER_SEARCH`, not one each: Jira answers fewer
@@ -82,7 +81,6 @@ export function registerEpicTopics(
   };
 
   sync.registerFamily(EPIC_PREFIX, (topic) => {
-    epicTopics.add(topic);
     return async (stale) => {
       const client = deps.client();
       const key = topic.slice(EPIC_PREFIX.length);
@@ -96,7 +94,6 @@ export function registerEpicTopics(
   });
 
   return {
-    epicTopics,
     /**
      * Keeps the issue lists of these epics only (open and recent tabs, the
      * page shown, the sidebar's); the others go, with the issues no other
@@ -117,9 +114,7 @@ export function registerEpicTopics(
         issues.dropList(list);
         // Opened again later, it's fetched anew rather than counted fresh.
         syncState.forget(topics.list(list));
-        epicTopics.delete(topics.list(list));
       }
-      if (gone.length > 0) sync.changed(gone.map((list) => topics.list(list)));
     },
   };
 }

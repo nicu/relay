@@ -10,7 +10,6 @@ import {
   type McpStatus,
   type McpToolInfo,
 } from '../../shared/mcp';
-import { topics, type Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 import { sharedAssistantLevel } from '../../shared/access';
 import { errorRefs } from '../errors/log';
@@ -425,14 +424,11 @@ export function registerMcp(
     host,
     toolset,
     requests,
-    changed,
   }: {
     host: McpHost;
     toolset: McpToolset;
     /** Approval requests: a removed client's pending ones are denied. */
     requests: McpRequestRepository;
-    /** Announces changed topics (sync.changed). */
-    changed: (topics: Topic[]) => void;
   },
 ): McpFeature {
   const { stores, db, accounts } = context;
@@ -493,10 +489,7 @@ export function registerMcp(
         serverOn: () => prefs().mcpServer,
         assistantsLevel: () => prefs().assistantAccess,
         disabledTools: () => new Set(prefs().disabledTools),
-        clientRemoved: (id) => {
-          if (requests.denyClient(id, Date.now()) > 0)
-            changed([topics.requests()]);
-        },
+        clientRemoved: (id) => void requests.denyClient(id, Date.now()),
         errors: context.errors,
       }),
     );

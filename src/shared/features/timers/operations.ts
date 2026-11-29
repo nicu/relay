@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { command, mutation, noInput, oneOf, typed } from '../../operations';
-import { topics } from '../../data/topics';
 import { TIMER_ORIGIN_NAMES, type TimerSource } from '../../timers';
 
 const SOURCES: Record<TimerSource, true> = {
@@ -134,8 +133,6 @@ export const TIMER_COMMANDS = {
   }),
 };
 
-const touched = [topics.timers(), topics.drafts()];
-
 export const TIMER_MUTATIONS = {
   /**
    * Starts an issue's timer: its entry for today runs again from `at` (now),
@@ -154,13 +151,11 @@ export const TIMER_MUTATIONS = {
       from,
       stopOthers: z.boolean().optional(),
     }),
-    touches: touched,
   }),
   /** Stops running entries: what ran since they started is added to them. */
   timerStop: mutation({
     access: 'local',
     input: z.object({ ids: z.array(z.string()), at: at.optional() }),
-    touches: touched,
   }),
   /**
    * Sets an entry's start or the time it holds (a drag, the dialog). A
@@ -173,19 +168,16 @@ export const TIMER_MUTATIONS = {
       startedAt: at.optional(),
       seconds: z.number().optional(),
     }),
-    touches: touched,
   }),
   /** Drops entries and the time they hold. */
   timerDiscard: mutation({
     access: windowOnly('local', 'window'),
     input: z.object({ ids: z.array(z.string()) }),
-    touches: touched,
   }),
   /** Takes an issue's entry for today off the sidebar (×), until it runs again. */
   timerHide: mutation({
     access: windowOnly('local', 'window'),
     input: z.object({ key }),
-    touches: [topics.timers()],
   }),
   /**
    * Time the user forgot to time: added to the issue's entry for that day
@@ -199,6 +191,5 @@ export const TIMER_MUTATIONS = {
       startedAt: at,
       seconds: z.number(),
     }),
-    touches: touched,
   }),
 };

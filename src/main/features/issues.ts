@@ -41,7 +41,6 @@ const windowsHost = (
   onStatus: (status: TopicSyncStatus) => void,
 ): SyncHost => ({
   online: () => net.isOnline(),
-  announceChanged: () => undefined,
   announceStatus: (status) => {
     onStatus(status);
     const ref = errorRefs.sync(status.topic);

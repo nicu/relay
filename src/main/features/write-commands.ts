@@ -19,7 +19,6 @@ import type {
   DraftPublishOutcome,
   MoveOutcome,
 } from '../../shared/data/models';
-import { topics, type Topic } from '../../shared/data/topics';
 import { addDays } from '../../shared/calendar';
 import { anyUnread } from '../../shared/inbox-items';
 import { otherSide } from '../../shared/issue-relations';
@@ -47,7 +46,6 @@ export function registerWriteCommands(
   write: Write,
   queries: Queries,
   rules: Pick<RulesRepository, 'ask' | 'resolveAsk' | 'reopenAsk'>,
-  changed: (topics: Topic[]) => void,
   outbox: Pick<
     Outbox,
     | 'discard'
@@ -66,7 +64,6 @@ export function registerWriteCommands(
       ? {
           apply: () => rules.resolveAsk(id, Date.now()),
           revert: () => rules.reopenAsk(id),
-          topics: [topics.inbox()],
         }
       : undefined;
 
@@ -696,7 +693,6 @@ export function registerWriteCommands(
         origin.window,
       );
       rules.resolveAsk(askId, Date.now());
-      changed([topics.inbox()]);
       return { state: 'done' };
     }
     write(resolved.call.mutation, resolved.call.params as never, {

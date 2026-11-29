@@ -1,4 +1,5 @@
 import type { InboxItem } from '../../../shared/data/inbox';
+import { onWritten } from '../../db/tables';
 import type { Standup } from '../../../shared/standup';
 import { testDatabase } from '../../../test/db';
 import { MockIssueRow } from '../../../test/rows';
@@ -261,13 +262,12 @@ export function toolHarness(options: Options = {}) {
       requests,
       onApproved: (id) => made.approved(id),
       now: () => NOW,
-      // As the toolset's: what approving announced lands with the rest.
-      changed: (touched) => announced.push(touched),
     }),
   );
 
-  /** What the tools announced changed, call by call. */
+  /** What each committed write wrote, by table. */
   const announced: string[][] = [];
+  onWritten(db, null, (tables) => void announced.push(tables));
   const preferences = {
     mcpMode: 'read-write',
     askBeforeChanges: options.askFirst ?? false,
@@ -300,7 +300,6 @@ export function toolHarness(options: Options = {}) {
       refresh: async () => undefined,
       refreshAll: async () => [],
       status: () => [],
-      changed: (topics: string[]) => announced.push(topics),
     } as never,
     requests,
     online: () => options.online ?? true,

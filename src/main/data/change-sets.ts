@@ -23,7 +23,6 @@ import { keysInText, markDuplicates } from '../../shared/change-sets/skill';
 import { withText } from '../../shared/change-sets/text';
 import type { CommandParams } from '../../shared/commands';
 import type { ChangeSetCall } from '../../shared/data/mutations';
-import { topics, type Topic } from '../../shared/data/topics';
 import { issueKeyProject } from '../../shared/issue-key';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { decisionEpicOf } from '../../shared/decisions';
@@ -52,7 +51,6 @@ export interface ChangeSetDeps {
   commands: Pick<CommandBus, 'run'>;
   /** The projects the user follows (`jira.projects`). */
   projects: () => readonly string[];
-  changed: (touched: Topic[]) => void;
   now?: () => number;
   /** A capture's attachment writes (`captureAttachCalls`); none: captures can't be attached. */
   captureCalls?: (id: string, key: string) => WriteCall[];
@@ -67,7 +65,6 @@ export function createChangeSets(deps: ChangeSetDeps) {
   const { repo, write, queries, commands } = deps;
   const actions = createActionResolver({ queries, commands, now: deps.now });
   const now = deps.now ?? Date.now;
-  const changes = topics.changes();
 
   /** Whether the app holds the issue (a draft too). */
   const stored = (key: string) =>
@@ -157,7 +154,6 @@ export function createChangeSets(deps: ChangeSetDeps) {
       decidedAt: null,
     };
     repo.create(set);
-    deps.changed([changes]);
     return { id: set.id, count: kept.length, ops: kept, rejected };
   };
 

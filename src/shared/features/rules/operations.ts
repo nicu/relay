@@ -215,8 +215,6 @@ export const RULE_COMMANDS = {
   }),
 };
 
-const touched = [topics.rules(), topics.inbox()];
-
 export const RULE_MUTATIONS = {
   /**
    * Adds a rule (its id is made by the caller) at the top of the list.
@@ -226,7 +224,6 @@ export const RULE_MUTATIONS = {
   ruleCreate: mutation({
     access: 'setup',
     input: z.object({ rule, apply }),
-    touches: touched,
   }),
   /**
    * Updates an existing rule; an unknown id is skipped, so a late autosave
@@ -237,24 +234,20 @@ export const RULE_MUTATIONS = {
   ruleSave: mutation({
     access: 'setup',
     input: z.object({ rule, apply }),
-    touches: touched,
   }),
   ruleDelete: mutation({
     access: 'setup',
     input: z.object({ ids }),
-    touches: touched,
   }),
   /** Turns rules on or off (`enabled` absent: flips each). */
   ruleToggle: mutation({
     access: 'setup',
     input: z.object({ ids, enabled: z.boolean().optional() }),
-    touches: touched,
   }),
   /** The whole list's new order, by id. */
   ruleReorder: mutation({
     access: 'setup',
     input: z.object({ ids }),
-    touches: touched,
   }),
   /**
    * Adds or replaces rules from an imported file, by id; only `ids` of them
@@ -263,7 +256,6 @@ export const RULE_MUTATIONS = {
   rulesImport: mutation({
     access: 'setup',
     input: z.object({ rules: z.array(rule), ids: ids.optional() }),
-    touches: touched,
   }),
   /**
    * Re-check Inbox: re-decides the stored changes with the saved rules (no
@@ -272,19 +264,16 @@ export const RULE_MUTATIONS = {
   rulesResort: mutation({
     access: 'setup',
     input: z.object({}),
-    touches: touched,
   }),
   /** Copies a rule right below it, under `newId`. */
   ruleDuplicate: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string(), newId: z.string() }),
-    touches: touched,
   }),
   /** Puts a built-in rule back as shipped. */
   ruleReset: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string() }),
-    touches: touched,
   }),
   /** Replaces a status in every rule but `except` (the editor's "also change it"). */
   ruleReplaceStatus: mutation({
@@ -294,7 +283,6 @@ export const RULE_MUTATIONS = {
       to: status,
       except: z.string().optional(),
     }),
-    touches: touched,
   }),
   /**
    * Dismisses a rule's Jira action waiting in the review: nothing is
@@ -303,7 +291,6 @@ export const RULE_MUTATIONS = {
   ruleAskDismiss: mutation({
     access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
-    touches: [topics.inbox()],
   }),
 };
 

@@ -44,7 +44,6 @@ export const CONVERSATION_MUTATIONS = {
       ids: z.array(z.string()),
       reopen: z.string().optional(),
     }),
-    touches: [topics.conversations()],
   }),
   /** Renames, picks repositories, or changes the context chips. */
   conversationUpdate: mutation({
@@ -55,25 +54,21 @@ export const CONVERSATION_MUTATIONS = {
       repos: repoChoice.optional(),
       context: typed<ContextPart[]>().optional(),
     }),
-    touches: [topics.conversations()],
   }),
   /** Replaces a draft's text, or a plain answer's (Edit). */
   messageDraftEdit: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({ id: z.string(), text: z.string() }),
-    touches: [topics.conversations()],
   }),
   /** Removes an answer from its conversation (a plain answer's Discard). */
   messageDelete: mutation({
     access: windowOnly('setup', 'records'),
     input: z.object({ id: z.string() }),
-    touches: [topics.conversations()],
   }),
   /** Discards a draft, or brings a discarded one back (`draft`). */
   messageDraftState: mutation({
     access: windowOnly('local', 'records'),
     input: z.object({ id: z.string(), state: z.enum(['draft', 'discarded']) }),
-    touches: [topics.conversations()],
   }),
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: mutation({
@@ -82,7 +77,6 @@ export const CONVERSATION_MUTATIONS = {
       id: z.string(),
       state: z.enum(['proposed', 'dismissed']),
     }),
-    touches: [topics.conversations()],
   }),
 };
 

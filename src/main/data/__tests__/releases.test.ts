@@ -77,7 +77,6 @@ function setup() {
       plan.apply();
       steps.push({ plan, revert });
     },
-    () => undefined,
   );
   const read = () =>
     queries.releaseReadiness({ project: 'NW', release: '4.2' }).data;

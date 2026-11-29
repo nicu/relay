@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { command, mutation, noInput, oneOf, typed } from '../../operations';
-import { topics } from '../../data/topics';
 import type { IssueStatus, MoveOutcome } from '../../data/models';
 import type { Action } from '../../actions';
 import type { PlannedStep, Playbook, PlaybookTrigger } from '../../playbooks';
@@ -147,23 +146,19 @@ export const PLAYBOOK_MUTATIONS = {
   playbookSave: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ playbook }),
-    touches: [topics.playbooks()],
   }),
   playbookDelete: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string() }),
-    touches: [topics.playbooks()],
   }),
   /** Puts the playbooks in this order (their ids). */
   playbookReorder: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ ids }),
-    touches: [topics.playbooks()],
   }),
   /** Adds the chosen playbooks of a file (`ids`; none: all), each replacing the one with its id. */
   playbooksImport: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ playbooks: z.array(playbook), ids: ids.optional() }),
-    touches: [topics.playbooks()],
   }),
 };

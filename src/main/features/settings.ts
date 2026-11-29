@@ -288,7 +288,6 @@ export function registerSettings(
           sync.reset();
           inbox.syncQuietly();
         }
-        sync.changed([...touched]);
         if (jira || what.has('needsMe')) {
           await sync.refreshAll({ force: true });
         }

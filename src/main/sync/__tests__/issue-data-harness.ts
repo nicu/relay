@@ -1,7 +1,7 @@
 import { ApiError } from 'jira.js/core';
+import { onWritten } from '../../db/tables';
 import { vi } from 'vitest';
 import type { TopicSyncStatus } from '../../../shared/data/sync';
-import type { Topic } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { StoreId, StoreMap } from '../../../shared/stores';
 import { testDatabase } from '../../../test/db';
@@ -126,7 +126,9 @@ export function issueHarness({
   db?: ReturnType<typeof testDatabase>;
 } = {}) {
   const net = { online: true, connected: true };
-  const announced: Topic[][] = [];
+  /** What each committed write wrote, by table, as windows hear it. */
+  const announced: string[][] = [];
+  onWritten(db, null, (tables) => void announced.push(tables));
   const statuses: TopicSyncStatus[] = [];
   const settings = createSettings(db);
   const errors = fakeErrors();
@@ -137,7 +139,6 @@ export function issueHarness({
     client: () => (net.connected ? jira.client : null),
     host: {
       online: () => net.online,
-      announceChanged: (changed) => announced.push(changed),
       announceStatus: (status) => statuses.push(status),
     },
     errors,

@@ -1,7 +1,8 @@
 import { isoDate } from '../../../shared/calendar';
+import { onWritten } from '../../db/tables';
 import { RELEASES_LIST, releaseList } from '../../../shared/data/queries';
 import { releaseLanes } from '../../../shared/release-lanes';
-import { topics, type Topic } from '../../../shared/data/topics';
+import { topics } from '../../../shared/data/topics';
 import { releaseNames } from '../../../shared/release-readiness';
 import { fetchReleaseIssues } from '../../jira';
 import type { TopicDeps } from '../deps';
@@ -19,10 +20,10 @@ export const RELEASE_PREFIX = `list:${releaseList('')}`;
 export function registerReleaseListTopics(
   deps: Pick<
     TopicDeps,
-    'client' | 'issues' | 'settings' | 'site' | 'sync' | 'syncState'
+    'client' | 'db' | 'issues' | 'settings' | 'site' | 'sync' | 'syncState'
   >,
 ) {
-  const { issues, settings, site, sync, syncState } = deps;
+  const { db, issues, settings, site, sync, syncState } = deps;
   // Every project's versions as Jira last listed them: unreleased, and the
   // latest released.
   const versionNames = () =>
@@ -30,9 +31,7 @@ export function registerReleaseListTopics(
       ...Object.values(settings.get('jira.versions') ?? {}),
       ...Object.values(settings.get('jira.releasedVersions') ?? {}),
     ].flatMap((versions) => versions.map((version) => version.name));
-  const releaseTopics = new Set<Topic>();
   sync.registerFamily(RELEASE_PREFIX, (topic) => {
-    releaseTopics.add(topic);
     return async (stale) => {
       const client = deps.client();
       const key = topic.slice(RELEASE_PREFIX.length);
@@ -76,8 +75,8 @@ export function registerReleaseListTopics(
   });
   // A release that just appeared was never read: the page's list isn't
   // fresh, so whoever shows it reads that one (the others' still hold).
-  sync.onChanged((changed) => {
-    if (!changed.includes(topics.releases())) return;
+  // The versions are settings (`jira.versions`): read on their writes.
+  onWritten(db, ['settings'], () => {
     if (!syncState.get(lanesTopic).lastSyncedAt) return;
     const had = syncState.cursor(lanesTopic)?.split('\n') ?? [];
     if (laneKeys().some((key) => !had.includes(key)))
@@ -87,7 +86,6 @@ export function registerReleaseListTopics(
   // it: a dependency, one pass, not a change listener (sync/depends-on.ts).
 
   return {
-    releaseTopics,
     /** Keeps the lists of these releases only (by key); the others go. */
     keepReleaseLists(keys: readonly string[]) {
       const kept = new Set(keys.map(releaseList));
@@ -104,9 +102,7 @@ export function registerReleaseListTopics(
         issues.dropList(list);
         // Opened again later, it's fetched anew rather than counted fresh.
         syncState.forget(topics.list(list));
-        releaseTopics.delete(topics.list(list));
       }
-      if (gone.length > 0) sync.changed(gone.map((list) => topics.list(list)));
     },
   };
 }

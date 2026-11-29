@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { command, mutation, oneOf, query, typed } from '../../operations';
-import { topics, type Topic } from '../../data/topics';
+import { topics } from '../../data/topics';
 import type {
   ChangeSet,
   ChangeSetOutcome,
@@ -111,13 +111,11 @@ export const REVIEW_MUTATIONS = {
   mcpRequestApprove: mutation({
     access: windowOnly('jira', 'review'),
     input: z.object({ id: z.string() }),
-    touches: [topics.requests()],
   }),
   /** Discards an MCP client's waiting write. */
   mcpRequestDeny: mutation({
     access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
-    touches: [topics.requests()],
   }),
   /**
    * Dismisses a change set waiting for review: nothing of it is written.
@@ -126,7 +124,6 @@ export const REVIEW_MUTATIONS = {
   changeSetDismiss: mutation({
     access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
-    touches: [topics.changes()],
   }),
 };
 
@@ -135,26 +132,20 @@ export const REVIEW_MUTATIONS = {
  * write, `changes.apply` does it) as its own mutation, the set marked
  * applied with how each went. Recorded, one undo step that also puts the
  * set back waiting for review; drafts it made are discarded by the undo.
- *
- * It touches what each call's own mutation touches, which only the write
- * registry knows (`mutationTopics`): the registry makes it with that, as
- * this file can't load the registry.
+ * Kept out of `REVIEW_MUTATIONS`: its type is written by hand in the
+ * registry (`SelfNamingMutations`), its calls naming the other mutations.
  */
-export const changeSetApplyMutation = (
-  callTopics: (call: ChangeSetCall) => Topic[],
-) =>
-  mutation({
-    access: windowOnly('jira', 'review'),
-    input: z.object({
-      id: z.string(),
-      // Each made by `changes.apply`, its mutation run by name with its own
-      // params, one that throws refused, as before.
-      calls: z.array(typed<ChangeSetCall>()),
-      /** Operations already refused while resolving, with why. */
-      refused: z.array(z.object({ opId: z.string(), error: z.string() })),
-    }),
-    touches: ({ calls }) => [topics.changes(), ...calls.flatMap(callTopics)],
-  });
+export const changeSetApplyMutation = mutation({
+  access: windowOnly('jira', 'review'),
+  input: z.object({
+    id: z.string(),
+    // Each made by `changes.apply`, its mutation run by name with its own
+    // params, one that throws refused, as before.
+    calls: z.array(typed<ChangeSetCall>()),
+    /** Operations already refused while resolving, with why. */
+    refused: z.array(z.object({ opId: z.string(), error: z.string() })),
+  }),
+});
 
 export const REVIEW_QUERIES = {
   /**

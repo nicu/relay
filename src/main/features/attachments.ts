@@ -18,7 +18,6 @@ import {
 } from '../../shared/attachments';
 import { AVATAR_SCHEME } from '../../shared/avatars';
 import { CAPTURE_SCHEME } from '../../shared/captures';
-import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { PendingFileStore } from '../sync/pending-files';
@@ -82,7 +81,6 @@ export function registerAttachments(
   {
     jira,
     issueDetails,
-    changed,
     reads,
     pendingFiles,
   }: {
@@ -92,8 +90,6 @@ export function registerAttachments(
     issueDetails: IssueDetailsRepository;
     /** Files added in the app, served from disk until uploaded. */
     pendingFiles: Pick<PendingFileStore, 'pathOf' | 'held'>;
-    /** Announces changed topics (sync.changed): the Settings cache size. */
-    changed: (topics: Topic[]) => void;
   },
 ): AttachmentsFeature {
   const { commands, stores, settings } = context;
@@ -101,11 +97,8 @@ export function registerAttachments(
   const cache = createAttachmentCache({
     dir: path.join(context.accounts.dataDir, 'attachments'),
     prefs,
-    changed: () => {
-      changed([topics.settings()]);
-      // The cache's size on disk (Settings › Data).
-      recordTables(context.db).mark(['files']);
-    },
+    // The cache's size on disk (Settings › Data).
+    changed: () => recordTables(context.db).mark(['files']),
   });
   context.scope.on(app, 'will-quit', cache.dropTemp);
   context.scope.add(cache.dropTemp);

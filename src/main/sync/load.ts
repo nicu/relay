@@ -1,5 +1,3 @@
-import type { Topic } from '../../shared/data/topics';
-
 /** How main's event loop fared, in ms. */
 export interface LoopDelay {
   /** The longest it was held up, and the 99th percentile. */
@@ -48,9 +46,9 @@ export function createLoadMeter() {
 
   return {
     /** A change committed (`sync.onChanged`), its related topics included. */
-    committed(topics: Topic[]) {
+    committed(tables: readonly string[]) {
       commits++;
-      commitTopics += topics.length;
+      commitTopics += tables.length;
     },
     /** Main-side listeners' time for one change (`timeListeners`). */
     listened(ms: number) {

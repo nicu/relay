@@ -9,7 +9,7 @@ vi.mock('electron', () => {
 });
 
 function setup({ runsAfterSync = true } = {}) {
-  const listeners: ((topics: Topic[]) => void)[] = [];
+  const listeners: (() => void)[] = [];
   let inbox: TopicSyncStatus = {
     topic: 'inbox' as Topic,
     state: 'idle',
@@ -18,25 +18,23 @@ function setup({ runsAfterSync = true } = {}) {
   let settle: () => void = () => undefined;
   let settled: Promise<void> = Promise.resolve();
   const timers: { work: () => void; ms: number }[] = [];
-  const recheck = vi.fn(() => true);
-  const announce = vi.fn();
+  const recheck = vi.fn();
   registerWorklogRecheck({
     sync: {
-      onChanged: (listener) => listeners.push(listener),
       status: () => [inbox],
       settled: () => settled,
     },
+    worklogsWritten: (listener) => void listeners.push(listener),
     recheck,
-    announce,
     runsAfterSync: () => runsAfterSync,
     later: (work, ms) => timers.push({ work, ms }),
   });
   return {
     recheck,
-    announce,
     timers,
-    change: (...topics: string[]) => {
-      for (const listener of listeners) listener(topics as Topic[]);
+    /** A write to the worklogs committed (a week synced, time logged). */
+    written: () => {
+      for (const listener of listeners) listener();
     },
     fireTimers: () => {
       for (const { work } of timers.splice(0)) work();
@@ -55,19 +53,17 @@ function setup({ runsAfterSync = true } = {}) {
 }
 
 describe('the worklog recheck', () => {
-  it('checks once for a burst of weeks, and announces Inbox when it moved', () => {
+  it('checks once for a burst of weeks', () => {
     const h = setup();
-    h.change('worklogs:2026-W44');
-    h.change('worklogs:2026-W45', 'inbox');
-    h.change('worklogs:2026-W46');
-    h.change('list:assigned');
+    h.written();
+    h.written();
+    h.written();
     expect(h.timers).toEqual([
       { work: expect.any(Function), ms: RECHECK_AFTER },
     ]);
     h.fireTimers();
     expect(h.recheck).toHaveBeenCalledTimes(1);
-    expect(h.announce).toHaveBeenCalledTimes(1);
-    h.change('worklogs:2026-W46');
+    h.written();
     h.fireTimers();
     expect(h.recheck).toHaveBeenCalledTimes(2);
   });
@@ -75,7 +71,7 @@ describe('the worklog recheck', () => {
   it('leaves it to an inbox sync that runs its rules', async () => {
     const h = setup();
     h.inboxSyncing();
-    h.change('worklogs:2026-W45');
+    h.written();
     h.fireTimers();
     expect(h.recheck).not.toHaveBeenCalled();
     await h.inboxEnds('idle');
@@ -85,14 +81,14 @@ describe('the worklog recheck', () => {
   it('checks after an inbox sync that failed, or with rules off after sync', async () => {
     const failed = setup();
     failed.inboxSyncing();
-    failed.change('worklogs:2026-W45');
+    failed.written();
     failed.fireTimers();
     await failed.inboxEnds('error');
     expect(failed.recheck).toHaveBeenCalledTimes(1);
 
     const off = setup({ runsAfterSync: false });
     off.inboxSyncing();
-    off.change('worklogs:2026-W45');
+    off.written();
     off.fireTimers();
     await off.inboxEnds('idle');
     expect(off.recheck).toHaveBeenCalledTimes(1);

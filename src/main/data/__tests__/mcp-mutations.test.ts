@@ -6,7 +6,8 @@ import {
   type McpWriteCall,
 } from '../../db/mcp-requests';
 import { createMcpMutations } from '../mcp-mutations';
-import { createWrite, writeTopics, type Mutations } from '../mutations';
+import { createWrite, type Mutations } from '../mutations';
+import { onWritten } from '../../db/tables';
 import type { UndoPlan } from '../undo';
 
 vi.mock('electron', () => ({}));
@@ -16,7 +17,8 @@ const NOW = Date.now();
 
 /** A request waiting with this call, its inner writes recorded. */
 function waiting(call: McpWriteCall, command?: Promise<unknown>) {
-  const requests = createMcpRequestRepository(testDatabase());
+  const db = testDatabase();
+  const requests = createMcpRequestRepository(db);
   requests.create({
     id: 'request-1',
     clientId: 'client',
@@ -28,7 +30,9 @@ function waiting(call: McpWriteCall, command?: Promise<unknown>) {
     at: NOW,
   });
   const ran: unknown[] = [];
+  // What each committed write wrote, by table.
   const changed = vi.fn();
+  onWritten(db, null, changed);
   const inner = {
     run: (params: unknown) => void ran.push(params),
     undoable: (params: unknown): UndoPlan => ({
@@ -49,43 +53,36 @@ function waiting(call: McpWriteCall, command?: Promise<unknown>) {
       commands: { run: () => command ?? Promise.resolve(null) } as never,
       requests,
       now: () => NOW,
-      changed,
     }),
   );
-  const recorded: string[][] = [];
-  const write = createWrite(
-    mutations,
-    (plan, topics) => {
-      plan.capture();
-      plan.apply();
-      recorded.push(topics);
-    },
-    changed,
-  );
+  const recorded: string[] = [];
+  const write = createWrite(mutations, (plan) => {
+    plan.capture();
+    plan.apply();
+    recorded.push(plan.label);
+  });
   return { requests, mutations, write, ran, changed, recorded };
 }
 
 describe('approving an MCP request', () => {
-  it('announces the stored write’s own topics, not a fixed few', () => {
-    const { mutations, write, ran, changed } = waiting({
+  it('runs the stored write, the review hearing it was decided', () => {
+    const { write, ran, changed } = waiting({
       mutation: 'timerStart',
       params: { key: 'NW-1' },
     });
-    expect(
-      writeTopics(mutations, 'mcpRequestApprove', { id: 'request-1' }),
-    ).toEqual(['requests', 'timers', 'drafts']);
     write('mcpRequestApprove', { id: 'request-1' }, { record: false });
     expect(ran).toEqual([{ key: 'NW-1' }]);
-    expect(changed).toHaveBeenCalledWith(['requests', 'timers', 'drafts']);
+    expect(changed).toHaveBeenCalledWith(['mcp_requests']);
   });
 
-  it('records the same topics with its undo step', () => {
-    const { write, recorded } = waiting({
+  it('is one undo step with its stored write', () => {
+    const { write, ran, recorded } = waiting({
       mutation: 'decisionAdd',
       params: { epicKey: 'NW-9', text: 'CSV only' },
     });
     write('mcpRequestApprove', { id: 'request-1' }, { record: true });
-    expect(recorded).toEqual([['requests', 'decisions']]);
+    expect(recorded).toHaveLength(1);
+    expect(ran).toEqual([{ epicKey: 'NW-9', text: 'CSV only' }]);
   });
 
   it('tells the review when a command’s outcome lands', async () => {
@@ -96,13 +93,13 @@ describe('approving an MCP request', () => {
       command,
     );
     write('mcpRequestApprove', { id: 'request-1' }, { record: false });
-    expect(changed).toHaveBeenLastCalledWith(['requests']);
+    expect(changed).toHaveBeenLastCalledWith(['mcp_requests']);
     changed.mockClear();
 
     finish({ applied: 2 });
     await command;
     await Promise.resolve();
-    expect(changed).toHaveBeenCalledWith(['requests']);
+    expect(changed).toHaveBeenCalledWith(['mcp_requests']);
     expect(requests.get('request-1')).toMatchObject({
       status: 'approved',
       result: { status: 'done', result: { applied: 2 } },

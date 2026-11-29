@@ -1,6 +1,7 @@
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import type { AppContext } from '../core/context';
-import type { SyncEngine } from '../sync/engine';
+import type { Database } from '../db/database';
+import { recordTables } from '../db/tables';
 import { createLoadMeter } from '../sync/load';
 
 /** How often the load log writes a line, while changes come. */
@@ -24,9 +25,10 @@ export function registerLoadLog({ stores }: AppContext) {
       meter.read(query, ms, 'worker'),
     /** Other work on main's thread, by name (a rules run). */
     worked: meter.worked,
-    watch(sync: Pick<SyncEngine, 'onChanged' | 'timeListeners'>) {
-      sync.onChanged(meter.committed);
-      sync.timeListeners(meter.listened);
+    /** The account's connection: each committed write, and its listeners' time. */
+    watch(db: Database) {
+      recordTables(db).onWritten(meter.committed);
+      recordTables(db).timeListeners(meter.listened);
       const delay = monitorEventLoopDelay({ resolution: 10 });
       delay.enable();
       let used = performance.eventLoopUtilization();

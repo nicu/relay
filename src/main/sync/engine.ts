@@ -3,12 +3,6 @@ import type { TopicSyncStatus } from '../../shared/data/sync';
 import { redactErrorText } from '../../shared/errors';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
-import {
-  DEPENDENCIES,
-  dependentsOf,
-  type Dependency,
-  type DependsOnContext,
-} from './depends-on';
 import { jiraMessage } from '../jira/errors';
 import { countRequests, wasRateLimited } from '../jira/requests';
 import { formatDuration } from '../../shared/format';
@@ -66,8 +60,6 @@ function reasonOf(
 export interface SyncHost {
   /** Whether a request has a chance: offline, a refresh is skipped. */
   online(): boolean;
-  /** Tells every client which topics changed so their caches re-read SQLite. */
-  announceChanged(topics: Topic[]): void;
   /** Tells every client how a topic's sync stands. */
   announceStatus(status: TopicSyncStatus): void;
 }
@@ -97,12 +89,6 @@ export class SyncEngine {
   /** Families never in the background sweep (`registerFamily`'s `warm`). */
   private cold = new Set<string>();
   private lastRead = new Map<Topic, number>();
-  /** What depends on what (`depends-on.ts`), once declared. */
-  private dependencies: {
-    table: readonly Dependency[];
-    context: DependsOnContext;
-  } | null = null;
-  private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, { run: Promise<void>; forced: boolean }>();
   /**
    * Refreshes asked and forced reads ended, counted in one order (a clock
@@ -118,9 +104,6 @@ export class SyncEngine {
   /** Bumped by `reset`; fetches begun under an older one are discarded. */
   private generation = 0;
   private onlineListeners = new Set<() => void>();
-  /** Nested `changed` calls (a listener announcing more) are timed once. */
-  private changing = 0;
-  private timed?: (ms: number) => void;
 
   constructor(
     private readonly syncState: SyncStateRepository,
@@ -230,69 +213,6 @@ export class SyncEngine {
 
   status(): TopicSyncStatus[] {
     return [...this.statuses.values()];
-  }
-
-  /**
-   * Declares what depends on what (`DEPENDENCIES`, one table): a change
-   * announces the topics depending on it too, one pass.
-   */
-  declareDependencies(
-    context: DependsOnContext,
-    table: readonly Dependency[] = DEPENDENCIES,
-  ) {
-    this.dependencies = { table, context };
-  }
-
-  /** Called after every committed change, with the topics depending on it included. */
-  onChanged(listener: (topics: Topic[]) => void) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  /** Announces committed changes to every window and main-side listener. */
-  changed(topics: Topic[]) {
-    const all = new Set(topics);
-    const declared = this.dependencies;
-    if (declared) {
-      for (const topic of topics) {
-        for (const extra of dependentsOf(
-          topic,
-          declared.context,
-          declared.table,
-        ))
-          all.add(extra);
-      }
-    }
-    const list = [...all];
-    this.host.announceChanged(list);
-    const at = this.changing === 0 ? performance.now() : 0;
-    this.changing++;
-    try {
-      for (const listener of this.listeners) listener(list);
-    } finally {
-      this.changing--;
-      if (this.changing === 0) this.timed?.(performance.now() - at);
-    }
-  }
-
-  /**
-   * Hears how long main-side listeners took per change, those they set off
-   * included (the load log, features/load-log.ts).
-   */
-  timeListeners(report: (ms: number) => void) {
-    this.timed = report;
-  }
-
-  /**
-   * Called when `topic` changes, or anything the table says it depends on
-   * (the inbox when My work syncs): the same list `onChanged` hears.
-   */
-  onTopic(topic: Topic, listener: (topics: Topic[]) => void) {
-    return this.onChanged((changed) => {
-      if (changed.includes(topic)) listener(changed);
-    });
   }
 
   /** Called when the connection comes back (`wentOnline`). */
@@ -412,13 +332,11 @@ export class SyncEngine {
         if (limited) {
           if (options.force) this.forcedLater.add(topic);
           held();
-          this.changed([topic]);
           return;
         }
         const at = readAt || Date.now();
         this.syncState.markSynced(topic, at);
         this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
-        this.changed([topic]);
       })
       .catch((error: unknown) => {
         if (stale()) return;

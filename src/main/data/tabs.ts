@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { parseTopic } from '../../shared/data/topics';
+import type { Database } from '../db/database';
+import { onWritten } from '../db/tables';
 import { isEqual } from '../../shared/equal';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import {
@@ -49,6 +50,8 @@ import type { RecordUndo } from './mutations';
 export type TabsOrigin = Pick<CommandContext, 'window'>;
 
 interface TabsDeps {
+  /** The account's connection: what's written to it, the tabs follow. */
+  db: Database;
   data: Pick<
     IssueData,
     'issues' | 'sync' | 'keepEpicLists' | 'keepReleaseLists'
@@ -98,7 +101,7 @@ function loadTabs(settings: Settings, owner: string): TabsState {
 /** How many closed tabs Reopen closed tab remembers. */
 const MAX_CLOSED = 25;
 
-export function createTabs({ data, settings, stores, record }: TabsDeps) {
+export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
   let state = loadTabs(settings, ownerOf(settings));
   // Tabs of drafts or new issues no longer stored (discarded before their
   // tabs closed with them) go: Jira never had them.
@@ -173,15 +176,10 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
   keepStored();
   // An issue fetched on its own may be one the tabs hold but no list had:
   // take it back in before a list change prunes it.
-  data.sync.onChanged((changed) => {
-    const fetched = changed.flatMap((topic) => {
-      const parts = parseTopic(topic);
-      return parts.kind === 'issue' ? [parts.key] : [];
-    });
-    if (fetched.length === 0) return;
-    const heldNow = heldKeys();
+  onWritten(db, ['issues'], () => {
     const listed = new Set(data.issues.entries('tabs').map((e) => e.key));
-    if (fetched.some((key) => heldNow.has(key) && !listed.has(key)))
+    const unlisted = [...heldKeys()].filter((key) => !listed.has(key));
+    if (unlisted.length > 0 && data.issues.byKeys(unlisted).size > 0)
       keepStored();
   });
 
@@ -203,7 +201,7 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
 
   // A sync, a lookup or a write may bring a tab's issue in or change its
   // row. Sent only when it did: most changes during a sync are others'.
-  data.sync.onChanged(() => {
+  onWritten(db, ['issues', 'issue_lists', 'outbox'], () => {
     const next = withIssues(state);
     if (!isEqual(next, stores.get('tabs'))) stores.set('tabs', next);
   });
@@ -242,21 +240,18 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
     }
     // The latest apply's result, which its revert takes back.
     let after = first;
-    record(
-      {
-        ...words,
-        // Only what this change touched goes back; tabs opened since stay.
-        capture: () => {
-          const before = state;
-          return () => save(revertChange(state, before, after));
-        },
-        apply: () => {
-          after = transition(state);
-          save(after);
-        },
+    record({
+      ...words,
+      // Only what this change touched goes back; tabs opened since stay.
+      capture: () => {
+        const before = state;
+        return () => save(revertChange(state, before, after));
       },
-      [],
-    );
+      apply: () => {
+        after = transition(state);
+        save(after);
+      },
+    });
   };
 
   /** The tabs named, else the one shown. */
@@ -337,17 +332,14 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
         apply();
         return;
       }
-      record(
-        {
-          ...words,
-          capture: () => {
-            const removed = state.recent.filter((r) => gone(r.page));
-            return () => save(restoreRecent(state, removed));
-          },
-          apply,
+      record({
+        ...words,
+        capture: () => {
+          const removed = state.recent.filter((r) => gone(r.page));
+          return () => save(restoreRecent(state, removed));
         },
-        [],
-      );
+        apply,
+      });
     },
 
     close(

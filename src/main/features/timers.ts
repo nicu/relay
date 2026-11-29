@@ -18,7 +18,6 @@ import {
 import { daysOverWorkday } from '../../shared/timesheet';
 import { formatClock } from '../../shared/format';
 import { isEqual } from '../../shared/equal';
-import { topics, type Topic } from '../../shared/data/topics';
 import {
   isRunning,
   newTimerId,
@@ -46,9 +45,8 @@ export function registerTimers(
     timers: TimerRepository;
     /** Stored issues' summaries by key (missing: not stored). */
     summaries: (keys: string[]) => Map<string, string>;
-    onChanged: (listener: (topics: Topic[]) => void) => void;
-    /** Announces timers changed outside a mutation (a split at midnight). */
-    changed: (topics: Topic[]) => void;
+    /** Calls back after each committed write to the timers or the issues. */
+    written: (listener: () => void) => void;
     /** Timesheet drafts and the user's worklogs, for accepting's checks. */
     drafts: Pick<WorklogDraftRepository, 'byIds'>;
     worklogs: Pick<WorklogRepository, 'week'>;
@@ -180,21 +178,14 @@ export function registerTimers(
       .flatMap((entry) => rolledOver(entry, Date.now(), newTimerId) ?? []);
     if (split.length === 0) return false;
     timers.put(split);
-    deps.changed([topics.timers(), topics.drafts()]);
     return true;
   };
 
   rollOver();
   stores.define('timers', state());
-  // Timers change, or an issue's summary does.
-  deps.onChanged((changed) => {
-    const shown = new Set(
-      stores.get('timers').entries.map((entry) => `issue:${entry.issueKey}`),
-    );
-    if (changed.some((topic) => topic === 'timers' || shown.has(topic))) {
-      refresh();
-    }
-  });
+  // Timers change, or an issue's summary does: sent only when what the
+  // store holds moved.
+  deps.written(refresh);
   // Each minute: entries split at midnight (yesterday's leave the
   // sidebar), long idle marked, suggestions looked at again.
   let idle = false;

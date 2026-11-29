@@ -8,7 +8,6 @@ import { createChangeSets, type ChangeSets } from '../data/change-sets';
 import type { Write } from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { ChangeSetRepository } from '../db/change-sets';
-import type { Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 
 export function registerChangeSets(
@@ -17,7 +16,6 @@ export function registerChangeSets(
     write: Write;
     queries: Queries;
     repo: ChangeSetRepository;
-    changed: (touched: Topic[]) => void;
   },
 ): ChangeSets {
   const { commands, stores, captures } = context;

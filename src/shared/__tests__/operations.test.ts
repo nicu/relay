@@ -8,11 +8,10 @@ import {
   paramsOfCommand,
   type CommandId,
 } from '../commands';
-import { MUTATION_TOPICS, paramsOfMutation } from '../data/mutations';
-import { topics } from '../data/topics';
+import { paramsOfMutation } from '../data/mutations';
 import { QUERY_DEFINITIONS } from '../data/queries';
 import { WORKER_QUERIES } from '../data/read-worker';
-import { TIMER_COMMANDS, TIMER_MUTATIONS } from '../features/timers/operations';
+import { TIMER_COMMANDS } from '../features/timers/operations';
 
 describe('a defined command', () => {
   it('is in the catalog as its feature defines it', () => {
@@ -48,16 +47,6 @@ describe('a defined command', () => {
 });
 
 describe('a defined mutation', () => {
-  it('touches what its definition says', () => {
-    expect(MUTATION_TOPICS.timerHide).toEqual(
-      TIMER_MUTATIONS.timerHide.touches,
-    );
-    expect(MUTATION_TOPICS.timerStart).toEqual([
-      topics.timers(),
-      topics.drafts(),
-    ]);
-  });
-
   it('refuses params its schema doesn’t take', () => {
     expect(paramsOfMutation('timerStop', { ids: ['t1'] })).toEqual({
       ids: ['t1'],

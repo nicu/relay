@@ -123,7 +123,6 @@ export function createConversationAsks(deps: {
       : text
         ? askText(conversation, text)
         : undefined;
-    if (!turnId) chats.chatsChanged();
     return { conversationId: conversation.id, ...(turnId ? { turnId } : {}) };
   };
 

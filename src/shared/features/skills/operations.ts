@@ -11,8 +11,6 @@ import type { Skill, SkillsImportPreview } from '../../skills';
 /** Normalised by the write (`normalizeSkill`), as before. */
 const skill = typed<Skill>();
 
-const touched = [topics.skills()];
-
 // Assistant v2: skills. Data changes are mutations (`skill*`); these
 // are the files (main) and the Skills page's actions (window).
 export const SKILL_COMMANDS = {
@@ -51,42 +49,35 @@ export const SKILL_MUTATIONS = {
   skillCreate: mutation({
     access: 'setup',
     input: z.object({ skill }),
-    touches: touched,
   }),
   /** Updates an existing skill; an unknown id is skipped (deleted meanwhile). */
   skillSave: mutation({
     access: 'setup',
     input: z.object({ skill }),
-    touches: touched,
   }),
   skillDelete: mutation({
     access: 'setup',
     input: z.object({ ids: z.array(z.string()) }),
-    touches: touched,
   }),
   /** Copies a skill right below it, under `newId`. */
   skillDuplicate: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string(), newId: z.string() }),
-    touches: [topics.skills()],
   }),
   /** The whole list's new order, by id. */
   skillReorder: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({ ids: z.array(z.string()) }),
-    touches: [topics.skills()],
   }),
   /** Puts back every default as shipped: missing ones return, changed ones reset. */
   skillRestoreDefaults: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({}),
-    touches: [topics.skills()],
   }),
   /** Removes every default skill (Start clean); the user's own stay. */
   skillStartClean: mutation({
     access: windowOnly('setup', 'library'),
     input: z.object({}),
-    touches: [topics.skills()],
   }),
   /** Adds or replaces skills from an imported file, by id; only `ids` of them when given. */
   skillsImport: mutation({
@@ -95,7 +86,6 @@ export const SKILL_MUTATIONS = {
       skills: z.array(skill),
       ids: z.array(z.string()).optional(),
     }),
-    touches: [topics.skills()],
   }),
 };
 

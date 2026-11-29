@@ -71,9 +71,9 @@ export class Outbox {
     const kick = () => this.kick();
     // Waiting publishes hear first, so a refused one is a draft again before
     // anyone is told of the refusal.
-    const changed: OutboxDeps['changed'] = (keys, touched) => {
+    const changed: OutboxDeps['changed'] = (keys) => {
       this.notify();
-      deps.changed(keys, touched);
+      deps.changed(keys);
     };
     this.kinds = opTable({
       ...deps,
@@ -100,7 +100,6 @@ export class Outbox {
       {
         kinds: this.kinds,
         now: this.now,
-        topicsOf: (op) => this.topicsOf(op),
         discard: (id) => this.discard(id),
       },
     );
@@ -116,7 +115,6 @@ export class Outbox {
       reapply,
       kick,
       cancelOp,
-      topicsOf: (...ops) => this.topicsOf(...ops),
     };
     const { issueDetails, issues, worklogs } = deps;
 
@@ -167,7 +165,7 @@ export class Outbox {
       if (stored) this.kinds[stored.kind].apply(stored);
       return id;
     });
-    this.deps.changed([op.issueKey], this.topicsOf(op));
+    this.deps.changed([op.issueKey]);
     this.kick();
     return id;
   }
@@ -196,7 +194,7 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return false;
     transaction(this.deps.db, () => this.cancelOp(op));
-    this.deps.changed([op.issueKey], this.topicsOf(op));
+    this.deps.changed([op.issueKey]);
     return true;
   }
 
@@ -256,13 +254,6 @@ export class Outbox {
     );
   }
 
-  /** The topics besides their issues' that these ops touch. */
-  private topicsOf(
-    ...ops: Pick<OutboxOp, 'kind' | 'target' | 'payload' | 'base'>[]
-  ) {
-    return ops.flatMap((op) => this.kinds[op.kind].topics?.(op) ?? []);
-  }
-
   /** The key of the new issue this op would create, unless it's on its way. */
   newIssueAt(id: number) {
     const op = this.deps.outbox.get(id);
@@ -303,7 +294,7 @@ export class Outbox {
       for (const later of dependent.reverse()) this.cancelOp(later);
       this.cancelOp(op);
     });
-    this.deps.changed([op.issueKey], this.topicsOf(op, ...dependent));
+    this.deps.changed([op.issueKey]);
     if (this.deps.online()) void this.deps.refresh(op.issueKey);
   }
 
@@ -312,7 +303,7 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return;
     this.deps.outbox.setState(id, 'queued');
-    this.deps.changed([op.issueKey], this.topicsOf(op));
+    this.deps.changed([op.issueKey]);
     this.kick();
   }
 
@@ -321,22 +312,20 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state !== 'conflict') return;
     this.deps.outbox.keepMine(id);
-    this.deps.changed([op.issueKey], this.topicsOf(op));
+    this.deps.changed([op.issueKey]);
     this.kick();
   }
 
   /** Tries every waiting or failed change again now. */
   retryAll() {
     const keys = new Set<string>();
-    const touched: OutboxOp[] = [];
     for (const op of this.deps.outbox.all()) {
       if (op.state === 'pushing') continue;
       this.deps.outbox.setState(op.id, 'queued');
       keys.add(op.issueKey);
-      touched.push(op);
     }
     this.worker.paused = false;
-    if (keys.size) this.deps.changed([...keys], this.topicsOf(...touched));
+    if (keys.size) this.deps.changed([...keys]);
     this.kick();
   }
 

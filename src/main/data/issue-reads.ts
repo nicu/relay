@@ -21,7 +21,6 @@ import {
 import type { ClientSource, Stores } from '../sync/deps';
 import type { SyncEngine } from '../sync/engine';
 import { CachedFailure, HOUR, type ReadCache } from '../sync/read-cache';
-import { ISSUE_ROW_TOPICS } from '../sync/depends-on';
 import type { SiteData } from '../sync/site-data';
 import { clampLimit } from '../../shared/data/params';
 
@@ -51,7 +50,7 @@ interface IssueReadsDeps {
   people: PeopleRepository;
   settings: Settings;
   stores: Stores;
-  sync: Pick<SyncEngine, 'changed' | 'throwHeldFailure'>;
+  sync: Pick<SyncEngine, 'throwHeldFailure'>;
   cache: ReadCache;
   site: Pick<SiteData, 'loadFields' | 'extraIssueFields'>;
   storeDetails: (
@@ -135,7 +134,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
             return { rows: [], refused: syntax };
           }
           issues.prependToList('jql', rows, JQL_KEEP);
-          sync.changed([topics.list('jql')]);
           return { rows };
         })
         .catch((error: unknown) => {
@@ -149,7 +147,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
       }
       if (!asked && evicted(read.rows).length > 0) {
         issues.prependToList('jql', evicted(read.rows), JQL_KEEP);
-        sync.changed([topics.list('jql')]);
       }
       return inOrder(read.rows.map((row) => row.key));
     },
@@ -184,12 +181,7 @@ export function createIssueReads(deps: IssueReadsDeps) {
             if (jqlSyntaxError(error) !== null) return [];
             throw error;
           }
-          const known = issues.byKeys(found.map((row) => row.key)).size > 0;
           issues.upsertRows(found);
-          // Rows lists already show were refreshed; new ones are searchable.
-          sync.changed(
-            known ? [...ISSUE_ROW_TOPICS, topics.search()] : [topics.search()],
-          );
           return found;
         })
         .catch((error: unknown) => {
@@ -202,7 +194,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
         const pruned = evicted(rows);
         if (pruned.length > 0) {
           issues.upsertRows(pruned);
-          sync.changed([topics.search()]);
         }
       }
       return inOrder(keys);
@@ -250,7 +241,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
           for (const row of rows) issues.addAt('searched', row, now);
           expireSearched(now);
           // The `searched` list is among the rows' topics.
-          sync.changed([...ISSUE_ROW_TOPICS, topics.search()]);
           return rows;
         })
         .catch((error: unknown) => {
@@ -260,8 +250,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
       if (!asked) {
         const gone = evicted(found);
         for (const row of gone) issues.addAt('searched', row, Date.now());
-        if (gone.length > 0)
-          sync.changed([...ISSUE_ROW_TOPICS, topics.search()]);
       }
       return { keys: found.map((row) => row.key) };
     },
@@ -286,7 +274,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
           const now = Date.now();
           issues.addAt('searched', row, now);
           expireSearched(now);
-          sync.changed([topics.list('searched')]);
           return row;
         })
         .catch((error: unknown) => {
@@ -296,7 +283,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
       if (!found) return { found: false, key };
       if (!asked && !issues.has(found.key)) {
         issues.addAt('searched', found, Date.now());
-        sync.changed([topics.list('searched')]);
       }
       return { found: true, key: found.key };
     },

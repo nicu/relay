@@ -3,7 +3,7 @@
 // `handover.copy` puts its comments on the clipboard as one message.
 
 import { isoDate } from '../../shared/calendar';
-import { topics, type Topic } from '../../shared/data/topics';
+import { recordTables } from '../db/tables';
 import {
   defaultHandoverComments,
   handoverMessage,
@@ -13,23 +13,18 @@ import type { AppContext } from '../core/context';
 import type { Queries } from '../data/queries';
 
 export function registerHandover(
-  { commands, stores }: AppContext,
+  { commands, stores, db }: AppContext,
   deps: {
     queries: Pick<Queries, 'handover'>;
-    sync: {
-      changed: (topics: Topic[]) => void;
-    };
   },
 ) {
-  const { queries, sync } = deps;
-  const handover = topics.handover();
+  const { queries } = deps;
 
-  // It reads the user's issues, their events and details, and the
-  // releases' dates: any of them moving changes it (sync/depends-on.ts).
-  // So do the working days and days off, the calendar feed's too.
+  // The handover and standup read the calendar feed's days off, held in
+  // memory (`calendar.feed`): windows hear it as the source `calendar`.
+  // The working days are preferences, written to `settings`.
   stores.subscribe((id) => {
-    if (id === 'app.preferences' || id === 'calendar.feed')
-      sync.changed([handover]);
+    if (id === 'calendar.feed') recordTables(db).mark(['calendar']);
   });
 
   commands.handle('handover.copy', async (params, origin) => {

@@ -32,13 +32,11 @@ export const WORKLOG_MUTATIONS = {
   worklogAdd: mutation({
     access: 'jira',
     input: z.object({ key, ...logged }),
-    touches: [],
   }),
   /** Changes one of the user's worklogs, through the outbox. */
   worklogEdit: mutation({
     access: 'jira',
     input: z.object({ id, ...logged }),
-    touches: [],
   }),
   /**
    * Moves one of the user's worklogs to a new start, or changes how long it
@@ -51,13 +49,11 @@ export const WORKLOG_MUTATIONS = {
       startedAt: startedAt.optional(),
       seconds: seconds.optional(),
     }),
-    touches: [],
   }),
   /** Deletes one of the user's worklogs, through the outbox. */
   worklogDelete: mutation({
     access: 'jira',
     input: z.object({ id }),
-    touches: [],
   }),
   /**
    * Makes timesheet drafts from the activity signals for the working days
@@ -72,7 +68,6 @@ export const WORKLOG_MUTATIONS = {
   worklogDraftsGenerate: mutation({
     access: 'draft',
     input: range,
-    touches: [topics.drafts()],
   }),
   /**
    * Logs these drafts as worklogs (through the outbox) and drops them;
@@ -85,14 +80,11 @@ export const WORKLOG_MUTATIONS = {
       ids,
       change: z.object({ key, ...logged }).optional(),
     }),
-    // The worklogs' weeks are announced by the outbox.
-    touches: [topics.drafts(), topics.timers()],
   }),
   /** Drops these drafts. Local only, undoable. */
   worklogDraftsDiscard: mutation({
     access: 'draft',
     input: z.object({ ids }),
-    touches: [topics.drafts()],
   }),
   /**
    * Adds drafts as given (an agent's, for time no activity shows): each on
@@ -111,7 +103,6 @@ export const WORKLOG_MUTATIONS = {
         }),
       ),
     }),
-    touches: [topics.drafts()],
   }),
   /**
    * Pins drafts (generating again and Auto-fit leave them as they are) or
@@ -120,7 +111,6 @@ export const WORKLOG_MUTATIONS = {
   worklogDraftsPin: mutation({
     access: windowOnly('draft', 'window'),
     input: z.object({ ids, pinned: z.boolean() }),
-    touches: [topics.drafts()],
   }),
   /**
    * Moves a draft to a new start (its day with it), or changes how long it
@@ -133,7 +123,6 @@ export const WORKLOG_MUTATIONS = {
       startedAt: startedAt.optional(),
       seconds: seconds.optional(),
     }),
-    touches: [topics.drafts()],
   }),
 };
 

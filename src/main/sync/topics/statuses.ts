@@ -1,4 +1,5 @@
 import { isApiError } from 'jira.js';
+import { onWritten } from '../../db/tables';
 import { RULE_SCOPE } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import type { StatusRepository } from '../../db/statuses';
@@ -20,12 +21,13 @@ const UNSEEN = new Set([403, 404]);
  */
 export function registerStatusTopic({
   client: clientOf,
+  db,
   sync,
   cache,
   issues,
   statuses,
   errors,
-}: Pick<TopicDeps, 'client' | 'sync' | 'cache' | 'issues' | 'errors'> & {
+}: Pick<TopicDeps, 'client' | 'db' | 'sync' | 'cache' | 'issues' | 'errors'> & {
   statuses: StatusRepository;
 }) {
   const idOf = (project: string) => `statuses:${project}`;
@@ -84,9 +86,6 @@ export function registerStatusTopic({
       }
     });
   };
-  sync.onChanged((changed) => {
-    if (changed.some((t) => t.startsWith('list:') || t === topics.inbox()))
-      refreshStatuses();
-  });
+  onWritten(db, ['issue_lists', 'issues'], refreshStatuses);
   return refreshStatuses;
 }

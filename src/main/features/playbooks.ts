@@ -5,6 +5,7 @@
 // a window is the user's, each step an undo step; MCP's and automation's
 // aren't recorded.
 
+import { isEqual } from '../../shared/equal';
 import type { IssueStatus } from '../../shared/data/models';
 import {
   fillTemplate,
@@ -23,7 +24,6 @@ import type { CommandContext } from '../core/commands';
 import type { Write } from '../data/mutations';
 import { playbookAction } from '../../shared/actions/from';
 import type { ActionResolver } from '../actions/resolve';
-import type { Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 
 /** How each step of a run went. */
@@ -48,8 +48,8 @@ export function registerPlaybooks(
       assigneeId: string | null;
     } | null;
     me: () => string | null;
-    /** Data changes announced: the playbooks' mutations among them. */
-    onChanged?: (listener: (topics: Topic[]) => void) => void;
+    /** Calls back after each committed write to the settings, where they're kept. */
+    settingsWritten?: (listener: () => void) => void;
   },
 ) {
   const { commands, stores, settings } = context;
@@ -61,8 +61,9 @@ export function registerPlaybooks(
     stores.set('playbooks', playbooks);
   };
   // Saved, deleted or reordered (their mutations): the store follows.
-  deps.onChanged?.((changed) => {
-    if (changed.includes('playbooks')) stores.set('playbooks', stored());
+  deps.settingsWritten?.(() => {
+    const now = stored();
+    if (!isEqual(now, stores.get('playbooks'))) stores.set('playbooks', now);
   });
 
   const find = (id: string) => {

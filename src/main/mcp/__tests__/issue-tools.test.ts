@@ -212,8 +212,11 @@ describe('a write waiting for approval', () => {
     );
     expect(answer.message).toMatch(/approval in Relay's review/);
     expect(answer.message).not.toMatch(/Inbox/);
-    expect(announced).toContainEqual(['requests']);
-    expect(announced.flat()).not.toContain('inbox');
+    expect(announced.flat()).toContain('mcp_requests');
+    expect(announced.flat()).not.toEqual(
+      expect.arrayContaining(['inbox_state']),
+    );
+    expect(announced.flat()).not.toContain('rule_asks');
     const review = createMcpRequestQueries({ requests, rules, now: () => NOW });
     expect(review.mcpRequests({}).data).toMatchObject([
       {

@@ -48,14 +48,12 @@ function launch(lastScheduled: Record<string, number>) {
       subscribe: () => undefined,
     },
     scope: createScope(),
+    db: world.db,
   } as unknown as AppContext;
   const data = {
     sync: {
       register: () => undefined,
-      onChanged: () => undefined,
-      onTopic: () => undefined,
       refresh: async () => undefined,
-      changed: () => undefined,
     },
     issues: world.issues,
   } as never;

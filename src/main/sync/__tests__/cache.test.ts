@@ -58,6 +58,7 @@ describe('the projects’ statuses', () => {
     const statuses = createStatusRepository(db);
     registerStatusTopic({
       client: () => jira.client,
+      db,
       sync: data.sync,
       cache: data.cache,
       issues: data.issues,
@@ -69,8 +70,13 @@ describe('the projects’ statuses', () => {
         'involved',
         keys.map((key) => toIssueRow(issueDto(key))!),
       );
+    // A list written (a sync), outside what rules look at: the statuses
+    // look again at what they do.
+    let changes = 0;
     const change = async () => {
-      data.sync.changed([topics.list('assigned')]);
+      data.issues.replaceList('triage', [
+        toIssueRow(issueDto(`Z-${++changes}`))!,
+      ]);
       await settle();
     };
     return { db, data, read, hold, change, statuses, refusedKeys };

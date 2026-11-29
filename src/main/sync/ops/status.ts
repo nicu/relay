@@ -12,7 +12,6 @@ import {
 import { patchRow } from './shared';
 import type { KindImpl, OpContext } from './types';
 import { transaction } from '../../db/database';
-import { topics } from '../../../shared/data/topics';
 
 /**
  * A `transition` op's payload and base: the status, as the row stores it;
@@ -120,7 +119,6 @@ export const statusKinds = ({
     revert: (op) => setAssignee(issues, op.issueKey, op.base as AssignPayload),
     // Jira has it: My work holds the user's issues, so it leaves or joins
     // now rather than at the next sync.
-    topics: () => [topics.list('assigned')],
     push: async (client, op) => {
       const person = op.payload as AssignPayload;
       await assignIssue(client, op.issueKey, person?.id ?? null);

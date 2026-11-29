@@ -2,7 +2,6 @@
 // per kind or family here: sync/outbox.ts runs them all the same way.
 
 import type { OutboxKind } from '../../../shared/data/outbox';
-import type { Topic } from '../../../shared/data/topics';
 import type { Database } from '../../db/database';
 import type { IssueDetailsRepository } from '../../db/issue-details';
 import type { IssueRepository } from '../../db/issues';
@@ -34,11 +33,8 @@ export interface OutboxDeps {
    * a failure is recorded (the error log) where it's made.
    */
   refresh: (key: string) => Promise<void>;
-  /**
-   * These issues' rows or ops changed (local writes, pushes, failures), and
-   * any other topics they touch (a worklog's weeks).
-   */
-  changed: (keys: string[], topics?: Topic[]) => void;
+  /** These issues' rows or ops changed (local writes, pushes, failures). */
+  changed: (keys: string[]) => void;
   isOfflineError: (error: unknown) => boolean;
   /** The signed-in user's account id ("Assigned to you"). */
   me: () => string | null;
@@ -113,8 +109,6 @@ export interface KindImpl {
   apply(op: OutboxOp): void;
   /** Puts back what `apply` changed (discard, cancel). */
   revert(op: OutboxOp): void;
-  /** Topics besides the issue's that it changes (a worklog's weeks). */
-  topics?(op: Pick<OutboxOp, 'target' | 'payload' | 'base'>): Topic[];
   /** Sends it; on success, settles the local rows with Jira's answer. */
   push(client: JiraClient, op: OutboxOp): Promise<void>;
   /**

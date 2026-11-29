@@ -38,11 +38,13 @@ describe('Remove all data', () => {
   it('deletes the account’s database and its cache, and keeps other files', () => {
     const accounts = openAccounts(userDataWith());
     const cache = path.join(accounts.dataDir, 'cache.db');
+    const before = path.join(accounts.dataDir, 'relay.before-split.db');
     const files = [
       accounts.dbFile,
       `${accounts.dbFile}-wal`,
       cache,
       `${cache}-wal`,
+      before,
     ];
     for (const file of files) writeFileSync(file, 'data');
     const other = path.join(accounts.dataDir, 'notes.txt');

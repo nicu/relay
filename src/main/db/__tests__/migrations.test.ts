@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  bringUpToDate,
   compactIfFreed,
   LEGACY_MIGRATIONS as MIGRATIONS,
   migrate,
@@ -13,6 +14,13 @@ import {
 import { migrationsFrom, numberingProblems } from '../migration-list';
 
 const names = MIGRATIONS.map((migration) => migration.name);
+
+/** A database made before the split, brought up to date as the move does. */
+const openLegacy = (file: string) => {
+  const db = new DatabaseSync(file);
+  bringUpToDate(db);
+  return db;
+};
 
 /** `file` migrated up to (not including) `name`: an older build's database. */
 const migratedBefore = (file: string, name: string) => {
@@ -85,13 +93,13 @@ describe('migrations, recorded by name', () => {
     );
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     expect(recorded(db)).toEqual(names);
     expect(hasHandoff(db)).toBe(true);
     db.close();
     // Opened again, nothing runs twice.
-    const again = openDatabase(file);
+    const again = openLegacy(file);
     expect(recorded(again)).toEqual(names);
     again.close();
   });
@@ -106,7 +114,7 @@ describe('migrations, recorded by name', () => {
     expect(hasHandoff(old)).toBe(false);
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     expect(hasHandoff(db)).toBe(true);
     expect(recorded(db)).toEqual(names);
@@ -124,7 +132,7 @@ describe('migrations, recorded by name', () => {
     ]);
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     expect(recorded(db)).toEqual(names);
     expect(userVersion(db)).toBe(MIGRATIONS.length + 1);
@@ -141,7 +149,7 @@ describe('migrations, recorded by name', () => {
     expect(hasHandoff(other)).toBe(false);
     other.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     expect(hasHandoff(db)).toBe(true);
     expect(recorded(db)).toEqual([
@@ -246,7 +254,7 @@ describe('migrations, recorded by name', () => {
       .run();
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     const tables = (
       db
@@ -278,7 +286,7 @@ describe('migrations, recorded by name', () => {
     const before = pages(old);
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
 
     expect(
       (db.prepare('PRAGMA freelist_count').get() as { freelist_count: number })
@@ -325,7 +333,7 @@ describe('0059, the read cache', () => {
       .run('jira.readAt', JSON.stringify({ fields: at, 'versions:NW': at }));
     old.close();
 
-    const db = openDatabase(file);
+    const db = openLegacy(file);
     expect(
       db.prepare('SELECT id, at, failed FROM jira_reads ORDER BY id').all(),
     ).toEqual([

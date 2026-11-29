@@ -15,6 +15,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { CACHE_FILE } from './db/database';
+import { BEFORE_SPLIT_FILE } from './db/split';
 import { isEqual } from '../shared/equal';
 
 const FILE = 'accounts.json';
@@ -322,7 +323,7 @@ export function openAccounts(userData: string): Accounts {
     },
     removeCurrent() {
       for (const name of [
-        ...[DB_FILE, CACHE_FILE].flatMap((file) => [
+        ...[DB_FILE, CACHE_FILE, BEFORE_SPLIT_FILE].flatMap((file) => [
           file,
           `${file}-wal`,
           `${file}-shm`,

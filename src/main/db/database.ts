@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { errorMessage } from '../../shared/errors';
@@ -10,6 +10,7 @@ import {
   type Migration,
   type MigrationCode,
 } from './migration-list';
+import { finishMove, moveToTwoFiles, removeDatabaseFile } from './split';
 import { recordTables } from './tables';
 
 export type { Migration } from './migration-list';
@@ -143,23 +144,62 @@ export const cacheRebuilt = (db: Database) => rebuilt.has(db);
 /**
  * An account's database: relay.db at `file`, its cache attached as
  * `cache` (made, or made again at another version). One made before the
- * split (its tables but no baseline) opens as it was, a single file.
+ * split (its tables but no baseline) is brought up to date and moved to the
+ * two files first (split.ts); if the move fails it opens as it was, a
+ * single file, and moves on the next open.
  */
 export function openDatabase(file: string): Database {
+  finishMove(file);
+  const db = connect(file);
+  if (isLegacy(db)) {
+    bringUpToDate(db);
+    if (file === ':memory:') return recorded(db);
+    db.close();
+    try {
+      moveToTwoFiles(file, cacheFileOf(file), openTwoFiles);
+    } catch (error) {
+      // Main's error log lives in the database this was opening: the
+      // console says why, and the old file is as it was.
+      console.error(
+        `Relay couldn’t move its database to two files, and opens it as it was: ${errorMessage(error)}`,
+      );
+      return recorded(connect(file));
+    }
+    return openDatabase(file);
+  }
+  const opened = openTwoFiles(file, db);
+  return recorded(opened);
+}
+
+/** `file` opened, WAL, foreign keys on, readable by this user only. */
+function connect(file: string): DatabaseSync {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   makePrivate(file);
-  if (isLegacy(db)) {
-    const ran = migrate(db, LEGACY_MIGRATIONS);
-    if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
-  } else {
-    migrate(db);
-    if (attachCache(db, cacheFileOf(file))) rebuilt.add(db);
-  }
-  // Every statement prepared from here on knows its tables (tables.ts).
+  return db;
+}
+
+/** relay.db at `file`, migrated, its cache attached. */
+function openTwoFiles(file: string, db = connect(file)): DatabaseSync {
+  migrate(db);
+  if (attachCache(db, cacheFileOf(file))) rebuilt.add(db);
+  return db;
+}
+
+/** Every statement prepared from here on knows its tables (tables.ts). */
+function recorded(db: DatabaseSync): Database {
   recordTables(db);
   return db;
+}
+
+/**
+ * A database made before the split, up to the last of its own steps
+ * (`LEGACY_MIGRATIONS`), as the move takes it.
+ */
+export function bringUpToDate(db: DatabaseSync) {
+  const ran = migrate(db, LEGACY_MIGRATIONS);
+  if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
 }
 
 /** Made before the split: it has tables, and the baseline never ran. */
@@ -208,13 +248,6 @@ function attachCache(db: DatabaseSync, file: string): boolean {
 
 const hasTables = (db: DatabaseSync, schema: string) =>
   !!db.prepare(`SELECT 1 FROM ${schema}.sqlite_master LIMIT 1`).get();
-
-/** A database file and its WAL files, gone. */
-function removeDatabaseFile(file: string) {
-  if (file === ':memory:') return;
-  for (const suffix of ['', '-wal', '-shm'])
-    rmSync(file + suffix, { force: true });
-}
 
 /** Free space worth giving back to the disk: below it, SQLite reuses it. */
 export const COMPACT_AT_BYTES = 8 * 1024 * 1024;

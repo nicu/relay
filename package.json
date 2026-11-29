@@ -27,6 +27,7 @@
     "test": "npm run mocks && vitest run",
     "test:watch": "npm run mocks && vitest",
     "eval:duplicates": "vitest run src/main/data/__tests__/duplicates.eval.test.ts --silent=false",
+    "eval:split": "vitest run src/main/db/__tests__/split.eval.test.ts --silent=false",
     "test:e2e": "npm run package && npm run extension && playwright test",
     "icons": "electron scripts/build-icons.mjs",
     "audit": "npm audit --audit-level=high",

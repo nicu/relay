@@ -1,7 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
-import type { Snapshot } from '../../shared/data/models';
 import type { Page } from '../../shared/data/params';
+import type { Source } from '../../shared/data/tables';
+import { readsMeta } from './readsMeta';
 import {
+  QUERY_READS,
   QUERY_TOPICS,
   type QueryName,
   type QueryParams,
@@ -10,9 +12,9 @@ import {
 
 /**
  * This window's cache over main's SQLite. Freshness belongs to main, so
- * entries never go stale on their own: `data:changed` invalidates them.
- * Query keys start with the topic; a read also holds the topics it says its
- * data came from (`Snapshot.dependsOn`), so a change to either refreshes it.
+ * entries never go stale on their own: `data:changed` names the tables
+ * written, and every read that reads one (its `meta.reads`, the query's
+ * `reads`) is read again. Query keys start with the topic, what ⌘R syncs.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,16 +29,13 @@ export const queryClient = new QueryClient({
   },
 });
 
-window.relay.data.onChanged((topics) => {
-  const changed = new Set<unknown>(topics);
+window.relay.data.onChanged((written) => {
+  const changed = new Set<string>(written);
   void queryClient.invalidateQueries({
-    predicate: ({ queryKey, state }) => {
-      const snapshot = state.data as Snapshot<unknown> | undefined;
-      return (
-        changed.has(queryKey[0]) ||
-        !!snapshot?.dependsOn?.some((topic) => changed.has(topic))
-      );
-    },
+    predicate: ({ meta }) =>
+      !!(meta?.reads as readonly Source[] | undefined)?.some((source) =>
+        changed.has(source),
+      ),
   });
 });
 
@@ -55,6 +54,7 @@ export async function readOnce<Q extends QueryName>(
 ): Promise<QueryResult<Q>> {
   const snapshot = await queryClient.fetchQuery({
     queryKey: [QUERY_TOPICS[query](params), 'once', query, params],
+    meta: readsMeta(QUERY_READS[query]),
     queryFn: () => window.relay.data.read(query, params, { sync: false }),
   });
   return snapshot.data;

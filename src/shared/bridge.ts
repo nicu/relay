@@ -8,7 +8,7 @@ import type {
   MutationParams,
 } from './data/mutations';
 import type { QueryName, QueryParams, QueryResult } from './data/queries';
-import type { Topic } from './data/topics';
+import type { Source } from './data/tables';
 import type { StoreId, StoreMap } from './stores';
 import type {
   ChromeColors,
@@ -66,6 +66,7 @@ export interface AppBridge {
       params: MutationParams<M>,
       options?: MutateOptions,
     ): Promise<void>;
-    onChanged(listener: (topics: Topic[]) => void): () => void;
+    /** What main wrote, by table (a query's `reads` says which it reads). */
+    onChanged(listener: (written: Source[]) => void): () => void;
   };
 }

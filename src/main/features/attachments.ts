@@ -25,6 +25,7 @@ import type { PendingFileStore } from '../sync/pending-files';
 import type { ReadCache } from '../sync/read-cache';
 import type { JiraService } from './jira-connection';
 import { errorMessage } from '../../shared/errors';
+import { recordTables } from '../db/tables';
 
 export interface AttachmentsFeature {
   /** What the cache holds on disk. */
@@ -100,7 +101,11 @@ export function registerAttachments(
   const cache = createAttachmentCache({
     dir: path.join(context.accounts.dataDir, 'attachments'),
     prefs,
-    changed: () => changed([topics.settings()]),
+    changed: () => {
+      changed([topics.settings()]);
+      // The cache's size on disk (Settings › Data).
+      recordTables(context.db).mark(['files']);
+    },
   });
   context.scope.on(app, 'will-quit', cache.dropTemp);
   context.scope.add(cache.dropTemp);

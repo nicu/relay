@@ -31,25 +31,17 @@ describe('reads outside a component', () => {
     expect(bridge.reads.issueList).toBe(1);
   });
 
-  it('read again once the data changed', async () => {
+  it('read again once a table they read was written', async () => {
     await readIssueList('assigned');
-    bridge.changed(['list:assigned']);
+    bridge.changed(['issue_lists']);
     await readIssueList('assigned');
     expect(bridge.reads.issueList).toBe(2);
   });
 
-  it('read again when a topic they depend on changed', async () => {
-    let reads = 0;
-    data.read = (async () => {
-      reads += 1;
-      return { data: [], syncedAt: 1, dependsOn: ['issue:B'] };
-    }) as never;
+  it('not read again for a table they don’t read', async () => {
     await readIssueList('assigned');
-    bridge.changed(['issue:OTHER']);
+    bridge.changed(['rules', 'timer_entries']);
     await readIssueList('assigned');
-    expect(reads).toBe(1);
-    bridge.changed(['issue:B']);
-    await readIssueList('assigned');
-    expect(reads).toBe(2);
+    expect(bridge.reads.issueList).toBe(1);
   });
 });

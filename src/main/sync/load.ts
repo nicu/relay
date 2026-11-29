@@ -57,7 +57,7 @@ export function createLoadMeter() {
       listenersMs += ms;
     },
     /** A `data:changed` broadcast that went to the windows. */
-    announced(topics: Topic[]) {
+    announced(topics: readonly string[]) {
       broadcasts++;
       broadcastTopics += topics.length;
     },

@@ -1,6 +1,7 @@
 import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { topics } from '../../shared/data/topics';
+import { QUERY_READS } from '../../shared/data/queries';
 import { useCommandRead } from './useCommandRead';
 import type { ReadResult } from './useDataQuery';
 
@@ -20,6 +21,11 @@ export function useRuleCheck(
   return useCommandRead(
     'rules.check',
     { rule: draft, ...(replaces ? { replaces } : {}) },
-    { topic: topics.rules(), also: topics.inbox(), settle: SETTLE_DELAY },
+    {
+      topic: topics.rules(),
+      // What the rules run over: they and Inbox as stored.
+      reads: [...QUERY_READS.rules, ...QUERY_READS.inbox],
+      settle: SETTLE_DELAY,
+    },
   );
 }

@@ -202,6 +202,7 @@ function startApp() {
         },
       }),
       appSettings: appData.settings,
+      appDb: appData.db,
       // The app's own: it never closes.
       scope,
       secrets,

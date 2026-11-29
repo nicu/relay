@@ -6,6 +6,8 @@ import type {
   CommandResult,
 } from '../../shared/commands';
 import type { Topic } from '../../shared/data/topics';
+import type { Source } from '../../shared/data/tables';
+import { readsMeta } from './readsMeta';
 import { isEqual } from '../../shared/equal';
 import type { ReadResult } from './useDataQuery';
 import { runRead } from './runRead';
@@ -24,24 +26,10 @@ function useSettled<T>(value: T, delay: number): T {
 }
 
 /**
- * A number that changes whenever main says `topic` changed: in a query key,
- * it runs a read again on that topic too.
- */
-function useTopicVersion(topic: Topic | undefined): number {
-  return (
-    useQuery({
-      queryKey: [topic, 'version'],
-      queryFn: () => Date.now(),
-      enabled: topic !== undefined,
-    }).data ?? 0
-  );
-}
-
-/**
  * A main command that only reads (computes over what's stored, changes
  * nothing: `rules.check`, `rules.saveImpact`), as a data hook: cached like
- * a query under `topic` (and `also`), so it runs again when main says one
- * changed, and when its params change, once they've rested `settle` ms. `refreshing`
+ * a query under `topic` (what ⌘R syncs), run again when main writes a table
+ * it `reads`, and when its params change, once they've rested `settle` ms. `refreshing`
  * while a run is under way or the params haven't settled; the last answer
  * stays meanwhile, and after a failure. `enabled: false` runs nothing.
  */
@@ -50,15 +38,21 @@ export function useCommandRead<K extends CommandId>(
   params: CommandParams<K>,
   {
     topic,
-    also,
+    reads,
     settle = 0,
     enabled = true,
-  }: { topic: Topic; also?: Topic; settle?: number; enabled?: boolean },
+  }: {
+    topic: Topic;
+    /** What it reads, as a query's `reads`: a write to one runs it again. */
+    reads: readonly Source[];
+    settle?: number;
+    enabled?: boolean;
+  },
 ): ReadResult<NonNullable<CommandResult<K>>> {
   const settled = useSettled(params, settle);
-  const version = useTopicVersion(also);
   const query = useQuery({
-    queryKey: [topic, id, settled, version],
+    queryKey: [topic, id, settled],
+    meta: readsMeta(reads),
     queryFn: async () => {
       const result = await runRead(id, settled);
       if (result === undefined || result === null)

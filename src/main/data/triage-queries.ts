@@ -5,7 +5,6 @@
 // (shared/triage/suggest.ts). Answered by main, later, in slices.
 
 import type { Person } from '../../shared/data/models';
-import { topics } from '../../shared/data/topics';
 import {
   HISTORY_DAYS,
   suggestTriage,
@@ -142,7 +141,6 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
       return {
         data,
         syncedAt: null,
-        dependsOn: [topics.triage(), topics.search(), topics.list('epics')],
       };
     },
   };

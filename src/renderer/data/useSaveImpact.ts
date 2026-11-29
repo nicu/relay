@@ -1,4 +1,5 @@
 import { topics } from '../../shared/data/topics';
+import { QUERY_READS } from '../../shared/data/queries';
 import type { SaveImpact } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { impactMoves } from '../../shared/rules/text';
@@ -22,9 +23,9 @@ export function useSaveImpact(
     'rules.saveImpact',
     rules ? { rules } : undefined,
     {
-      // Under the inbox topic, so a change there (a sync, a save) counts again.
       topic: topics.inbox(),
-      also: topics.rules(),
+      // Counted again when Inbox or the rules change (a sync, a save).
+      reads: [...QUERY_READS.inbox, ...QUERY_READS.rules],
       settle: SETTLE_MS,
       enabled: rules !== null,
     },

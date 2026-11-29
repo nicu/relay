@@ -294,9 +294,6 @@ export function createQueries(deps: {
       ...issueSync(found.issue),
     };
   };
-  // `related` shows each linked issue as the app holds it now.
-  const linkedTopics = (shown: IssueFields | null | undefined) =>
-    shown?.related.map((item) => topics.issue(item.key));
   const activityOf = (key: string) =>
     deps.inboxEvents
       .issueEvents(key, Date.now() - deps.keepFor())
@@ -397,10 +394,6 @@ export function createQueries(deps: {
           }),
         ),
         syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
-        // The Releases page reads again when the versions do.
-        ...(params.view === RELEASES_LIST && {
-          dependsOn: [topics.releases()],
-        }),
       };
     },
     inbox: (params) => {
@@ -451,7 +444,6 @@ export function createQueries(deps: {
             ) ?? null)
           : null,
         syncedAt: null,
-        ...(row ? { dependsOn: [topics.worklogs(row.week)] } : {}),
       };
     },
     rules: (params) => {
@@ -560,7 +552,6 @@ export function createQueries(deps: {
               }
             : null,
         syncedAt: synced(QUERY_TOPICS.issueDetails(params)),
-        dependsOn: linkedTopics(shown),
       };
     },
     issueFields: (params) => {
@@ -569,7 +560,6 @@ export function createQueries(deps: {
       return {
         data: shown,
         syncedAt: synced(QUERY_TOPICS.issueFields(params)),
-        dependsOn: linkedTopics(shown),
       };
     },
     releaseRoadmap: (params) => {
@@ -640,10 +630,6 @@ export function createQueries(deps: {
           epics,
         ),
         syncedAt: synced(QUERY_TOPICS.projectPage(params)),
-        dependsOn: [
-          topics.list('epics'),
-          ...epics.map(({ epic }) => topics.list(epicList(epic.key))),
-        ],
       };
     },
     settingsInfo: (params) => {

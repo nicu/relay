@@ -42,7 +42,7 @@ it('opens the item an undo brought back, though the command comes first', async 
   expect(open).toHaveTextContent('a');
 
   bridge.answer('inbox', inboxOf('back', 'a', 'b'));
-  act(() => bridge.changed(['inbox']));
+  act(() => bridge.changed(['inbox_state']));
   await waitFor(() => expect(open).toHaveTextContent('back'));
 });
 

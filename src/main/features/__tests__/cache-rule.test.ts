@@ -56,6 +56,7 @@ function boot() {
   scope = createScope();
   const context = {
     db,
+    appDb: testDatabase(),
     stores,
     scope,
     settings: createSettings(db),

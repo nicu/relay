@@ -7,7 +7,6 @@
 
 import { isoDate, type WorkCalendar } from '../../shared/calendar';
 import type { IssueDevelopment } from '../../shared/data/models';
-import { topics } from '../../shared/data/topics';
 import {
   planHandover,
   type HandoverCode,
@@ -139,7 +138,6 @@ export function createHandoverQueries(deps: {
           code,
         }),
         syncedAt: null,
-        dependsOn: [topics.releases()],
       };
     },
   };

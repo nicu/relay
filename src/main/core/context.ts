@@ -31,6 +31,8 @@ export interface AppContext {
    * shown (the theme, app-wide preferences; docs/plans/multi-account.md).
    */
   appSettings: Settings;
+  /** app.db itself, whose writes windows hear by table as the account's. */
+  appDb: Database;
   secrets: Secrets;
   /** Per-account storage: the open account's folder, switching accounts. */
   accounts: Accounts;

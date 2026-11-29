@@ -34,7 +34,7 @@ import type {
 } from '../shared/data/mutations';
 import type { Snapshot } from '../shared/data/models';
 import type { ReadOptions } from '../shared/bridge';
-import type { Topic } from '../shared/data/topics';
+import type { Source } from '../shared/data/tables';
 import type { StoreId, StoreMap } from '../shared/stores';
 import type { OutboundRecord } from '../main/outbound/outbound';
 import type { McpToolResult } from '../main/mcp/types';
@@ -100,8 +100,8 @@ export interface TestApp {
   ): Promise<McpToolResult>;
   /** A store's value, as a window's `useStore` reads it. */
   store<K extends StoreId>(id: K): StoreMap[K];
-  /** Every `data:changed` main broadcast to windows, in order. */
-  changed(): Topic[][];
+  /** Every `data:changed` main broadcast to windows (the tables written), in order. */
+  changed(): Source[][];
   /** What main handed the system (links, files, notifications…), recorded. */
   outbound(): readonly OutboundRecord[];
   /**
@@ -232,6 +232,7 @@ export async function createTestApp(
     stores,
     windows: windows as never,
     appSettings: appData.settings,
+    appDb: appData.db,
     scope,
     secrets,
     accounts,
@@ -301,7 +302,7 @@ export async function createTestApp(
     changed: () =>
       page.sent
         .filter(([channel]) => channel === DATA_IPC.changed)
-        .map(([, topics]) => topics as Topic[]),
+        .map(([, written]) => written as Source[]),
     outbound: () => outbound.records(),
     setOnline: async (online) => {
       electron.connection.online = online;

@@ -175,7 +175,7 @@ it('shows how many wait in the title bar, and hides with none', async () => {
   const status = await screen.findByTestId('review-status');
   expect(status.textContent).toContain('2 to review');
   pending = [];
-  act(() => bridge.changed(['changes']));
+  act(() => bridge.changed(['change_sets']));
   await waitFor(() => expect(screen.queryByTestId('review-status')).toBeNull());
 });
 
@@ -315,14 +315,14 @@ describe('an MCP request waiting for approval', () => {
     const status = await screen.findByTestId('review-status');
     expect(status.textContent).toContain('3 to review');
     pending = [];
-    act(() => bridge.changed(['changes']));
+    act(() => bridge.changed(['change_sets']));
     await waitFor(() =>
       expect(screen.getByTestId('review-status').textContent).toContain(
         '1 to review',
       ),
     );
     requests = [];
-    act(() => bridge.changed(['requests']));
+    act(() => bridge.changed(['mcp_requests']));
     await waitFor(() =>
       expect(screen.queryByTestId('review-status')).toBeNull(),
     );

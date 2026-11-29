@@ -25,6 +25,7 @@ import {
   type ReleaseReadiness,
 } from '../release-readiness';
 import { type IssueListView, type Topic } from './topics';
+import type { Source } from './tables';
 
 export type { IssueListView };
 export type {
@@ -105,6 +106,13 @@ export const QUERY_TOPICS = Object.fromEntries(
     ([name, definition]) => [name, definition.topic],
   ),
 ) as { [Q in QueryName]: (params: QueryParams<Q>) => Topic };
+
+/** The tables (and outside sources) each query reads: a write to one refreshes it. */
+export const QUERY_READS = Object.fromEntries(
+  Object.entries(DEFINED_QUERIES as Record<string, QueryDefinition>).map(
+    ([name, definition]) => [name, definition.reads],
+  ),
+) as { [Q in QueryName]: readonly Source[] };
 
 export function isQueryName(value: unknown): value is QueryName {
   return typeof value === 'string' && Object.hasOwn(QUERY_TOPICS, value);

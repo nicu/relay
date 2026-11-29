@@ -14,6 +14,7 @@ import {
 } from '../data/issue-data';
 import { onRequestPause } from '../jira/rate-limit';
 import { coalesceTopics } from '../sync/announce';
+import { recordTables } from '../db/tables';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
@@ -31,23 +32,16 @@ const sendToWindows = (channel: string, payload: unknown) => {
 };
 
 /**
- * Sync as the app runs it: Electron's network state, every window told, and
- * each failure in the error log until the topic syncs again.
+ * Sync as the app runs it: Electron's network state, and each failure in
+ * the error log until the topic syncs again. Windows hear what was written
+ * by table (`announceTables`), not by topic.
  */
 const windowsHost = (
   errors: ErrorLog,
   onStatus: (status: TopicSyncStatus) => void,
-  onAnnounce?: (changed: Topic[]) => void,
 ): SyncHost => ({
   online: () => net.isOnline(),
-  // Coalesced: a sync storing issue after issue would keep every window
-  // re-reading its lists. Sent on the next microtask: a change announced
-  // inside a transaction (an undo step, a write among others) has committed
-  // by then, so the read worker's connection sees it when windows re-read.
-  announceChanged: coalesceTopics((changed: Topic[]) => {
-    onAnnounce?.(changed);
-    queueMicrotask(() => sendToWindows(DATA_IPC.changed, changed));
-  }),
+  announceChanged: () => undefined,
   announceStatus: (status) => {
     onStatus(status);
     const ref = errorRefs.sync(status.topic);
@@ -66,6 +60,25 @@ const windowsHost = (
 });
 
 /**
+ * What both databases write, and the sources outside them, told to every
+ * window by table (`data:changed`): each re-reads what it shows that reads
+ * one (a query's `reads`). Coalesced: a sync storing issue after issue would
+ * keep every window re-reading. Sent on the next microtask, so the read
+ * worker's connection sees what committed when windows re-read.
+ */
+function announceTables(
+  context: AppContext,
+  onAnnounce?: (changed: string[]) => void,
+) {
+  const announce = coalesceTopics<string>((changed) => {
+    onAnnounce?.(changed);
+    queueMicrotask(() => sendToWindows(DATA_IPC.changed, changed));
+  });
+  context.scope.add(recordTables(context.db).onWritten(announce));
+  context.scope.add(recordTables(context.appDb).onWritten(announce));
+}
+
+/**
  * Issues and worklogs in the app: the data (data/issue-data.ts) with the
  * windows as its host, its schedule tied to Electron's events, and the
  * `issue.*` / `issues.*` / `sync.*` commands on it. main.ts routes the data
@@ -75,7 +88,7 @@ export function registerIssues(
   context: AppContext,
   jira: JiraService,
   /** Each `data:changed` sent to the windows (the load log). */
-  onAnnounce?: (changed: Topic[]) => void,
+  onAnnounce?: (changed: string[]) => void,
   /** The offline demo's stand-in for Jira's text search (demo/remote.ts). */
   jiraText?: IssueDataDeps['jiraText'],
 ): IssueData {
@@ -98,11 +111,12 @@ export function registerIssues(
     settings,
     stores,
     client: () => jira.client(),
-    host: windowsHost(context.errors, onStatus, onAnnounce),
+    host: windowsHost(context.errors, onStatus),
     errors: context.errors,
     jiraText,
   });
   const { sync } = data;
+  announceTables(context, onAnnounce);
   // Disconnect: what's under way writes nothing back.
   jira.onSignOut?.(() => {
     data.cache.signedOut();

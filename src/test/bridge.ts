@@ -3,7 +3,7 @@ import type { CommandId } from '../shared/commands';
 import type { Snapshot } from '../shared/data/models';
 import type { MutationName } from '../shared/data/mutations';
 import type { QueryName, QueryResult } from '../shared/data/queries';
-import type { Topic } from '../shared/data/topics';
+import type { Source } from '../shared/data/tables';
 import type { StoreId, StoreMap } from '../shared/stores';
 import { DEFAULT_PREFERENCES, type Preferences } from '../shared/settings';
 import { STORE_DEFAULTS } from './stores';
@@ -33,8 +33,8 @@ export interface FakeBridge {
   onMutation(name: MutationName, handler: (params: never) => void): void;
   setStore<K extends StoreId>(id: K, value: StoreMap[K]): void;
   setPreferences(preferences: Partial<Preferences>): void;
-  /** Announces topics as changed, as main does after a write. */
-  changed(topics: Topic[]): void;
+  /** Announces tables as written, as main does after a write. */
+  changed(written: Source[]): void;
   /** Runs a window-hosted command, as a menu item does. */
   dispatch(id: CommandId, params?: unknown): void;
   calls: Call[];
@@ -51,7 +51,7 @@ export function createFakeBridge(): FakeBridge {
   const calls: Call[] = [];
   const reads: FakeBridge['reads'] = {};
 
-  const changedListeners = new Set<Listener<[Topic[]]>>();
+  const changedListeners = new Set<Listener<[Source[]]>>();
   const dispatchListeners = new Set<Listener<[CommandId, unknown]>>();
   const storeListeners = new Set<Listener<[StoreId, unknown]>>();
   const on = <A extends unknown[]>(set: Set<Listener<A>>) => {
@@ -125,8 +125,8 @@ export function createFakeBridge(): FakeBridge {
         ...DEFAULT_PREFERENCES,
         ...preferences,
       } as never),
-    changed: (topics) => {
-      for (const listener of changedListeners) listener(topics);
+    changed: (written) => {
+      for (const listener of changedListeners) listener(written);
     },
     dispatch: (id, params) => {
       for (const listener of dispatchListeners) listener(id, params);

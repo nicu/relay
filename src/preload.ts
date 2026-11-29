@@ -8,7 +8,7 @@ import {
   READ_PORT_LOST_CHANNEL,
 } from './shared/data/read-worker';
 import { DATA_IPC } from './shared/data/sync';
-import type { Topic } from './shared/data/topics';
+import type { Source } from './shared/data/tables';
 import type { StoreId } from './shared/stores';
 import {
   IPC,
@@ -70,7 +70,7 @@ const bridge: AppBridge = {
     read: (query, params, options) => read(query, params, options) as never,
     mutate: (mutation, params, options) =>
       ipcRenderer.invoke(DATA_IPC.mutate, mutation, params, options),
-    onChanged: (listener) => subscribe<[Topic[]]>(DATA_IPC.changed, listener),
+    onChanged: (listener) => subscribe<[Source[]]>(DATA_IPC.changed, listener),
   },
 };
 

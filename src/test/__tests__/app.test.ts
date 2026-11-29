@@ -22,7 +22,7 @@ describe('the app with no window', { timeout: 20_000 }, () => {
     app = await createTestApp();
     await app.mutate('issueCommentAdd', { key: 'NW-118', body: 'Noted.' });
     // Batched, as windows hear them.
-    await expect.poll(() => app!.changed().flat()).toContain('issue:NW-118');
+    await expect.poll(() => app!.changed().flat()).toContain('issue_comments');
   });
 
   it('records what it hands the system instead of doing it', async () => {

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
+  QUERY_READS,
   QUERY_TOPICS,
   type QueryName,
   type QueryParams,
@@ -8,6 +9,7 @@ import {
 } from '../../shared/data/queries';
 import type { Snapshot } from '../../shared/data/models';
 import { useSyncStatus, useSyncStatuses } from './useSyncStatus';
+import { readsMeta } from './readsMeta';
 
 export interface ReadResult<T> {
   data: T | undefined;
@@ -37,6 +39,7 @@ export function useDataQuery<Q extends QueryName, S = QueryResult<Q>>(
   const result = useQuery({
     queryKey: [topic, query, params],
     queryFn: () => window.relay.data.read(query, params),
+    meta: readsMeta(QUERY_READS[query]),
     enabled,
     // Only when asked: without one, a read keeps react-query's memo.
     select: (select
@@ -84,6 +87,7 @@ export function useDataQueries<Q extends QueryName>(
     queries: paramsList.map((params, index) => ({
       queryKey: [topics[index], query, params],
       queryFn: () => window.relay.data.read(query, params),
+      meta: readsMeta(QUERY_READS[query]),
     })),
   });
 

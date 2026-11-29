@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
-import { topics } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
 import { toolHarness } from '../../mcp/__tests__/harness';
 import { createActivityRepository } from '../../db/activity';
@@ -39,7 +38,6 @@ describe('reading a worklog or a draft by id', () => {
       seconds: 3600,
       comment: 'Paired',
     });
-    expect(found.dependsOn).toEqual([topics.worklogs('2026-11-16')]);
     expect((await runQuery(queries, 'worklog', { id: 'gone' })).data).toBe(
       null,
     );

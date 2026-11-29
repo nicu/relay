@@ -4,7 +4,6 @@
 import type { TimerOrigin } from '../timers';
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
-import type { Topic } from './topics';
 
 /** Someone in Jira: an assignee, a reporter, an author, an actor. */
 export interface Person {
@@ -392,10 +391,4 @@ export type EditableField =
 export interface Snapshot<T> {
   data: T;
   syncedAt: number | null;
-  /**
-   * Topics this read's data also came from, beyond its own: an issue's
-   * Related list holds its linked issues' statuses. A change to any of them
-   * makes the read stale, in every client.
-   */
-  dependsOn?: Topic[];
 }

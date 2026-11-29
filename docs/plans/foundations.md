@@ -96,6 +96,10 @@ Line 3.
 - **The renderer refreshes by table.** `useDataQuery` keys its cache by the query's tables; a change refreshes what read them. The read worker answers the same way.
 - **Jira freshness is sync's alone.** A query's `jira` field (today's `QUERY_TOPICS`) only says what to fetch when it's read. Sync writes through the same repositories, so its changes arrive by table like the user's.
 
+- **As built** (by table, not row: the user's choice; a write to `issues` refreshes every read of it on show):
+  - **Part one.** Main's connections record each statement's tables with SQLite's authorizer when it's prepared (`db/tables.ts`), so repositories say nothing; a write's tables are announced once committed. `TABLES` is the schema's, `captures` and `files` the sources outside it. Every query's `reads` is required, held by `query-reads.test.ts` on the demo's data.
+  - **Part two.** Windows hear the tables (`data:changed`, `announceTables` in `features/issues.ts`, both databases) and read again what reads one (`meta.reads`); `Snapshot.dependsOn` is gone, and `useCommandRead` takes `reads`. Topics still reach main-side listeners (`sync.onChanged`) and still say what to fetch from Jira.
+
 **Done when:** no hand-written list says what a write refreshes, and a query whose `reads` is wrong fails a test.
 **You test:** edit, move and undo in a list, a peek and an issue page at once; a sync landing while a list is open; two windows.
 

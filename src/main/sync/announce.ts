@@ -9,11 +9,11 @@ export const ANNOUNCE_EVERY = 200;
  * at its end. Each announcement makes every window re-read what it shows, so
  * a sync storing issue after issue would otherwise keep them re-reading.
  */
-export function coalesceTopics(
-  send: (topics: Topic[]) => void,
+export function coalesceTopics<T extends string = Topic>(
+  send: (topics: T[]) => void,
   every = ANNOUNCE_EVERY,
 ) {
-  let pending = new Set<Topic>();
+  let pending = new Set<T>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => {
     if (pending.size === 0) {
@@ -25,12 +25,12 @@ export function coalesceTopics(
     send(topics);
     timer = setTimeout(flush, every);
   };
-  return (topics: Topic[]) => {
+  return (topics: readonly T[]) => {
     if (timer) {
       for (const topic of topics) pending.add(topic);
       return;
     }
-    send(topics);
+    send([...topics]);
     timer = setTimeout(flush, every);
   };
 }

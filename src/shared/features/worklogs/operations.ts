@@ -152,7 +152,6 @@ export const WORKLOG_QUERIES = {
     access: 'read',
     input: z.object({ id }),
     output: typed<Worklog | null>(),
-    // Its week's topic is the result's `dependsOn`, known once read.
     reads: ['issues', 'outbox', 'worklogs'],
     topic: () => topics.activity(),
   }),

@@ -12,6 +12,7 @@ import { adoptAppSettings } from '../db/app-database';
 import { createScope } from './scope';
 import { ownerKey } from '../accounts';
 import { openDatabase } from '../db/database';
+import { recordTables } from '../db/tables';
 import { clearDataSizes } from '../db/storage';
 import { createSettings } from '../db/settings';
 import { registerAppFeature } from '../features/app';
@@ -179,7 +180,10 @@ export function openAccount(base: AppBase): AccountContext {
     if (repositoriesOf(db).skills.seed()) data.sync.changed([topics.skills()]);
     // A capture saved, deleted or brought back: this account's windows hear.
     context.scope.add(
-      context.captures.onChange(() => data.sync.changed([topics.captures()])),
+      context.captures.onChange(() => {
+        data.sync.changed([topics.captures()]);
+        recordTables(db).mark(['captures']);
+      }),
     );
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(

@@ -22,6 +22,11 @@ export interface TableRecorder {
    */
   onWritten(listener: (tables: string[]) => void): () => void;
   /**
+   * A source outside the database changed (`OUTSIDE_SOURCES`: the captures,
+   * the files on disk), heard as a write is, by its one owner.
+   */
+  mark(sources: readonly string[]): void;
+  /**
    * Records the tables statements read from now until the returned call,
    * which says what they were: a query answered later (in slices) is read
    * across its awaits.
@@ -86,23 +91,39 @@ export function recordTables(db: DatabaseSync): TableRecorder {
     for (const listener of listeners) listener(tables);
   };
 
-  const ran = ({ reads, writes }: Touched) => {
+  const prepare = db.prepare.bind(db);
+  // Rows this connection has changed so far, triggers' included: a write
+  // that changed none (an UPDATE matching nothing, an INSERT OR IGNORE that
+  // was ignored) announces nothing, or a read path doing one would set off
+  // every window's reads again, and again.
+  const totalChanges = prepare('SELECT total_changes() AS n');
+  const changesSoFar = () => Number((totalChanges.get() as { n: number }).n);
+
+  /** Runs `work`, a statement whose tables are `touched`, keeping what it did. */
+  const running = <T>({ reads, writes }: Touched, work: () => T): T => {
     if (read) for (const table of reads) read.add(table);
-    if (writes.size === 0) return;
+    if (writes.size === 0) return work();
+    const before = changesSoFar();
+    const result = work();
+    if (changesSoFar() === before) return result;
     for (const table of writes) pending.add(table);
     if (!db.isTransaction) flush();
+    return result;
   };
 
-  const prepare = db.prepare.bind(db);
   db.prepare = (sql: string) => {
     const [statement, touched] = touchedBy(() => prepare(sql));
-    return watched(statement, () => ran(touched));
+    return watched(statement, (work) => running(touched, work));
   };
 
   const exec = db.exec.bind(db);
   db.exec = (sql: string) => {
-    const [, touched] = touchedBy(() => exec(sql));
-    ran(touched);
+    // Prepared and run at once: its tables are known once it has run.
+    const before = changesSoFar();
+    const [, { reads, writes }] = touchedBy(() => exec(sql));
+    if (read) for (const table of reads) read.add(table);
+    if (writes.size > 0 && changesSoFar() !== before)
+      for (const table of writes) pending.add(table);
     if (db.isTransaction) return;
     // A ROLLBACK leaves nothing written; a COMMIT (or a write outside a
     // transaction) announces what was.
@@ -117,6 +138,10 @@ export function recordTables(db: DatabaseSync): TableRecorder {
         listeners.delete(listener);
       };
     },
+    mark(sources) {
+      for (const source of sources) pending.add(source);
+      if (!db.isTransaction) flush();
+    },
     startReading() {
       const tables = new Set<string>();
       read = tables;
@@ -130,18 +155,17 @@ export function recordTables(db: DatabaseSync): TableRecorder {
   return recorder;
 }
 
-/** `statement`, calling `ran` each time it runs. */
-function watched(statement: StatementSync, ran: () => void): StatementSync {
+/** `statement`, each run of it going through `run`. */
+function watched(
+  statement: StatementSync,
+  run: <T>(work: () => T) => T,
+): StatementSync {
   for (const method of ['run', 'all', 'get', 'iterate'] as const) {
     const original = statement[method].bind(statement) as (
       ...params: unknown[]
     ) => unknown;
     Object.defineProperty(statement, method, {
-      value: (...params: unknown[]) => {
-        const result = original(...params);
-        ran();
-        return result;
-      },
+      value: (...params: unknown[]) => run(() => original(...params)),
     });
   }
   return statement;

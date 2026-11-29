@@ -3,7 +3,6 @@
 // stored alone, so the read worker answers them too (WORKER_QUERIES);
 // issues are `searchIssues`.
 
-import { topics } from '../../shared/data/topics';
 import {
   authoredHits,
   commentAuthors,
@@ -88,8 +87,6 @@ export function createSearchPageQueries(deps: {
           limitOf(limit),
         ),
         syncedAt: null,
-        // A decision recorded or edited changes what it finds.
-        dependsOn: [topics.decisions()],
       };
     },
   };

@@ -14,7 +14,6 @@ import {
 } from '../../shared/data/queries';
 import { epicProgress } from '../../shared/epic';
 import { issueKeyProject } from '../../shared/issue-key';
-import { topics } from '../../shared/data/topics';
 import {
   releaseAcross,
   releaseKey,
@@ -120,7 +119,6 @@ export function createReleaseQueries(deps: {
           ),
         },
         syncedAt: list.syncedAt,
-        dependsOn: [...(list.dependsOn ?? []), topics.releases()],
       };
     },
     releaseReadiness: (params: QueryParams<'releaseReadiness'>) => {
@@ -158,7 +156,6 @@ export function createReleaseQueries(deps: {
       return {
         data,
         syncedAt: page.syncedAt,
-        dependsOn: [...(page.dependsOn ?? []), topics.releases()],
       };
     },
   };

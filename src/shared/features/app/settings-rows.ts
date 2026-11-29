@@ -1,0 +1,123 @@
+// Settings › General's Startup and Updates, and About.
+
+import { settingRow } from '../../preferences';
+
+export const APP_ROWS = [
+  settingRow({
+    section: 'general',
+    group: 'general.startup',
+    order: 10,
+    id: 'general.openAtLogin',
+    label: 'Open at login',
+    description: 'Start in the background when you log in.',
+    control: { type: 'toggle', pref: 'openAtLogin' },
+  }),
+  settingRow({
+    section: 'general',
+    group: 'general.startup',
+    order: 20,
+    id: 'general.openTo',
+    label: 'Open to',
+    description: 'The screen you see first.',
+    control: {
+      type: 'select',
+      pref: 'openTo',
+      options: [
+        { label: 'Where you left off', value: 'last' },
+        { label: 'Inbox', value: 'inbox' },
+        { label: 'My work', value: 'my-work' },
+        { label: 'Timesheet', value: 'timesheet' },
+        { label: 'Activity', value: 'activity' },
+        { label: 'Releases', value: 'releases' },
+        { label: 'Rules', value: 'rules' },
+        { label: 'Skills', value: 'skills' },
+        { label: 'Playbooks', value: 'playbooks' },
+      ],
+    },
+  }),
+  settingRow({
+    section: 'general',
+    group: 'general.startup',
+    order: 30,
+    id: 'general.dockBadge',
+    label: 'Dock badge',
+    description: 'What the number on the app icon counts.',
+    control: {
+      type: 'select',
+      pref: 'dockBadge',
+      options: [
+        { label: 'Unread in Inbox', value: 'unread' },
+        { label: 'All of Inbox', value: 'needs_me' },
+        { label: 'Off', value: 'off' },
+      ],
+    },
+  }),
+  settingRow({
+    section: 'general',
+    group: 'general.updates',
+    order: 10,
+    id: 'general.autoUpdate',
+    label: 'Check for updates automatically',
+    description:
+      'At startup and every few hours, from GitHub. Nothing downloads until you ask.',
+    control: { type: 'toggle', pref: 'autoUpdate' },
+  }),
+  settingRow({
+    section: 'general',
+    group: 'general.updates',
+    order: 20,
+    id: 'general.version',
+    paletteLabel: 'Check for updates',
+    label: 'Version',
+    control: { type: 'update' },
+  }),
+  settingRow({
+    section: 'about',
+    group: 'about.links',
+    order: 10,
+    id: 'about.releaseNotes',
+    label: 'Release notes',
+    description: 'What changed in this version.',
+    control: {
+      type: 'button',
+      label: 'Open',
+      command: 'updates.openReleaseNotes',
+    },
+  }),
+  settingRow({
+    section: 'about',
+    group: 'about.links',
+    order: 20,
+    id: 'about.logs',
+    label: 'Logs',
+    description: 'For bug reports.',
+    control: {
+      type: 'button',
+      label: 'reveal',
+      command: 'settings.showLogs',
+    },
+  }),
+  settingRow({
+    section: 'about',
+    group: 'about.links',
+    order: 30,
+    id: 'about.reportIssue',
+    label: 'Report an issue',
+    description: 'A bug or an idea, on GitHub.',
+    control: {
+      type: 'button',
+      label: 'Open',
+      command: 'app.reportIssue',
+    },
+  }),
+  settingRow({
+    section: 'about',
+    group: 'about.links',
+    order: 40,
+    id: 'about.licenses',
+    paletteLabel: 'Open-source licenses',
+    label: 'Licenses',
+    description: 'The open-source software Relay is built with.',
+    control: { type: 'licenses' },
+  }),
+];

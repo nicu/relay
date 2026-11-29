@@ -48,9 +48,11 @@ const sources = () =>
         !file.endsWith('.d.ts') &&
         !file.includes('__tests__') &&
         !file.startsWith(`test${path.sep}`) &&
-        // Where commands are defined, not run: the catalog and its features.
+        // Where commands are defined, not run: the catalog and its features
+        // (but for their Settings rows, whose buttons run them).
         file !== path.join('shared', 'commands.ts') &&
-        !file.startsWith(path.join('shared', 'features') + path.sep),
+        (!file.startsWith(path.join('shared', 'features') + path.sep) ||
+          file.endsWith(`${path.sep}settings-rows.ts`)),
     );
 
 /** `commands.handle('id', …)`: where a command is answered, not run. */

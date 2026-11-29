@@ -1,0 +1,186 @@
+// Settings › Appearance: the theme, the window's frame and the interface.
+
+import { settingRow } from '../../preferences';
+
+export const APPEARANCE_ROWS = [
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 10,
+    id: 'appearance.theme',
+    paletteLabel: 'Theme',
+    label: 'Theme',
+    control: { type: 'themes' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 20,
+    id: 'appearance.seed',
+    label: 'Colour',
+    paletteLabel: 'Theme colour',
+    description:
+      'Selection, primary buttons and highlights, as picked: light colours take dark text.',
+    control: { type: 'seed' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 30,
+    id: 'appearance.darkBackground',
+    label: 'Dark background',
+    paletteLabel: 'Theme dark background',
+    description:
+      'Dark’s deepest tone, from pure black up: sidebars, pages and cards step lighter from it.',
+    control: { type: 'background', mode: 'dark' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 40,
+    id: 'appearance.lightBackground',
+    label: 'Light background',
+    paletteLabel: 'Theme light background',
+    description:
+      'Light’s page, from white down: the sidebar and panels step darker from it.',
+    control: { type: 'background', mode: 'light' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 50,
+    id: 'appearance.contrast',
+    label: 'Contrast',
+    paletteLabel: 'Theme contrast',
+    description:
+      'How far sidebars, pages, cards and lines stand from the background, and quieter text with them.',
+    control: { type: 'slider', pref: 'contrast' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 60,
+    id: 'appearance.panelTone',
+    label: 'Side panel tone',
+    paletteLabel: 'Theme side panel tone',
+    description:
+      'The side panel beside the page: a step darker, the same, or a step lighter.',
+    control: {
+      type: 'segmented',
+      pref: 'panelTone',
+      options: [
+        { label: 'Darker', value: 'darker' },
+        { label: 'Same', value: 'same' },
+        { label: 'Lighter', value: 'lighter' },
+      ],
+    },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 70,
+    id: 'appearance.clay',
+    label: 'Clay',
+    paletteLabel: 'Theme clay',
+    description:
+      'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
+    control: { type: 'toggle', pref: 'clay' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 10,
+    id: 'appearance.customFrame',
+    label: 'Custom window frame',
+    paletteLabel: 'Theme custom window frame',
+    description:
+      'The title row, sidebar and status bar in colours of their own; their text and icons follow.',
+    control: { type: 'toggle', pref: 'customFrame' },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 20,
+    id: 'appearance.frameBackground',
+    label: 'Frame background',
+    paletteLabel: 'Theme frame background',
+    control: { type: 'frame' },
+    shownWhen: 'customFrame',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 30,
+    id: 'appearance.frameAccent',
+    label: 'Frame accent',
+    paletteLabel: 'Theme frame accent',
+    description: 'The selected row and the shown tab in the frame.',
+    control: { type: 'seed', pref: 'frameAccent' },
+    shownWhen: 'customFrame',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 40,
+    id: 'appearance.frameContrast',
+    label: 'Frame contrast',
+    paletteLabel: 'Theme frame contrast',
+    control: { type: 'slider', pref: 'frameContrast' },
+    shownWhen: 'customFrame',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 50,
+    id: 'appearance.frameOpacity',
+    label: 'Frame opacity',
+    paletteLabel: 'Theme frame opacity',
+    description:
+      'Below full, the title row, sidebar and status bar turn to tinted frosted glass over what’s behind the window.',
+    control: { type: 'slider', pref: 'frameOpacity' },
+    shownWhen: 'glass',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
+    order: 60,
+    id: 'appearance.windowFrame',
+    label: 'Title bar',
+    paletteLabel: 'Window frame on Linux',
+    description:
+      'Relay’s own row holds the tabs and the window buttons; the system’s frame adds its title bar above it. Applies to new windows.',
+    control: {
+      type: 'select',
+      pref: 'windowFrame',
+      options: [
+        { label: 'Automatic', value: 'auto' },
+        { label: 'Relay’s', value: 'app' },
+        { label: 'The system’s', value: 'system' },
+      ],
+    },
+    shownWhen: 'linux',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.interface',
+    order: 10,
+    id: 'appearance.fontSize',
+    label: 'Font size',
+    control: {
+      type: 'segmented',
+      pref: 'fontSize',
+      options: [12, 14].map((n) => ({
+        label: String(n),
+        value: n,
+      })),
+    },
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.interface',
+    order: 20,
+    id: 'appearance.sidebarEpics',
+    label: 'Show projects and epics in the sidebar',
+    control: { type: 'toggle', pref: 'sidebarEpics' },
+  }),
+];

@@ -1,0 +1,145 @@
+// How the window looks (Settings › Appearance): the theme's colours, the
+// window's frame and the interface's size. Each account has its own look,
+// so accounts can be told apart at a glance; it was app-wide before.
+
+import {
+  backgroundsFromSurfaces,
+  DEFAULT_BACKGROUND,
+  DEFAULT_CONTRAST,
+  normalizeHex,
+} from '../../background';
+import { bool, level, oneOf, preference } from '../../preferences';
+
+const SEED = '#5e6ad2';
+
+/**
+ * `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
+ * backgrounds that look like it, until they're saved in its place.
+ */
+const backgroundsBefore = (stored: Readonly<Record<string, unknown>>) =>
+  backgroundsFromSurfaces(stored.surfaces, normalizeHex(stored.seed) ?? SEED);
+
+export const APPEARANCE_PREFERENCES = {
+  /**
+   * The theme's colour (`#rrggbb`): the accent, and every colour derived
+   * from it (tokens.css › Light and Dark).
+   */
+  seed: preference<string>({
+    default: SEED,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => normalizeHex(value) ?? fallback,
+  }),
+  /**
+   * Dark's background (`#rrggbb`): every surface of Dark steps lighter from
+   * it, on its hue and chroma (tokens.css, shared/background.ts).
+   */
+  darkBackground: preference<string>({
+    default: DEFAULT_BACKGROUND.dark,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { stored }) =>
+      normalizeHex(value) ?? backgroundsBefore(stored).dark,
+  }),
+  /** Light's background (`#rrggbb`): the page; Light's surfaces step darker. */
+  lightBackground: preference<string>({
+    default: DEFAULT_BACKGROUND.light,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { stored }) =>
+      normalizeHex(value) ?? backgroundsBefore(stored).light,
+  }),
+  /**
+   * How far surfaces step from the background, and quieter text from it
+   * (0 to 100; 50: Graphite's and Paper's own steps). tokens.css `--k`.
+   */
+  contrast: preference<number>({
+    default: DEFAULT_CONTRAST,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => level(value, fallback),
+  }),
+  /**
+   * The window's frame (the title row, the sidebar, the status bar, around
+   * the page's card) in colours of its own: `frameBackground`, its accent
+   * `frameAccent` and `frameContrast`, its text and icons following its
+   * background. Off: the frame is the sidebar's tone of the background.
+   */
+  customFrame: preference<boolean>({
+    default: false,
+    scope: 'account',
+    onceAppWide: true,
+    // A frame colour saved per mode (`darkFrame`, before the custom frame)
+    // turns it on with that colour.
+    read: (value, { stored }) => bool(value, !!normalizeHex(stored.darkFrame)),
+  }),
+  /** The side panel against the page: a step darker, the same, or lighter. */
+  panelTone: preference<'darker' | 'same' | 'lighter'>({
+    default: 'same',
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) =>
+      oneOf(value, ['darker', 'same', 'lighter'] as const, fallback),
+  }),
+  frameBackground: preference<string>({
+    default: '#26272b',
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { stored, fallback }) =>
+      normalizeHex(value) ?? normalizeHex(stored.darkFrame) ?? fallback,
+  }),
+  frameAccent: preference<string>({
+    default: SEED,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { stored, fallback }) =>
+      normalizeHex(value) ?? normalizeHex(stored.seed) ?? fallback,
+  }),
+  frameContrast: preference<number>({
+    default: DEFAULT_CONTRAST,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => level(value, fallback),
+  }),
+  /**
+   * How opaque the window's frame is (0 to 100; 100: solid). Below it, the
+   * system's frosted glass shows through the frame's tint (macOS vibrancy,
+   * Windows 11 acrylic; `glassSupported`), the page's card staying solid.
+   */
+  frameOpacity: preference<number>({
+    default: 100,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => level(value, fallback),
+  }),
+  /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
+  clay: preference<boolean>({
+    default: false,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => bool(value, fallback),
+  }),
+  fontSize: preference<12 | 14>({
+    default: 12,
+    scope: 'account',
+    onceAppWide: true,
+    // 13 (before 12 became the default) reads as 12.
+    read: (value, { fallback }) => oneOf(value, [12, 14] as const, fallback),
+  }),
+  sidebarEpics: preference<boolean>({
+    default: true,
+    scope: 'account',
+    read: (value, { fallback }) => bool(value, fallback),
+  }),
+  /**
+   * Linux's window frame: `auto` (the app's own row with drawn buttons, the
+   * system's frame under a tiling window manager), `app` or `system`.
+   * Read when a window is made.
+   */
+  windowFrame: preference<'auto' | 'app' | 'system'>({
+    default: 'auto',
+    scope: 'app',
+    read: (value, { fallback }) =>
+      oneOf(value, ['auto', 'app', 'system'] as const, fallback),
+  }),
+};

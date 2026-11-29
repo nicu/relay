@@ -80,6 +80,7 @@ export const DECISION_QUERIES = {
     access: 'read',
     input: z.object({ epicKey: z.string() }),
     output: typed<Decision[]>(),
+    reads: ['decisions'],
     topic: () => topics.decisions(),
   }),
   /** The Search page's Decisions: decision records holding the words of `text`, best first. */
@@ -92,6 +93,7 @@ export const DECISION_QUERIES = {
       limit: z.number().optional(),
     }),
     output: typed<DecisionSearchMatch[]>(),
+    reads: ['decisions'],
     topic: () => topics.decisions(),
   }),
 };

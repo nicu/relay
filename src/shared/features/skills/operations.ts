@@ -106,6 +106,7 @@ export const SKILL_QUERIES = {
     access: 'read',
     input: z.object({}),
     output: typed<Skill[]>(),
+    reads: ['skill_defaults_removed', 'skills'],
     topic: () => topics.skills(),
   }),
 };

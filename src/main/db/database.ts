@@ -62,6 +62,7 @@ import readCache from './migrations/0059_read_cache.sql?raw';
 import issueIndexes from './migrations/0060_issue_indexes.sql?raw';
 import worklogsIssue from './migrations/0061_worklogs_issue.sql?raw';
 import { errorMessage } from '../../shared/errors';
+import { recordTables } from './tables';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -247,6 +248,8 @@ export function openDatabase(file: string): Database {
   makePrivate(file);
   const ran = migrate(db);
   if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
+  // Every statement prepared from here on knows its tables (tables.ts).
+  recordTables(db);
   return db;
 }
 

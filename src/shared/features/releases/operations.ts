@@ -50,6 +50,15 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: z.object({ project, release }),
     output: typed<ReleaseReadinessPage>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'release_notes',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ project }) => topics.list(projectList(project)),
   }),
   /**
@@ -63,6 +72,15 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: z.object({ release }),
     output: typed<ReleasePage>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'release_notes',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ release }) => topics.list(releaseList(releaseKey(release))),
   }),
   /**
@@ -76,6 +94,15 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: z.object({ release }),
     output: typed<ReleaseRoadmap>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issue_seen',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ release }) => topics.list(releaseList(releaseKey(release))),
   }),
   /**
@@ -87,6 +114,7 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: none,
     output: typed<UpcomingRelease[]>(),
+    reads: ['settings'],
     topic: () => topics.releases(),
   }), // left behind marked (`standingReleases`)
   /**
@@ -98,6 +126,14 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: none,
     output: typed<ReleaseLane[]>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: () => topics.releases(),
   }),
 };

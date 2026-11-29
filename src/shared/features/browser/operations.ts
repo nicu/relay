@@ -415,6 +415,7 @@ export const CAPTURE_QUERIES = {
     access: 'records',
     input: noInput,
     output: typed<Capture[]>(),
+    reads: ['captures'],
     topic: () => topics.captures(),
   }),
 };

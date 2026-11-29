@@ -314,6 +314,7 @@ export const RULE_QUERIES = {
     access: 'read',
     input: z.object({}),
     output: typed<RulesData>(),
+    reads: ['rule_runs', 'rules', 'sync_state'],
     topic: () => topics.rules(),
   }),
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
@@ -327,6 +328,7 @@ export const RULE_QUERIES = {
       before: z.number().optional(),
     }),
     output: typed<Page<RuleRunEntry>>(),
+    reads: ['rule_runs', 'sync_state'],
     topic: () => topics.rules(),
   }),
   /**
@@ -339,6 +341,7 @@ export const RULE_QUERIES = {
     access: 'review',
     input: z.object({}),
     output: typed<PendingRuleAsk[]>(),
+    reads: ['rule_asks', 'rules'],
     topic: () => topics.inbox(),
   }),
 };

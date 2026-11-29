@@ -33,6 +33,7 @@ import type {
   MutateOptions,
 } from '../shared/data/mutations';
 import type { Snapshot } from '../shared/data/models';
+import type { ReadOptions } from '../shared/bridge';
 import type { Topic } from '../shared/data/topics';
 import type { StoreId, StoreMap } from '../shared/stores';
 import type { OutboundRecord } from '../main/outbound/outbound';
@@ -78,6 +79,8 @@ export interface TestApp {
   read<Q extends QueryName>(
     query: Q,
     params: QueryParams<Q>,
+    /** `{ sync: false }`: what's stored alone, no topic refreshed (a menu's read). */
+    options?: ReadOptions,
   ): Promise<QueryResult<Q>>;
   /** A write from a window: undoable unless `undoable: false`. */
   mutate<M extends MutationName>(
@@ -259,12 +262,12 @@ export async function createTestApp(
     run: (id, ...params) => handler(BUS_IPC.run)(event, id, params[0]) as never,
     runInMain: (id, ...params) =>
       commands.run(id, params[0] as never, null) as never,
-    read: async (query, params) => {
+    read: async (query, params, readOptions) => {
       const snapshot = (await handler(DATA_IPC.read)(
         event,
         query,
         params,
-        undefined,
+        readOptions,
       )) as Snapshot<QueryResult<typeof query>>;
       return snapshot.data;
     },

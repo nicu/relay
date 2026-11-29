@@ -18,6 +18,7 @@
 
 import { z } from 'zod';
 import type { Topic } from './data/topics';
+import type { Source } from './data/tables';
 import type { Effect, LeftOut, WindowOnly } from './access';
 
 /**
@@ -173,6 +174,11 @@ export interface QueryDefinition<
    * The preload routes by `WORKER_QUERIES`, which must name exactly these.
    */
   worker?: true;
+  /**
+   * The tables (and outside sources) it reads: a write to any refreshes it
+   * (`query-reads.test.ts` runs it and fails when one it read is missing).
+   */
+  reads: readonly Source[];
   /** The topic it reads: a write to it refreshes it, a stale one syncs. */
   topic: (params: z.input<I>) => Topic;
 }

@@ -166,6 +166,7 @@ export const REVIEW_QUERIES = {
     access: 'review',
     input: z.object({}),
     output: typed<ChangeSet[]>(),
+    reads: ['change_sets'],
     topic: () => topics.changes(),
   }),
   /**
@@ -178,6 +179,7 @@ export const REVIEW_QUERIES = {
     access: 'review',
     input: z.object({}),
     output: typed<PendingMcpRequest[]>(),
+    reads: ['mcp_requests', 'rules'],
     topic: () => topics.requests(),
   }),
 };

@@ -119,6 +119,7 @@ export const ERROR_QUERIES = {
       limit: z.number().optional(),
     }),
     output: typed<ErrorsPage>(),
+    reads: ['error_log'],
     topic: () => topics.errors(),
   }),
 };

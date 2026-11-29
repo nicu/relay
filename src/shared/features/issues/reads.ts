@@ -56,6 +56,14 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ view }),
     output: typed<Issue[]>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ view }) => topics.list(view),
   }),
   /**
@@ -69,6 +77,14 @@ export const ISSUE_QUERIES = {
     // The read keeps the strings of an array and ignores anything else.
     input: z.object({ keys: typed<string[]>() }),
     output: typed<Record<string, IssueTimes>>(),
+    reads: [
+      'activity_events',
+      'inbox_events',
+      'issues',
+      'project_statuses',
+      'settings',
+      'sync_state',
+    ],
     topic: () => topics.activity(),
   }),
   /**
@@ -81,6 +97,15 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<IssueSearchResult>>(),
+    reads: [
+      'issue_comments',
+      'issue_people',
+      'issue_search',
+      'issues',
+      'settings',
+      'sync_state',
+      'worklogs',
+    ],
     topic: () => topics.search(),
   }),
   /**
@@ -92,6 +117,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<Issue>>(),
+    reads: ['issues'],
     topic: () => topics.search(),
   }),
   /**
@@ -105,6 +131,15 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<CommentSearchHit>>(),
+    reads: [
+      'issue_comments',
+      'issue_details',
+      'issue_people',
+      'issue_search',
+      'issues',
+      'settings',
+      'worklogs',
+    ],
     topic: () => topics.search(),
   }),
   /**
@@ -126,6 +161,7 @@ export const ISSUE_QUERIES = {
       limit,
     }),
     output: typed<FoundComments>(),
+    reads: ['issue_comments', 'issues', 'settings', 'sync_state'],
     topic: () => topics.search(),
   }),
   /** Statuses of the projects the user has issues in. */
@@ -134,6 +170,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: none,
     output: typed<ProjectStatuses[]>(),
+    reads: ['project_statuses', 'sync_state'],
     topic: () => topics.statuses(),
   }),
   /** Desktop notifications shown, newest first, a page at a time (`before`: an id). */
@@ -142,6 +179,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ limit, before: z.number().optional() }),
     output: typed<Page<NotificationEntry>>(),
+    reads: ['issues', 'notifications', 'sync_state'],
     topic: () => topics.notifications(),
   }),
   /**
@@ -153,6 +191,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<InboxEvent[]>(),
+    reads: ['event_levels', 'inbox_events', 'sync_state'],
     topic: () => topics.inbox(),
   }),
   /**
@@ -165,6 +204,23 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<IssueDetails | null>(),
+    reads: [
+      'event_levels',
+      'inbox_events',
+      'issue_attachments',
+      'issue_comments',
+      'issue_details',
+      'issue_development',
+      'issue_local_links',
+      'issue_remote_links',
+      'issue_seen',
+      'issue_transitions',
+      'issue_worklogs',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ key }) => topics.issue(key),
   }),
   /**
@@ -176,6 +232,14 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<IssueFields | null>(),
+    reads: [
+      'issue_seen',
+      'issue_transitions',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ key }) => topics.issue(key),
   }),
   /**
@@ -187,6 +251,14 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<EpicPage>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ key }) => topics.list(epicList(key)),
   }),
   /**
@@ -200,6 +272,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ list: view }),
     output: typed<Record<string, StatusMove[]>>(),
+    reads: ['issue_lists', 'issue_status_history', 'issues', 'sync_state'],
     topic: ({ list }) => topics.statusHistory(list),
   }),
   /**
@@ -212,6 +285,14 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<ProjectPage>(),
+    reads: [
+      'issue_development',
+      'issue_lists',
+      'issues',
+      'outbox',
+      'settings',
+      'sync_state',
+    ],
     topic: ({ key }) => topics.list(projectList(key)),
   }),
   /**
@@ -223,6 +304,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<IssueRichField[]>(),
+    reads: ['issue_details', 'outbox'],
     topic: ({ key }) => topics.issue(key),
   }),
   /** The site's rich-text custom fields (a skill's target picker). */
@@ -231,6 +313,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: none,
     output: typed<RichTextField[]>(),
+    reads: ['settings', 'sync_state'],
     topic: () => topics.settings(),
   }),
   /**
@@ -242,6 +325,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ id: z.string() }),
     output: typed<Person | null>(),
+    reads: ['issue_comments', 'issue_people', 'issue_worklogs'],
     topic: () => topics.search(),
   }),
   /** Everyone the app has seen in Jira, the most often seen first. */
@@ -250,6 +334,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: none,
     output: typed<Person[]>(),
+    reads: ['issue_comments', 'issue_people', 'issue_worklogs'],
     topic: () => topics.search(),
   }),
   /**
@@ -263,6 +348,7 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: byKey,
     output: typed<IssueMention[]>(),
+    reads: ['issue_comments', 'issue_details', 'issue_mentions', 'issues'],
     topic: () => topics.search(),
   }),
 };

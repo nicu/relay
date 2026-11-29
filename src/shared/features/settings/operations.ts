@@ -110,6 +110,14 @@ export const SETTINGS_QUERIES = {
     access: 'window',
     input: z.object({}),
     output: typed<SettingsInfo>(),
+    reads: [
+      'files',
+      'issue_lists',
+      'issues',
+      'rules',
+      'settings',
+      'sync_state',
+    ],
     topic: () => topics.settings(),
   }),
 };

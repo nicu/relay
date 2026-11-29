@@ -625,6 +625,7 @@ export const ASSISTANT_QUERIES = {
     access: 'window',
     input: z.object({ key: z.string() }),
     output: typed<IssueFieldAssistant>(),
+    reads: ['conversation_messages', 'conversations'],
     topic: () => topics.conversations(),
   }),
 };

@@ -214,6 +214,18 @@ export const INBOX_QUERIES = {
     access: 'read',
     input: z.object({}),
     output: typed<Inbox>(),
+    reads: [
+      'event_levels',
+      'inbox_events',
+      'inbox_state',
+      'issues',
+      'rule_asks',
+      'rule_matches',
+      'rules',
+      'settings',
+      'sync_state',
+      'worklogs',
+    ],
     topic: () => topics.inbox(),
   }),
 };

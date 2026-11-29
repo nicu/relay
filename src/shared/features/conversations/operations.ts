@@ -93,6 +93,7 @@ export const CONVERSATION_QUERIES = {
     access: 'read',
     input: z.object({ filter: filter.optional() }),
     output: typed<ConversationSummary[]>(),
+    reads: ['conversation_messages', 'conversations', 'error_log', 'rules'],
     topic: () => topics.conversations(),
   }),
   /** One conversation with its messages; null when it's gone. */
@@ -101,6 +102,7 @@ export const CONVERSATION_QUERIES = {
     access: 'read',
     input: z.object({ id: z.string() }),
     output: typed<ConversationDetail | null>(),
+    reads: ['conversations', 'conversation_messages'],
     topic: () => topics.conversations(),
   }),
 };

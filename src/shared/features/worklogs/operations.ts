@@ -144,6 +144,7 @@ export const WORKLOG_QUERIES = {
     access: 'read',
     input: z.object({ week: day }),
     output: typed<Worklog[]>(),
+    reads: ['issues', 'outbox', 'sync_state', 'worklogs'],
     topic: ({ week }) => topics.worklogs(week),
   }),
   /** One of the user's worklogs by id, whatever its week; null when not stored. */
@@ -152,6 +153,7 @@ export const WORKLOG_QUERIES = {
     input: z.object({ id }),
     output: typed<Worklog | null>(),
     // Its week's topic is the result's `dependsOn`, known once read.
+    reads: ['issues', 'outbox', 'worklogs'],
     topic: () => topics.activity(),
   }),
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
@@ -160,6 +162,7 @@ export const WORKLOG_QUERIES = {
     access: 'read',
     input: range,
     output: typed<WorklogDraft[]>(),
+    reads: ['timer_entries', 'worklog_drafts'],
     topic: () => topics.drafts(),
   }),
   /** One draft or timer's entry by id, as `worklogDrafts` has it; null when gone. */
@@ -167,6 +170,7 @@ export const WORKLOG_QUERIES = {
     access: 'read',
     input: z.object({ id }),
     output: typed<WorklogDraft | null>(),
+    reads: ['timer_entries', 'worklog_drafts'],
     topic: () => topics.drafts(),
   }),
   /**
@@ -177,6 +181,7 @@ export const WORKLOG_QUERIES = {
     access: 'read',
     input: range,
     output: typed<{ stale: string | null }>(),
+    reads: ['draft_runs'],
     topic: () => topics.drafts(),
   }),
 };

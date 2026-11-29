@@ -8,6 +8,7 @@ import {
 import appSettings from './app-migrations/0001_app_settings.sql?raw';
 import mcpClients from './app-migrations/0002_mcp_clients.sql?raw';
 import { makePrivate, migrate, type Database } from './database';
+import { recordTables } from './tables';
 import { createSettings, type Settings } from './settings';
 
 /** The app's own database, beside `accounts.json` in userData. */
@@ -32,6 +33,9 @@ export function openAppDatabase(userData: string): {
   db.exec('PRAGMA journal_mode = WAL');
   makePrivate(file);
   migrate(db, APP_MIGRATIONS);
+  // Its writes are announced by table too (tables.ts): `settings` is the
+  // app-wide part of what queries read as the account's `settings`.
+  recordTables(db);
   return { db, settings: createSettings(db) };
 }
 

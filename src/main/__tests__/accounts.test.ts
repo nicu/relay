@@ -35,9 +35,15 @@ const work = 'https://work.atlassian.net acc-1';
 const side = 'https://side.atlassian.net acc-2';
 
 describe('Remove all data', () => {
-  it('deletes the account’s database, and keeps other files', () => {
+  it('deletes the account’s database and its cache, and keeps other files', () => {
     const accounts = openAccounts(userDataWith());
-    const files = [accounts.dbFile, `${accounts.dbFile}-wal`];
+    const cache = path.join(accounts.dataDir, 'cache.db');
+    const files = [
+      accounts.dbFile,
+      `${accounts.dbFile}-wal`,
+      cache,
+      `${cache}-wal`,
+    ];
     for (const file of files) writeFileSync(file, 'data');
     const other = path.join(accounts.dataDir, 'notes.txt');
     writeFileSync(other, 'kept');

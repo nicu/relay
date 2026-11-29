@@ -1,19 +1,29 @@
 import type { ClearDataTarget } from '../../shared/settings';
 import { rowsOf, type Database } from './database';
 
-/** Bytes each table takes on disk, its indexes included (SQLite's `dbstat`). */
+/**
+ * Bytes each table takes on disk, its indexes included (SQLite's `dbstat`),
+ * in relay.db and its attached cache.
+ */
 function tableBytes(db: Database): Map<string, number> {
+  const bytes = new Map<string, number>();
   try {
-    const rows = rowsOf<{ name: string; bytes: number }>(
-      db
-        .prepare(
-          `SELECT s.tbl_name AS name, sum(d.pgsize) AS bytes
-           FROM dbstat d JOIN sqlite_schema s ON s.name = d.name
-          GROUP BY s.tbl_name`,
-        )
-        .all(),
-    );
-    return new Map(rows.map((row) => [row.name, row.bytes]));
+    const schemas = rowsOf<{ name: string }>(
+      db.prepare('PRAGMA database_list').all(),
+    ).map((row) => row.name);
+    for (const schema of schemas.filter((name) => name !== 'temp')) {
+      const rows = rowsOf<{ name: string; bytes: number }>(
+        db
+          .prepare(
+            `SELECT s.tbl_name AS name, sum(d.pgsize) AS bytes
+             FROM dbstat(?) d JOIN "${schema}".sqlite_schema s ON s.name = d.name
+            GROUP BY s.tbl_name`,
+          )
+          .all(schema),
+      );
+      for (const row of rows) bytes.set(row.name, row.bytes);
+    }
+    return bytes;
   } catch {
     // A build without dbstat: sizes read as 0 rather than failing Settings.
     return new Map();

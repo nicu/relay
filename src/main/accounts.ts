@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { CACHE_FILE } from './db/database';
 import { isEqual } from '../shared/equal';
 
 const FILE = 'accounts.json';
@@ -321,9 +322,11 @@ export function openAccounts(userData: string): Accounts {
     },
     removeCurrent() {
       for (const name of [
-        DB_FILE,
-        `${DB_FILE}-wal`,
-        `${DB_FILE}-shm`,
+        ...[DB_FILE, CACHE_FILE].flatMap((file) => [
+          file,
+          `${file}-wal`,
+          `${file}-shm`,
+        ]),
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

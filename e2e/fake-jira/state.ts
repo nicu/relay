@@ -2,7 +2,7 @@
 // database, so the first refresh reads back what the app already shows.
 // Every write the server takes changes it, as Jira would.
 
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -157,6 +157,9 @@ export function demoDatabase(folder: string) {
   if (!file) throw new Error('The demo has no database yet.');
   const db = new DatabaseSync(path.join(folder, file));
   db.exec('PRAGMA busy_timeout = 5000');
+  // Jira's copy is the cache beside it (docs/data-layer.md › Two files).
+  const cache = path.join(folder, path.dirname(file), 'cache.db');
+  if (existsSync(cache)) db.prepare('ATTACH DATABASE ? AS cache').run(cache);
   return db;
 }
 

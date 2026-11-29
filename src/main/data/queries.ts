@@ -30,6 +30,7 @@ import {
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
+import { cacheFileOf } from '../db/database';
 import type { InboxRepository, StoredEvent } from '../db/inbox';
 import { issueTimes, type IssueTimes } from '../../shared/issue-times';
 import type { SearchPageQueryName } from './search-queries';
@@ -640,7 +641,10 @@ export function createQueries(deps: {
         data: {
           version: about.version,
           buildDate: about.buildDate,
-          dbSize: fileSize(about.dbFile) + fileSize(`${about.dbFile}-wal`),
+          dbSize: [about.dbFile, cacheFileOf(about.dbFile)].reduce(
+            (total, file) => total + fileSize(file) + fileSize(`${file}-wal`),
+            0,
+          ),
           attachmentCache: deps.attachmentCache(),
           clearSizes: deps.clearSizes(),
           lastSync: synced(topics.inbox()),

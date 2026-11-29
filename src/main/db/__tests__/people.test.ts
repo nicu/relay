@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../test/db';
 import { MockIssueRow } from '../../../test/rows';
-import { MIGRATIONS, migrate } from '../database';
+import { LEGACY_MIGRATIONS, migrate } from '../database';
 import { createIssueRepository } from '../issues';
 import { createPeopleRepository } from '../people';
 
@@ -63,13 +63,16 @@ describe('people seen on issues', () => {
 
   it('reads the issues stored before it was kept', () => {
     const db = new DatabaseSync(':memory:');
-    const before = MIGRATIONS.filter((m) => m.name !== '0039_issue_people');
+    // An account from before the split, at a build before 0039.
+    const before = LEGACY_MIGRATIONS.filter(
+      (m) => m.name !== '0039_issue_people',
+    );
     migrate(db, before);
     createIssueRepository(db).upsertRows([
       row('NW-1', { assignee: ada, reporter: grace }),
     ]);
 
-    migrate(db);
+    migrate(db, LEGACY_MIGRATIONS);
 
     expect(names(createPeopleRepository(db))).toEqual([
       'Ada Lovelace',

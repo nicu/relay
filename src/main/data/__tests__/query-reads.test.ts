@@ -134,7 +134,9 @@ beforeAll(async () => {
   views = new Set(
     (
       app.account.db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'view'")
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'view' UNION SELECT name FROM cache.sqlite_master WHERE type = 'view'",
+        )
         .all() as { name: string }[]
     ).map((row) => row.name),
   );
@@ -200,13 +202,17 @@ describe('what each query reads', () => {
     expect([...new Set(unknown)]).toEqual([]);
   });
 
-  // The migrations' own record aside: nothing reads it but the migrator.
+  // Both files' (relay.db's and its cache's); the migrations' own record
+  // aside: nothing reads it but the migrator.
   it('lists every table the schema has', () => {
-    const rows = app.account.db
-      .prepare(
-        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'",
-      )
-      .all() as { name: string; sql: string }[];
+    const rows = ['main', 'cache'].flatMap(
+      (schema) =>
+        app.account.db
+          .prepare(
+            `SELECT name, sql FROM ${schema}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'`,
+          )
+          .all() as { name: string; sql: string }[],
+    );
     const virtual = rows
       .filter((row) => /^CREATE VIRTUAL/i.test(row.sql))
       .map((row) => row.name);

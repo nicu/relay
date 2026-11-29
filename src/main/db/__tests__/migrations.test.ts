@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { compactIfFreed, MIGRATIONS, migrate, openDatabase } from '../database';
+import {
+  compactIfFreed,
+  LEGACY_MIGRATIONS as MIGRATIONS,
+  migrate,
+  openDatabase,
+} from '../database';
 import { migrationsFrom, numberingProblems } from '../migration-list';
 
 const names = MIGRATIONS.map((migration) => migration.name);
@@ -60,9 +65,12 @@ afterEach(() => {
   folder = null;
 });
 
+// An account's database before the split (legacy-migrations/): how its
+// steps are recorded and run, which the split's baseline relies on too.
 describe('migrations, recorded by name', () => {
   it('a fresh database runs every one and records each', () => {
-    const db = openDatabase(':memory:');
+    const db = new DatabaseSync(':memory:');
+    migrate(db, MIGRATIONS);
     expect(recorded(db)).toEqual(names);
     expect(userVersion(db)).toBe(MIGRATIONS.length);
     expect(hasHandoff(db)).toBe(true);
@@ -282,7 +290,7 @@ describe('migrations, recorded by name', () => {
 
   it('leaves a new database as it is: too little is free to compact', () => {
     const db = new DatabaseSync(':memory:');
-    migrate(db);
+    migrate(db, MIGRATIONS);
     expect(compactIfFreed(db)).toBe(false);
   });
 

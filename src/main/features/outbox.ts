@@ -1,4 +1,5 @@
 import { app, net } from 'electron';
+import { cacheRebuilt } from '../db/database';
 import { onWritten } from '../db/tables';
 import { isRateLimitError } from 'jira.js';
 import type { CommandResult } from '../../shared/commands';
@@ -260,6 +261,9 @@ export function registerOutbox(
       if (stores.get('outbox').entries.length > 0) outbox.kick();
     }),
   );
+  // The cache was made again (another version's): what's waiting goes back
+  // over the empty copy, a new issue Jira hasn't seen included.
+  if (cacheRebuilt(db)) outbox.reapply();
   if (settings.get('jira.account')) outbox.kick();
   // Its account closed: nothing more goes out (what's waiting goes the next
   // time it's shown, or before the switch if the user chose to wait).

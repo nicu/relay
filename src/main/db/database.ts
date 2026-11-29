@@ -1,6 +1,9 @@
-import { chmodSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, rmSync } from 'node:fs';
+import path from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { errorMessage } from '../../shared/errors';
+import cacheSchema from './cache-schema.sql?raw';
 import {
   ACCOUNT_PAST,
   migrationsFrom,
@@ -11,9 +14,10 @@ import { recordTables } from './tables';
 
 export type { Migration } from './migration-list';
 
-// The account database's migrations: every file in migrations/, in the
-// order of its name (migration-list.ts), each applied once.
-// `schema_migrations` records the names that have run, so a database
+// An account's relay.db: what the user made, and the history only Relay
+// keeps (docs/data-layer.md › Two files). Its migrations are every file in
+// migrations/, in the order of its name (migration-list.ts), each applied
+// once. `schema_migrations` records the names that have run, so a database
 // opened by a build with other migrations (another branch's) keeps theirs
 // and gets the ones it lacks. A shipped migration is never edited or
 // renamed: add a file numbered after the last.
@@ -24,7 +28,51 @@ export const MIGRATIONS: Migration[] = migrationsFrom(
     eager: true,
   }),
   import.meta.glob<MigrationCode>('./migrations/*.ts', { eager: true }),
+);
+
+/**
+ * The steps an account made before the split ran, Jira's tables and the
+ * user's in one file: such an account still opens as it was until it moves
+ * to the two files (docs/plans/foundations.md › Phase 5, part three).
+ */
+export const LEGACY_MIGRATIONS: Migration[] = migrationsFrom(
+  import.meta.glob<string>('./legacy-migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+  import.meta.glob<MigrationCode>('./legacy-migrations/*.ts', {
+    eager: true,
+  }),
   ACCOUNT_PAST,
+);
+
+/** The cache's file, beside the account's relay.db. */
+export const CACHE_FILE = 'cache.db';
+
+/** Where `file`'s cache is: beside it, or in memory with it. */
+export const cacheFileOf = (file: string) =>
+  file === ':memory:' ? ':memory:' : path.join(path.dirname(file), CACHE_FILE);
+
+/**
+ * The cache schema's version: a hash of what it says, comments and spacing
+ * aside, so any change to a table rebuilds the cache and none is forgotten.
+ */
+export const CACHE_VERSION =
+  createHash('sha256')
+    .update(
+      cacheSchema
+        .replace(/--[^\n]*/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .digest()
+    .readUInt32BE(0) & 0x7fffffff;
+
+/** The schema's statements made in `cache`: each CREATE starts a line. */
+const CACHE_STATEMENTS = cacheSchema.replace(
+  /^CREATE (UNIQUE INDEX|INDEX|VIRTUAL TABLE|TABLE|VIEW|TRIGGER) /gm,
+  'CREATE $1 cache.',
 );
 
 export type Database = DatabaseSync;
@@ -77,19 +125,95 @@ export function transaction<T>(db: Database, work: () => T): T {
 export function openReadConnection(file: string): Database {
   const db = new DatabaseSync(file, { readOnly: true });
   db.exec('PRAGMA busy_timeout = 10000');
+  // Read-only too: an attached file opens as the main one did.
+  const cache = cacheFileOf(file);
+  if (existsSync(cache)) db.prepare('ATTACH DATABASE ? AS cache').run(cache);
   return db;
 }
 
+/** Connections whose cache was just made again, its old version gone. */
+const rebuilt = new WeakSet<Database>();
+
+/**
+ * Whether `db`'s cache was made again as it opened (another version's was
+ * deleted): pending changes go back over the empty copy (features/outbox.ts).
+ */
+export const cacheRebuilt = (db: Database) => rebuilt.has(db);
+
+/**
+ * An account's database: relay.db at `file`, its cache attached as
+ * `cache` (made, or made again at another version). One made before the
+ * split (its tables but no baseline) opens as it was, a single file.
+ */
 export function openDatabase(file: string): Database {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   makePrivate(file);
-  const ran = migrate(db);
-  if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
+  if (isLegacy(db)) {
+    const ran = migrate(db, LEGACY_MIGRATIONS);
+    if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
+  } else {
+    migrate(db);
+    if (attachCache(db, cacheFileOf(file))) rebuilt.add(db);
+  }
   // Every statement prepared from here on knows its tables (tables.ts).
   recordTables(db);
   return db;
+}
+
+/** Made before the split: it has tables, and the baseline never ran. */
+function isLegacy(db: DatabaseSync) {
+  const tables = db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    )
+    .all() as { name: string }[];
+  if (tables.length === 0) return false;
+  if (!tables.some((table) => table.name === 'schema_migrations')) return true;
+  return !db
+    .prepare('SELECT 1 FROM schema_migrations WHERE name = ?')
+    .get(MIGRATIONS[0].name);
+}
+
+/**
+ * Attaches `file` as `cache`, made from the schema when it's new or at
+ * another version (that one deleted first). Returns whether an old one went.
+ */
+function attachCache(db: DatabaseSync, file: string): boolean {
+  const attach = () => db.prepare('ATTACH DATABASE ? AS cache').run(file);
+  attach();
+  const version = () =>
+    (db.prepare('PRAGMA cache.user_version').get() as { user_version: number })
+      .user_version;
+  const found = version();
+  if (found === CACHE_VERSION) {
+    makePrivate(file);
+    return false;
+  }
+  const replaced = found !== 0 || hasTables(db, 'cache');
+  if (replaced) {
+    db.exec('DETACH DATABASE cache');
+    removeDatabaseFile(file);
+    attach();
+  }
+  db.exec('PRAGMA cache.journal_mode = WAL');
+  transaction(db, () => {
+    db.exec(CACHE_STATEMENTS);
+    db.exec(`PRAGMA cache.user_version = ${CACHE_VERSION}`);
+  });
+  makePrivate(file);
+  return replaced;
+}
+
+const hasTables = (db: DatabaseSync, schema: string) =>
+  !!db.prepare(`SELECT 1 FROM ${schema}.sqlite_master LIMIT 1`).get();
+
+/** A database file and its WAL files, gone. */
+function removeDatabaseFile(file: string) {
+  if (file === ':memory:') return;
+  for (const suffix of ['', '-wal', '-shm'])
+    rmSync(file + suffix, { force: true });
 }
 
 /** Free space worth giving back to the disk: below it, SQLite reuses it. */

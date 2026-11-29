@@ -10,7 +10,8 @@ import {
 } from '../src/main/db/migration-list.ts';
 
 const FOLDERS = [
-  ['src/main/db/migrations', ACCOUNT_PAST],
+  ['src/main/db/migrations', {}],
+  ['src/main/db/legacy-migrations', ACCOUNT_PAST],
   ['src/main/db/app-migrations', {}],
 ];
 

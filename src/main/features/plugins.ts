@@ -3,7 +3,6 @@
 // commands, each plugin in its own utility process (plugins/host.ts) behind
 // the bridge that checks its every call (plugins/bridge.ts).
 
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, utilityProcess } from 'electron';
 import { pickToSave } from '../outbound/dialogs';
@@ -30,6 +29,7 @@ import {
   type PluginProcess,
 } from '../plugins/host';
 import { errorMessage } from '../../shared/errors';
+import { builtPluginCode } from '../plugins/built';
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
 const BUILT_IN: unknown[] = [worklogsCsv];
@@ -147,11 +147,7 @@ export function registerPlugins(
         utilityProcess.fork(path.join(__dirname, 'plugin-host.cjs'), [], {
           serviceName: `Relay Plugin: ${manifest.name}`,
         }) as unknown as PluginProcess,
-      code: () =>
-        readFileSync(
-          path.join(__dirname, 'plugins', `${manifest.id}.cjs`),
-          'utf8',
-        ),
+      code: () => builtPluginCode(manifest.id),
       bridge,
       onStopped: (reason) => {
         errorLog.record({

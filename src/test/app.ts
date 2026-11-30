@@ -13,7 +13,7 @@
 // Each app loads main's modules fresh (the demo's folder and Jira are read
 // once, at import), so open one per test and close it after.
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { vi } from 'vitest';
@@ -42,6 +42,15 @@ import type { AccessLevel } from '../shared/access';
 import type { AccountContext } from '../main/account/context';
 import type { FakeJira } from '../../e2e/fake-jira/server';
 import { settle } from './settle';
+import type { FakeWorker } from './assistant-worker';
+import { builtPlugins } from './plugins';
+
+/** The plugins that ship with Relay, by their folders in src/plugins/. */
+const PLUGIN_IDS = readdirSync(path.resolve(__dirname, '../plugins'), {
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
 export interface TestAppOptions {
   /**
@@ -50,6 +59,12 @@ export interface TestAppOptions {
    * opens, when left out.
    */
   jira?: boolean;
+  /**
+   * The built-in plugins, built from source for it (`src/test/plugins.ts`):
+   * their commands run in a plugin process as the app's do, its end in this
+   * process. Without it, running one fails saying so.
+   */
+  plugins?: boolean;
 }
 
 export interface TestApp {
@@ -105,6 +120,17 @@ export interface TestApp {
   /** What main handed the system (links, files, notifications…), recorded. */
   outbound(): readonly OutboundRecord[];
   /**
+   * The Assistant's worker main forked last, which the test plays: what the
+   * model does and how the turn ends (`answer`, `say`). Undefined before
+   * the first turn.
+   */
+  assistant(): FakeWorker | undefined;
+  /**
+   * The next dialog main shows is answered with its first button, as the
+   * user approving it (e2e's `approveNextDialog`); the fake refuses any other.
+   */
+  approveNextDialog(): void;
+  /**
    * The connection goes, or comes back: Electron's `net` says so, and the
    * window tells main it's back (`app.wentOnline`), as the page hears it.
    */
@@ -129,9 +155,21 @@ export async function createTestApp(
   options: TestAppOptions = {},
 ): Promise<TestApp> {
   const folder = mkdtempSync(path.join(tmpdir(), 'relay-test-app-'));
+  const codes = options.plugins ? await builtPlugins(PLUGIN_IDS) : null;
   // Main's modules again for this app: the demo's folder and Jira are read
   // from the environment as they load.
   vi.resetModules();
+  // No build folder: a plugin's code is the one built above.
+  vi.doMock('../main/plugins/built', () => ({
+    builtPluginCode: (id: string) => {
+      const code = codes?.get(id);
+      if (code === undefined)
+        throw new Error(
+          `The test app has no plugin ${id}: createTestApp({ plugins: true }).`,
+        );
+      return code;
+    },
+  }));
   const electron = (await import('electron')) as unknown as Partial<
     typeof import('./electron')
   >;
@@ -304,6 +342,15 @@ export async function createTestApp(
         .filter(([channel]) => channel === DATA_IPC.changed)
         .map(([, written]) => written as Source[]),
     outbound: () => outbound.records(),
+    assistant: () => electron.assistantWorkers.at(-1),
+    approveNextDialog: () => {
+      const { dialog } = electron;
+      const original = dialog.showMessageBox;
+      dialog.showMessageBox = (async () => {
+        dialog.showMessageBox = original;
+        return { response: 0, checkboxChecked: false };
+      }) as never;
+    },
     setOnline: async (online) => {
       electron.connection.online = online;
       if (online)
@@ -319,6 +366,8 @@ export async function createTestApp(
       electron.pages.splice(0);
       electron.windows.splice(0);
       electron.handlers.clear();
+      electron.assistantWorkers.splice(0);
+      vi.doUnmock('../main/plugins/built');
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();
       rmSync(folder, { recursive: true, force: true });

@@ -6,14 +6,13 @@
 //
 // Plugins have no network (docs/plugins.md › Access), so the process has
 // none either: should code ever get out of the context, it can't connect.
-// The process is also what a crash or a hang stays inside.
+// The process is also what a crash or a hang stays inside. What it does
+// once locked down is serve.ts's.
 
 import dgram from 'node:dgram';
 import net from 'node:net';
-import { parentPort, processEnd } from '../core/channel';
-import { PLUGIN_CHANNEL } from './protocol';
-import { createPluginSandbox, type PluginSandbox } from './sandbox';
-import { errorMessage } from '../../shared/errors';
+import { parentPort } from '../core/channel';
+import { servePlugin } from './serve';
 
 const refused = () =>
   Object.assign(new Error('A plugin has no network.'), {
@@ -39,38 +38,4 @@ for (const name of ['binding', '_linkedBinding'])
     },
   });
 
-let sandbox: PluginSandbox | null = null;
-let failedLoad: string | null = null;
-
-const channel = processEnd(
-  PLUGIN_CHANNEL,
-  parentPort(process.parentPort),
-  {
-    run: async ({ command, input }) => {
-      if (!sandbox) throw new Error(failedLoad ?? 'The plugin isn’t loaded.');
-      return (await sandbox.run(command, input)) ?? null;
-    },
-  },
-  {
-    load: ({ plugin, code }) => {
-      try {
-        sandbox = createPluginSandbox(plugin, code, {
-          call(method, args, done) {
-            channel
-              .request('call', {
-                method,
-                args: JSON.parse(args) as unknown[],
-              })
-              .then(
-                (value) => done(true, JSON.stringify(value ?? null)),
-                (error: unknown) => done(false, errorMessage(error)),
-              );
-          },
-          log: (level, text) => console[level](`[${plugin}] ${text}`),
-        });
-      } catch (error) {
-        failedLoad = errorMessage(error);
-      }
-    },
-  },
-);
+servePlugin(parentPort(process.parentPort));

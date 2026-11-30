@@ -6,6 +6,8 @@
 // `vi.mock('electron', () => import('../test/electron'))`.
 
 import { EventEmitter } from 'node:events';
+import { servePlugin } from '../main/plugins/serve';
+import { FakeWorker } from './assistant-worker';
 
 /** Whether main may reach the network, as `net.isOnline` says. */
 export const connection = { online: false };
@@ -85,16 +87,56 @@ export const session = {
   },
 };
 
-/** A utility process that never starts: what it would answer, main does. */
+/** The Assistant's workers forked so far, newest last: the test plays each. */
+export const assistantWorkers: FakeWorker[] = [];
+
+/**
+ * A plugin's process, in this one: its real end (`servePlugin`), its
+ * messages passed straight across. Killed, it exits as a process does.
+ */
+function pluginProcess() {
+  const child = emitter();
+  const ears: ((message: unknown, ports: unknown[]) => void)[] = [];
+  servePlugin({
+    send: (message) => void child.emit('message', message),
+    listen: (hear) => void ears.push(hear),
+  });
+  return Object.assign(child, {
+    pid: undefined,
+    postMessage: (message: unknown) => {
+      for (const hear of ears) hear(message, []);
+    },
+    kill: () => {
+      child.emit('exit', 0);
+      return true;
+    },
+    stdout: null,
+    stderr: null,
+  });
+}
+
+/**
+ * `utilityProcess.fork`, by what it forks: a plugin's process runs here, an
+ * Assistant worker is a `FakeWorker` the test plays, and any other (the
+ * read worker) never starts: what it would answer, main does.
+ */
 export const utilityProcess = {
-  fork: () =>
-    Object.assign(emitter(), {
+  fork: (modulePath: string) => {
+    const name = modulePath.split(/[\\/]/).pop();
+    if (name === 'plugin-host.cjs') return pluginProcess();
+    if (name === 'assistant-worker.cjs') {
+      const worker = new FakeWorker();
+      assistantWorkers.push(worker);
+      return worker;
+    }
+    return Object.assign(emitter(), {
       pid: undefined,
       postMessage: () => undefined,
       kill: () => true,
       stdout: null,
       stderr: null,
-    }),
+    });
+  },
 };
 
 const written = new Map<string, string>();

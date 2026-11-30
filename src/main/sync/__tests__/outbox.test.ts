@@ -1356,6 +1356,10 @@ describe('local ids', () => {
     expect(h.outbox.jiraId('local:1')).toBe('101');
     expect(h.issueDetails.commentRow('101')?.body_md).toBe('One');
     expect(h.issueDetails.commentRow('local:1')).toBeNull();
+    // The thread still knows its local id: an edit opened on it follows.
+    expect(h.issueDetails.comments('NW-1')).toContainEqual(
+      expect.objectContaining({ id: '101', localId: 'local:1' }),
+    );
   });
 
   it('an edit queued behind the push goes under Jira’s id', async () => {

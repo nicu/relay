@@ -72,7 +72,7 @@ export function ActivityEntryContainer({
   // One of your comments: Edit and Delete atop its menu, and its editor.
   const ownComment =
     entry.kind === 'comment' && entry.mine && issueKey ? entry.comment : null;
-  const editing = useCommentEditing() === ownComment?.id && !!ownComment;
+  const editing = useCommentEditing(ownComment);
 
   const showMenu = (at?: MenuPoint) => {
     setMenuOpen(true);

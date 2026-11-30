@@ -9,6 +9,8 @@ import {
   test,
   refreshAfter,
   inJira,
+  goOffline,
+  goOnline,
   allSent,
   paragraph,
   thread,
@@ -72,6 +74,11 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
   await refreshAfter(jira, 'NW-118', second);
   await allSent(page);
   const id = inJira(jira, 'NW-118').comments.at(-1)?.id;
+  // Jira's copy, under Jira's id, before Edit: an editor opened on the local
+  // one closes when the copy replaces it.
+  await expect(
+    comment(page, 'Checked the copy with design').getByTestId('sync-mark'),
+  ).toHaveCount(0);
 
   await commentMenu(page, 'Checked the copy with design', 'comments-edit');
   const editor = comment(page, 'Checked the copy with design').getByTestId(
@@ -182,4 +189,44 @@ test('a comment whose answer was lost, then edited, is one comment in Jira', asy
   ]);
   await expect(comment(page, 'Design signed off the copy')).toHaveCount(1);
   await expect(page.getByTestId('comment')).toHaveCount(3);
+});
+
+test('a comment edited while it waits to be sent keeps its editor as Jira’s copy comes', async ({
+  app,
+  page,
+  jira,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const path = `${API}/issue/NW-118/comment`;
+  await goOffline(app);
+  await writeComment(page, 'Checked the copy with design');
+
+  await commentMenu(page, 'Checked the copy with design', 'comments-edit');
+  const editor = page.getByTestId('comment').getByTestId('editor-comment');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Design signed off');
+
+  // Sent while the editor is open: Jira's copy replaces the local one.
+  await goOnline(app, page);
+  const written = await jira.request({ method: 'POST', path });
+  expect(written.body).toEqual({
+    body: paragraph('Checked the copy with design'),
+  });
+  await allSent(page);
+  await expect(
+    page.getByTestId('comment').getByTestId('sync-mark'),
+  ).toHaveCount(0);
+  await expect(editor).toContainText('Design signed off');
+
+  await page.keyboard.type(' the copy');
+  await page.getByTestId('text-edit-save').click();
+  const id = inJira(jira, 'NW-118').comments.at(-1)?.id;
+  const edited = await jira.request({ method: 'PUT', path: `${path}/${id}` });
+  expect(edited.body).toEqual({
+    body: paragraph('Design signed off the copy'),
+  });
+  await allSent(page);
+  expect(thread(jira, 'NW-118').at(-1)).toBe('Design signed off the copy');
 });

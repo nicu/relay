@@ -215,6 +215,11 @@ export interface FoundComments {
 /** A comment on an issue; body as Markdown. */
 export interface IssueComment extends SyncMarkers {
   id: string;
+  /**
+   * The id it had before Jira's, when it was written here: a window may
+   * still name it by that (an edit opened while it was being sent).
+   */
+  localId?: string;
   author?: Person;
   body: string;
   /** Jira's rich text (ADF), for the editor; absent until read again. */

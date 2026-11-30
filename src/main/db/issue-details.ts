@@ -162,9 +162,13 @@ function parseAdf(json: string | null | undefined): unknown {
   return parseJson<unknown>(json, undefined);
 }
 
-function toComment(row: IssueCommentRow): IssueComment {
+/** A comment as read for a thread: with the local id it had, if any. */
+type ThreadCommentRow = IssueCommentRow & { local_id?: string | null };
+
+function toComment(row: ThreadCommentRow): IssueComment {
   return {
     id: row.id,
+    ...(row.local_id ? { localId: row.local_id } : {}),
     author: row.author_id
       ? {
           id: row.author_id,
@@ -277,7 +281,12 @@ export function createIssueDetailsRepository(
     'SELECT description_md, description_lossy, description_adf, synced_at FROM issue_details WHERE key = ?',
   );
   const selectComments = db.prepare(
-    `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments
+    // With the local id a comment written here had (outbox_ids), which a
+    // window may still hold: an edit opened before Jira's copy came.
+    `SELECT ${COMMENT_COLUMNS.join(', ')},
+            (SELECT local_id FROM outbox_ids WHERE jira_id = issue_comments.id
+              LIMIT 1) AS local_id
+       FROM issue_comments
       WHERE issue_key = ? ORDER BY created_at, id`,
   );
   const upsertDetails = db.prepare(
@@ -469,7 +478,7 @@ export function createIssueDetailsRepository(
       };
     },
     comments(key) {
-      return rowsOf<IssueCommentRow>(selectComments.all(key)).map(toComment);
+      return rowsOf<ThreadCommentRow>(selectComments.all(key)).map(toComment);
     },
     attachments(key) {
       return rowsOf<IssueAttachmentRow>(selectAttachments.all(key)).map(

@@ -10,7 +10,11 @@ import {
 import type { IssueComment } from '../../shared/data/models';
 import { useAttachFiles } from '../data/useAttachFiles';
 import { useMutation } from '../data/useMutation';
-import { setCommentEditing } from '../hooks/useCommentEditing';
+import {
+  heldCommentDraft,
+  holdCommentDraft,
+  setCommentEditing,
+} from '../hooks/useCommentEditing';
 import { useMentions } from '../hooks/useMentions';
 import { usePlatform } from '../hooks/usePlatform';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
@@ -27,7 +31,9 @@ export function CommentEditContainer({
   /** An embedded image's address (`richImageOf`). */
   imageOf?: (adf: RichNode) => string | null;
 }) {
-  const [draft, setDraft] = useState<RichNode | null>(null);
+  // What was typed before Jira's copy replaced the comment being sent.
+  const [held] = useState(heldCommentDraft);
+  const [draft, setDraft] = useState<RichNode | null>(held);
   const mentions = useMentions();
   const attachFiles = useAttachFiles(issueKey);
   const editComment = useMutation('issueCommentEdit');
@@ -49,9 +55,14 @@ export function CommentEditContainer({
         <RichTextEditor
           label="Comment"
           // Jira's rich text; one read before it was kept, from its Markdown.
-          initial={adfToEditor(comment.adf ?? markdownAdf(comment.body))}
+          initial={
+            held ?? adfToEditor(comment.adf ?? markdownAdf(comment.body))
+          }
           autoFocus
-          onChange={setDraft}
+          onChange={(next) => {
+            setDraft(next);
+            holdCommentDraft(next);
+          }}
           onSubmit={save}
           onCancel={cancel}
           {...mentions}

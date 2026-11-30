@@ -492,6 +492,6 @@ The Assistant's turns write messages from main (`assistant/turn-endings.ts`, `ch
 
 **Open an issue (cold)**: `useIssueDetails` → cache miss → `data:read` → SQLite row returned and rendered → main sees the topic is stale and online, refreshes from Jira → writes → `data:changed` → every window showing that issue refetches from SQLite.
 
-**Comment offline**: `useMutation('issueCommentAdd').run` → `data:mutate` → comment row (marked `pending`) and outbox entry in one transaction → `data:changed` → every window shows the comment with a pending marker. When online, the outbox worker posts it, stores Jira's id and timestamps, clears `pending`, broadcasts.
+**Comment offline**: `useMutation('issueCommentAdd').run` → `data:mutate` → comment row (marked `pending`) and outbox entry in one transaction → `data:changed` → every window shows the comment with a pending marker. When online, the outbox worker posts it, stores Jira's id and timestamps, clears `pending`, broadcasts. A thread reads each comment with the local id it was written under (`localId`, from `outbox_ids`), so an edit a window opened on it before Jira's copy came stays open there (`useCommentEditing`), what was typed kept.
 
 **Same issue in two windows**: both caches hold `topics.issue(key)`; a transition in one window commits locally and broadcasts; the other window invalidates and re-reads. No renderer-to-renderer messaging exists.

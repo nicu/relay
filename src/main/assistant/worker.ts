@@ -3,10 +3,10 @@
 // repositories to read (Auto), finds the issue's code in them (a skill that
 // reads code stops there with `notFound` when none mentions it), then lets the
 // model answer the conversation with the code tools and Relay's data tools
-// (run by main over `tool` / `toolResult`). Every step is reported; errors
-// come back in words for the user. Once it has answered (or on stop) main
-// sends `stop`: the worker kills its git and ripgrep and exits (main kills
-// it if it hasn't after a moment).
+// (main runs them: `tool`). Every step is told (`progress`), and how it
+// `ended`; errors come back in words for the user. Once it has answered (or
+// on stop) main tells `stop`: the worker kills its git and ripgrep and
+// exits (main kills it if it hasn't after a moment). On ASSISTANT_CHANNEL.
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { JSONValue } from '@ai-sdk/provider';
@@ -25,14 +25,16 @@ import { toolsetsWith } from '../../shared/toolsets';
 import { asksForTheIssue, BUILTIN_OPTIONS } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
-import type {
-  FromWorker,
-  HistoryMessage,
-  ModelEndpoint,
-  PicturedOutput,
-  StartTurn,
-  ToWorker,
-  TurnToolCall,
+import { parentPort, processEnd } from '../core/channel';
+import {
+  ASSISTANT_CHANNEL,
+  type HistoryMessage,
+  type ModelEndpoint,
+  type PicturedOutput,
+  type StartTurn,
+  type TurnEnding,
+  type TurnProgress,
+  type TurnToolCall,
 } from './protocol';
 import { createCodeTools, findIssueCode } from './tools';
 import { resolveRepos, type ResolvedRepos } from './tools/resolve';
@@ -109,51 +111,55 @@ async function builtinModel(
   return model;
 }
 
-const port = process.parentPort;
-const send = (message: FromWorker) => port.postMessage(message);
-
-/** Data tool calls waiting for main's answer, by call id. */
-const waiting = new Map<string, (answer: string | PicturedOutput) => void>();
-let calls = 0;
-
 // One turn at a time. A worker that holds a Built-in model is kept for
 // later turns (main parks it, turn-runner.ts), so it takes another once
 // the last has ended.
 let busy = false;
-port.on('message', (event) => {
-  const message = event.data as ToWorker;
-  if (message.type === 'stop') {
-    stopAll();
-    process.exit(0);
-  }
-  if (message.type === 'toolResult') {
-    // Pictures only come for a model that takes them (Claude's loop).
-    waiting.get(message.callId)?.(
-      message.images?.length
-        ? { kind: 'pictured', text: message.text, images: message.images }
-        : message.text,
-    );
-    waiting.delete(message.callId);
-  }
-  if (message.type === 'turn' && !busy) {
-    busy = true;
-    void runTurn(message).finally(() => {
-      busy = false;
-    });
-  }
-});
+const main = processEnd(
+  ASSISTANT_CHANNEL,
+  parentPort(process.parentPort),
+  {},
+  {
+    turn: (turn) => {
+      if (busy) return;
+      busy = true;
+      void runTurn(turn).finally(() => {
+        busy = false;
+      });
+    },
+    stop: () => {
+      stopAll();
+      process.exit(0);
+    },
+  },
+);
+
+const PROGRESS = new Set<string>(['step', 'delta', 'call', 'callEnd']);
+/** Tells main what the turn is doing, or how it ended. */
+const send = (message: TurnProgress | TurnEnding) => {
+  if (PROGRESS.has(message.type))
+    main.tell('progress', message as TurnProgress);
+  else main.tell('ended', message as TurnEnding);
+};
 
 /** Asks main to run one of Relay's data tools; the answer is text for the model, with any pictures it sees. */
-function askMain(
+async function askMain(
   name: string,
   input: unknown,
 ): Promise<string | PicturedOutput> {
-  const callId = `call-${++calls}`;
-  return new Promise((resolve) => {
-    if (stopSignal.aborted) return resolve('Stopped.');
-    waiting.set(callId, resolve);
-    send({ type: 'tool', callId, name, input });
-  });
+  if (stopSignal.aborted) return 'Stopped.';
+  try {
+    const { text, images } = await main.request(
+      'tool',
+      { name, input },
+      { signal: stopSignal },
+    );
+    // Pictures only come for a model that takes them (Claude's loop).
+    return images?.length ? { kind: 'pictured', text, images } : text;
+  } catch {
+    // Stopped, or main is gone: the turn ends either way.
+    return 'Stopped.';
+  }
 }
 
 async function runTurn(turn: StartTurn) {

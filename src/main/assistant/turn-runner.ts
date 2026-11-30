@@ -1,5 +1,6 @@
-// The queue: turns run one at a time, each in its own worker (worker.ts).
-// Electron-free: conversations.ts hands in how to start a worker.
+// The queue: turns run one at a time, each in its own worker (worker.ts),
+// on ASSISTANT_CHANNEL (core/channel.ts). Electron-free: conversations.ts
+// hands in how to start a worker.
 
 import { randomUUID } from 'node:crypto';
 import type { AssistantTurn, TurnOrigin } from '../../shared/assistant';
@@ -14,7 +15,12 @@ import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef } from '../mcp/types';
 import { answerDataTool, seesPictures } from './data-tools';
-import type { FromWorker, ToWorker } from './protocol';
+import { mainEnd, processPort, type MainChannel } from '../core/channel';
+import {
+  ASSISTANT_CHANNEL,
+  type TurnEnding,
+  type TurnProgress,
+} from './protocol';
 import type { EndTurn, TurnEndings } from './turn-endings';
 import {
   failure,
@@ -31,11 +37,17 @@ const STOP_GRACE_MS = 2000;
 
 /** The worker as main sees it: a utility process, or a stand-in. */
 export interface TurnWorker {
-  on(event: 'message', listener: (reply: FromWorker) => void): unknown;
+  on(event: 'message', listener: (message: unknown) => void): unknown;
   on(event: 'exit', listener: () => void): unknown;
   once(event: 'exit', listener: () => void): unknown;
-  postMessage(message: ToWorker): void;
+  postMessage(message: unknown): void;
   kill(): unknown;
+}
+
+/** A started worker and main's end of its channel. */
+interface StartedWorker {
+  forked: TurnWorker;
+  channel: MainChannel<typeof ASSISTANT_CHANNEL>;
 }
 
 /**
@@ -57,7 +69,7 @@ export interface TurnAsk {
 interface Running {
   job: Job;
   conversation: Conversation;
-  child: TurnWorker;
+  child: StartedWorker;
   /** The worker said how the turn ended, so it's free for another. */
   finished: boolean;
   /** A Built-in model's file: the worker that holds it can be kept. */
@@ -81,15 +93,16 @@ export type TurnRunner = ReturnType<typeof createTurnRunner>;
  * Asks the worker to stop (it kills its git and ripgrep, then exits);
  * killed outright if it hasn't after a grace period.
  */
-function stopWorker(child: TurnWorker) {
-  const kill = setTimeout(() => child.kill(), STOP_GRACE_MS);
-  child.once('exit', () => clearTimeout(kill));
+function stopWorker({ forked, channel }: StartedWorker) {
+  const kill = setTimeout(() => forked.kill(), STOP_GRACE_MS);
+  forked.once('exit', () => clearTimeout(kill));
   try {
-    child.postMessage({ type: 'stop' });
+    channel.tell('stop', null);
   } catch {
     clearTimeout(kill);
-    child.kill();
+    forked.kill();
   }
+  channel.close('The Assistant stopped.');
 }
 
 export function createTurnRunner(deps: {
@@ -136,7 +149,7 @@ export function createTurnRunner(deps: {
    * model again; stopped once it's idle that long.
    */
   let parked: {
-    child: TurnWorker;
+    child: StartedWorker;
     file: string;
     timer: NodeJS.Timeout;
   } | null = null;
@@ -146,7 +159,7 @@ export function createTurnRunner(deps: {
     stopWorker(parked.child);
     parked = null;
   };
-  const park = (child: TurnWorker, file: string) => {
+  const park = (child: StartedWorker, file: string) => {
     unpark();
     const minutes = deps.prefs().builtinKeepLoadedMinutes;
     if (!minutes) {
@@ -233,15 +246,42 @@ export function createTurnRunner(deps: {
   // Its worker, not its turn: a turn resumed after a repository question
   // keeps its id on a new worker, and the old one's late exit or message
   // isn't the new run's.
-  const mine = (child: TurnWorker) => running?.child === child;
+  const mine = (child: StartedWorker) => running?.child === child;
 
-  /** A new worker's listeners, once: they go to whichever turn it runs now. */
-  const attach = (child: TurnWorker) => {
-    child.on('message', (reply) => {
-      if (running && mine(child))
-        onReply(running.job, running.conversation, child, reply);
-    });
-    child.on('exit', () => {
+  /** A new worker's channel, once: it serves whichever turn it runs now. */
+  const attach = (forked: TurnWorker): StartedWorker => {
+    const child: StartedWorker = {
+      forked,
+      channel: mainEnd(
+        ASSISTANT_CHANNEL,
+        processPort(forked),
+        {
+          tool: async ({ name, input }) => {
+            if (!running || !mine(child))
+              throw new Error('That turn has ended.');
+            const { text, images } = await answerDataTool(
+              running.dataTools,
+              name,
+              input,
+              deps.prefs(),
+              { pictures: running.pictures },
+            );
+            return { text, ...(images ? { images } : {}) };
+          },
+        },
+        {
+          progress: (progress) => {
+            if (running && mine(child)) onProgress(running.job, progress);
+          },
+          ended: (ending) => {
+            if (running && mine(child))
+              onEnded(running.job, running.conversation, ending);
+          },
+        },
+      ),
+    };
+    forked.on('exit', () => {
+      child.channel.close('The Assistant stopped unexpectedly.');
       if (parked?.child === child) {
         clearTimeout(parked.timer);
         parked = null;
@@ -249,43 +289,16 @@ export function createTurnRunner(deps: {
       if (running && mine(child))
         endings.fail(running.job, 'The Assistant stopped unexpectedly.');
     });
+    return child;
   };
 
-  /** One message from the worker, while its turn is the one running. */
-  const onReply = (
-    job: Job,
-    conversation: Conversation,
-    child: TurnWorker,
-    reply: FromWorker,
-  ) => {
+  /** What the running turn is doing. */
+  const onProgress = (job: Job, progress: TurnProgress) =>
+    turns.update(job.turnId, (turn) => withProgress(turn, progress));
+
+  /** How the running turn ended. */
+  const onEnded = (job: Job, conversation: Conversation, reply: TurnEnding) => {
     switch (reply.type) {
-      case 'step':
-      case 'delta':
-      case 'call':
-      case 'callEnd':
-        turns.update(job.turnId, (turn) => withProgress(turn, reply));
-        break;
-      case 'tool':
-        void answerDataTool(
-          running?.dataTools,
-          reply.name,
-          reply.input,
-          deps.prefs(),
-          { pictures: running?.pictures === true },
-        ).then(({ text, images }) => {
-          if (!mine(child)) return;
-          try {
-            child.postMessage({
-              type: 'toolResult',
-              callId: reply.callId,
-              text,
-              ...(images ? { images } : {}),
-            });
-          } catch {
-            // The worker is gone; its exit ends the turn.
-          }
-        });
-        break;
       case 'done':
         if (running) {
           running.finished = true;
@@ -343,13 +356,12 @@ export function createTurnRunner(deps: {
     let child = takeParked(builtinFile);
     if (!child) {
       try {
-        child = deps.fork();
+        child = attach(deps.fork());
       } catch {
         endings.fail(job, 'The Assistant couldn’t start.');
         setImmediate(pump);
         return;
       }
-      attach(child);
     }
     const timer = setTimeout(
       () => endings.fail(job, 'The Assistant took too long.'),
@@ -368,7 +380,7 @@ export function createTurnRunner(deps: {
       read,
     };
     try {
-      child.postMessage(message);
+      child.channel.tell('turn', message);
     } catch {
       endings.fail(job, 'The Assistant couldn’t start.');
     }

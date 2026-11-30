@@ -1,11 +1,13 @@
-// Messages between main (conversations.ts) and the Assistant's utility
-// process (worker.ts). Main sends one `turn`; the worker answers with steps,
-// asks main to run Relay's data tools (`tool` → `toolResult`), then sends
-// one `done`, `failed`, `unsure` or `notFound`. Main then sends `stop`, and the worker
-// exits; or, for a Built-in model, keeps it for its next `turn` a while.
+// Main (turn-runner.ts) and the Assistant's utility process (worker.ts), on
+// the channel every utility process uses (core/channel.ts). Main tells one
+// `turn`; the worker tells its `progress` as it goes, asks main to run
+// Relay's data tools (`tool`), then tells how it `ended` (done, failed,
+// unsure or notFound). Main then tells `stop`, and the worker exits; or,
+// for a Built-in model, keeps it for its next `turn` a while.
 
 import type { RepoResolution } from '../../shared/assistant';
 import type { Prefetch } from '../../shared/builtin-models';
+import { defineChannel } from '../core/channel';
 import type { RepoCandidates } from './repo-candidates';
 
 /** A comment on the issue, as the prompt shows it. */
@@ -89,74 +91,67 @@ export interface DataToolSpec {
   toolset?: { id: string; title: string; line: string; about: string };
 }
 
-export type ToWorker =
-  | {
-      type: 'turn';
-      endpoint: ModelEndpoint;
-      /** The system prompt: the Assistant's role and the context (issue or scope). */
-      instructions: string;
-      /** The conversation so far, oldest first. */
-      history: HistoryMessage[];
-      /**
-       * A Built-in turn: data tools to run before asking the model, their
-       * results put at the start of the request (builtinPrefetch).
-       */
-      prefetch?: Prefetch[];
-      /** What is asked now: the user's words, or the skill's prompt. */
-      request: string;
-      /** The conversation's issue; Auto looks for it in branches and commits. */
-      issueKey: string | null;
-      /** Repositories the code tools may read (Auto narrows them); null: no code. */
-      code: RepoCandidates | null;
-      /**
-       * When Auto can't tell which of several repositories to read (none
-       * names the key, no mapping), answer `unsure` instead of reading
-       * them all: main asks the user.
-       */
-      askWhenUnsure: boolean;
-      /**
-       * A plain question (no skill), with `askWhenUnsure`: answer without
-       * code first, giving the model `ask_for_repository`; only when it calls
-       * it is `unsure` answered (so asking for a rule never asks which
-       * repository).
-       */
-      askOnlyIfNeeded: boolean;
-      /**
-       * A skill that reads code, on an issue: when no branch or commit in
-       * the repositories mentions the key, answer `notFound` instead of
-       * asking the model (it would only guess).
-       */
-      requireChange: boolean;
-      /** Relay's data tools the model may call (general conversations). */
-      dataTools: DataToolSpec[];
-      /**
-       * The toolsets the model starts with (shared/toolsets): it is offered
-       * their tools, and loads another's with `load_toolset`.
-       */
-      startToolsets: string[];
-      /**
-       * Model calls the turn may make, the last one without tools: more for
-       * a skill's code work than for a question (`stepLimit`).
-       */
-      maxSteps: number;
-      /**
-       * The answer is JSON of this schema (a change set's): a Built-in
-       * model is held to it by a grammar; others are asked in words.
-       */
-      outputSchema?: Record<string, unknown>;
-    }
-  /** The answer to a `tool` request. */
-  | {
-      type: 'toolResult';
-      callId: string;
-      text: string;
-      /** Pictures the model sees with it (a screenshot, `seesPictures`). */
-      images?: ToolImage[];
-    }
-  /** Kill every git and ripgrep still running, then exit. */
-  | { type: 'stop' };
+/** A turn to run: what main tells the worker. */
+export interface StartTurn {
+  endpoint: ModelEndpoint;
+  /** The system prompt: the Assistant's role and the context (issue or scope). */
+  instructions: string;
+  /** The conversation so far, oldest first. */
+  history: HistoryMessage[];
+  /**
+   * A Built-in turn: data tools to run before asking the model, their
+   * results put at the start of the request (builtinPrefetch).
+   */
+  prefetch?: Prefetch[];
+  /** What is asked now: the user's words, or the skill's prompt. */
+  request: string;
+  /** The conversation's issue; Auto looks for it in branches and commits. */
+  issueKey: string | null;
+  /** Repositories the code tools may read (Auto narrows them); null: no code. */
+  code: RepoCandidates | null;
+  /**
+   * When Auto can't tell which of several repositories to read (none
+   * names the key, no mapping), answer `unsure` instead of reading
+   * them all: main asks the user.
+   */
+  askWhenUnsure: boolean;
+  /**
+   * A plain question (no skill), with `askWhenUnsure`: answer without
+   * code first, giving the model `ask_for_repository`; only when it calls
+   * it is `unsure` answered (so asking for a rule never asks which
+   * repository).
+   */
+  askOnlyIfNeeded: boolean;
+  /**
+   * A skill that reads code, on an issue: when no branch or commit in
+   * the repositories mentions the key, answer `notFound` instead of
+   * asking the model (it would only guess).
+   */
+  requireChange: boolean;
+  /** Relay's data tools the model may call (general conversations). */
+  dataTools: DataToolSpec[];
+  /**
+   * The toolsets the model starts with (shared/toolsets): it is offered
+   * their tools, and loads another's with `load_toolset`.
+   */
+  startToolsets: string[];
+  /**
+   * Model calls the turn may make, the last one without tools: more for
+   * a skill's code work than for a question (`stepLimit`).
+   */
+  maxSteps: number;
+  /**
+   * The answer is JSON of this schema (a change set's): a Built-in
+   * model is held to it by a grammar; others are asked in words.
+   */
+  outputSchema?: Record<string, unknown>;
+}
 
-export type StartTurn = Extract<ToWorker, { type: 'turn' }>;
+/** A data tool's answer: text for the model, and pictures it sees with it (a screenshot, `seesPictures`). */
+export interface ToolAnswer {
+  text: string;
+  images?: ToolImage[];
+}
 
 /** A tool call the turn made, kept as a `tool` message for later turns. */
 export interface TurnToolCall {
@@ -170,7 +165,8 @@ export interface TurnToolCall {
   ms?: number;
 }
 
-export type FromWorker =
+/** What a turn is doing, told as it goes. */
+export type TurnProgress =
   /** What it's doing now, in words for the user. */
   | { type: 'step'; text: string }
   /**
@@ -187,9 +183,10 @@ export type FromWorker =
       output: string;
       ms: number;
       failed?: boolean;
-    }
-  /** Run one of Relay's data tools; main answers with `toolResult`. */
-  | { type: 'tool'; callId: string; name: string; input: unknown }
+    };
+
+/** How a turn ended: told once. */
+export type TurnEnding =
   | {
       type: 'done';
       /** The answer: Markdown. */
@@ -221,3 +218,25 @@ export type FromWorker =
    * names) mentions the issue's key; nothing was asked of the model.
    */
   | { type: 'notFound'; searched: string[] };
+
+export const ASSISTANT_CHANNEL = defineChannel<
+  {
+    requests: {
+      /** Runs one of Relay's data tools (the MCP server's) for the turn. */
+      tool(input: { name: string; input: unknown }): ToolAnswer;
+    };
+    events: {
+      /** Runs a turn: one at a time. */
+      turn: StartTurn;
+      /** Kill every git and ripgrep still running, then exit. */
+      stop: null;
+    };
+  },
+  {
+    requests: Record<never, never>;
+    events: {
+      progress: TurnProgress;
+      ended: TurnEnding;
+    };
+  }
+>('assistant');

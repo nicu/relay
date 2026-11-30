@@ -4,13 +4,24 @@
 // read from main until it's back (`onLost`, then `onReady` to hand them new
 // ports), and after too many exits in a row it stays down.
 
-import type { FromReadWorker, ToReadWorker } from './protocol';
+import {
+  mainEnd,
+  processPort,
+  type Listeners,
+  type MainChannel,
+} from '../core/channel';
+import { READ_CHANNEL } from './protocol';
 import type { ReadContext } from './registry';
+
+/** What the worker tells main. */
+export type ReadWorkerHeard = Listeners<
+  NonNullable<(typeof READ_CHANNEL)['sides']>['process']
+>;
 
 /** What main needs of the utility process. */
 export interface ReadProcess {
-  postMessage(message: ToReadWorker, transfer?: unknown[]): void;
-  on(event: 'message', listener: (message: FromReadWorker) => void): void;
+  postMessage(message: unknown, transfer?: never[]): void;
+  on(event: 'message', listener: (message: unknown) => void): void;
   on(event: 'exit', listener: (code: number) => void): void;
   kill(): boolean;
 }
@@ -20,8 +31,8 @@ interface ReadWorkerDeps {
   /** The app's database, opened and migrated by main. */
   file: string;
   context: ReadContext;
-  /** A message from the worker (a topic read, a read's time). */
-  onMessage: (message: FromReadWorker) => void;
+  /** What the worker tells (a topic read, a read's time, a read failed). */
+  heard: ReadWorkerHeard;
   /** It's running: hand every window a port. */
   onReady: () => void;
   /**
@@ -44,13 +55,16 @@ export function createReadWorker({
   fork,
   file,
   context: initial,
-  onMessage,
+  heard,
   onReady,
   onLost,
   later = (work, ms) => setTimeout(work, ms),
   now = Date.now,
 }: ReadWorkerDeps) {
-  let child: ReadProcess | null = null;
+  let child: {
+    process: ReadProcess;
+    channel: MainChannel<typeof READ_CHANNEL>;
+  } | null = null;
   let context = initial;
   let stopped = false;
   let exits: number[] = [];
@@ -58,10 +72,12 @@ export function createReadWorker({
   const start = () => {
     if (stopped || child) return;
     const process = fork();
-    child = process;
-    process.on('message', onMessage);
+    const channel = mainEnd(READ_CHANNEL, processPort(process), {}, heard);
+    const started = { process, channel };
+    child = started;
     process.on('exit', (code) => {
-      if (child !== process) return;
+      channel.close(`Relay’s data process stopped (exit ${code})`);
+      if (child !== started) return;
       child = null;
       if (stopped) {
         onLost(code, false);
@@ -72,7 +88,7 @@ export function createReadWorker({
       onLost(code, gaveUp);
       if (!gaveUp) later(start, RESTART_AFTER);
     });
-    process.postMessage({ type: 'open', file, context });
+    channel.tell('open', { file, context });
     onReady();
   };
 
@@ -82,15 +98,16 @@ export function createReadWorker({
     running: () => child !== null,
     /** Hands the worker one end of a window's channel. */
     connect(window: number, port: unknown) {
-      child?.postMessage({ type: 'port', window }, [port]);
+      child?.channel.tell('port', { window }, [port]);
     },
     setContext(next: ReadContext) {
       context = next;
-      child?.postMessage({ type: 'context', context });
+      child?.channel.tell('context', { context });
     },
     stop() {
       stopped = true;
-      child?.kill();
+      child?.process.kill();
+      child?.channel.close('Relay’s data process stopped');
       child = null;
     },
   };

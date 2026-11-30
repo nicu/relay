@@ -9,7 +9,7 @@ import type { ReadOptions } from '../../shared/bridge';
 import type { Topic } from '../../shared/data/topics';
 import { isParams } from '../core/ipc-params';
 import type { createWorkerQueries } from './registry';
-import type { FromReadWorker } from './protocol';
+import type { TellMain } from './protocol';
 import { errorMessage } from '../../shared/errors';
 
 type WorkerQueries = ReturnType<typeof createWorkerQueries>;
@@ -22,7 +22,7 @@ type WorkerQueries = ReturnType<typeof createWorkerQueries>;
 export function serveRead(
   queries: WorkerQueries,
   { id, query, params, options }: PortRead,
-  tell: (message: FromReadWorker) => void,
+  tell: TellMain,
 ): PortAnswer {
   try {
     if (!isWorkerQuery(query)) throw new Error(`Unknown query: ${query}`);
@@ -31,15 +31,15 @@ export function serveRead(
     const checked = paramsOfQuery(query, params);
     if ((options as ReadOptions | undefined)?.sync !== false) {
       const topicOf = QUERY_TOPICS[query] as (p: unknown) => Topic;
-      tell({ type: 'read', topic: topicOf(checked) });
+      tell('read', { topic: topicOf(checked) });
     }
     const at = performance.now();
     const value = (queries[query] as (p: unknown) => unknown)(checked);
-    tell({ type: 'took', query, ms: performance.now() - at });
+    tell('took', { query, ms: performance.now() - at });
     return { id, ok: true, value };
   } catch (error) {
     const message = errorMessage(error);
-    tell({ type: 'failed', query, message });
+    tell('failed', { query, message });
     return { id, ok: false, message };
   }
 }

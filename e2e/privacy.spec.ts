@@ -266,23 +266,34 @@ test('a plugin’s code reaches nothing outside its context', async ({
         const child = utilityProcess.fork(
           `${electronApp.getAppPath()}/plugin-host.cjs`,
         );
-        child.on('message', (message: { type: string }) => {
-          if (message.type !== 'done') return;
+        // Main's end of PLUGIN_CHANNEL (core/channel.ts), spoken by hand.
+        child.on('message', (message: { kind: string }) => {
+          if (message.kind !== 'answer') return;
           child.kill();
           resolve(message);
         });
-        child.postMessage({ type: 'load', plugin: 'probe', code });
         child.postMessage({
-          type: 'run',
+          channel: 'plugin',
+          kind: 'event',
+          name: 'load',
+          payload: { plugin: 'probe', code },
+        });
+        child.postMessage({
+          channel: 'plugin',
+          kind: 'request',
           id: 1,
-          command: 'probe',
-          input: { params: null, origin: 'automation' },
+          name: 'run',
+          input: {
+            command: 'probe',
+            input: { params: null, origin: 'automation' },
+          },
         });
       }),
     PLUGIN_PROBE,
   );
   expect(result).toEqual({
-    type: 'done',
+    channel: 'plugin',
+    kind: 'answer',
     id: 1,
     ok: true,
     value: {

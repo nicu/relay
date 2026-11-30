@@ -15,31 +15,66 @@ import type { Mutations, RecordUndo } from '../../data/mutations';
 import type { Revert } from '../../data/undo';
 import type { McpToolDef } from '../../mcp/types';
 import { createConversationEngine } from '../conversation-engine';
-import type { FromWorker, StartTurn, ToWorker } from '../protocol';
+import { processEnd, type ChannelPort } from '../../core/channel';
+import {
+  ASSISTANT_CHANNEL,
+  type StartTurn,
+  type ToolAnswer,
+  type TurnEnding,
+  type TurnProgress,
+} from '../protocol';
 import type { TurnQueries } from '../turn-request';
 import type { TurnWorker } from '../turn-runner';
 
-/** The model's end of a turn: the test says what it answers. */
+/** What main told the worker, or answered it, in the order it came. */
+type Heard =
+  | ({ type: 'turn' } & StartTurn)
+  | { type: 'stop' }
+  | ({ type: 'toolResult'; callId: string } & ToolAnswer);
+
+/** What the test has the worker say: progress, an ending, or a data tool to run. */
+type Said =
+  | TurnProgress
+  | TurnEnding
+  | { type: 'tool'; callId: string; name: string; input: unknown };
+
+/**
+ * The model's end of a turn: the test says what it answers. Main talks to
+ * it on the real channel; its own end is the worker's (`processEnd`).
+ */
 export class FakeWorker implements TurnWorker {
-  sent: ToWorker[] = [];
+  sent: Heard[] = [];
   killed = false;
   /** Whether `postMessage` throws: the worker is gone. */
   gone = false;
-  private replies: ((reply: FromWorker) => void)[] = [];
+  private toMain: ((message: unknown) => void)[] = [];
+  private toWorker: ((message: unknown, ports: unknown[]) => void)[] = [];
   private exits: (() => void)[] = [];
+  private main = processEnd(
+    ASSISTANT_CHANNEL,
+    {
+      send: (message) => this.toMain.forEach((hear) => hear(message)),
+      listen: (hear) => void this.toWorker.push(hear),
+    } satisfies ChannelPort,
+    {},
+    {
+      turn: (turn) => void this.sent.push({ type: 'turn', ...turn }),
+      stop: () => void this.sent.push({ type: 'stop' }),
+    },
+  );
 
-  on(event: 'message', listener: (reply: FromWorker) => void): void;
+  on(event: 'message', listener: (message: unknown) => void): void;
   on(event: 'exit', listener: () => void): void;
-  on(event: string, listener: (reply: FromWorker) => void) {
-    if (event === 'message') this.replies.push(listener);
+  on(event: string, listener: (message: unknown) => void) {
+    if (event === 'message') this.toMain.push(listener);
     else this.exits.push(listener as () => void);
   }
   once(_event: 'exit', listener: () => void) {
     this.exits.push(listener);
   }
-  postMessage(message: ToWorker) {
+  postMessage(message: unknown) {
     if (this.gone) throw new Error('gone');
-    this.sent.push(message);
+    for (const hear of this.toWorker) hear(message, []);
   }
   kill() {
     this.killed = true;
@@ -47,18 +82,31 @@ export class FakeWorker implements TurnWorker {
 
   /** The turn it runs now: a kept worker runs several, one after another. */
   get turn() {
-    return this.sent.findLast((m): m is StartTurn => m.type === 'turn')!;
+    return this.sent.findLast(
+      (m): m is Extract<Heard, { type: 'turn' }> => m.type === 'turn',
+    )!;
   }
   get stopped() {
     return this.sent.some((m) => m.type === 'stop');
   }
-  say(reply: FromWorker) {
-    for (const listener of this.replies) listener(reply);
+  say(said: Said) {
+    if (said.type === 'tool') {
+      const { callId, name, input } = said;
+      void this.main.request('tool', { name, input }).then(
+        (answer) => this.sent.push({ type: 'toolResult', callId, ...answer }),
+        () => undefined,
+      );
+    } else if (['step', 'delta', 'call', 'callEnd'].includes(said.type))
+      this.main.tell('progress', said as TurnProgress);
+    else this.main.tell('ended', said as TurnEnding);
   }
   exit() {
     for (const listener of this.exits) listener();
   }
-  answer(text: string, more: Partial<FromWorker & { type: 'done' }> = {}) {
+  answer(
+    text: string,
+    more: Partial<Extract<TurnEnding, { type: 'done' }>> = {},
+  ) {
     this.say({
       type: 'done',
       text,

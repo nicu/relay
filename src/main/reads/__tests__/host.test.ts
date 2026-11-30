@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import type { FromReadWorker, ToReadWorker } from '../protocol';
 import { createReadWorker, type ReadProcess } from '../host';
 import { DEFAULT_READ_CONTEXT } from '../registry';
 
@@ -9,15 +8,15 @@ vi.mock('electron', () => {
 });
 
 function fakeProcess() {
-  const sent: { message: ToReadWorker; transfer?: unknown[] }[] = [];
+  const sent: { message: unknown; transfer?: unknown[] }[] = [];
   const listeners = {
-    message: [] as ((m: FromReadWorker) => void)[],
+    message: [] as ((m: unknown) => void)[],
     exit: [] as ((code: number) => void)[],
   };
   const process: ReadProcess & {
     sent: typeof sent;
     exit: (code: number) => void;
-    say: (m: FromReadWorker) => void;
+    say: (name: string, payload: unknown) => void;
   } = {
     sent,
     postMessage: (message, transfer) => sent.push({ message, transfer }),
@@ -26,7 +25,11 @@ function fakeProcess() {
     }) as ReadProcess['on'],
     kill: vi.fn(() => true),
     exit: (code) => listeners.exit.forEach((l) => l(code)),
-    say: (m) => listeners.message.forEach((l) => l(m)),
+    // As the worker's end of the channel sends an event.
+    say: (name, payload) =>
+      listeners.message.forEach((l) =>
+        l({ channel: 'read', kind: 'event', name, payload }),
+      ),
   };
   return process;
 }
@@ -34,7 +37,7 @@ function fakeProcess() {
 function setup() {
   const processes: ReturnType<typeof fakeProcess>[] = [];
   const timers: (() => void)[] = [];
-  const heard: FromReadWorker[] = [];
+  const heard: unknown[][] = [];
   const ready = vi.fn();
   const lost = vi.fn();
   let clock = 0;
@@ -46,7 +49,11 @@ function setup() {
     },
     file: '/data/relay.db',
     context: DEFAULT_READ_CONTEXT,
-    onMessage: (m) => heard.push(m),
+    heard: {
+      read: (payload) => heard.push(['read', payload]),
+      took: (payload) => heard.push(['took', payload]),
+      failed: (payload) => heard.push(['failed', payload]),
+    },
     onReady: ready,
     onLost: lost,
     later: (work) => timers.push(work),
@@ -68,25 +75,31 @@ describe('the read worker’s host', () => {
     const { worker, processes, heard, ready } = setup();
     worker.start();
     const [process] = processes;
-    expect(process.sent[0].message).toEqual({
-      type: 'open',
-      file: '/data/relay.db',
-      context: DEFAULT_READ_CONTEXT,
+    expect(process.sent[0].message).toMatchObject({
+      channel: 'read',
+      kind: 'event',
+      name: 'open',
+      payload: { file: '/data/relay.db', context: DEFAULT_READ_CONTEXT },
     });
     expect(ready).toHaveBeenCalledTimes(1);
     const port = { a: 'port' };
     worker.connect(7, port);
     expect(process.sent[1]).toEqual({
-      message: { type: 'port', window: 7 },
+      message: {
+        channel: 'read',
+        kind: 'event',
+        name: 'port',
+        payload: { window: 7 },
+      },
       transfer: [port],
     });
     worker.setContext({ keepFor: 1 });
-    expect(process.sent[2].message).toEqual({
-      type: 'context',
-      context: { keepFor: 1 },
+    expect(process.sent[2].message).toMatchObject({
+      name: 'context',
+      payload: { context: { keepFor: 1 } },
     });
-    process.say({ type: 'took', query: 'people', ms: 3 });
-    expect(heard).toEqual([{ type: 'took', query: 'people', ms: 3 }]);
+    process.say('took', { query: 'people', ms: 3 });
+    expect(heard).toEqual([['took', { query: 'people', ms: 3 }]]);
   });
 
   it('starts again after an exit, with the latest context', () => {
@@ -99,8 +112,8 @@ describe('the read worker’s host', () => {
     timers.shift()?.();
     expect(processes).toHaveLength(2);
     expect(processes[1].sent[0].message).toMatchObject({
-      type: 'open',
-      context: { keepFor: 5 },
+      name: 'open',
+      payload: { context: { keepFor: 5 } },
     });
     expect(ready).toHaveBeenCalledTimes(2);
   });
@@ -124,5 +137,13 @@ describe('the read worker’s host', () => {
     worker.stop();
     expect(processes[0].kill).toHaveBeenCalled();
     expect(timers).toEqual([]);
+  });
+
+  it('hears nothing more from a process that exited', () => {
+    const { worker, processes, heard } = setup();
+    worker.start();
+    processes[0].exit(1);
+    processes[0].say('took', { query: 'people', ms: 3 });
+    expect(heard).toEqual([]);
   });
 });

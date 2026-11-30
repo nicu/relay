@@ -67,19 +67,19 @@ export function registerReadWorker(
       }) as unknown as ReadProcess,
     file: dbFile,
     context: contextNow(),
-    onMessage: (message) => {
-      if (message.type === 'read') void sync.read(message.topic);
-      else if (message.type === 'failed')
+    heard: {
+      read: ({ topic }) => void sync.read(topic),
+      took: ({ query, ms }) => {
+        took(query, ms);
+        errors.recovered(errorRefs.query(query));
+      },
+      failed: ({ query, message }) =>
         errors.record({
           source: 'data',
-          command: message.query,
-          message: message.message,
-          ref: errorRefs.query(message.query),
-        });
-      else {
-        took(message.query, message.ms);
-        errors.recovered(errorRefs.query(message.query));
-      }
+          command: query,
+          message,
+          ref: errorRefs.query(query),
+        }),
     },
     onReady: everyWindow,
     onLost: (code, gaveUp) => {

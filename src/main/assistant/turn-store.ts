@@ -2,7 +2,7 @@
 // or running, and the last few finished. Rules and every window watch it.
 
 import type { AssistantTurn } from '../../shared/assistant';
-import type { FromWorker } from './protocol';
+import type { TurnProgress } from './protocol';
 
 export type Turns = Record<string, AssistantTurn>;
 
@@ -41,7 +41,7 @@ export function pruneTurns(all: Turns): Turns {
 /** A turn with what the worker just reported on its way to the answer. */
 export function withProgress(
   turn: AssistantTurn,
-  reply: Extract<FromWorker, { type: 'step' | 'delta' | 'call' | 'callEnd' }>,
+  reply: TurnProgress,
 ): AssistantTurn {
   switch (reply.type) {
     case 'step':

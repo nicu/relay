@@ -18,7 +18,7 @@ import type { ConversationsRepository } from '../db/conversations';
 import { transaction, type Database } from '../db/database';
 import type { ChatLog } from './chat-log';
 import { lastPick, projectOf, scopeProject } from './chat-project';
-import type { FromWorker } from './protocol';
+import type { TurnEnding } from './protocol';
 import {
   isChangeSetSkill,
   proposeFromAnswer,
@@ -28,7 +28,7 @@ import { questionCandidates } from './repo-candidates';
 import type { Job, TurnQueries, TurnReads } from './turn-request';
 import { isActive, type TurnStore } from './turn-store';
 
-type WorkerDone = Extract<FromWorker, { type: 'done' }>;
+type WorkerDone = Extract<TurnEnding, { type: 'done' }>;
 
 /** Marks a turn finished (once); false when it already was. */
 export type EndTurn = (job: Job, change: Partial<AssistantTurn>) => boolean;

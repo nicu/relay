@@ -450,7 +450,6 @@ export function createTurnPreparer(deps: {
     const browserTurn =
       offered.has('browser_tabs') && (deps.browserTabs?.() ?? 0) > 0;
     const message: StartTurn = {
-      type: 'turn',
       endpoint: builtin ? { ...endpoint, builtin } : endpoint,
       instructions: builtin
         ? builtinInstructions({

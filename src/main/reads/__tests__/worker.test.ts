@@ -8,7 +8,6 @@ import { openDatabase } from '../../db/database';
 import { createIssueRepository } from '../../db/issues';
 import { toIssueRow } from '../../jira/issues';
 import { issueDto } from '../../sync/__tests__/issue-data-harness';
-import type { FromReadWorker, ToReadWorker } from '../protocol';
 import { DEFAULT_READ_CONTEXT } from '../registry';
 
 vi.mock('electron', () => {
@@ -20,14 +19,16 @@ type Listener = (event: { data: unknown; ports: unknown[] }) => void;
 /** Electron's parentPort, as the utility process sees it. */
 const parent = {
   listeners: [] as Listener[],
-  told: [] as FromReadWorker[],
+  told: [] as unknown[],
   on(_event: 'message', listener: Listener) {
     this.listeners.push(listener);
   },
-  postMessage(message: FromReadWorker) {
+  postMessage(message: unknown) {
     this.told.push(message);
   },
-  send(data: ToReadWorker, ports: unknown[] = []) {
+  /** Main's end telling an event, with ports moved along. */
+  tell(name: string, payload: unknown, ports: unknown[] = []) {
+    const data = { channel: 'read', kind: 'event', name, payload };
     for (const listener of this.listeners) listener({ data, ports });
   },
 };
@@ -59,8 +60,8 @@ describe('the data process', () => {
 
     // A port before the database: served once it opens.
     const port = windowPort();
-    parent.send({ type: 'port', window: 1 }, [port]);
-    parent.send({ type: 'open', file, context: DEFAULT_READ_CONTEXT });
+    parent.tell('port', { window: 1 }, [port]);
+    parent.tell('open', { file, context: DEFAULT_READ_CONTEXT });
     expect(port.start).toHaveBeenCalled();
 
     port.read({ id: 1, query: 'issueList', params: { view: 'assigned' } });
@@ -69,8 +70,10 @@ describe('the data process', () => {
       .value;
     expect(value.data.map((issue) => issue.key)).toEqual(['NW-1']);
     expect(parent.told).toContainEqual({
-      type: 'read',
-      topic: 'list:assigned',
+      channel: 'read',
+      kind: 'event',
+      name: 'read',
+      payload: { topic: 'list:assigned' },
     });
 
     port.read({ id: 2, query: 'inbox', params: {} });

@@ -6,17 +6,15 @@
 
 import type { MessagePortMain } from 'electron';
 import type { PortRead } from '../../shared/data/read-worker';
+import { parentPort, processEnd } from '../core/channel';
 import { openReadConnection } from '../db/database';
-import type { FromReadWorker, ToReadWorker } from './protocol';
+import { READ_CHANNEL } from './protocol';
 import {
   createWorkerQueries,
   DEFAULT_READ_CONTEXT,
   type ReadContext,
 } from './registry';
 import { serveRead } from './serve';
-
-const parent = process.parentPort;
-const tell = (message: FromReadWorker) => parent.postMessage(message);
 
 let context: ReadContext = DEFAULT_READ_CONTEXT;
 let queries: ReturnType<typeof createWorkerQueries> | null = null;
@@ -26,32 +24,29 @@ const early: MessagePortMain[] = [];
 const serve = (port: MessagePortMain) => {
   port.on('message', ({ data }: { data: PortRead }) => {
     if (!queries) return;
-    port.postMessage(serveRead(queries, data, tell));
+    port.postMessage(serveRead(queries, data, main.tell));
   });
   port.start();
 };
 
-parent.on(
-  'message',
-  ({ data, ports }: { data: ToReadWorker; ports: MessagePortMain[] }) => {
-    switch (data.type) {
-      case 'open':
-        context = data.context;
-        queries = createWorkerQueries(
-          openReadConnection(data.file),
-          () => context,
-        );
-        for (const port of early.splice(0)) serve(port);
-        return;
-      case 'context':
-        context = data.context;
-        return;
-      case 'port':
-        for (const port of ports) {
-          if (queries) serve(port);
-          else early.push(port);
-        }
-        return;
-    }
+const main = processEnd(
+  READ_CHANNEL,
+  parentPort(process.parentPort),
+  {},
+  {
+    open: ({ file, context: given }) => {
+      context = given;
+      queries = createWorkerQueries(openReadConnection(file), () => context);
+      for (const port of early.splice(0)) serve(port);
+    },
+    context: ({ context: given }) => {
+      context = given;
+    },
+    port: (_window, ports) => {
+      for (const port of ports as MessagePortMain[]) {
+        if (queries) serve(port);
+        else early.push(port);
+      }
+    },
   },
 );

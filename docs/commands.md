@@ -11,6 +11,8 @@ Nothing in the app is wired point to point. Every action is a **command** with a
  tray, MCP, ... ─┘                                                 state:  main StoreHub ──broadcast──► useStore(id)
 ```
 
+The lists, made from the definitions (`npm run docs:reference`): every command with its host, who may run it from outside and its shortcut in [reference/commands.md](reference/commands.md); every store in [reference/stores.md](reference/stores.md). This page keeps the rules.
+
 ## Commands
 
 - **Catalog**: every command is defined once, in its feature's `src/shared/features/<feature>/operations.ts` (or a file beside it), with `command({ host, title, palette?, input, output? })` (`src/shared/operations.ts`): `input` is a zod schema its types are inferred from, `output` a result's type (`typed<T>()`). `src/shared/commands.ts` collects them (`DEFINED_COMMANDS`, `COMMANDS`) and holds the one type written by hand, `settings.set`'s (`SelfNamingCommands`: a preference's value names the catalog). What a window, a plugin, a stored MCP request or a palette row hands a command is parsed by its schema at the door (`paramsOfCommand`); refused, it's thrown back naming what was wrong, recorded (`source: 'data'`, the command's id), and no handler runs. A schema is as loose as the handler's own normalising was (an unknown `from` is dropped, `.catch(undefined)`) and never transforms; a deep value the handler normalises itself (a rule, a skill, a view's change) is `typed<T>()`, unchecked. Adding a command starts in its feature's `operations.ts`.

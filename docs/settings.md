@@ -2,6 +2,8 @@
 
 One modal over the current screen in the main window (visual spec: `reference/settings/`), with a sidebar of sections, a search across every setting, and pages of single-row settings. Every setting is a row in one registry; the modal, its search, ⌘K and (later) MCP all read that registry.
 
+Every row, with its control and the preference it sets, is in [reference/settings.md](reference/settings.md), made from the registry (`npm run docs:reference`). This page says what each does and why.
+
 ## Registry (`src/shared/settings.ts`)
 
 - **By feature.** Each feature declares its preferences in `src/shared/features/<feature>/preferences.ts` (`preference({ default, scope, onceAppWide, read })`, the value's type given explicitly) and its rows in `…/settings-rows.ts` (`settingRow({ section, group, order, ...row })`), both from `src/shared/preferences.ts`; adding a setting touches only its feature's folder. `src/shared/settings.ts` collects them: `Preferences`, `DEFAULT_PREFERENCES`, `PREFERENCE_SCOPE` and `ONCE_APP_WIDE` come from the definitions, and `SETTINGS` is the layout's sections and groups (`SETTINGS_LAYOUT`, a group's id `<section>.<slug>`) with each group's rows from the features, by `order`. A key declared twice, or a row naming a group the layout hasn't, throws at load. Those files import no registry (`settings.ts`, `commands.ts`, `data/queries.ts`, `data/mutations.ts`), types aside.

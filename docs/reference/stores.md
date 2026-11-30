@@ -1,0 +1,39 @@
+# Stores
+
+Every store (docs/commands.md › Stores): main owns each value, windows read it with `useStore`. Their value types are `StoreValues` in `src/shared/stores.ts`. Made from the definitions by `npm run docs:reference`; never edited by hand (`npm run lint` fails when it's stale).
+
+- `accounts`
+- `accounts.switching`
+- `activity.scan`
+- `app.page`
+- `app.place`
+- `app.preferences`
+- `app.theme`
+- `app.toast`
+- `app.undo`
+- `app.update`
+- `assistant.models`
+- `assistant.turns`
+- `browser.status`
+- `calendar.feed`
+- `errors.unseen`
+- `inbox.display`
+- `issues.display`
+- `issues.fetchEverything`
+- `issues.filters`
+- `issues.renamed`
+- `jira.connection`
+- `jira.pausedUntil`
+- `jira.projectList`
+- `jira.projects`
+- `jira.siteFields`
+- `mcp.status`
+- `outbox`
+- `playbooks`
+- `plugins.list`
+- `setup.flow`
+- `sync.status`
+- `tabs`
+- `timers`
+- `timesheet.display`
+- `views`

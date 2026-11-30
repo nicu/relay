@@ -109,4 +109,4 @@ Read [docs/updates.md](docs/updates.md) before touching updates, publishing, or 
 
 ## Checks
 
-Run `npm run typecheck` and `npm run lint` after every change.
+Run `npm run typecheck` and `npm run lint` after every change. `docs/reference/` is made from the definitions: after changing a command, query, mutation, store, settings row or MCP tool, run `npm run docs:reference` (lint fails until you do).

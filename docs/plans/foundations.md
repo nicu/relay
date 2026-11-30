@@ -159,6 +159,12 @@ Line 3.
 - **`npm run lint` checks them** the way `oxfmt --check` checks formatting: a stale section fails, and the fix is to run the script.
 - **The prose docs keep the rules and the reasons**: what a role may do, why the outbox exists, when to ask. `scripts/check-docs.mjs` checks less, and `check-docs.known.json` shrinks.
 
+- **Where they go** (decided Nov 30): their own pages, `docs/reference/`, not marked sections in the prose docs. There are 452 commands, 81 mutations, 50 queries, 35 stores and about 90 MCP tools: in `docs/commands.md` (92 lines) they would bury the rules CLAUDE.md sends agents there to read. The prose docs link to them.
+- **Parts.** One: the generator, its check in lint, the pages, and the MCP tools table gone from `docs/mcp-server.md`. Two: the docs check's known misses fixed, so `check-docs.known.json` is empty, and what prose still lists by hand (names in a row) pointed at the reference instead.
+
+- **As built:**
+  - **Part one.** `scripts/reference/pages.ts` makes five pages from the definitions: commands by group (host, whether a caller outside Relay's windows may run it and by which effect, default keys, title), queries and mutations (access, the tables a query reads, the read worker), stores, settings rows (control, preference, shown when) and MCP tools by toolset (what it does, its description's first sentence; effect, level, calls, the Jira-search and Assistant notes, listed from `createMcpToolset` with stand-ins that never run). `scripts/docs-reference.mjs` runs it through Vite's module runner (no other TypeScript runner), writes `docs/reference/` (`npm run docs:reference`) or, with `--check`, fails on a stale, missing or extra page; `npm run lint` runs the check. The formatter leaves the pages alone; `scripts/` is in the TypeScript project now, so the generator is typechecked. `docs/mcp-server.md`'s tools table is a link (`ruleHits`, a known miss, went with it); `docs/commands.md`, `settings.md` and `data-layer.md` link to their pages, and CLAUDE.md says to run it.
+
 **Done when:** no doc is a hand-kept list of what's in the code.
 **You test:** read `docs/commands.md` and `docs/settings.md`.
 

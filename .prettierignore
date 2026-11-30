@@ -4,5 +4,8 @@ assets/icons/icon.icon/
 # Made from the app by website/scripts/reference.ts on every build.
 website/guide/reference/
 
+# Made from the definitions by npm run docs:reference (scripts/reference/).
+docs/reference/
+
 # Golden files: exactly what a test's code writes, byte for byte.
 *.golden.json

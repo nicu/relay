@@ -6,7 +6,6 @@
     "fetchConnectionSummary"
   ],
   "docs/epic-page.md": ["relay.issues.mode", "relay.standup.mode"],
-  "docs/mcp-server.md": ["ruleHits"],
   "docs/open-in-apps.md": ["context.outbound.open"],
   "docs/plugins.md": ["context.outbound.openPath"],
   "docs/rules.md": ["review.noChange", "review.note"],

@@ -2,6 +2,8 @@
 
 Offline-first. Local SQLite is the truth every window shows; Jira is a remote that the main process syncs with in the background. Everything works offline: browsing, editing, commenting, logging time. Changes made offline reach Jira when connectivity returns.
 
+Every query (its access, the tables it reads, whether the read worker answers it) and every mutation (its effect, whether an outside caller may run it): [reference/data.md](reference/data.md), made from their definitions (`npm run docs:reference`).
+
 ## Topology
 
 ```

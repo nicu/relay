@@ -15,5 +15,12 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*", "e2e/**/*", "extension/src/**/*", "*.ts", "*.mts"]
+  "include": [
+    "src/**/*",
+    "e2e/**/*",
+    "extension/src/**/*",
+    "scripts/**/*.ts",
+    "*.ts",
+    "*.mts"
+  ]
 }

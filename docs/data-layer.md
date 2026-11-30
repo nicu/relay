@@ -117,7 +117,7 @@ Each stage has one home, and depends only on the ones before it. Rules, plugins,
 
 ### Jira (`src/main/jira/`)
 
-- Jira Cloud REST v3 through `jira.js` (`createCloudClient`), wrapped by `src/main/jira/`. That module is Electron-free and stateless: functions take credentials and return results (`startSignIn`, `createJiraClient`, `fetchConnectionSummary`, ...), so any main module can call them. Everything else goes through it, never `fetch` directly.
+- Jira Cloud REST v3 through `jira.js` (`createCloudClient`), wrapped by `src/main/jira/`. That module is Electron-free and stateless: functions take credentials and return results (`startSignIn`, `createSurfaceClient`, `createTokenClient`, `fetchAccount`, ...), so any main module can call them. Everything else goes through it, never `fetch` directly.
 - The live connection (current client, sign-in state) is owned by the `jira-connection` feature (`src/main/features/jira-connection.ts`). It exposes the `jira.*` commands and the `jira.connection` store to the UI, and returns a `JiraService` (`client()`) for sync and MCP.
 - Mappers convert Jira DTOs to rows and outbox payloads to Jira requests. Jira-specific shapes (ADF documents, field ids) stop at the mapper.
 - **Bulk reads skip jira.js's schema check** (`withoutBulkChecks`, `jira/client.ts`): search pages (`/search/jql`), `/issue/bulkfetch`, and an issue's comments and changelog. The check rebuilds the whole response on main (a 100-issue bulkfetch of 3.8 MB: 52 ms with it, 29 ms without, the same rows), and their mappers read the DTOs defensively anyway. Every other endpoint keeps it. What's left on main per page is `JSON.parse` and the mapping (ADF to Markdown); the `[load]` line's "other" shows it.
@@ -216,7 +216,7 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **Local apply and reapply**
 
-- One function per kind, `applyLocal(op)`, writes the op's effect into the Jira-copy rows (`issues`, its `raw`, `issue_details`, `issue_comments`, `worklogs`). The mutation calls it; so does every sync write.
+- Each kind's `apply(op)` (`KindImpl`, `sync/ops/types.ts`) writes the op's effect into the Jira-copy rows (`issues`, its `raw`, `issue_details`, `issue_comments`, `worklogs`). The mutation calls it; so does every sync write.
 - Any sync write that touches an issue with ops calls `outbox.reapply(keys)` in the same transaction: Jira's fresh copy lands, then the issue's pending ops are replayed over it. Queries, search, the inbox and rule facts never need to know about the outbox.
 - Rows an op created locally (a comment, a worklog) carry the `local:` id until the push returns Jira's; the op's `target` and every later op on it are renamed in the same transaction.
 

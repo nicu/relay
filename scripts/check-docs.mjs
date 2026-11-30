@@ -12,14 +12,14 @@
 // - a camelCase name (`planColumnMove`, `useIssueDetails`), found as a name
 //   in the code. A call's arguments are dropped (`checkLink(url)`).
 //
-// Today's misses are in scripts/check-docs.known.json, by doc: each is fixed
-// in a later phase, and one that's found again must leave the list.
+// A name it can't find fails it: fix the doc. The lists themselves (every
+// command, query, store, settings row, MCP tool) aren't typed here: they're
+// docs/reference/, made from the code (npm run docs:reference).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOTS = ['src', 'e2e', 'scripts', 'server'];
 const SKIP = [/^src\/test\/mocks\//, /(^|\/)node_modules\//];
-const KNOWN_FILE = 'scripts/check-docs.known.json';
 
 const walk = (dir) =>
   readdirSync(dir, { recursive: true })
@@ -36,8 +36,7 @@ const rootFiles = readdirSync('.').filter((file) => statSync(file).isFile());
 const names = new Set();
 const chains = new Set();
 for (const file of [...files, ...rootFiles]) {
-  if (file === KNOWN_FILE || !/\.(m?[jt]sx?|mts|json|css|sql|html)$/.test(file))
-    continue;
+  if (!/\.(m?[jt]sx?|mts|json|css|sql|html)$/.test(file)) continue;
   const text = readFileSync(file, 'utf8');
   for (const [name] of text.matchAll(/[A-Za-z_$][\w$]*/g)) names.add(name);
   for (const [chain] of text.matchAll(
@@ -130,18 +129,12 @@ const LOOKUP = {
 };
 const found = ({ kind, name }) => LOOKUP[kind](name);
 
-const known = existsSync(KNOWN_FILE)
-  ? JSON.parse(readFileSync(KNOWN_FILE, 'utf8'))
-  : {};
-
 const docs = readdirSync('docs')
   .filter((file) => file.endsWith('.md'))
   .map((file) => `docs/${file}`);
 
 const problems = [];
-const misses = {};
 let checked = 0;
-let knownMisses = 0;
 for (const doc of docs) {
   const text = readFileSync(doc, 'utf8')
     // Fenced code is an example, not a reference.
@@ -153,38 +146,12 @@ for (const doc of docs) {
     seen.add(code.name);
     checked += 1;
     if (found(code)) continue;
-    (misses[doc] ??= []).push(code.name);
-    if ((known[doc] ?? []).includes(code.name)) knownMisses += 1;
-    else
-      problems.push(
-        `${doc}: \`${code.name}\` (a ${code.kind}) isn't in the code: fix the doc, or list it in ${KNOWN_FILE}`,
-      );
+    problems.push(
+      `${doc}: \`${code.name}\` (a ${code.kind}) isn't in the code: fix the doc`,
+    );
   }
 }
-for (const [doc, list] of Object.entries(known)) {
-  for (const name of list) {
-    if (!(misses[doc] ?? []).includes(name))
-      problems.push(
-        `${KNOWN_FILE}: \`${name}\` is found in ${doc} now (or gone from it): take it off the list`,
-      );
-  }
-}
-
-if (process.argv.includes('--write-known')) {
-  const { writeFileSync } = await import('node:fs');
-  const sorted = Object.fromEntries(
-    Object.entries(misses)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([doc, list]) => [doc, [...list].sort()]),
-  );
-  writeFileSync(KNOWN_FILE, `${JSON.stringify(sorted, null, 2)}\n`);
-  console.log(`Wrote ${KNOWN_FILE}.`);
-  process.exit(0);
-}
-
-console.log(
-  `Docs: ${checked} code names checked in ${docs.length} docs, ${knownMisses} known miss(es) left to fix.`,
-);
+console.log(`Docs: ${checked} code names checked in ${docs.length} docs.`);
 for (const problem of problems) console.error(problem);
 if (problems.length > 0) {
   console.error(`\n${problems.length} docs problem(s).`);

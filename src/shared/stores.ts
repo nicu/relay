@@ -103,6 +103,8 @@ export interface StoreMap {
     finished?: Partial<Record<FetchPhase, number>>;
     /** What each phase couldn't read (issues: in the Sync failed list too). */
     failed?: Partial<Record<FetchPhase, number>>;
+    /** It refills Jira's copy, made again on open for a new version. */
+    refill?: true;
     error?: string;
   };
   /** The account's tabs, each a page with its history, and recent pages (shared/tabs.ts). */

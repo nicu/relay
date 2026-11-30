@@ -39,10 +39,14 @@ export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
   const at = order.indexOf(state.phase);
   return {
     icon: 'syncing',
-    title: state.phases
-      ? `Fetching ${state.phases.map((phase) => PHASES[phase].toLowerCase()).join(', ')}`
-      : 'Fetching everything',
-    sentence: 'Everything the rules look at, kept for offline.',
+    title: state.refill
+      ? 'Reading Jira again'
+      : state.phases
+        ? `Fetching ${state.phases.map((phase) => PHASES[phase].toLowerCase()).join(', ')}`
+        : 'Fetching everything',
+    sentence: state.refill
+      ? 'This version keeps its copy of Jira differently, so it reads it again. Your rules, drafts and changes waiting for Jira are as they were.'
+      : 'Everything the rules look at, kept for offline.',
     steps: order.map((phase, index) => {
       const count =
         index < at

@@ -5,6 +5,7 @@ import { listed } from '../../shared/format';
 import { FETCH_PHASES, type FetchPhase } from '../../shared/stores';
 import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
+import { cacheRebuilt } from '../db/database';
 import type { AttachmentsFeature } from './attachments';
 import type { AvatarsFeature } from './avatars';
 import type { IssueData } from './issues';
@@ -111,7 +112,13 @@ export function registerOffline(
   });
 
   let cancelled = false;
-  const run = async (requested?: string[], only?: Phase[]): Promise<number> => {
+  const run = async (
+    requested?: string[],
+    only?: Phase[],
+    /** Jira's copy was made again (`cacheRebuilt`): refilling it, so it says so. */
+    refill = false,
+  ): Promise<number> => {
+    const why = refill ? { refill: true as const } : {};
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
@@ -162,6 +169,7 @@ export function registerOffline(
         phases: chosen,
         finished,
         failed,
+        ...why,
       });
     const finish = (stored: number) => {
       // Gone offline part way: say how far it got, here and in a toast.
@@ -178,6 +186,7 @@ export function registerOffline(
         phases: chosen,
         finished,
         failed,
+        ...why,
         ...(error ? { error } : {}),
       });
       if (error) {
@@ -332,6 +341,7 @@ export function registerOffline(
         done,
         total,
         finished,
+        ...why,
         error: errorMessage(error),
       });
       throw error;
@@ -349,4 +359,56 @@ export function registerOffline(
     });
     return running;
   });
+
+  // Jira's copy was made again on open (docs/data-layer.md › Two files): a
+  // new version keeps it differently, so it's empty but for the user's own
+  // data. Once connected and online, its lists are read, then everything
+  // as Fetch Everything does, its progress showing why. Stopped part way
+  // (offline, Jira's rate limit, an error), it starts again on the next
+  // connection; stopped by the user, it doesn't.
+  let refill = cacheRebuilt(context.db);
+  const refillNow = async () => {
+    if (!refill || running) return;
+    if (!jira.client() || !net.isOnline()) return;
+    refill = false;
+    stores.set('issues.fetchEverything', {
+      running: true,
+      phase: FETCH_PHASES[0],
+      done: 0,
+      total: 0,
+      refill: true,
+    });
+    const refilled = (async () => {
+      await data.sync.refreshAll();
+      return run(undefined, undefined, true);
+    })();
+    running = refilled.finally(() => {
+      running = undefined;
+    });
+    try {
+      await running;
+      if (stores.get('issues.fetchEverything').error && !cancelled)
+        refill = true;
+    } catch (error) {
+      refill = !cancelled;
+      // Failed before its fetch could say so (reading the lists).
+      if (stores.get('issues.fetchEverything').running)
+        stores.set('issues.fetchEverything', {
+          running: false,
+          phase: FETCH_PHASES[0],
+          done: 0,
+          total: 0,
+          refill: true,
+          error: errorMessage(error),
+        });
+    }
+  };
+  const later = () => void refillNow();
+  context.scope.add(data.sync.onOnline(later));
+  context.scope.add(
+    stores.subscribe((id) => {
+      if (id === 'jira.connection') later();
+    }),
+  );
+  setImmediate(later);
 }

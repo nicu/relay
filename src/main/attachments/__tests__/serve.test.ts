@@ -58,7 +58,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  rmSync(dir, { recursive: true, force: true });
+  // The cache writes a file once its answer is sent, so one can land while
+  // the folder goes (ENOTEMPTY): tried again until it's gone.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 });
 
 function setup(files: Attachment[] = [attachment()]) {

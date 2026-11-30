@@ -5,18 +5,19 @@
 // (features/plugins.ts), so tests can fake them.
 
 import type { PluginCommandInput } from '../../shared/plugins/api';
-import type { PluginBridge } from './bridge';
 import {
-  PLUGIN_METHODS,
-  type FromPluginWorker,
-  type ToPluginWorker,
-} from './protocol';
-import { errorMessage } from '../../shared/errors';
+  ChannelError,
+  mainEnd,
+  processPort,
+  type MainChannel,
+} from '../core/channel';
+import type { PluginBridge } from './bridge';
+import { PLUGIN_CHANNEL, PLUGIN_METHODS } from './protocol';
 
 /** What the host needs of a utility process. */
 export interface PluginProcess {
-  postMessage(message: ToPluginWorker): void;
-  on(event: 'message', listener: (message: FromPluginWorker) => void): void;
+  postMessage(message: unknown): void;
+  on(event: 'message', listener: (message: unknown) => void): void;
   on(event: 'exit', listener: (code: number) => void): void;
   kill(): boolean;
 }
@@ -30,6 +31,8 @@ export interface PluginHost {
 const IDLE_MS = 60_000;
 /** Longest a command may take, its `relay` calls included. */
 const COMMAND_MS = 60_000;
+
+type PluginChannel = MainChannel<typeof PLUGIN_CHANNEL>;
 
 export function createPluginHost(options: {
   plugin: string;
@@ -45,112 +48,69 @@ export function createPluginHost(options: {
   const { plugin, fork, code, bridge } = options;
   const idleMs = options.idleMs ?? IDLE_MS;
   const commandMs = options.commandMs ?? COMMAND_MS;
-  let child: PluginProcess | null = null;
-  let next = 0;
+  let child: { process: PluginProcess; channel: PluginChannel } | null = null;
   let idle: ReturnType<typeof setTimeout> | null = null;
-  const waiting = new Map<
-    number,
-    { resolve: (value: unknown) => void; reject: (error: Error) => void }
-  >();
-
-  const failAll = (message: string) => {
-    for (const { reject } of waiting.values()) reject(new Error(message));
-    waiting.clear();
-  };
 
   const stop = () => {
     if (idle) clearTimeout(idle);
     idle = null;
     const current = child;
     child = null;
-    current?.kill();
-    failAll(`${plugin} stopped`);
+    current?.process.kill();
+    current?.channel.close(`${plugin} stopped`);
   };
 
-  const answer = (
-    process: PluginProcess,
-    id: number,
-    run: () => Promise<unknown>,
-  ) =>
-    run().then(
-      (value) => process.postMessage({ type: 'answer', id, ok: true, value }),
-      (error: unknown) =>
-        process.postMessage({
-          type: 'answer',
-          id,
-          ok: false,
-          error: errorMessage(error),
-        }),
-    );
+  /** Idle once nothing waits: it goes after a while. */
+  const settled = () => {
+    if (child && child.channel.waiting() === 0) idle = setTimeout(stop, idleMs);
+  };
 
   const started = () => {
     if (child) return child;
     const forked = fork();
-    forked.on('message', (message) => {
-      if (message.type === 'call') {
-        void answer(forked, message.id, () =>
-          PLUGIN_METHODS.includes(message.method)
-            ? bridge(
-                message.method,
-                Array.isArray(message.args) ? message.args : [],
-              )
-            : Promise.reject(
-                new Error(`Unknown call: ${String(message.method)}`),
-              ),
-        );
-        return;
-      }
-      const entry = waiting.get(message.id);
-      if (!entry) return;
-      waiting.delete(message.id);
-      if (message.ok) entry.resolve(message.value);
-      else entry.reject(new Error(message.error));
-      if (waiting.size === 0) idle = setTimeout(stop, idleMs);
+    const channel = mainEnd(PLUGIN_CHANNEL, processPort(forked), {
+      call: ({ method, args }) =>
+        PLUGIN_METHODS.includes(method)
+          ? bridge(method, Array.isArray(args) ? args : [])
+          : Promise.reject(new Error(`Unknown call: ${String(method)}`)),
     });
-    forked.on('exit', (code) => {
-      if (child !== forked) return;
+    forked.on('exit', (exitCode) => {
+      if (child?.process !== forked) return;
       child = null;
-      const reason = `${plugin} stopped unexpectedly (exit ${code})`;
-      failAll(reason);
+      const reason = `${plugin} stopped unexpectedly (exit ${exitCode})`;
+      channel.close(reason);
       options.onStopped?.(reason);
     });
-    forked.postMessage({ type: 'load', plugin, code: code() });
-    child = forked;
-    return forked;
+    channel.tell('load', { plugin, code: code() });
+    child = { process: forked, channel };
+    return child;
   };
 
   return {
-    run(command, input) {
+    async run(command, input) {
       if (idle) clearTimeout(idle);
       idle = null;
-      return new Promise((resolve, reject) => {
-        const id = ++next;
+      const { channel } = started();
+      try {
+        const value = await channel.request(
+          'run',
+          { command, input },
+          { timeoutMs: commandMs },
+        );
+        settled();
+        return value;
+      } catch (error) {
         // A command that never answers is cut off, and the process with it.
-        const late = setTimeout(() => {
-          if (!waiting.has(id)) return;
+        if (error instanceof ChannelError && error.timedOut) {
           stop();
           options.onStopped?.(
             `${plugin} took longer than ${Math.round(commandMs / 1000)}s`,
           );
-        }, commandMs);
-        waiting.set(id, {
-          resolve: (value) => {
-            clearTimeout(late);
-            resolve(value);
-          },
-          reject: (error) => {
-            clearTimeout(late);
-            reject(error);
-          },
-        });
-        try {
-          started().postMessage({ type: 'run', id, command, input });
-        } catch (error) {
-          waiting.delete(id);
-          clearTimeout(late);
-          reject(error instanceof Error ? error : new Error(String(error)));
+          throw new Error(`${plugin} stopped`, { cause: error });
         }
-      });
+        settled();
+        throw error;
+      }
     },
     stop,
   };

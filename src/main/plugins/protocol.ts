@@ -1,24 +1,11 @@
-// Messages between main and a plugin's utility process (worker.ts). The
-// plugin's commands run there; each `relay` call it makes comes back here
-// as a `call`, and main answers once the bridge has checked and run it.
+// Main and a plugin's utility process (worker.ts), on the one channel every
+// utility process uses (core/channel.ts). Main tells it the plugin's code
+// once, then asks it to `run` commands; each `relay` call a command makes
+// comes back as a `call`, which main answers once the bridge has checked
+// and run it.
 
 import type { PluginCommandInput } from '../../shared/plugins/api';
-
-export type ToPluginWorker =
-  /** The plugin's built code, and its id for messages: sent first, once. */
-  | { type: 'load'; plugin: string; code: string }
-  /** Runs one of its commands. */
-  | { type: 'run'; id: number; command: string; input: PluginCommandInput }
-  /** The answer to one of its `call`s. */
-  | { type: 'answer'; id: number; ok: true; value: unknown }
-  | { type: 'answer'; id: number; ok: false; error: string };
-
-export type FromPluginWorker =
-  /** How a `run` went. */
-  | { type: 'done'; id: number; ok: true; value: unknown }
-  | { type: 'done'; id: number; ok: false; error: string }
-  /** A `relay` call the command made: `query`, `mutate`, `run`, `toast`, `files.open`, `files.save`. */
-  | { type: 'call'; id: number; method: PluginMethod; args: unknown[] };
+import { defineChannel } from '../core/channel';
 
 export type PluginMethod =
   | 'query'
@@ -36,3 +23,23 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
   'files.open',
   'files.save',
 ];
+
+export const PLUGIN_CHANNEL = defineChannel<
+  {
+    requests: {
+      /** A `relay` call the command made: `query`, `mutate`, `run`, `toast`, `files.open`, `files.save`. */
+      call(input: { method: PluginMethod; args: unknown[] }): unknown;
+    };
+    events: {
+      /** The plugin's built code, and its id for messages: told first, once. */
+      load: { plugin: string; code: string };
+    };
+  },
+  {
+    requests: {
+      /** Runs one of its commands: what it returned (none is null). */
+      run(input: { command: string; input: PluginCommandInput }): unknown;
+    };
+    events: Record<never, never>;
+  }
+>('plugin');

@@ -10,7 +10,8 @@
 
 import dgram from 'node:dgram';
 import net from 'node:net';
-import type { FromPluginWorker, ToPluginWorker } from './protocol';
+import { parentPort, processEnd } from '../core/channel';
+import { PLUGIN_CHANNEL } from './protocol';
 import { createPluginSandbox, type PluginSandbox } from './sandbox';
 import { errorMessage } from '../../shared/errors';
 
@@ -38,59 +39,38 @@ for (const name of ['binding', '_linkedBinding'])
     },
   });
 
-const port = process.parentPort;
-const send = (message: FromPluginWorker) => port.postMessage(message);
-
-let next = 0;
-const calls = new Map<number, (ok: boolean, text: string) => void>();
-
 let sandbox: PluginSandbox | null = null;
 let failedLoad: string | null = null;
 
-function load(plugin: string, code: string) {
-  sandbox = createPluginSandbox(plugin, code, {
-    call(method, args, done) {
-      const id = ++next;
-      calls.set(id, done);
-      send({ type: 'call', id, method, args: JSON.parse(args) as unknown[] });
+const channel = processEnd(
+  PLUGIN_CHANNEL,
+  parentPort(process.parentPort),
+  {
+    run: async ({ command, input }) => {
+      if (!sandbox) throw new Error(failedLoad ?? 'The plugin isn’t loaded.');
+      return (await sandbox.run(command, input)) ?? null;
     },
-    log: (level, text) => console[level](`[${plugin}] ${text}`),
-  });
-}
-
-port.on('message', ({ data }: { data: ToPluginWorker }) => {
-  switch (data.type) {
-    case 'load':
+  },
+  {
+    load: ({ plugin, code }) => {
       try {
-        load(data.plugin, data.code);
+        sandbox = createPluginSandbox(plugin, code, {
+          call(method, args, done) {
+            channel
+              .request('call', {
+                method,
+                args: JSON.parse(args) as unknown[],
+              })
+              .then(
+                (value) => done(true, JSON.stringify(value ?? null)),
+                (error: unknown) => done(false, errorMessage(error)),
+              );
+          },
+          log: (level, text) => console[level](`[${plugin}] ${text}`),
+        });
       } catch (error) {
         failedLoad = errorMessage(error);
       }
-      return;
-    case 'run': {
-      const running = sandbox
-        ? sandbox.run(data.command, data.input)
-        : Promise.reject(new Error(failedLoad ?? 'The plugin isn’t loaded.'));
-      void running.then(
-        (value) =>
-          send({ type: 'done', id: data.id, ok: true, value: value ?? null }),
-        (error: unknown) =>
-          send({
-            type: 'done',
-            id: data.id,
-            ok: false,
-            error: errorMessage(error),
-          }),
-      );
-      return;
-    }
-    case 'answer': {
-      const done = calls.get(data.id);
-      if (!done) return;
-      calls.delete(data.id);
-      if (data.ok) done(true, JSON.stringify(data.value ?? null));
-      else done(false, data.error);
-      return;
-    }
-  }
-});
+    },
+  },
+);

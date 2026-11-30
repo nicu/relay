@@ -1,36 +1,52 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { processEnd, type Asked, type ChannelPort } from '../../core/channel';
 import { createPluginHost, type PluginProcess } from '../host';
-import type { FromPluginWorker, ToPluginWorker } from '../protocol';
+import { PLUGIN_CHANNEL } from '../protocol';
 
 vi.mock('electron', () => {
   throw new Error('The host needs no Electron.');
 });
 
-/** A fake utility process: what the host sent, and answering as the worker. */
-function fakeProcess() {
-  const sent: ToPluginWorker[] = [];
-  const listeners: {
-    message: ((message: FromPluginWorker) => void)[];
-    exit: ((code: number) => void)[];
-  } = { message: [], exit: [] };
+type Run = (
+  input: { command: string; input: unknown },
+  asked: Asked,
+) => unknown;
+
+/**
+ * A fake utility process running the plugin channel's real worker end:
+ * `run` answers its commands; it tells what it was loaded with.
+ */
+function fakeProcess(run: Run = () => null) {
+  const toMain: ((message: unknown) => void)[] = [];
+  const toWorker: ((message: unknown) => void)[] = [];
+  const exits: ((code: number) => void)[] = [];
   const process: PluginProcess & { killed: boolean } = {
     killed: false,
-    postMessage: (message) => void sent.push(message),
+    postMessage: (message) => toWorker.forEach((hear) => hear(message)),
     on: (event: 'message' | 'exit', listener: never) =>
-      void listeners[event].push(listener),
+      void (event === 'message' ? toMain : exits).push(listener),
     kill() {
       this.killed = true;
       return true;
     },
   };
+  const port: ChannelPort = {
+    send: (message) => toMain.forEach((hear) => hear(message)),
+    listen: (hear) => void toWorker.push((message) => hear(message, [])),
+  };
+  const loaded = vi.fn();
+  const worker = processEnd(
+    PLUGIN_CHANNEL,
+    port,
+    { run: (input, asked) => run(input as never, asked) },
+    { load: loaded },
+  );
   return {
     process,
-    sent,
-    reply: (message: FromPluginWorker) =>
-      listeners.message.forEach((listener) => listener(message)),
-    exit: (code: number) =>
-      listeners.exit.forEach((listener) => listener(code)),
+    worker,
+    loaded,
+    exit: (code: number) => exits.forEach((listener) => listener(code)),
   };
 }
 
@@ -40,7 +56,7 @@ afterEach(() => vi.useRealTimers());
 
 describe('the plugin host', () => {
   it('starts the process on the first command, loads the code, and answers', async () => {
-    const fake = fakeProcess();
+    const fake = fakeProcess(({ command }) => ({ ran: command }));
     const fork = vi.fn(() => fake.process);
     const host = createPluginHost({
       plugin: 'worklogs-csv',
@@ -48,27 +64,30 @@ describe('the plugin host', () => {
       code: () => 'module.exports = {}',
       bridge: vi.fn(),
     });
-    const done = host.run('export', input);
+    await expect(host.run('export', input)).resolves.toEqual({
+      ran: 'export',
+    });
     expect(fork).toHaveBeenCalledTimes(1);
-    expect(fake.sent[0]).toEqual({
-      type: 'load',
-      plugin: 'worklogs-csv',
-      code: 'module.exports = {}',
-    });
-    expect(fake.sent[1]).toMatchObject({
-      type: 'run',
-      id: 1,
-      command: 'export',
-    });
-    fake.reply({ type: 'done', id: 1, ok: true, value: { opened: true } });
-    await expect(done).resolves.toEqual({ opened: true });
+    expect(fake.loaded).toHaveBeenCalledWith(
+      { plugin: 'worklogs-csv', code: 'module.exports = {}' },
+      [],
+    );
   });
 
   it('answers the plugin’s calls through the bridge, refusals too', async () => {
-    const fake = fakeProcess();
     const bridge = vi.fn(async (method: string) => {
       if (method === 'mutate') throw new Error('Export CSV may not write');
       return [{ id: 'w1' }];
+    });
+    const fake = fakeProcess(async () => {
+      const read = await fake.worker.request('call', {
+        method: 'query',
+        args: ['worklogs', {}],
+      });
+      const refused = await fake.worker
+        .request('call', { method: 'mutate', args: ['x', {}] })
+        .catch((error: Error) => error.message);
+      return { read, refused };
     });
     const host = createPluginHost({
       plugin: 'worklogs-csv',
@@ -76,31 +95,15 @@ describe('the plugin host', () => {
       code: () => '',
       bridge,
     });
-    void host.run('export', input);
-    fake.reply({
-      type: 'call',
-      id: 1,
-      method: 'query',
-      args: ['worklogs', {}],
+    await expect(host.run('export', input)).resolves.toEqual({
+      read: [{ id: 'w1' }],
+      refused: 'Export CSV may not write',
     });
-    fake.reply({ type: 'call', id: 2, method: 'mutate', args: ['x', {}] });
-    await vi.waitFor(() => expect(fake.sent).toHaveLength(4));
-    expect(fake.sent[2]).toEqual({
-      type: 'answer',
-      id: 1,
-      ok: true,
-      value: [{ id: 'w1' }],
-    });
-    expect(fake.sent[3]).toEqual({
-      type: 'answer',
-      id: 2,
-      ok: false,
-      error: 'Export CSV may not write',
-    });
+    expect(bridge).toHaveBeenCalledWith('query', ['worklogs', {}]);
   });
 
   it('fails what’s waiting when the process exits, says so, and starts again after', async () => {
-    const first = fakeProcess();
+    const first = fakeProcess(() => new Promise(() => {}));
     const second = fakeProcess();
     const fork = vi
       .fn<() => PluginProcess>()
@@ -120,13 +123,17 @@ describe('the plugin host', () => {
     expect(onStopped).toHaveBeenCalledWith(
       'worklogs-csv stopped unexpectedly (exit 1)',
     );
-    void host.run('export', input);
+    await host.run('export', input);
     expect(fork).toHaveBeenCalledTimes(2);
   });
 
   it('cuts off a command that never answers, and its process', async () => {
     vi.useFakeTimers();
-    const fake = fakeProcess();
+    let signal: AbortSignal | undefined;
+    const fake = fakeProcess((_input, asked) => {
+      signal = asked.signal;
+      return new Promise(() => {});
+    });
     const onStopped = vi.fn();
     const host = createPluginHost({
       plugin: 'worklogs-csv',
@@ -138,14 +145,15 @@ describe('the plugin host', () => {
     });
     const hung = host.run('export', input);
     const failed = expect(hung).rejects.toThrow(/worklogs-csv stopped/);
-    vi.advanceTimersByTime(1000);
+    await vi.advanceTimersByTimeAsync(1000);
     await failed;
     expect(fake.process.killed).toBe(true);
+    expect(signal?.aborted).toBe(true);
     expect(onStopped).toHaveBeenCalledWith('worklogs-csv took longer than 1s');
   });
 
   it('stopping it on purpose, or idle, is no crash', () => {
-    const fake = fakeProcess();
+    const fake = fakeProcess(() => new Promise(() => {}));
     const onStopped = vi.fn();
     const host = createPluginHost({
       plugin: 'worklogs-csv',

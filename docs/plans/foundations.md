@@ -138,7 +138,13 @@ Line 5.
 - **One Vite base config** for main, preload and the utility processes; each entry's config only names its entry and output. The renderer and the extension keep their own.
 - **Crash and restart are the channel's**: a process that exits rejects its pending requests and restarts as its host decides (the plugin host's disabled buttons and Restart stay as they are).
 
-**Done when:** no process has its own message format, and a request's timeout and cancel work the same everywhere.
+- **Scope** (decided Nov 29: simple and robust). The channel is for the three utility processes main starts itself (the read worker, the plugin host, the Assistant worker), over their message ports: that's where the crash, timeout and cancel code is duplicated. The browser host and the MCP stdio bridge stay as they are: each speaks what the app on its other end requires (Chrome's native messaging, MCP's JSON-RPC), and their proof checks stay untouched. Each host keeps its own restart policy: the channel fails what's pending when its process exits, and the host decides whether to start it again.
+- **Parts.** One: `defineChannel`, and the plugin host on it. Two: the read worker and the Assistant worker (its streamed turn as events, Stop as cancel). Three: one Vite base config.
+
+- **As built:**
+  - **Part one.** `defineChannel` (`core/channel.ts`) names each side's requests and events, as types; `mainEnd` and `processEnd` open either end on a port (`processPort` for a forked child, `parentPort` in the process). A request has an id, an optional timeout (it fails and the other side is told to stop) and an abort signal; a handler gets a signal aborted on cancel or close; a failure crosses as `{ message, ref }`, its text redacted; `close` fails what waits and aborts what runs; messages of another channel, or none, are ignored. The plugin host and worker are on it (`PLUGIN_CHANNEL`: `load` told, `run` and `call` asked), its idle, cut-off and restart rules unchanged.
+
+**Done when:** none of main's utility processes has its own message format, and a request's timeout and cancel work the same in each.
 **You test:** an Assistant turn stopped midway, a plugin crashing and restarting, a heavy list served by the read worker, the browser bridge's capture.
 
 ## Phase 7: reference docs from the code

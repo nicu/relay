@@ -115,9 +115,6 @@ const TOOLS = [
   'browser_video_stop',
 ];
 
-/** Tools docs/mcp-server.md doesn't name yet. TODO(Phase 10): document them. */
-const UNDOCUMENTED = new Set<string>([]);
-
 /** What a tool's name starts with: the verb, then what it works on. */
 const VERBS =
   /^(list|get|search|find|create|add|edit|delete|remove|discard|set|assign|transition|link|unlink|mark|snooze|bring|propose|publish|generate|accept|export|import|preview|draft|check|save|reorder|apply|open|close|pin|start|stop|plan|run|refresh|attach)(_|$)/;
@@ -155,18 +152,14 @@ describe('the toolset', () => {
     expect(TOOLS.filter((name) => !grouped.has(name))).toEqual([]);
   });
 
-  it('names every tool in docs/mcp-server.md', () => {
+  // The list is made from the tools (npm run docs:reference): a tool
+  // missing from it means the page wasn't made again.
+  it('names every tool in docs/reference/mcp-tools.md', () => {
     const doc = readFileSync(
-      path.resolve(__dirname, '../../../../docs/mcp-server.md'),
+      path.resolve(__dirname, '../../../../docs/reference/mcp-tools.md'),
       'utf8',
     );
-    const undocumented = TOOLS.filter(
-      (name) => !doc.includes(`\`${name}\``) && !UNDOCUMENTED.has(name),
-    );
-    expect(undocumented).toEqual([]);
-    expect(
-      [...UNDOCUMENTED].filter((name) => doc.includes(`\`${name}\``)),
-    ).toEqual([]);
+    expect(TOOLS.filter((name) => !doc.includes(`\`${name}\``))).toEqual([]);
   });
 
   it('files every grouped tool under a tool that exists', () => {

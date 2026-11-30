@@ -278,7 +278,7 @@ describe('the queue', () => {
     await flush();
     const worker = h.worker();
     const toolResults = () =>
-      worker.sent.filter((m) => m.type === 'toolResult');
+      worker.sent.filter((m) => m.type === 'toolAnswer');
 
     worker.say({ type: 'tool', callId: '1', name: 'get_issue', input: {} });
     worker.say({ type: 'tool', callId: '2', name: 'nope', input: {} });
@@ -291,13 +291,13 @@ describe('the queue', () => {
     await flush();
 
     expect(toolResults()).toEqual([
-      { type: 'toolResult', callId: '2', text: 'There is no tool named nope.' },
+      { type: 'toolAnswer', callId: '2', text: 'There is no tool named nope.' },
       {
-        type: 'toolResult',
+        type: 'toolAnswer',
         callId: '3',
         text: "Error: The arguments don't fit get_issue: limit: Invalid input: expected number, received string.",
       },
-      { type: 'toolResult', callId: '1', text: '{"echoed":3}' },
+      { type: 'toolAnswer', callId: '1', text: '{"echoed":3}' },
     ]);
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][1].client.id).toBe('relay-assistant');

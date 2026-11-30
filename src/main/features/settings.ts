@@ -182,8 +182,8 @@ export function registerSettings(
     attachData({ data, inbox, mcp, attachments, avatars, tabs, jira }) {
       const { sync } = data;
 
-      // The modal's live values follow what they're computed from: the
-      // table says so (sync/depends-on.ts).
+      // The modal's live values follow what they're computed from: each
+      // query names the tables it reads, read again when one is written.
 
       // Clear data: only what the user ticked. Settings, the Jira connection
       // and MCP clients are never touched here.

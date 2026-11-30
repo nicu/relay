@@ -30,7 +30,7 @@ import type { TurnWorker } from '../turn-runner';
 type Heard =
   | ({ type: 'turn' } & StartTurn)
   | { type: 'stop' }
-  | ({ type: 'toolResult'; callId: string } & ToolAnswer);
+  | ({ type: 'toolAnswer'; callId: string } & ToolAnswer);
 
 /** What the test has the worker say: progress, an ending, or a data tool to run. */
 type Said =
@@ -93,7 +93,7 @@ export class FakeWorker implements TurnWorker {
     if (said.type === 'tool') {
       const { callId, name, input } = said;
       void this.main.request('tool', { name, input }).then(
-        (answer) => this.sent.push({ type: 'toolResult', callId, ...answer }),
+        (answer) => this.sent.push({ type: 'toolAnswer', callId, ...answer }),
         () => undefined,
       );
     } else if (['step', 'delta', 'call', 'callEnd'].includes(said.type))

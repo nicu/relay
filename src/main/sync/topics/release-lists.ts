@@ -83,7 +83,8 @@ export function registerReleaseListTopics(
       syncState.forget(lanesTopic);
   });
   // Its releases' lists, the versions and an issue on one of them change
-  // it: a dependency, one pass, not a change listener (sync/depends-on.ts).
+  // it: the page's query reads their tables, so it's read again when one
+  // is written.
 
   return {
     /** Keeps the lists of these releases only (by key); the others go. */

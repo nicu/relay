@@ -67,6 +67,6 @@ export function registerStatusHistoryTopics(
       })),
     );
   });
-  // An epic's or a project's list changing changes its status history
-  // (sync/depends-on.ts).
+  // An epic's or a project's list changing changes its status history: its
+  // query reads the lists' table, so it's read again when one is written.
 }

@@ -98,13 +98,17 @@ export function noteFocusFrom(from: EventTarget | null) {
 
 /**
  * After the chat closes or folds, focus that was in it goes back where it
- * came from, else to `fallback` (the page, the pill), once drawn.
+ * came from, else to `fallback` (the page, the pill), once drawn: not when
+ * the chat was asked for again meanwhile (⌘J right after Esc), which keeps
+ * its box focused.
  */
 function giveFocusBack(hadFocus: boolean, fallback: string) {
   if (!hadFocus) return;
   const back = returnTo;
   returnTo = null;
+  const asked = focusRequest.get();
   requestAnimationFrame(() => {
+    if (focusRequest.get() !== asked) return;
     if (back?.isConnected) back.focus();
     else
       document

@@ -248,8 +248,10 @@ const config: ForgeConfig = {
     // Native .node binaries can't load from inside the asar archive.
     new AutoUnpackNativesPlugin({}),
     new VitePlugin({
-      // `build` can specify multiple entry builds, which can be Main process, Preload scripts, Worker process, etc.
-      // If you are familiar with Vite configuration, it will look really familiar.
+      // Each build is named by its entry: `{ name: file }` builds
+      // .vite/build/<name>.cjs (Forge's base, `[name].cjs`); a file alone is
+      // named after itself. Its config adds only what that build needs:
+      // vite.node.config.mts nothing, vite.process.config.mts one file.
       build: [
         {
           // `entry` is just an alias for `build.lib.entry` in the corresponding file of `config`.
@@ -259,7 +261,7 @@ const config: ForgeConfig = {
         },
         {
           entry: 'src/preload.ts',
-          config: 'vite.preload.config.mts',
+          config: 'vite.node.config.mts',
           target: 'preload',
         },
         {
@@ -268,7 +270,7 @@ const config: ForgeConfig = {
           // as `Relay --mcp-bridge` (src/main.ts), so this file only
           // ships inside .vite/ like the rest of the bundle.
           entry: 'src/mcp-bridge.ts',
-          config: 'vite.mcp-bridge.config.mts',
+          config: 'vite.node.config.mts',
           target: 'main',
         },
         {
@@ -276,13 +278,13 @@ const config: ForgeConfig = {
           // run by dev builds with ELECTRON_RUN_AS_NODE; packaged builds run
           // `Relay --browser-host` instead, as the MCP bridge does.
           entry: 'src/browser-host.ts',
-          config: 'vite.browser-host.config.mts',
+          config: 'vite.node.config.mts',
           target: 'main',
         },
         {
           // The Assistant's utility process, forked by the main process
           // (src/main/assistant/conversations.ts) as .vite/build/assistant-worker.cjs.
-          entry: 'src/main/assistant/worker.ts',
+          entry: { 'assistant-worker': 'src/main/assistant/worker.ts' },
           config: 'vite.assistant-worker.config.mts',
           target: 'main',
         },
@@ -290,22 +292,24 @@ const config: ForgeConfig = {
           // Relay's data process, which answers windows' heavy reads, forked
           // by the main process (src/main/features/read-worker.ts) as
           // .vite/build/read-worker.cjs.
-          entry: 'src/main/reads/worker.ts',
-          config: 'vite.read-worker.config.mts',
+          entry: { 'read-worker': 'src/main/reads/worker.ts' },
+          config: 'vite.process.config.mts',
           target: 'main',
         },
         {
           // A plugin's utility process, forked once per plugin by the main
           // process (src/main/features/plugins.ts) as .vite/build/plugin-host.cjs.
-          entry: 'src/main/plugins/worker.ts',
-          config: 'vite.plugin-host.config.mts',
+          entry: { 'plugin-host': 'src/main/plugins/worker.ts' },
+          config: 'vite.process.config.mts',
           target: 'main',
         },
         {
           // The built-in plugins (src/plugins/), each .vite/build/plugins/<id>.cjs,
           // read by features/plugins.ts and run in their own process.
-          entry: { 'worklogs-csv': 'src/plugins/worklogs-csv/index.ts' },
-          config: 'vite.plugins.config.mts',
+          entry: {
+            'plugins/worklogs-csv': 'src/plugins/worklogs-csv/index.ts',
+          },
+          config: 'vite.process.config.mts',
           target: 'main',
         },
       ],

@@ -3,10 +3,12 @@
 // repositories to read (Auto), finds the issue's code in them (a skill that
 // reads code stops there with `notFound` when none mentions it), then lets the
 // model answer the conversation with the code tools and Relay's data tools
-// (main runs them: `tool`). Every step is told (`progress`), and how it
-// `ended`; errors come back in words for the user. Once it has answered (or
-// on stop) main tells `stop`: the worker kills its git and ripgrep and
-// exits (main kills it if it hasn't after a moment). On ASSISTANT_CHANNEL.
+// (main runs them: `tool`). The turn is main's request: every step is told
+// (`progress`), and how it ended is its answer; errors come back in words
+// for the user. Cancelled (Stop, its time limit), its model call, code tools
+// and data tools stop. Once it has answered (or on Stop) main tells `stop`:
+// the worker kills its git and ripgrep and exits (main kills it if it hasn't
+// after a moment). On ASSISTANT_CHANNEL.
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { JSONValue } from '@ai-sdk/provider';
@@ -115,18 +117,30 @@ async function builtinModel(
 // later turns (main parks it, turn-runner.ts), so it takes another once
 // the last has ended.
 let busy = false;
+/** The running turn's answer, once it says how it ended. */
+let endTurn: ((ending: TurnEnding) => void) | null = null;
+/** The running turn's signal: aborted when it's cancelled or the worker stops. */
+let turnSignal: AbortSignal = stopSignal;
+
 const main = processEnd(
   ASSISTANT_CHANNEL,
   parentPort(process.parentPort),
-  {},
   {
-    turn: (turn) => {
-      if (busy) return;
+    turn: (turn, { signal }) => {
+      if (busy) throw new Error('The Assistant is already answering.');
       busy = true;
-      void runTurn(turn).finally(() => {
-        busy = false;
+      return new Promise<TurnEnding>((resolve) => {
+        endTurn = resolve;
+        void runTurn(turn, signal).finally(() => {
+          busy = false;
+          // Stopped before it could say how it ended.
+          endTurn?.({ type: 'failed', error: 'Stopped.' });
+          endTurn = null;
+        });
       });
     },
+  },
+  {
     stop: () => {
       stopAll();
       process.exit(0);
@@ -135,11 +149,14 @@ const main = processEnd(
 );
 
 const PROGRESS = new Set<string>(['step', 'delta', 'call', 'callEnd']);
-/** Tells main what the turn is doing, or how it ended. */
+/** Tells main what the turn is doing, or answers how it ended. */
 const send = (message: TurnProgress | TurnEnding) => {
-  if (PROGRESS.has(message.type))
+  if (PROGRESS.has(message.type)) {
     main.tell('progress', message as TurnProgress);
-  else main.tell('ended', message as TurnEnding);
+    return;
+  }
+  endTurn?.(message as TurnEnding);
+  endTurn = null;
 };
 
 /** Asks main to run one of Relay's data tools; the answer is text for the model, with any pictures it sees. */
@@ -147,12 +164,12 @@ async function askMain(
   name: string,
   input: unknown,
 ): Promise<string | PicturedOutput> {
-  if (stopSignal.aborted) return 'Stopped.';
+  if (turnSignal.aborted) return 'Stopped.';
   try {
     const { text, images } = await main.request(
       'tool',
       { name, input },
-      { signal: stopSignal },
+      { signal: turnSignal },
     );
     // Pictures only come for a model that takes them (Claude's loop).
     return images?.length ? { kind: 'pictured', text, images } : text;
@@ -162,19 +179,21 @@ async function askMain(
   }
 }
 
-async function runTurn(turn: StartTurn) {
+async function runTurn(turn: StartTurn, cancelled: AbortSignal) {
   const { endpoint, issueKey } = turn;
   // Set when the model asks for code (`ask_for_repository`).
   let wantsCode = false;
+  // Main cancels it (Stop, its time limit) or the worker stops.
+  const stopped = AbortSignal.any([stopSignal, cancelled]);
+  turnSignal = stopped;
   try {
     let resolved: ResolvedRepos | null = null;
     let codeOnDemand = false;
     const found: RepoCode[] = [];
     // Its own signal, so asking for a repository can end the model's turn.
     const turnAbort = new AbortController();
-    stopSignal.addEventListener('abort', () => turnAbort.abort(), {
-      once: true,
-    });
+    stopped.addEventListener('abort', () => turnAbort.abort(), { once: true });
+    if (stopped.aborted) turnAbort.abort();
     if (turn.code) {
       send({
         type: 'step',
@@ -185,7 +204,7 @@ async function runTurn(turn: StartTurn) {
       resolved = await resolveRepos(
         turn.code,
         issueKey,
-        stopSignal,
+        stopped,
         turn.askWhenUnsure,
       );
       // Every candidate's key search came up empty: a skill that reads
@@ -414,7 +433,7 @@ async function runTurn(turn: StartTurn) {
     // The model asked for code (main asks which repository), or the turn
     // was stopped.
     if (!answer || turnAbort.signal.aborted) {
-      if (wantsCode && !stopSignal.aborted) send({ type: 'unsure' });
+      if (wantsCode && !stopped.aborted) send({ type: 'unsure' });
       return;
     }
     if (!answer.text) {
@@ -537,7 +556,7 @@ async function runTurn(turn: StartTurn) {
   } catch (error) {
     // The model asked for code: main asks which repository, then runs the
     // turn again with it.
-    if (wantsCode && !stopSignal.aborted) {
+    if (wantsCode && !stopped.aborted) {
       send({ type: 'unsure' });
       return;
     }

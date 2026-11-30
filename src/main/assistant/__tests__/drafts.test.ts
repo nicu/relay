@@ -14,6 +14,7 @@ async function waitingDraft(target = MockSkill().target) {
   });
   await flush();
   h.worker().answer('**Steps**');
+  await flush();
   const message = h.repo.messages(conversationId).at(-1)!;
   return { h, conversationId, message };
 }
@@ -118,6 +119,7 @@ describe('a draft', () => {
     const issue = h.asks.start({ tags: ['NW-1'], text: 'Why?' });
     await flush();
     h.worker().answer('Because');
+    await flush();
     h.drafts.postAnswer(h.repo.messages(issue.conversationId).at(-1)!.id, true);
     expect(h.written).toEqual([
       {
@@ -131,6 +133,7 @@ describe('a draft', () => {
     const general = h.asks.start({ text: 'Why?' });
     await flush();
     h.worker().answer('Because');
+    await flush();
     expect(() =>
       h.drafts.postAnswer(
         h.repo.messages(general.conversationId).at(-1)!.id,

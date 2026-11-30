@@ -178,6 +178,7 @@ describe('asking the Assistant', () => {
         state: 'draft',
       });
       h.worker().answer('Steps');
+      await flush();
       expect(
         h.repo.messages(general.conversationId).at(-1)?.draft,
       ).toBeUndefined();
@@ -190,6 +191,7 @@ describe('asking the Assistant', () => {
       const { conversationId } = h.asks.start({ text: 'First' });
       await flush();
       h.worker().answer('One');
+      await flush();
       h.asks.send({ conversationId, text: 'Second' });
       await flush();
       h.worker().answer('Two');

@@ -1,9 +1,10 @@
 // Main (turn-runner.ts) and the Assistant's utility process (worker.ts), on
-// the channel every utility process uses (core/channel.ts). Main tells one
-// `turn`; the worker tells its `progress` as it goes, asks main to run
-// Relay's data tools (`tool`), then tells how it `ended` (done, failed,
-// unsure or notFound). Main then tells `stop`, and the worker exits; or,
-// for a Built-in model, keeps it for its next `turn` a while.
+// the channel every utility process uses (core/channel.ts). Main asks one
+// `turn`, with its time limit; the worker tells its `progress` as it goes,
+// asks main to run Relay's data tools (`tool`), and answers how it ended
+// (done, failed, unsure or notFound). Stop cancels the request. Main then
+// tells `stop`, and the worker exits; or, for a Built-in model, keeps it
+// for its next `turn` a while.
 
 import type { RepoResolution } from '../../shared/assistant';
 import type { Prefetch } from '../../shared/builtin-models';
@@ -185,7 +186,7 @@ export type TurnProgress =
       failed?: boolean;
     };
 
-/** How a turn ended: told once. */
+/** How a turn ended: the `turn` request's answer. */
 export type TurnEnding =
   | {
       type: 'done';
@@ -226,17 +227,17 @@ export const ASSISTANT_CHANNEL = defineChannel<
       tool(input: { name: string; input: unknown }): ToolAnswer;
     };
     events: {
-      /** Runs a turn: one at a time. */
-      turn: StartTurn;
       /** Kill every git and ripgrep still running, then exit. */
       stop: null;
     };
   },
   {
-    requests: Record<never, never>;
+    requests: {
+      /** Runs a turn, one at a time: how it ended. Cancelled, it stops. */
+      turn(input: StartTurn): TurnEnding;
+    };
     events: {
       progress: TurnProgress;
-      ended: TurnEnding;
     };
   }
 >('assistant');

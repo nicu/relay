@@ -15,7 +15,12 @@ import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef } from '../mcp/types';
 import { answerDataTool, seesPictures } from './data-tools';
-import { mainEnd, processPort, type MainChannel } from '../core/channel';
+import {
+  ChannelError,
+  mainEnd,
+  processPort,
+  type MainChannel,
+} from '../core/channel';
 import {
   ASSISTANT_CHANNEL,
   type TurnEnding,
@@ -74,7 +79,8 @@ interface Running {
   finished: boolean;
   /** A Built-in model's file: the worker that holds it can be kept. */
   builtinFile?: string;
-  timer: NodeJS.Timeout;
+  /** Cancels its `turn` request (Stop, a stopped chat): the worker stops it. */
+  cancel: AbortController;
   /** The model, for the answer's basis. */
   model: string;
   /** Data tools this turn may call, by name. */
@@ -127,7 +133,7 @@ export function createTurnRunner(deps: {
   /** Marks a turn finished (once); a running one's worker is stopped and the next starts. */
   const endTurn: EndTurn = (job, change) => {
     if (running?.job.turnId === job.turnId) {
-      clearTimeout(running.timer);
+      running.cancel.abort();
       if (running.finished && running.builtinFile) {
         park(running.child, running.builtinFile);
       } else {
@@ -273,10 +279,6 @@ export function createTurnRunner(deps: {
           progress: (progress) => {
             if (running && mine(child)) onProgress(running.job, progress);
           },
-          ended: (ending) => {
-            if (running && mine(child))
-              onEnded(running.job, running.conversation, ending);
-          },
         },
       ),
     };
@@ -363,27 +365,42 @@ export function createTurnRunner(deps: {
         return;
       }
     }
-    const timer = setTimeout(
-      () => endings.fail(job, 'The Assistant took too long.'),
-      prepared.limitMs ?? TURN_MS,
-    );
+    const cancel = new AbortController();
     running = {
       job,
       conversation,
       child,
       finished: false,
       ...(builtinFile ? { builtinFile } : {}),
-      timer,
+      cancel,
       model: message.endpoint.model,
       dataTools: new Map(tools.map((tool) => [tool.name, tool])),
       pictures: seesPictures(message.endpoint),
       read,
     };
-    try {
-      child.channel.tell('turn', message);
-    } catch {
-      endings.fail(job, 'The Assistant couldn’t start.');
-    }
+    // Its answer is how it ended; past its time limit it's cancelled. A
+    // turn that already ended here (Stop, its chat gone) hears neither.
+    const worker = child;
+    child.channel
+      .request('turn', message, {
+        timeoutMs: prepared.limitMs ?? TURN_MS,
+        signal: cancel.signal,
+      })
+      .then(
+        (ending) => {
+          if (running && mine(worker))
+            onEnded(running.job, running.conversation, ending);
+        },
+        (error: unknown) => {
+          if (!running || !mine(worker)) return;
+          endings.fail(
+            running.job,
+            error instanceof ChannelError && error.timedOut
+              ? 'The Assistant took too long.'
+              : 'The Assistant couldn’t start.',
+          );
+        },
+      );
   };
 
   /** Stops a conversation's queued and running turns, writing nothing. */
@@ -429,7 +446,7 @@ export function createTurnRunner(deps: {
   const stopAll = () => {
     queue.splice(0);
     if (running) {
-      clearTimeout(running.timer);
+      running.cancel.abort();
       stopWorker(running.child);
       running = null;
     }

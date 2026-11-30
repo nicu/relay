@@ -115,6 +115,7 @@ describe('repository questions', () => {
       await flush();
       expect(h.worker().turn.code).toBeNull();
       h.worker().answer('From Jira');
+      await flush();
       h.asks.send({ conversationId, text: 'And now?' });
       await flush();
       expect(h.worker().turn.code).toBeNull();
@@ -221,6 +222,7 @@ describe('repository questions', () => {
       await flush();
       expect(h.worker().turn.askWhenUnsure).toBe(false);
       h.worker().say({ type: 'notFound', searched: ['web'] });
+      await flush();
       expect(h.turn(turnId)).toMatchObject({
         state: 'failed',
         reason: 'no-change',

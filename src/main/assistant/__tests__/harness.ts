@@ -26,9 +26,10 @@ import {
 import type { TurnQueries } from '../turn-request';
 import type { TurnWorker } from '../turn-runner';
 
-/** What main told the worker, or answered it, in the order it came. */
+/** What main asked or told the worker, or answered it, in the order it came. */
 type Heard =
   | ({ type: 'turn' } & StartTurn)
+  | { type: 'cancel' }
   | { type: 'stop' }
   | ({ type: 'toolAnswer'; callId: string } & ToolAnswer);
 
@@ -50,17 +51,26 @@ export class FakeWorker implements TurnWorker {
   private toMain: ((message: unknown) => void)[] = [];
   private toWorker: ((message: unknown, ports: unknown[]) => void)[] = [];
   private exits: (() => void)[] = [];
+  /** The running turn's answer, once the test says how it ended. */
+  private ending: ((ending: TurnEnding) => void) | null = null;
   private main = processEnd(
     ASSISTANT_CHANNEL,
     {
       send: (message) => this.toMain.forEach((hear) => hear(message)),
       listen: (hear) => void this.toWorker.push(hear),
     } satisfies ChannelPort,
-    {},
     {
-      turn: (turn) => void this.sent.push({ type: 'turn', ...turn }),
-      stop: () => void this.sent.push({ type: 'stop' }),
+      turn: (turn, { signal }) => {
+        this.sent.push({ type: 'turn', ...turn });
+        signal.addEventListener('abort', () =>
+          this.sent.push({ type: 'cancel' }),
+        );
+        return new Promise<TurnEnding>((resolve) => {
+          this.ending = resolve;
+        });
+      },
     },
+    { stop: () => void this.sent.push({ type: 'stop' }) },
   );
 
   on(event: 'message', listener: (message: unknown) => void): void;
@@ -89,6 +99,10 @@ export class FakeWorker implements TurnWorker {
   get stopped() {
     return this.sent.some((m) => m.type === 'stop');
   }
+  /** Main cancelled the turn it was running (Stop, its time limit). */
+  get cancelled() {
+    return this.sent.some((m) => m.type === 'cancel');
+  }
   say(said: Said) {
     if (said.type === 'tool') {
       const { callId, name, input } = said;
@@ -98,7 +112,11 @@ export class FakeWorker implements TurnWorker {
       );
     } else if (['step', 'delta', 'call', 'callEnd'].includes(said.type))
       this.main.tell('progress', said as TurnProgress);
-    else this.main.tell('ended', said as TurnEnding);
+    else {
+      // The turn's answer: main hears it once its promise settles (`flush`).
+      this.ending?.(said as TurnEnding);
+      this.ending = null;
+    }
   }
   exit() {
     for (const listener of this.exits) listener();

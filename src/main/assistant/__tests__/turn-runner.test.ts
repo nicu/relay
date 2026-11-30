@@ -30,6 +30,7 @@ describe('the queue', () => {
     expect(h.turn(second).state).toBe('queued');
 
     h.worker().answer('One');
+    await flush();
     expect(h.turn(turnId!).state).toBe('done');
     await flush();
 
@@ -40,6 +41,7 @@ describe('the queue', () => {
       { role: 'assistant', text: 'One' },
     ]);
     h.worker().answer('Two');
+    await flush();
     expect(
       h.repo.messages(conversationId).map((m) => [m.role, m.text]),
     ).toEqual([
@@ -100,6 +102,8 @@ describe('the queue', () => {
     h.runner.stopConversation(first.conversationId);
 
     expect(h.turn(first.turnId!).state).toBe('cancelled');
+    // Its turn cancelled, then its worker stopped.
+    expect(worker.cancelled).toBe(true);
     expect(worker.stopped).toBe(true);
     expect(h.repo.messages(first.conversationId)).toHaveLength(1);
     await flush();
@@ -154,6 +158,8 @@ describe('the queue', () => {
     await flush();
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(h.turn(turnId!).state).toBe('failed');
+    // The worker was told to stop it, as Stop does.
+    expect(h.worker().cancelled).toBe(true);
     const answer = h.repo.messages(conversationId).at(-1)!;
     expect(answer.error).toBe('The Assistant took too long.');
     expect(h.turn(turnId!).messageId).toBe(answer.id);
@@ -242,6 +248,7 @@ describe('the queue', () => {
       repos: [{ name: 'web', branch: 'nw-1' }],
       modelCalls: 2,
     });
+    await flush();
 
     const [, tool, answer] = h.repo.messages(conversationId);
     expect(tool).toMatchObject({
@@ -327,6 +334,7 @@ describe('the queue', () => {
     expect(h.worker().turn.instructions).not.toContain('search_jira');
 
     h.worker().answer('One');
+    await flush();
     jql = true;
     general(h, 'Second');
     await flush();
@@ -346,6 +354,7 @@ describe('the queue', () => {
     const proposal = { rule: { id: 'r1' }, state: 'proposed' } as never;
     h.box.propose(proposal);
     h.worker().answer('Here it is');
+    await flush();
     expect(h.repo.messages(conversationId).at(-1)?.rule).toEqual(proposal);
   });
 

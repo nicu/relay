@@ -150,6 +150,8 @@ Line 5.
 
   - **Part three.** Forge's Vite plugin is the base: it keeps Electron and `node:` built-ins outside, builds CommonJS to `.vite/build`, and names a file after its entry (`[name].cjs`). So each entry in `forge.config.mts` names its output (`{ 'read-worker': 'src/main/reads/worker.ts' }`), and the configs say only what differs: `vite.node.config.mts` nothing (preload and the two bridges), `vite.process.config.mts` one file each (the read worker, the plugin host, the built-in plugins), `vite.assistant-worker.config.mts` that and its native modules outside, `vite.main.config.mts` the keyring addon outside. Four configs from eight, the same files built. The renderer and the extension keep their own. Phase 6 built.
 
+  - **After (Nov 30): the turn is a request.** Main asks `turn` and the worker answers how it ended, so the turn's time limit is the request's timeout and Stop is its cancel, as for a plugin's command: the worker aborts the turn's model call, code tools, repository search and data tools, then main stops it as before. The runner's own timer is gone. The tests read an ending once it has arrived (`flush`), and check that Stop and the time limit cancel. The read worker asks nothing, so it has nothing to time out or cancel.
+
 **Done when:** none of main's utility processes has its own message format, and a request's timeout and cancel work the same in each.
 **You test:** an Assistant turn stopped midway, a plugin crashing and restarting, a heavy list served by the read worker, the browser bridge's capture.
 

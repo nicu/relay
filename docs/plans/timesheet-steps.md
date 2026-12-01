@@ -1,11 +1,11 @@
 # Timesheet steps and days off
 
-Status: Planned.
+Status: Building. Phase 2 built (Dec 1); Phase 1 planned.
 
 Two changes to the Timesheet, each its own phase:
 
 1. **Steps.** The Timesheet's drafts are three steps, and its header shows the one you're on: **Create drafts**, adjust them if you want, **Accept**. Today both ends sit inside the Drafts menu (or ⇧⌘G and ⇧A), so the page doesn't say what to do next. Nothing about how drafts are made, kept, changed or logged changes: [activity.md](activity.md) › Timesheet generation stays the reference.
-2. **Days off from the calendar.** A day is marked off (or not) where you see it, on the Timesheet, instead of in Settings › Region.
+2. **Days off from the calendar.** A day is marked off (or not) where you see it, on the Timesheet, instead of in Settings › Schedule.
 
 ## Phase 1: steps
 
@@ -43,7 +43,7 @@ A week with no drafts (Create drafts), create them, accept straight away, undo; 
 
 ## Phase 2: days off from the calendar
 
-Days off are a preference (`daysOff`, start–end ranges, docs/settings.md › Days off) set only in Settings › Region, though the Timesheet is where a missing one shows: a day with a target and no time. The Timesheet already tints days off and names them (`dayOffName`); it should also set them.
+Days off are a preference (`daysOff`, start–end ranges, docs/settings.md › Days off) set only in Settings › Schedule, though the Timesheet is where a missing one shows: a day with a target and no time. The Timesheet already tints days off and names them (`dayOffName`); it should also set them.
 
 ### Decisions
 
@@ -51,25 +51,24 @@ Days off are a preference (`daysOff`, start–end ranges, docs/settings.md › D
 - **Undo**: from a window, each is one undo step that puts the previous `daysOff` back (the toast: `Marked Mon 7 Dec as a day off · Undo`).
 - **Where you set it:**
   - A day's header (Day and Week) and a month's cell get a menu (right-click, the Menu key, ⇧F10): **Mark as day off** or **Not a day off**, and **Days off in Settings…** last.
-  - With several days selected (⇧-click or drag across day headers or month cells, as worklogs are selected), the menu reads **Mark N days as days off**.
+  - Several days at once: not built. The Timesheet selects entries, not days, so a day selection would be a new kind of selection; ranges stay Settings' and the commands' (`{ start, end }`, MCP and plugins too).
   - A day off from the calendar feed says **Off from your calendar** in its menu, disabled: the feed owns it, and Settings' list holds only the user's own.
 - **What follows is what a day off already does**: the tint and name, the day's target leaves the week's, Create drafts skips it, the rules' working day and the handover's "off tomorrow" see it. Drafts already on a day just marked off stay until the user discards them or creates drafts again (which then skips the day).
-- **Settings stays the list**: Settings › Region still shows and edits every day off; this only adds the shortcut where the need is seen.
+- **Settings stays the list**: Settings › Schedule › Days off still shows and edits every day off; this only adds the shortcut where the need is seen.
 
-### Changes
+### As built
 
-- `src/shared/features/calendar/operations.ts`: the two commands; `src/main/features/calendar-feed.ts` (or a `days-off.ts` beside it) handles them through `normalizeDaysOff` and the preference store.
-- `src/shared/calendar.ts`: `withoutDays(daysOff, start, end)`, the pure split, beside `normalizeDaysOff`.
-- `src/renderer/presenters/DayHeaderPresenter.tsx`: `onMenu`; `WeekCalendarContainer`, `WorklogMonthContainer`: the day's menu from a hook (`useDayMenus`, its rows `commandEntry`s), and day selection for several days.
-- Docs: docs/settings.md › Days off (they're also set from the Timesheet), activity.md › Days off show on the Timesheet; `npm run docs:reference` for the commands.
-- `data-testid`: `day-menu`, its rows by command.
+- `calendar.addDaysOff` and `calendar.removeDaysOff` (`{ start?, end? }`, today without them; palette rows Mark as day off and Not a day off), handled by `features/days-off.ts` through `withDaysOff` and `withoutDaysOff` (`shared/calendar.ts`) and the settings feature's `setPreference`; from a window each is an undo step (`RecordUndo`, as filters'), from main not.
+- The menu: `useDayMenu` (its rows the commands' `commandEntry`s, `menu-item-calendar-add-days-off`, `menu-item-calendar-remove-days-off`; a feed day's `menu-item-day-off-from-calendar`, disabled; `menu-item-days-off-settings` opening Settings › Schedule at the row), opened from `DayHeaderPresenter`'s `onMenu` (`Pressable`'s, or the header's own `onContextMenu`; `openMenuAt` places it under the header from the keyboard), on the Day and Week headers and the month's cells.
+- MCP and the Assistant: `set_days_off { start, end?, off? }` (Timesheet toolset; `local`, as the timers' tools: kept in Relay, so a client that reads may), over the same commands; plugins run the commands.
+- Docs: docs/settings.md › Days off; `docs/reference/commands.md`, `mcp-tools.md`.
 
 ### Tests
 
-- `src/shared/__tests__/calendar.test.ts`: `withoutDays` splits, trims and leaves others alone; adding merges with neighbours.
-- `src/main/features/__tests__/` (the calendar feature's): add and remove through the commands, and undo.
-- `e2e/flows/worklog-drafts.spec.ts` (or a new `timesheet-days-off.spec.ts`): mark a weekday off from its header; it's tinted, the week's target drops by a day, Create drafts leaves it empty, Settings › Region lists it; undo brings it back; a feed day's menu says it's from the calendar.
+- `src/shared/__tests__/days-off.test.ts`: adding (in order, nothing for a day already off), removing (a single day, a split, a trim at either end).
+- `src/main/__tests__/flows/days-off.test.ts`: from a window, undo and redo; a day taken from a range, undo putting it back whole; from main, no undo step; `set_days_off` from MCP.
+- `e2e/flows/timesheet.spec.ts`: mark a day off from its header, then Not a day off from its menu; undo each.
 
 ### You test
 
-Mark tomorrow off from the week's header and check the target and the handover notice in My work; mark three days from the month view; remove one day from the middle of a range in Settings and on the Timesheet; undo each.
+Mark tomorrow off from the week's header and check the target and the handover notice in My work; mark a day from the month view; take one day from the middle of a range set in Settings; undo each.

@@ -44,6 +44,7 @@ import { createPendingFiles } from '../sync/pending-files';
 import { registerRules } from '../features/rules';
 import { registerSettings } from '../features/settings';
 import { registerTabs } from '../features/tabs';
+import { registerDaysOff } from '../features/days-off';
 import { registerFilters } from '../features/filters';
 import { registerSetup } from '../features/setup';
 import { registerUndo } from '../features/undo';
@@ -220,6 +221,7 @@ export function openAccount(base: AppBase): AccountContext {
     const undo = registerUndo(context);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
+    registerDaysOff(context, { record: undo.record, settings: preferences });
     registerSetup(context);
     const coreQueries = createQueries({
       ...data,

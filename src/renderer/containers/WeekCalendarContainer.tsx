@@ -32,6 +32,7 @@ import {
   type CalendarDaySlot,
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
+import { useDayMenu } from '../hooks/useDayMenu';
 import { useRevealEntry } from '../hooks/useRevealEntry';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { ResizeHandle } from '../primitives';
@@ -91,6 +92,8 @@ export function WeekCalendarContainer({
   rangeKey,
   stacked = false,
 }: WeekCalendarContainerProps) {
+  // A day's menu: a day off or not (useDayMenu).
+  const dayMenu = useDayMenu();
   const hourPx = useTokenPx('--hour-h');
   const minBlock = useTokenPx('--block-min-h');
   const compactBelow = useTokenPx('--block-compact-h');
@@ -228,6 +231,7 @@ export function WeekCalendarContainer({
           today={plan.day.today}
           off={off}
           onOpen={onOpenDay ? () => onOpenDay(plan.day.date) : undefined}
+          onMenu={(at) => dayMenu(plan.day.date, at)}
         />
       ),
       // The current time, moving with the clock: stacked blocks don't sit at

@@ -1,4 +1,4 @@
-import { Pressable, Text } from '../primitives';
+import { openMenuAt, Pressable, Text } from '../primitives';
 import styles from './DayHeaderPresenter.module.css';
 
 interface DayHeaderPresenterProps {
@@ -11,6 +11,8 @@ interface DayHeaderPresenterProps {
   note?: string;
   /** Opens this day on its own; absent when already showing one day. */
   onOpen?: () => void;
+  /** Its menu (right-click, the Menu key, ⇧F10): a day off or not. */
+  onMenu?: (at: { x: number; y: number }) => void;
 }
 
 /** `Mon 5 ……… 6h 45m` above a day's column; a day off's name after the date. */
@@ -21,6 +23,7 @@ export function DayHeaderPresenter({
   off,
   note,
   onOpen,
+  onMenu,
 }: DayHeaderPresenterProps) {
   const content = (
     <>
@@ -54,11 +57,16 @@ export function DayHeaderPresenter({
       title={off ? `Show ${label} · ${off}` : `Show ${label}`}
       isolate
       onClick={onOpen}
+      onMenu={onMenu}
     >
       {content}
     </Pressable>
   ) : (
-    <div data-testid="day-header" className={styles.header}>
+    <div
+      data-testid="day-header"
+      className={styles.header}
+      onContextMenu={onMenu && ((event) => openMenuAt(event, onMenu))}
+    >
       {content}
     </div>
   );

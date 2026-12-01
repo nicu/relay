@@ -12,6 +12,7 @@ import {
   fieldsOf,
   issueKey,
   madeByRun,
+  ok,
   tool,
   type McpToolDeps,
 } from './shared';
@@ -208,6 +209,35 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
           },
           () => ({ key: upper, id }),
         );
+      },
+    }),
+    tool({
+      name: 'set_days_off',
+      calls: ['calendar.addDaysOff', 'calendar.removeDaysOff'],
+      description:
+        "Marks days as the user's days off, or makes them working days again (`off: false`), from `start` to `end` (both counted; one day without `end`), as Settings › Schedule › Days off and the Timesheet's day menu do. A day off has no hours on the Timesheet, timesheet drafts skip it, and the rules and the handover count it. Days the user's calendar feed takes out aren't changed here. Kept in Relay only.",
+      input: {
+        start: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .describe('The first day, YYYY-MM-DD.'),
+        end: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe('The last day, YYYY-MM-DD; `start` by default.'),
+        off: z
+          .boolean()
+          .optional()
+          .describe('false makes them working days again (default true).'),
+      },
+      run: async ({ start, end, off = true }) => {
+        await deps.commands.run(
+          off ? 'calendar.addDaysOff' : 'calendar.removeDaysOff',
+          { start, end: end ?? start },
+          null,
+        );
+        return ok({ daysOff: deps.stores.get('app.preferences').daysOff });
       },
     }),
   ];

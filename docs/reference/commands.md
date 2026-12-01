@@ -154,7 +154,9 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
+| `calendar.addDaysOff` | main | local |  | Mark as day off |
 | `calendar.refreshFeed` | main | no |  | Refresh calendar feed |
+| `calendar.removeDaysOff` | main | local |  | Not a day off |
 | `calendar.setFeedUrl` | main | no |  | Set calendar feed |
 
 ## captures

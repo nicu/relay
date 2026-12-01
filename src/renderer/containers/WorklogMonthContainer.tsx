@@ -23,6 +23,7 @@ import {
 } from '../layouts/MonthCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
+import { useDayMenu } from '../hooks/useDayMenu';
 import { useRevealEntry } from '../hooks/useRevealEntry';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { ResizeHandle } from '../primitives';
@@ -80,6 +81,8 @@ export function WorklogMonthContainer({
   onActivate,
   onOpenDay,
 }: MonthCalendarContainerProps) {
+  // A day's menu: a day off or not (useDayMenu).
+  const dayMenu = useDayMenu();
   const chipPx = useTokenPx('--month-chip-h');
   const gapPx = useTokenPx('--month-chip-gap');
   const headerPx = useTokenPx('--month-cell-header-h');
@@ -202,6 +205,7 @@ export function WorklogMonthContainer({
           today={plan.date === today}
           off={off}
           onOpen={() => onOpenDay(plan.date)}
+          onMenu={(at) => dayMenu(plan.date, at)}
         />
       ),
       chips: plan.worklogs.slice(0, plan.shown).map((worklog) => {

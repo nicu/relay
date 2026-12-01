@@ -212,7 +212,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_settings',
       effect: 'read',
       description:
-        "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can.",
+        "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can, but days off (set_days_off).",
       input: {},
       run: () => {
         const prefs = deps.stores.get('app.preferences');

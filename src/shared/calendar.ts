@@ -186,6 +186,49 @@ export function normalizeDaysOff(value: unknown): DayOff[] {
   );
 }
 
+/**
+ * The user's days off with `start` to `end` (both counted) off too: as they
+ * were when every day of it already is, so marking a day twice changes
+ * nothing.
+ */
+export function withDaysOff(
+  daysOff: readonly DayOff[],
+  start: string,
+  end: string = start,
+): DayOff[] {
+  const range = start <= end ? { start, end } : { start: end, end: start };
+  let day = range.start;
+  while (day <= range.end && isDayOff(day, daysOff)) day = addDays(day, 1);
+  if (day > range.end) return [...daysOff];
+  return normalizeDaysOff([...daysOff, range]);
+}
+
+/**
+ * The user's days off without `start` to `end` (both counted): a range
+ * that covers part of it keeps the rest, one each side, so a day taken from
+ * the middle of a week off splits it.
+ */
+export function withoutDaysOff(
+  daysOff: readonly DayOff[],
+  start: string,
+  end: string = start,
+): DayOff[] {
+  const range = start <= end ? { start, end } : { start: end, end: start };
+  return normalizeDaysOff(
+    daysOff.flatMap((off) => {
+      if (off.end < range.start || off.start > range.end) return [off];
+      return [
+        ...(off.start < range.start
+          ? [{ start: off.start, end: addDays(range.start, -1) }]
+          : []),
+        ...(off.end > range.end
+          ? [{ start: addDays(range.end, 1), end: off.end }]
+          : []),
+      ];
+    }),
+  );
+}
+
 /** Calendar days in a range, both ends counted. */
 export const dayOffLength = (off: DayOff) =>
   Math.round(

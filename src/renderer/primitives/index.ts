@@ -187,7 +187,7 @@ export {
 export { InlineInput, InlineInputArea, InlineInputText } from './InlineInput';
 export { Notice } from './Notice';
 export { MentionList } from './MentionList';
-export { Pressable } from './Pressable';
+export { openMenuAt, Pressable } from './Pressable';
 export { RuleRow } from './RuleRow';
 export { Tag } from './Tag';
 export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';

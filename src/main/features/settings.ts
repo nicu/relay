@@ -43,6 +43,15 @@ export interface SettingsFeature {
     tabs: TabsFeature;
     jira: JiraService;
   }): void;
+  /**
+   * Sets one preference as `settings.set` does: for a feature that changes
+   * one as an undo step (days off from the Timesheet), so its apply and
+   * revert are writes, not commands.
+   */
+  setPreference<K extends keyof Preferences>(
+    key: K,
+    value: Preferences[K],
+  ): void;
 }
 
 /**
@@ -179,6 +188,8 @@ export function registerSettings(
   });
 
   return {
+    setPreference: (key, value) =>
+      save(normalize({ ...stores.get('app.preferences'), [key]: value })),
     attachData({ data, inbox, mcp, attachments, avatars, tabs, jira }) {
       const { sync } = data;
 

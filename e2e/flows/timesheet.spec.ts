@@ -276,3 +276,35 @@ test.describe('mid-month', () => {
     await expect(cell(home)).toBeVisible();
   });
 });
+
+test('mark a day off from its header, then make it a working day again; undo each', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'timesheet');
+  await page.getByTestId('week-header-range-week').click();
+  // A day that isn't off: its header has no day-off name.
+  const header = page
+    .getByTestId('day-header')
+    .filter({ hasNot: page.getByTestId('day-header-off') })
+    .first();
+  const label = await header.getByTestId('day-header-label').innerText();
+  const day = page
+    .getByTestId('day-header')
+    .filter({ has: page.getByTestId('day-header-label').getByText(label) });
+
+  await header.click({ button: 'right' });
+  await pick(page, 'calendar-add-days-off');
+  await expect(toast(page)).toContainText('as a day off');
+  await expect(day.getByTestId('day-header-off')).toHaveText('Day off');
+
+  // Its menu now offers the way back.
+  await day.click({ button: 'right' });
+  await pick(page, 'calendar-remove-days-off');
+  await expect(day.getByTestId('day-header-off')).toHaveCount(0);
+
+  await undo(page, /working day/);
+  await expect(day.getByTestId('day-header-off')).toHaveText('Day off');
+  await undo(page, /day off/);
+  await expect(day.getByTestId('day-header-off')).toHaveCount(0);
+});

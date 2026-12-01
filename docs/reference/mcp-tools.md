@@ -83,7 +83,7 @@ time logged on issues; logging, editing and deleting it
 
 ## Timesheet (`timesheet`)
 
-the user's activity, standup, handover and timesheet drafts
+the user's activity, standup, handover, timesheet drafts and days off
 
 | tool | what it does | effect | level | calls | notes |
 | --- | --- | --- | --- | --- | --- |
@@ -95,6 +95,7 @@ the user's activity, standup, handover and timesheet drafts
 | `accept_timesheet_drafts` | Logs timesheet drafts as worklogs (they sync to Jira in the background) and drops them. | jira | Read & write | `worklogDraftsAccept` |  |
 | `discard_timesheet_drafts` | Drops timesheet drafts without logging them. | draft | Read | `worklogDraftsDiscard` |  |
 | `get_handover` | The handover before the user's own day off, from stored facts only. | read | Read |  |  |
+| `set_days_off` | Marks days as the user's days off, or makes them working days again (`off: false`), from `start` to `end` (both counted; one day without `end`), as Settings › Schedule › Days off and the Timesheet's day menu do. | local | Read & write | `calendar.addDaysOff`, `calendar.removeDaysOff` |  |
 
 ## Draft issues (`draft-issues`)
 

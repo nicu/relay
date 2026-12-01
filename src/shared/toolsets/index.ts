@@ -132,7 +132,7 @@ export const TOOLSETS: readonly Toolset[] = [
   {
     id: 'timesheet',
     title: 'Timesheet',
-    line: "the user's activity, standup, handover and timesheet drafts",
+    line: "the user's activity, standup, handover, timesheet drafts and days off",
     about:
       'Activity is what the user did, day by day. Timesheet drafts are suggested worklogs that stay in Relay until accepted.',
     tips: [
@@ -147,6 +147,7 @@ export const TOOLSETS: readonly Toolset[] = [
       'accept_timesheet_drafts',
       'discard_timesheet_drafts',
       'get_handover',
+      'set_days_off',
     ],
   },
   {

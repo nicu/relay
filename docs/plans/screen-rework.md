@@ -1,6 +1,6 @@
 # Screen rework
 
-Status: Building. Phases 1 and 2 built (Dec 1), to be tried; the rest is next.
+Status: Building. Phases 1 to 3 built (Dec 1), to be tried; Phase 4 is next.
 
 Make the screens Relay has more useful, without adding pages. Each screen keeps its job; what changes is where facts Relay already works out are shown, and how lists are grouped. The mocks are in the "Relay Screens, Reworked" artifact (Nov 30, 2026). The Timesheet's own changes are [timesheet-steps.md](timesheet-steps.md).
 
@@ -81,7 +81,9 @@ The release page pins one "Still open" group above the projects' groups. A new g
 - **In progress**: the rest not done.
 - **Done**, folded.
 
-Release readiness's commands (Move to next release ⌥⌘V, Add ⇧⌥⌘V, Reopen ⇧⌥⌘R) get tools in the page's header, acting on the selection.
+As built: `readinessSection` (`shared/release-readiness.ts`, from stored statuses and links: no Jira request) and `readinessSectionGroups`, offered through the page's `ownGrouping` with `preferred: false` and `unpins` (while it's shown, Still open isn't pinned: its groups say the same). `issues.setDisplay { view: 'release:#4.2', change: { grouping: 'readiness' } }` sets it from anywhere.
+
+**Move to next release** (⌥⌘V) is a button in the list's bar (`IssuesViewProps.tools`, a list's page tools, drawn before View), on the page's selection, undoable as the key is. Add to this release and Reopen stay keys, ⌘K and the row's menu: adding acts on issues the release's page doesn't list, and Reopen on one done issue, so neither is a list-wide action.
 
 **Keep if** a release check runs top to bottom without filtering.
 

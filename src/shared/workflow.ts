@@ -692,10 +692,11 @@ export function groupIssues<T extends Issue>(
       );
     }
     case 'none':
-    // A view's own groups (Standup's, My work's Next) are the view's to
-    // make; without it, one.
+    // A view's own groups (Standup's, My work's Next, a release's
+    // Readiness) are the view's to make; without it, one.
     case 'standup':
     case 'next':
+    case 'readiness':
       return [
         { id: 'all', title: 'All issues', marker: NONE, issues: [...issues] },
       ];

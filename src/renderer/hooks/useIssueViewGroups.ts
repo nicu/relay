@@ -160,8 +160,13 @@ export function useIssueViewGroups(
     [display.grouping, rest, mode, yours, projectKey, emptyStatuses],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
-    // Pinned apart in the list; the board keeps every card in its column.
-    const pin = pinned && mode === 'list' ? pinned : undefined;
+    // Pinned apart in the list; the board keeps every card in its column,
+    // and a grouping that says the same (a release's Readiness) none.
+    const ownShown = !!ownGrouping && display.grouping === ownGrouping.value;
+    const pin =
+      pinned && mode === 'list' && !(ownShown && ownGrouping?.unpins)
+        ? pinned
+        : undefined;
     const held = pin ? rest.filter((issue) => pin.holds(issue, now)) : [];
     const others = pin ? rest.filter((issue) => !pin.holds(issue, now)) : rest;
     // A row as every list draws it, its pill where the view gives one.
@@ -175,7 +180,7 @@ export function useIssueViewGroups(
       };
     };
     const byGrouping =
-      ownGrouping && display.grouping === ownGrouping.value
+      ownShown && ownGrouping
         ? ownGrouping.groups(others)
         : groupIssues(
             others,

@@ -8,6 +8,7 @@ import {
   palette,
   press,
   ready,
+  run,
   toast,
   undo,
 } from '../helpers';
@@ -166,4 +167,37 @@ test('a release’s Timeline: a row per epic holding its issues, each folding ou
   await expect(epics).toHaveCount(0);
   await expect(row('SHIP-34')).toBeVisible();
   await expect(page.getByTestId('roadmap-filtered')).toHaveCount(0);
+});
+
+test('a release grouped by Readiness, moved on from the bar', async ({
+  page,
+}) => {
+  await release42(page);
+  await run(page, 'issues.setDisplay', {
+    view: 'release:#4.2',
+    change: { grouping: 'readiness' },
+  });
+  const main = page.getByTestId('window-frame-main');
+  await expect(main.getByTestId('group-header-title')).toHaveText([
+    'Blocked',
+    'Not started',
+    'In review or QA',
+    'In progress',
+    'Done',
+  ]);
+  // Its groups say what Still open would: nothing is pinned over them.
+  await expect(group(page, 'Still open')).toHaveCount(0);
+  await expect(issueRow(page, 'NW-199')).toBeVisible();
+
+  // Move to next release from the bar, on the selected row, undoable.
+  await issueRow(page, 'NW-118').click();
+  await page.getByTestId('button-releases-move-to-next-selected').click();
+  await expect(toast(page)).toContainText('NW-118');
+  await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+  await undo(page, /NW-118/);
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+
+  // Back to its own grouping: Still open pinned again.
+  await run(page, 'issues.resetDisplay', { view: 'release:#4.2' });
+  await expect(group(page, 'Still open')).toBeVisible();
 });

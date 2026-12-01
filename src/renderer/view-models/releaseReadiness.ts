@@ -6,12 +6,16 @@ import type { Issue } from '../../shared/data/models';
 import { formatShortDay, plural } from '../../shared/format';
 import { dayStart } from '../../shared/calendar';
 import {
+  READINESS_SECTIONS,
+  readinessSection,
   readinessSummary,
+  type ReadinessSection,
   type ReleaseAcross,
   type ReadinessRow,
   type ReleaseNotesGroup,
   type ReleaseReadiness,
 } from '../../shared/release-readiness';
+import type { GroupTone, IssueGroup } from '../../shared/workflow';
 import { toViewItem, type IssueRowTag, type IssueViewGroup } from './issueRow';
 import type { ReleaseRowView } from './issueRail';
 
@@ -211,5 +215,37 @@ export function releaseProjectViews(
           : 'current',
       late: false,
     },
+  }));
+}
+
+const READINESS_TITLES: Record<ReadinessSection, string> = {
+  blocked: 'Blocked',
+  notStarted: 'Not started',
+  review: 'In review or QA',
+  progress: 'In progress',
+  done: 'Done',
+};
+
+const READINESS_TONES: Record<ReadinessSection, GroupTone> = {
+  blocked: 'bad',
+  notStarted: 'muted',
+  review: 'rev',
+  progress: 'sel',
+  done: 'ok',
+};
+
+/**
+ * A release page's Readiness grouping (`readinessSection`): Blocked, Not
+ * started, In review or QA, In progress, Done, each in the view's order;
+ * empty ones too, so a board keeps its columns.
+ */
+export function readinessSectionGroups(
+  issues: readonly Issue[],
+): IssueGroup<Issue>[] {
+  return READINESS_SECTIONS.map((section) => ({
+    id: `readiness:${section}`,
+    title: READINESS_TITLES[section],
+    marker: { kind: 'dot', tone: READINESS_TONES[section] },
+    issues: issues.filter((issue) => readinessSection(issue) === section),
   }));
 }

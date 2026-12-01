@@ -17,7 +17,7 @@ import type { CalendarStepperProps } from '../presenters/CalendarStepperPresente
 import type { MessagePresenter } from '../presenters/MessagePresenter';
 import type { IssueRowTag, IssueViewGroup } from './issueRow';
 import type { IssuesViewMode } from './epicPage';
-import type { SegmentedOption } from '../primitives';
+import type { IconName, SegmentedOption } from '../primitives';
 
 /**
  * A view of issues (My work, Triage, a project's, a release's or an epic's
@@ -155,6 +155,11 @@ export interface IssuesViewProps {
     value: IssueGrouping;
     /** Shown until another is picked (Standup's); false: only when picked (a handover's). */
     preferred?: boolean;
+    /**
+     * Its groups already say what the pinned ones would (a release's
+     * Readiness its Still open): while it's shown, nothing is pinned.
+     */
+    unpins?: boolean;
     /** Its groups, each with a quiet line at its header's end if it has one. */
     groups: (issues: Issue[]) => (IssueGroup<Issue> & { detail?: string })[];
   };
@@ -164,6 +169,22 @@ export interface IssuesViewProps {
   notice?: ReactNode;
   /** Its header's views switch (My work's `My work | Standup`). */
   views?: HeaderViews;
+  /**
+   * The page's own tools beside View, each a command run by id on the
+   * page's selection (a release's Move to next release).
+   */
+  tools?: readonly IssueViewTool[];
+}
+
+/**
+ * A button in the list's bar: its command (for its shortcut and test id)
+ * and how it runs it, on the page's selection.
+ */
+export interface IssueViewTool {
+  command: CommandId;
+  run: () => void;
+  icon: IconName;
+  label: string;
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -374,6 +395,15 @@ export interface IssueViewControls {
    * step it (today, previous, next) and pick its range (day, week, month).
    */
   calendar?: MenuButtonControl & { title: string };
+  /** The page's tools (`IssuesViewProps.tools`), before View. */
+  tools?: readonly {
+    /** Its test id and key: the command's (`commandTestId`). */
+    id: string;
+    icon: IconName;
+    label: string;
+    shortcut?: string;
+    onClick: () => void;
+  }[];
 }
 
 /** A header's views switch (`My work | Standup`), right-most; `testId` the same wherever it's drawn. */

@@ -10,6 +10,19 @@ const targets = (params: SelectionField | undefined) =>
 const toast = (message: string) => void runCommand('app.toast', { message });
 
 /**
+ * Move to next release from a button (the release page's bar): the page's
+ * selection, as ⌥⌘V takes it; with none, says what to pick.
+ */
+export function moveSelectedToNext() {
+  const keys = targets(undefined);
+  if (keys.length === 0) {
+    toast('Select the issues to move first.');
+    return;
+  }
+  void runCommand('releases.moveToNextSelected', { key: keys[0], keys });
+}
+
+/**
  * The shown release's window commands (a project page filtered to one
  * release, or a release's own page across projects: no `project`): each
  * resolves the page's selection, then runs the `main` command that takes

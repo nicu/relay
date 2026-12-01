@@ -4,7 +4,7 @@
 // and versions.
 
 import { dayStart, workingDaysBetween, type WorkCalendar } from './calendar';
-import type { IssueRef, IssueStatus, IssueSummary } from './data/models';
+import type { Issue, IssueRef, IssueStatus, IssueSummary } from './data/models';
 import type { Evidence } from './evidence';
 import { issueKeyProject } from './issue-key';
 import {
@@ -14,6 +14,7 @@ import {
   releaseName,
   releaseVersion,
 } from './release-names';
+import { columnOf, EPIC_COLUMNS, statusKind } from './workflow';
 
 /** An issue as readiness reads it. */
 export interface ReadinessIssue extends Pick<
@@ -461,4 +462,43 @@ export function reopenTarget(
     out.find((status) => status.category === 'new') ??
     null
   );
+}
+
+/**
+ * Where an issue stands on its way into a release, for the release page's
+ * Readiness grouping (docs/plans/screen-rework.md › Phase 3), from its
+ * stored status and links alone: `blocked` (an open blocker, or a status
+ * named as blocked: the epic page's Blocked column), `notStarted` (to do),
+ * `review` (in review or QA, or failed QA), `progress` (the rest not done),
+ * `done`.
+ */
+export type ReadinessSection =
+  | 'blocked'
+  | 'notStarted'
+  | 'review'
+  | 'progress'
+  | 'done';
+
+export const READINESS_SECTIONS: readonly ReadinessSection[] = [
+  'blocked',
+  'notStarted',
+  'review',
+  'progress',
+  'done',
+];
+
+export function readinessSection(
+  issue: Pick<Issue, 'status' | 'blockedBy'>,
+): ReadinessSection {
+  if (issue.status.category === 'done') return 'done';
+  if (
+    (issue.blockedBy?.length ?? 0) > 0 ||
+    columnOf(issue.status, EPIC_COLUMNS)?.id === 'blocked'
+  )
+    return 'blocked';
+  if (issue.status.category === 'new') return 'notStarted';
+  const kind = statusKind(issue.status);
+  return kind === 'inReview' || kind === 'inQA' || kind === 'failedQA'
+    ? 'review'
+    : 'progress';
 }

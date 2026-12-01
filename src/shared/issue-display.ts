@@ -25,7 +25,9 @@ export type IssueGrouping =
   /** A standup's sections: the Activity page's Standup view only (`OWN_GROUPINGS`). */
   | 'standup'
   /** What to do next: My work only (`OWN_GROUPINGS`, `nextSections`). */
-  | 'next';
+  | 'next'
+  /** How ready for its release: a release's page only (`readinessSection`). */
+  | 'readiness';
 
 /** What issues are sorted by, inside their groups. */
 export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
@@ -82,14 +84,19 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'none', label: 'None' },
   { value: 'standup', label: 'Standup' },
   { value: 'next', label: 'Next' },
+  { value: 'readiness', label: 'Readiness' },
 ];
 
 /**
  * Groupings only a view that brings its own groups offers (Standup's
- * Yesterday, Today, Blockers; My work's Next); every other view offers the
- * rest.
+ * Yesterday, Today, Blockers; My work's Next; a release's Readiness); every
+ * other view offers the rest.
  */
-export const OWN_GROUPINGS: readonly IssueGrouping[] = ['standup', 'next'];
+export const OWN_GROUPINGS: readonly IssueGrouping[] = [
+  'standup',
+  'next',
+  'readiness',
+];
 
 /** The groupings a view offers by default. */
 export const SHARED_GROUPINGS: readonly IssueGrouping[] = ISSUE_GROUPINGS.map(

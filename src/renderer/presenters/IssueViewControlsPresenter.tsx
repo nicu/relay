@@ -3,7 +3,7 @@ import { ViewModeSwitchPresenter } from './ViewModeSwitchPresenter';
 import type { IssueViewControls } from '../view-models/issuesView';
 
 /**
- * `+ New issue  Zoom ▾ | November 2026 ▾  ⚙ View  ☰ ▦`: the layout switch last. A fragment, so a header calling it folds each on its own.
+ * `+ New issue  Move to next release  Zoom ▾ | November 2026 ▾  ⚙ View  ☰ ▦`: the page's tools before View, the layout switch last. A fragment, so a header calling it folds each on its own.
  */
 export function IssueViewControlsPresenter({
   onNewIssue,
@@ -11,9 +11,20 @@ export function IssueViewControlsPresenter({
   display,
   layout,
   calendar,
+  tools = [],
 }: IssueViewControls) {
   return (
     <>
+      {tools.map((tool) => (
+        <GhostButton
+          testId={tool.id}
+          key={tool.id}
+          icon={tool.icon}
+          label={tool.label}
+          shortcut={tool.shortcut}
+          onClick={tool.onClick}
+        />
+      ))}
       {onNewIssue && (
         <GhostButton
           testId="issue-view-controls-new-issue"

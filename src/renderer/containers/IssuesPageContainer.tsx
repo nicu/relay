@@ -10,6 +10,7 @@ import { useIssueViewMode } from '../hooks/useIssueViewMode';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
 import { usePanelToggle } from '../hooks/usePanelToggle';
+import { commandTestId } from '../primitives/testId';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSyncMenu } from '../hooks/useSyncMenu';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
@@ -121,6 +122,15 @@ export function IssuesViewContainer(props: IssuesViewProps) {
   // View, the calendar's period and the layout switch: in the header, or,
   // under a head, in the filter bar.
   const viewControls: IssueViewControls = {
+    // The page's tools: each a command by id, its shortcut beside it.
+    tools: props.tools?.map((tool) => ({
+      // `button-releases-move-to-next-selected`: the action, wherever drawn.
+      id: commandTestId('button', tool.command),
+      icon: tool.icon,
+      label: tool.label,
+      shortcut: shortcutFor(tool.command),
+      onClick: tool.run,
+    })),
     display: {
       open: view.menuOpen,
       buttonRef: view.menuButtonRef,

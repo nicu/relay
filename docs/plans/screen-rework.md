@@ -48,7 +48,7 @@ A grouping My work alone offers (`OWN_GROUPINGS`, as `standup` is), from facts i
 
 1. **Others wait on you**: issues with a handover reason (`planHandover`: blocks someone's open issue, a review, a mention, a release), strongest first; the row's who-waits pill as today.
 2. **In progress**: status category `indeterminate`.
-3. **Up next**: To Do issues whose release is due within 14 days (`UP_NEXT_DAYS`), or whose release's day went by unreleased. Sprints aren't stored, so they don't count: reading them would be another Jira request.
+3. **Up next**: To Do issues in a release not shipped yet: any day from today on, one whose day went by unreleased, or one with no day yet (a 14-day window was tried first, dropped Dec 1). Sprints aren't stored, so they don't count: reading them would be another Jira request.
 4. **Later**: the rest, done ones too.
 
 An issue is in the first group it fits (`nextSections`, `shared/next-up.ts`, from the handover, statuses and releases My work already reads); the groups are `nextGroups` (`view-models/handover.ts`), offered through My work's `ownGrouping` with `preferred: false`, so Status stays the default. Set like any grouping: View › Grouping › Next, or `issues.setDisplay { view: 'my-work', change: { grouping: 'next' } }` from ⌘K's commands, MCP or a plugin.
@@ -103,7 +103,3 @@ Only Inbox has a badge; My work shows its open count (`view-models/windowPage.ts
 **Keep if** you act on them; drop any you learn to ignore (Triage's is the likely one).
 
 **Tests:** unit for `windowPage`; an e2e that a count appears and goes when its cause does.
-
-## Open
-
-- Up next's window (14 days) and whether a sprint alone counts.

@@ -47,6 +47,9 @@ interface WeekHeaderPresenterProps {
     id: string;
     icon: IconName;
     label: string;
+    /** The tooltip's name, when it says more than the label. */
+    title?: string;
+    shortcut?: string;
     onClick: () => void;
   }[];
   /** The right panel's toggle, last: when the page's panel hides. */
@@ -104,6 +107,8 @@ export function WeekHeaderPresenter({
               testId={`week-header-${tool.id}`}
               icon={tool.icon}
               label={tool.label}
+              title={tool.title}
+              shortcut={tool.shortcut}
               onClick={tool.onClick}
             />
           ))}

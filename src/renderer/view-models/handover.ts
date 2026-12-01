@@ -6,11 +6,7 @@
 
 import type { Issue } from '../../shared/data/models';
 import type { HandoverIssue } from '../../shared/handover';
-import {
-  NEXT_SECTIONS,
-  UP_NEXT_DAYS,
-  type NextSection,
-} from '../../shared/next-up';
+import { NEXT_SECTIONS, type NextSection } from '../../shared/next-up';
 import type { GroupTone, IssueGroup } from '../../shared/workflow';
 import type { IssueRowTag } from './issueRow';
 
@@ -66,7 +62,7 @@ const NEXT_TONES: Record<NextSection, GroupTone> = {
 };
 
 const NEXT_DETAILS: Partial<Record<NextSection, string>> = {
-  next: `release due within ${UP_NEXT_DAYS} days`,
+  next: 'in an upcoming release',
 };
 
 /**

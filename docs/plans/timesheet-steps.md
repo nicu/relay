@@ -1,6 +1,6 @@
 # Timesheet steps and days off
 
-Status: Building. Phase 2 built (Dec 1); Phase 1 planned.
+Status: Built (Dec 1). Later: several days marked off at once from the Timesheet.
 
 Two changes to the Timesheet, each its own phase:
 
@@ -13,7 +13,7 @@ Two changes to the Timesheet, each its own phase:
 
 - **One step tool in the header**, before the Drafts menu (`WeekHeaderPresenter`'s `tools`, the GhostButton Activity's Link Repositories… uses), and only one at a time:
   - **Create drafts** when the range shows nothing to accept: runs `timesheet.generate` for what the Timesheet shows (`generateParams`, as the Drafts menu does). Tooltip: `Create drafts for Week of 30 Nov` and ⇧⌘G.
-  - **Accept N** when it does (`Accept N selected` while drafts are selected): runs `timesheet.acceptAllDrafts`, so it takes what ⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) and goes through the same overtime check (`useAcceptTime`). Tooltip: the scope's own label (`Accept all 4 in Week of 30 Nov`) and ⇧A.
+  - **Accept N** when it does (`Accept N selected` while drafts are selected): runs `timesheet.acceptAllDrafts`, so it takes what ⌥⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) and goes through the same overtime check (`useAcceptTime`). Tooltip: the scope's own label (`Accept all 4 in Week of 30 Nov`) and ⌥⇧A.
   - Never both: once drafts are in view, making them again is a choice, not the next step, so it stays in the menu.
 - **Adjusting is optional and gets nothing new.** Drag, resize, Edit… (↵), Pin, Discard (⌫) and the Signals reason bar already cover it; nothing waits for it, and Accept works straight after Create.
 - **The Drafts menu keeps every row** (create, accept, discard, Auto-fit), so the menu still lists all a range can do. Its first row reads `Create drafts for …` with nothing in view and `Create drafts again for …` with drafts there, since it replaces the unpinned ones.

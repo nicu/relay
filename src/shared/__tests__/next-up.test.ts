@@ -9,8 +9,6 @@ import type { StatusCategory } from '../data/models';
 import { nextSections } from '../next-up';
 import { releaseKey } from '../release-readiness';
 
-const TODAY = '2026-12-01';
-
 const issue = (key: string, category: StatusCategory, fixVersions?: string[]) =>
   MockIssue({
     key,
@@ -38,6 +36,7 @@ describe('nextSections', () => {
       issue('PAY-1', 'indeterminate'),
       issue('PAY-2', 'new', ['4.2']),
       issue('PAY-3', 'new', ['4.3']),
+      issue('PAY-8', 'new', ['3.9']),
       issue('PAY-4', 'new'),
       issue('PAY-5', 'done', ['4.2']),
       issue('PAY-6', 'new', ['4.1']),
@@ -49,14 +48,14 @@ describe('nextSections', () => {
     const sections = nextSections(issues, {
       waiting,
       releases,
-      today: TODAY,
     });
     expect(Object.fromEntries(sections)).toEqual({
       'PAY-1': 'progress',
-      // Due in 9 days.
+      // Every release not shipped yet, however far off.
       'PAY-2': 'next',
-      // Due in 7 weeks.
-      'PAY-3': 'later',
+      'PAY-3': 'next',
+      // Not an upcoming release (shipped, or unknown): later.
+      'PAY-8': 'later',
       'PAY-4': 'later',
       'PAY-5': 'later',
       // Its day went by and nobody released it.
@@ -69,7 +68,6 @@ describe('nextSections', () => {
     const sections = nextSections([issue('PAY-1', 'new')], {
       waiting: [MockHandoverIssue({ key: 'PAY-1', reasons: [] })],
       releases,
-      today: TODAY,
     });
     expect(sections.get('PAY-1')).toBe('later');
   });
@@ -80,7 +78,6 @@ describe('nextSections', () => {
         MockHandoverIssue({ key: 'PAY-1', reasons: [MockHandoverReason()] }),
       ],
       releases,
-      today: TODAY,
     });
     expect(sections.get('PAY-1')).toBe('later');
   });

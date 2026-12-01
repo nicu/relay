@@ -1,10 +1,12 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
+import { generateParams } from '../../shared/timesheet';
 import { gridKey, weekTitle } from '../../shared/week-view';
 import { useWorklogsInView } from '../data/useWorklogs';
 import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePlatform } from '../hooks/usePlatform';
 import { usePluginSlot } from '../hooks/usePluginSlot';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import { useWeekDisplayMenu } from '../hooks/useWeekDisplayMenu';
@@ -18,6 +20,7 @@ import { Loader } from '../primitives';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
+import { draftStepTool } from '../view-models/timesheetDraft';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
 
@@ -52,6 +55,8 @@ export function WeekPageContainer() {
     weekStartsOn,
   });
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
+  const step = draftStepTool(draftsMenu.scope, title);
+  const { shortcutFor } = usePlatform();
   const openDay = (day: string) =>
     void runCommand('timesheet.showDay', { date: day });
   const openDayFromWeek = range === 'week' ? openDay : undefined;
@@ -128,6 +133,23 @@ export function WeekPageContainer() {
           draftsButtonRef={draftsMenu.buttonRef}
           pluginActions={plugins.actions}
           onPluginAction={plugins.run}
+          // The step you're on: Create drafts, else Accept N (draftStepTool).
+          tools={[
+            {
+              id: step.id,
+              icon: step.icon,
+              label: step.label,
+              title: step.title,
+              shortcut: shortcutFor(step.command),
+              onClick: () =>
+                void (step.command === 'timesheet.generate'
+                  ? runCommand(
+                      'timesheet.generate',
+                      generateParams(range, date, weekStartsOn),
+                    )
+                  : runCommand('timesheet.acceptAllDrafts', undefined)),
+            },
+          ]}
         />
       }
       body={body}

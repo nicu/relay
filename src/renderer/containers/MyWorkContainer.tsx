@@ -44,11 +44,10 @@ export function MyWorkContainer() {
           nextSections(shown, {
             waiting: handover?.waiting ?? [],
             releases: releases ?? [],
-            today: date,
           }),
         ),
     }),
-    [handover, releases, date],
+    [handover, releases],
   );
   const tagOf = useMemo(() => {
     const waiting = new Map(

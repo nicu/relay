@@ -13,7 +13,8 @@ import { useWeekCursor } from './useWeekCursor';
 /**
  * The Timesheet's drafts and timers' entries: the Drafts menu, and
  * accepting or discarding the selected ones (A, ⌫), or (⇧A, ⇧⌫) the
- * selection when there is one, else all the range shows.
+ * selection when there is one, else all the range shows. Answers the menu
+ * and what Accept would take (`scope`, the header's step).
  */
 export function useWeekDrafts({
   drafts,
@@ -49,7 +50,11 @@ export function useWeekDrafts({
         'timesheet.generate',
         generateParams(cursor.range, cursor.date, weekStartsOn),
       );
-    void menu.show(rangeEntries(`Create drafts for ${title}`, generate, scope));
+    // Making them again replaces the unpinned ones: say so when there are some.
+    const again = scope.discard.ids.length > 0 ? ' again' : '';
+    void menu.show(
+      rangeEntries(`Create drafts${again} for ${title}`, generate, scope),
+    );
   });
 
   // A failure says so, in the toast.
@@ -101,5 +106,5 @@ export function useWeekDrafts({
     scope.discard.ids.length > 0,
   );
 
-  return menu;
+  return { ...menu, scope };
 }

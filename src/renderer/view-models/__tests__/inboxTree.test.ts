@@ -30,6 +30,41 @@ describe('inboxTree', () => {
     expect(nodes[0].item).toMatchObject({ kind: 'group', count: 2 });
   });
 
+  it('groups by issue: asks first, then newest, none last', () => {
+    const about = (id: string, key: string | null, group = 'comment') =>
+      MockInboxItem({
+        id,
+        group: group as 'comment',
+        issue: key
+          ? MockInboxIssue({ key, summary: `About ${key}` })
+          : undefined,
+      });
+    // Newest first, as the list orders them.
+    const items = [
+      about('a', 'PAY-1'),
+      about('b', null),
+      about('c', 'PAY-2'),
+      about('d', 'PAY-1', 'status'),
+      about('e', 'PAY-3', 'ask'),
+    ];
+    const nodes = inboxTree(items, groupItems(items, 'issue'), 'issue', []);
+    expect(nodes.map((node) => node.key)).toEqual([
+      'issue:PAY-3',
+      'issue:PAY-1',
+      'issue:PAY-2',
+      'issue:none',
+    ]);
+    expect(nodes[1].item).toMatchObject({
+      kind: 'group',
+      title: 'About PAY-1',
+      issueKey: 'PAY-1',
+      count: 2,
+    });
+    expect(nodes[1].children?.map((node) => node.key)).toEqual(['a', 'd']);
+    expect(nodes[3].item).toMatchObject({ title: 'Not about an issue' });
+    expect(nodes[3].item).not.toHaveProperty('issueKey', expect.anything());
+  });
+
   it('adds Snoozed last, under its own keys', () => {
     const nodes = inboxTree([], [], 'none', [comment('a')]);
     expect(nodes[0].item).toMatchObject({ title: 'Snoozed', icon: 'clock' });

@@ -11,13 +11,49 @@ export const anyUnread = (
   ids: readonly string[],
 ) => items.some((item) => ids.includes(item.id) && item.unread);
 
-/** One group of items: by type (`group`), by epic (`swatch`), or all. */
+/** One group of items: by type (`group`), by epic (`swatch`), by issue (`issueKey`), or all. */
 export interface InboxItemGroup {
   id: string;
   title: string;
   group?: InboxGroup;
   swatch?: EpicTone | 'none';
+  issueKey?: string;
   items: InboxItem[];
+}
+
+/** The key of the group of items about no issue (the Assistant's, a summary's). */
+const NO_ISSUE = 'issue:none';
+
+/**
+ * One group per issue, its items in the list's order (newest first): those
+ * holding an ask first, then by their newest item; items about no issue
+ * last.
+ */
+function groupByIssue(items: readonly InboxItem[]): InboxItemGroup[] {
+  const byIssue = new Map<string, InboxItemGroup & { asks: boolean }>();
+  for (const item of items) {
+    const key = item.issue?.key;
+    const id = key ? `issue:${key}` : NO_ISSUE;
+    const group = byIssue.get(id) ?? {
+      id,
+      title: key ? item.issue?.summary || key : 'Not about an issue',
+      ...(key ? { issueKey: key } : {}),
+      items: [],
+      asks: false,
+    };
+    group.items.push(item);
+    group.asks ||= item.group === 'ask';
+    byIssue.set(id, group);
+  }
+  return [...byIssue.values()]
+    .map((group, order) => ({ group, order }))
+    .sort(
+      (a, b) =>
+        Number(a.group.id === NO_ISSUE) - Number(b.group.id === NO_ISSUE) ||
+        Number(b.group.asks) - Number(a.group.asks) ||
+        a.order - b.order,
+    )
+    .map(({ group: { asks: _asks, ...group } }) => group);
 }
 
 /** Groups the visible items per the display grouping, in a stable order. */
@@ -26,6 +62,7 @@ export function groupInboxItems(
   grouping: string,
 ): InboxItemGroup[] {
   if (grouping === 'none') return [{ id: 'all', title: 'Newest first', items }];
+  if (grouping === 'issue') return groupByIssue(items);
   if (grouping === 'epic') {
     const byEpic = new Map<
       string,

@@ -1,6 +1,6 @@
 # Screen rework
 
-Status: Building. Phase 1 built (Dec 1), to be tried; the rest is next.
+Status: Building. Phases 1 and 2 built (Dec 1), to be tried; the rest is next.
 
 Make the screens Relay has more useful, without adding pages. Each screen keeps its job; what changes is where facts Relay already works out are shown, and how lists are grouped. The mocks are in the "Relay Screens, Reworked" artifact (Nov 30, 2026). The Timesheet's own changes are [timesheet-steps.md](timesheet-steps.md).
 
@@ -48,22 +48,22 @@ A grouping My work alone offers (`OWN_GROUPINGS`, as `standup` is), from facts i
 
 1. **Others wait on you**: issues with a handover reason (`planHandover`: blocks someone's open issue, a review, a mention, a release), strongest first; the row's who-waits pill as today.
 2. **In progress**: status category `indeterminate`.
-3. **Up next**: To Do issues in an open sprint, or in a release due within 14 days.
-4. **Later**: the rest, folded.
+3. **Up next**: To Do issues whose release is due within 14 days (`UP_NEXT_DAYS`), or whose release's day went by unreleased. Sprints aren't stored, so they don't count: reading them would be another Jira request.
+4. **Later**: the rest, done ones too.
 
-An issue is in the first group it fits. `shared/issue-display.ts` (`ISSUE_GROUPINGS`), the grouping a pure function in `src/shared` with its unit test.
+An issue is in the first group it fits (`nextSections`, `shared/next-up.ts`, from the handover, statuses and releases My work already reads); the groups are `nextGroups` (`view-models/handover.ts`), offered through My work's `ownGrouping` with `preferred: false`, so Status stays the default. Set like any grouping: View › Grouping › Next, or `issues.setDisplay { view: 'my-work', change: { grouping: 'next' } }` from ⌘K's commands, MCP or a plugin.
 
 **Keep if** you don't switch back to grouping by status.
 
 ### Inbox: by issue
 
-A View grouping beside Type, Epic and None:
+A View grouping, **Issue**, beside Type, Epic and None (`InboxGrouping`, `groupInboxItems`):
 
-- One row per issue: its key and title, the events it holds in one line (`PR merged · 2 comments · moved`), the newest's age, the count.
-- Groups: **Asks you** (the issue has an ask), then **Changed**.
-- Acting on the row acts on all of its items: E done, H snooze, U read, Not mine, ticking. One undo step.
-- Its panel opens the issue at the first unread event; the reason banner lists the items, newest last.
-- Rules, notifications and Inbox's count still count items, not rows (docs/rules.md).
+- One group per issue, headed by its key (`IssueKeyPresenter`, as Activity's groups are) and title, with its count; its items under it as Inbox's rows, unchanged. Issues holding an ask first, then by their newest item; items about no issue (the Assistant's, a summary's) last, under **Not about an issue**.
+- Every row keeps its own actions (E, H, U, Not mine, ticking), so nothing about triage, rules, notifications or counts changes. Ticking a group's rows (X, ⇧-click) acts on all of them in one undo step, as any selection does.
+- Set from View › Grouping › Issue, or `inbox.setDisplay { change: { grouping: 'issue' } }`.
+
+Chosen over one merged row per issue: the same rows and group header as every other grouping, no new row to draw or keep in step with Inbox's actions.
 
 **Keep if** a morning Inbox takes fewer keys and you don't miss seeing events apart.
 

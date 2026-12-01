@@ -1,5 +1,14 @@
 import { expect, test } from '../app';
-import { inboxRow, pick, press, ready, show, toast, undo } from '../helpers';
+import {
+  inboxRow,
+  pick,
+  press,
+  ready,
+  run,
+  show,
+  toast,
+  undo,
+} from '../helpers';
 
 // Inbox opens on six items, five unread: the first opens and so is read.
 const badge = (page: Parameters<typeof ready>[0]) =>
@@ -192,4 +201,22 @@ test('the switch stays when coming back to the page', async ({ page }) => {
   await show(page, 'myWork');
   await show(page, 'inbox');
   await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
+});
+
+test('grouped by issue: a header per issue, its events under it', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'inbox');
+  await run(page, 'inbox.setDisplay', { change: { grouping: 'issue' } });
+  const list = page.getByTestId('window-frame-main');
+  const keys = list.getByTestId('inbox-group-issue-key');
+  await expect(keys.first()).toBeVisible();
+  // Each issue once, its items under it; Done on one still acts on it alone.
+  const shown = (await keys.allTextContents()).map((key) => key.trim());
+  expect(new Set(shown).size).toBe(shown.length);
+  await expect(inboxRow(page, 'NW-118')).toBeVisible();
+  // Back to type: the built-in grouping's headers again.
+  await run(page, 'inbox.setDisplay', { change: { grouping: 'type' } });
+  await expect(keys).toHaveCount(0);
 });

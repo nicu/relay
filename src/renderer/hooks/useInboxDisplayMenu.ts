@@ -9,6 +9,7 @@ import { usePlatform } from './usePlatform';
 const GROUPINGS: Record<InboxGrouping, string> = {
   type: 'Type',
   epic: 'Epic',
+  issue: 'Issue',
   none: 'None',
 };
 

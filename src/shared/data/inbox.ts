@@ -228,7 +228,8 @@ export const unreadCount = (items: readonly Pick<InboxItem, 'unread'>[]) =>
   items.filter((item) => item.unread).length;
 
 /** How the inbox list is grouped. Store `inbox.display`. */
-export type InboxGrouping = 'type' | 'epic' | 'none';
+/** `issue`: one group per issue, those with an ask first (docs/plans/screen-rework.md › Phase 2). */
+export type InboxGrouping = 'type' | 'epic' | 'issue' | 'none';
 
 export interface InboxDisplay {
   grouping: InboxGrouping;
@@ -241,7 +242,10 @@ export function normalizeInboxDisplay(value: unknown): InboxDisplay {
   const grouping = (value as Partial<InboxDisplay> | undefined)?.grouping;
   return {
     grouping:
-      grouping === 'type' || grouping === 'epic' || grouping === 'none'
+      grouping === 'type' ||
+      grouping === 'epic' ||
+      grouping === 'issue' ||
+      grouping === 'none'
         ? grouping
         : BUILT_IN_INBOX_DISPLAY.grouping,
   };

@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { dayOffNotice } from '../../shared/handover';
+import { nextSections } from '../../shared/next-up';
 import { useHandover } from '../data/useHandover';
 import { useIssueList } from '../data/useIssueList';
+import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useNow } from '../hooks/useNow';
 import { Notice } from '../primitives';
-import { handoverTag } from '../view-models/handover';
+import { handoverTag, nextGroups } from '../view-models/handover';
 import { IssuesViewContainer } from './IssuesPageContainer';
 import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 
@@ -29,6 +31,25 @@ export function MyWorkContainer() {
   // From the calendar alone: My work reads no issue for it.
   const notice = dayOffNotice(date, useCalendarPrefs());
   const handover = useHandover(date).data;
+  const releases = useUpcomingReleases().data;
+  // Next (View › Grouping, offered only here, never the default): from the
+  // handover, statuses and releases already read, no Jira request.
+  const ownGrouping = useMemo(
+    () => ({
+      value: 'next' as const,
+      preferred: false,
+      groups: (shown: Issue[]) =>
+        nextGroups(
+          shown,
+          nextSections(shown, {
+            waiting: handover?.waiting ?? [],
+            releases: releases ?? [],
+            today: date,
+          }),
+        ),
+    }),
+    [handover, releases, date],
+  );
   const tagOf = useMemo(() => {
     const waiting = new Map(
       (handover?.waiting ?? []).map((item) => [item.key, item]),
@@ -49,6 +70,7 @@ export function MyWorkContainer() {
       loading="Loading your issues…"
       empty={MY_WORK_EMPTY}
       tagOf={tagOf}
+      ownGrouping={ownGrouping}
       notice={
         notice && (
           <Notice testId="handover-notice" icon="calendar" tone="warning">

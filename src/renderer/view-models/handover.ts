@@ -4,7 +4,14 @@
 // row's own red Blocks pill (`issueRow`), as on every list, so the pill
 // here names the other reasons.
 
+import type { Issue } from '../../shared/data/models';
 import type { HandoverIssue } from '../../shared/handover';
+import {
+  NEXT_SECTIONS,
+  UP_NEXT_DAYS,
+  type NextSection,
+} from '../../shared/next-up';
+import type { GroupTone, IssueGroup } from '../../shared/workflow';
 import type { IssueRowTag } from './issueRow';
 
 /**
@@ -42,4 +49,42 @@ export function blockingText(item: HandoverIssue): string | undefined {
       : [],
   );
   return blocked.length > 0 ? blocked.join(', ') : undefined;
+}
+
+const NEXT_TITLES: Record<NextSection, string> = {
+  waiting: 'Others wait on you',
+  progress: 'In progress',
+  next: 'Up next',
+  later: 'Later',
+};
+
+const NEXT_TONES: Record<NextSection, GroupTone> = {
+  waiting: 'rev',
+  progress: 'sel',
+  next: 'info',
+  later: 'muted',
+};
+
+const NEXT_DETAILS: Partial<Record<NextSection, string>> = {
+  next: `release due within ${UP_NEXT_DAYS} days`,
+};
+
+/**
+ * My work's Next grouping (`nextSections`): Others wait on you, In
+ * progress, Up next, Later, each in the view's own order, empty ones too so
+ * a board keeps its columns.
+ */
+export function nextGroups(
+  issues: readonly Issue[],
+  sections: ReadonlyMap<string, NextSection>,
+): IssueGroup<Issue>[] {
+  return NEXT_SECTIONS.map((section) => ({
+    id: `next:${section}`,
+    title: NEXT_TITLES[section],
+    marker: { kind: 'dot', tone: NEXT_TONES[section] },
+    issues: issues.filter(
+      (issue) => (sections.get(issue.key) ?? 'later') === section,
+    ),
+    ...(NEXT_DETAILS[section] ? { detail: NEXT_DETAILS[section] } : {}),
+  }));
 }

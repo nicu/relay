@@ -9,6 +9,7 @@ import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
+import { IssueKeyPresenter } from '../presenters/IssueKeyPresenter';
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
@@ -76,7 +77,13 @@ export function InboxListContainer({
                   title={row.title}
                   count={row.count}
                   lead={
-                    row.icon ? (
+                    row.issueKey ? (
+                      <IssueKeyPresenter
+                        testId="inbox-group-issue-key"
+                        issueKey={row.issueKey}
+                        keyLink={linkFor(row.issueKey)}
+                      />
+                    ) : row.icon ? (
                       <ToneIcon name={row.icon} tone="faint" size="sm" />
                     ) : (
                       row.swatch && <Swatch tone={row.swatch} />

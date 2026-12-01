@@ -1,5 +1,5 @@
 import { expect, test } from '../app';
-import { issueRow, ready, show } from '../helpers';
+import { issueRow, ready, run, show } from '../helpers';
 
 // Who waits on the user's issues (shared/handover.ts), on My work, on the demo: a Thursday, its seed's day off the next weekday (Friday). Waiting on
 // the user: Tom (NW-204 blocks his NW-212), Sam (who handed NW-112 over for
@@ -50,6 +50,39 @@ test('My work says who waits on each issue, and a red banner says whom a picked 
     'Price list error states',
   );
   await expect(page.getByTestId('issue-reason')).toHaveCount(0);
+});
+
+test('My work grouped by Next: whoever waits on an issue puts it first', async ({
+  page,
+}) => {
+  await show(page, 'myWork');
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'next' },
+  });
+  const main = page.getByTestId('window-frame-main');
+  await expect(main.getByTestId('group-header-title')).toHaveText([
+    'Others wait on you',
+    'In progress',
+    'Up next',
+    'Later',
+  ]);
+  // NW-204 blocks Tom's NW-212, NW-112 waits on your review, NW-118 on a
+  // mention: the first group's rows, before any other's.
+  const waiting = Number(
+    await main.getByTestId('group-header-count').first().textContent(),
+  );
+  const rows = await main
+    .getByTestId('issue-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('data-issue-key')));
+  expect(rows.slice(0, waiting)).toEqual(
+    expect.arrayContaining(['NW-204', 'NW-112', 'NW-118']),
+  );
+  // Status grouping is still there, and still the default for a new view.
+  await run(page, 'issues.resetDisplay', { view: 'my-work' });
+  await expect(main.getByTestId('group-header-title').first()).not.toHaveText(
+    'Others wait on you',
+  );
 });
 
 test.describe('on a day with no day off ahead', () => {

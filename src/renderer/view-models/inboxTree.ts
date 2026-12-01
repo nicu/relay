@@ -18,6 +18,8 @@ export type InboxRow =
       count: number;
       icon?: IconName;
       swatch?: EpicTone | 'none';
+      /** Grouped by issue: its key leads the header, as Activity's do. */
+      issueKey?: string;
     }
   | { kind: 'item'; item: InboxItem }
   | { kind: 'snoozed'; item: InboxItem };
@@ -46,6 +48,7 @@ export function inboxTree(
             count: group.items.length,
             icon: 'icon' in group ? group.icon : undefined,
             swatch: 'swatch' in group ? group.swatch : undefined,
+            issueKey: group.issueKey,
           },
           children: group.items.map(itemNode),
         }));

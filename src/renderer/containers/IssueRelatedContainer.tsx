@@ -30,20 +30,18 @@ const WEB_LINKS = 'Web links';
  * first), then its Web links (Jira's remote links). A click opens one; an
  * issue's menu is the issue's own plus Remove link for a link, a web
  * link's Open and Copy; + links another issue (`issues.addRelation`). In
- * the rail (`panel` off) or under the description in the issue panel. What
+ * the rail's sections, the page's and the issue panel's alike. What
  * Relay finds that Jira doesn't hold is Connections'.
  */
 export function IssueRelatedContainer({
   issueKey,
   related,
   webLinks,
-  panel,
 }: {
   issueKey: string;
   related: RelatedIssue[];
   /** The issue's web links; only Jira's are drawn here. */
   webLinks: readonly IssueWebLink[];
-  panel?: boolean;
 }) {
   const jiraLinks = webLinks.filter((link) => link.source === 'jira');
   const links = useWebLinks(issueKey, jiraLinks);
@@ -68,7 +66,6 @@ export function IssueRelatedContainer({
 
   return (
     <IssueRelatedPresenter
-      panel={panel}
       count={related.length + links.views.length}
       onAdd={() => void runCommand('issues.addRelation', { key: issueKey })}
       list={

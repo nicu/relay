@@ -64,7 +64,9 @@ test('Standup’s Timeline draws its issues, grouped by its sections', async ({
 
   await page.getByTestId('view-mode-switch-timeline').click();
   await expect(page.getByTestId('timeline-row')).toHaveCount(listed);
-  await expect(page.getByTestId('group-header-title')).toHaveText([
+  // The page's own groups: Standup's rail groups its signals by issue too.
+  const main = page.getByTestId('window-frame-main');
+  await expect(main.getByTestId('group-header-title')).toHaveText([
     /\S/,
     'Today',
     'Blockers',

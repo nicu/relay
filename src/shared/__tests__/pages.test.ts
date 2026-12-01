@@ -94,8 +94,10 @@ describe('the right side', () => {
     expect(railKind(page('releases'))).toBe('releases');
     expect(railKind(page('activity'))).toBe('activity');
     expect(railKind(page('assistant'))).toBe('assistant');
-    // Standup has nothing beside it but its peek; split and list pages no rail.
-    for (const id of ['standup', 'inbox', 'timesheet', 'my-work', 'search'])
+    // Standup's rail is its own, so hiding it leaves Activity's as it was.
+    expect(railKind(page('standup'))).toBe('standup');
+    // Split and list pages have no rail.
+    for (const id of ['inbox', 'timesheet', 'my-work', 'search'])
       expect(railKind(page(id)), id).toBeNull();
   });
 

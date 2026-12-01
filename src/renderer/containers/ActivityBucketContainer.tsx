@@ -1,6 +1,7 @@
 import {
   ACTIVITY_NOUNS,
   bucketSignals,
+  type ActivityBucket,
   rootsOf,
   type BucketNode,
 } from '../../shared/activity';
@@ -33,9 +34,17 @@ import { VirtualTreeContainer } from './VirtualTreeContainer';
  * The shown day's signals on the Activity page, or the picked half hour's,
  * as a tree by issue: arrows move, → ← fold an issue (kept folded), Enter
  * or a double-click opens a signal; the issue-list keys, row menu and ⌘K
- * act on the row's issue (`useActivitySignals`).
+ * act on the row's issue (`useActivitySignals`). Given a `bucket`, that
+ * one's instead, and given an `issueKey`, only that issue's (Standup's
+ * rail).
  */
-export function ActivityBucketContainer() {
+export function ActivityBucketContainer({
+  bucket: given,
+  issueKey,
+}: {
+  bucket?: ActivityBucket;
+  issueKey?: string | null;
+} = {}) {
   const [cursor] = useActivityCursor();
   const { weekStartsOn, timeFormat } = useCalendarPrefs();
   const today = isoDate(new Date(useNow()));
@@ -48,8 +57,13 @@ export function ActivityBucketContainer() {
   const { folded: collapsed, setFolded: setCollapsed } =
     useViewFolds('activity');
   const activity = view.data;
-  const bucket = cursor.picked ?? { lane: 'all', day: cursor.day, slot: null };
-  const signals = activity ? bucketSignals(activity, bucket, view.window) : [];
+  const bucket = given ??
+    cursor.picked ?? { lane: 'all', day: cursor.day, slot: null };
+  const signals = activity
+    ? bucketSignals(activity, bucket, view.window).filter(
+        (signal) => !issueKey || signal.issueKey === issueKey,
+      )
+    : [];
   const roots = activity ? rootsOf(activity, signals) : [];
   const list = useActivitySignals(signals);
   const expanded = new Set(

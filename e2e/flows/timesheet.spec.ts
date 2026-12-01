@@ -247,34 +247,39 @@ test('drag a block to another day and time, and its edge to log longer; undo eac
   await expect(block).toHaveAttribute('aria-label', label ?? '');
 });
 
-test('drag a chip to another day on the month', async ({ page }) => {
-  await ready(page);
-  await show(page, 'timesheet');
-  await page.getByTestId('week-header-range-month').click();
-  const chip = page.getByTestId('month-chip').first();
-  await expect(chip).toBeVisible();
-  const id = await chip.getAttribute('data-block-key');
-  const cell = (day: string | null) =>
-    page.locator(
-      `[data-testid="month-day"][data-day="${day}"] [data-block-key="${id}"]`,
+test.describe('mid-month', () => {
+  // A month with worklogs before today: on the 1st, the month shown has none.
+  test.use({ env: { RELAY_DEMO_NOW: '2026-11-18T10:30' } });
+
+  test('drag a chip to another day on the month', async ({ page }) => {
+    await ready(page);
+    await show(page, 'timesheet');
+    await page.getByTestId('week-header-range-month').click();
+    const chip = page.getByTestId('month-chip').first();
+    await expect(chip).toBeVisible();
+    const id = await chip.getAttribute('data-block-key');
+    const cell = (day: string | null) =>
+      page.locator(
+        `[data-testid="month-day"][data-day="${day}"] [data-block-key="${id}"]`,
+      );
+    const home = await page
+      .locator('[data-testid="month-day"]', {
+        has: page.locator(`[data-block-key="${id}"]`),
+      })
+      .getAttribute('data-day');
+    const from = await chip.boundingBox();
+    const width = (await page.getByTestId('month-day').first().boundingBox())
+      ?.width;
+    if (!from || !width) throw new Error('The month isn’t drawn.');
+
+    const moved = page.locator(
+      `[data-testid="month-chip"][data-block-key="${id}"]`,
     );
-  const home = await page
-    .locator('[data-testid="month-day"]', {
-      has: page.locator(`[data-block-key="${id}"]`),
-    })
-    .getAttribute('data-day');
-  const from = await chip.boundingBox();
-  const width = (await page.getByTestId('month-day').first().boundingBox())
-    ?.width;
-  if (!from || !width) throw new Error('The month isn’t drawn.');
+    await dragBy(page, moved, width, 0);
+    await expect(toast(page)).toContainText('Moved worklog on');
+    await expect(cell(home)).toHaveCount(0);
 
-  const moved = page.locator(
-    `[data-testid="month-chip"][data-block-key="${id}"]`,
-  );
-  await dragBy(page, moved, width, 0);
-  await expect(toast(page)).toContainText('Moved worklog on');
-  await expect(cell(home)).toHaveCount(0);
-
-  await undo(page, 'Move worklog on');
-  await expect(cell(home)).toBeVisible();
+    await undo(page, 'Move worklog on');
+    await expect(cell(home)).toBeVisible();
+  });
 });

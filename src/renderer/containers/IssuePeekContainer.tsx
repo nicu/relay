@@ -5,7 +5,6 @@ import { pageLayout, pageTitle, type PageView } from '../../shared/pages';
 import { usePeek, usePeekFocus } from '../hooks/usePeek';
 import { PeekCrumbPresenter } from '../presenters/PeekCrumbPresenter';
 import { peekCrumbName } from '../view-models/windowPage';
-import { HandoverReasonContainer } from './HandoverReasonContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { StandupPeekReasonContainer } from './StandupPeekReasonContainer';
 
@@ -13,7 +12,6 @@ import { StandupPeekReasonContainer } from './StandupPeekReasonContainer';
 const PEEK_REASONS: Partial<
   Record<string, ComponentType<{ issueKey: string }>>
 > = {
-  'my-work': HandoverReasonContainer,
   standup: StandupPeekReasonContainer,
 };
 

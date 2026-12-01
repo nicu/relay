@@ -16,6 +16,7 @@ import { ProjectRailContainer } from './ProjectRailContainer';
 import { ReleaseRailContainer } from './ReleaseRailContainer';
 import { ReleasesRailContainer } from './ReleasesRailContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
+import { StandupPanelContainer } from './StandupPanelContainer';
 import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SearchPanelContainer } from './SearchPanelContainer';
@@ -100,6 +101,10 @@ export function WindowInspectorContainer({
     );
   }
   if (id === 'activity') return <ActivityPanelContainer />;
+  if (id === 'standup') {
+    const key = peekView && cursor.view === peekView ? cursor.key : null;
+    return <StandupPanelContainer issueKey={key} />;
+  }
   if (id === 'assistant') return <AssistantPanelContainer />;
   // A split page's selected item.
   if (id === 'inbox') return <InboxDetailContainer />;

@@ -36,8 +36,8 @@ export function useWindowPanels(page: PageView) {
   >('relay.panels', {});
   const layout = pageLayout(page);
   const rail = railKind(page);
-  // Without a rail, a page with a list to peek from (My work, Search,
-  // Standup): its toolbar toggle is the peek's.
+  // Without a rail, a page with a list to peek from (My work, Search): its
+  // toolbar toggle is the peek's.
   const peekToggles =
     !rail && (peekListView(page) !== null || page.searchQuery !== null);
   const [peeking, setPeeking] = usePeek(page.id);

@@ -307,6 +307,36 @@ test.describe('an issue', () => {
     await expect(header.getByTestId('issue-assignee')).toBeVisible();
   });
 
+  test('an issue’s sections and whom it blocks are the same at both sizes', async ({
+    page,
+  }) => {
+    await ready(page);
+    // NW-204 blocks Tom's NW-212 (the demo's handover).
+    const blocks = (scope: Locator) =>
+      scope.getByTestId('issue-reason').filter({ hasText: 'NW-212' });
+    const SECTIONS = [
+      'issue-development',
+      'issue-connections',
+      'issue-related',
+    ];
+    // Peeked from My work: the banner, and the rail's sections under the files.
+    await show(page, 'myWork');
+    await issueRow(page, 'NW-204').click();
+    await page.keyboard.press('Space');
+    const panel = page.getByTestId('issue-panel');
+    await expect(blocks(panel)).toBeVisible();
+    const inPanel = page.getByTestId('issue-panel-sections');
+    for (const id of SECTIONS)
+      await expect(inPanel.getByTestId(id), id).toBeVisible();
+    // Its page: the same banner, the same sections in the rail.
+    await openIssue(page, 'NW-204');
+    await expect(blocks(page.getByTestId('issue-panel'))).toBeVisible();
+    const rail = page.getByTestId('issue-rail');
+    for (const id of SECTIONS)
+      await expect(rail.getByTestId(id), id).toBeVisible();
+    await expect(page.getByTestId('issue-panel-sections')).toHaveCount(0);
+  });
+
   test('a comment is the same entry on the page and in a panel', async ({
     page,
   }) => {

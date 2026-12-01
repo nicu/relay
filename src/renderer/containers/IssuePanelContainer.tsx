@@ -12,6 +12,7 @@ import { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { useTextHighlight } from '../hooks/useTextHighlight';
 import { useThreadTab } from '../hooks/useThreadTab';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
+import { IssuePanelSectionsLayout } from '../layouts/IssuePanelSectionsLayout';
 import { Loader, Text } from '../primitives';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueHeader } from '../hooks/useIssueHeader';
@@ -29,7 +30,8 @@ import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
 import { AttachmentRefPresenter } from '../presenters/AttachmentRefPresenter';
-import { IssueRelatedContainer } from './IssueRelatedContainer';
+import { HandoverReasonContainer } from './HandoverReasonContainer';
+import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 import { IssueThreadContainer } from './IssueThreadContainer';
 import { IssueThreadTabsContainer } from './IssueThreadTabsContainer';
 import { IssueTitleContainer } from './IssueTitleContainer';
@@ -47,7 +49,7 @@ interface IssuePanelContainerProps {
   crumb?: ReactNode;
   /** Inbox's item: its triage, first in the header (`InboxTriagePresenter`). */
   triage?: ReactNode;
-  /** Why it's here (Inbox's reason, a draft's, My work's handover); above the description. */
+  /** Why it's here (Inbox's reason, a draft's, Standup's line); above the description, before whom it blocks. */
   reason?: ReactNode;
   /** More entries atop an Activity change's menu (Inbox's). */
   eventMenu?: (event: InboxEvent) => MenuEntry[];
@@ -188,7 +190,13 @@ function IssueWithDetails({
       // Its page has the rail (and the header its status and assignee);
       // beside a list, every chip under the title.
       labels={!page && labels && <IssueLabelsPresenter view={labels} />}
-      reason={reason}
+      // The place's own reason, then whom it blocks, wherever it's shown.
+      reason={
+        <>
+          {reason}
+          <HandoverReasonContainer issueKey={issueKey} />
+        </>
+      }
       description={
         hasDetails && (
           // The description, and the issue's rich-text fields under it.
@@ -208,15 +216,17 @@ function IssueWithDetails({
       onDropFiles={
         data ? (dropped) => void attachToIssue(issueKey, dropped) : undefined
       }
-      // On the page the rail has these.
+      // The rail's sections, as the page's rail has them (its Details are
+      // the chips here); on the page the rail has these.
       related={
         !page &&
         data && (
-          <IssueRelatedContainer
+          <IssueRailSectionsContainer
             issueKey={issueKey}
-            related={data.related}
-            webLinks={data.links}
-            panel
+            data={data}
+            fields={[]}
+            related
+            layout={IssuePanelSectionsLayout}
           />
         )
       }

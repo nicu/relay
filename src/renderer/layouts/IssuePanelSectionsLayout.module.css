@@ -1,0 +1,6 @@
+/* Edge to edge in the panel, as its tabs (PanelTabs): the sections pad themselves. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--panel-pad-x));
+}

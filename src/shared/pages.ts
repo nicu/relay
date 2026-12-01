@@ -114,9 +114,9 @@ export function pageLayout(page: PageView): PageLayout {
 }
 
 /**
- * A page layout's rail, by kind: each kind keeps whether it is open. None:
- * the page has nothing to say beside it (Activity's Standup view), so only
- * a peek opens its right side.
+ * A page layout's rail, by kind: each kind keeps whether it is open.
+ * Standup's is Activity's signals, for the selected line's day
+ * (`standupRailFocus`). A peek covers any of them while it is open.
  */
 export type RailKind =
   | 'issue'
@@ -125,6 +125,7 @@ export type RailKind =
   | 'release'
   | 'releases'
   | 'activity'
+  | 'standup'
   | 'assistant';
 
 export function railKind(page: PageView): RailKind | null {
@@ -132,7 +133,6 @@ export function railKind(page: PageView): RailKind | null {
   if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
   if (page.projectKey) return 'project';
   if (page.releaseKey) return 'release';
-  if (page.id === 'standup') return null;
   return page.id as RailKind;
 }
 

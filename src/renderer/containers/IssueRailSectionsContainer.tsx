@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { useRailDevelopment } from '../hooks/useRailDevelopment';
 import { useRailFolds } from '../hooks/useRailFolds';
@@ -19,7 +19,9 @@ import { RailListContainer } from './RailListContainer';
 /**
  * The sections: what leads (an epic's Releases), Details, Development,
  * Connections (what Relay finds), and Linked work (Jira's) when asked for.
- * Each folds from its heading, and stays as it was left (`useRailFolds`).
+ * Each folds from its heading, and stays as it was left (`useRailFolds`),
+ * the same in the page's rail and the issue panel (`layout`:
+ * `IssuePanelSectionsLayout` there, with no Details: the panel's chips).
  */
 export function IssueRailSectionsContainer({
   issueKey,
@@ -27,19 +29,21 @@ export function IssueRailSectionsContainer({
   fields,
   lead,
   related,
+  layout: Layout = RailLayout,
 }: {
   issueKey: string;
   data: IssueDetails;
   fields: FieldView[];
   lead?: ReactNode;
   related?: boolean;
+  layout?: ComponentType<{ children: ReactNode }>;
 }) {
   const dev = useRailDevelopment(issueKey, data);
   const folds = useRailFolds();
 
   return (
     <RailFoldsContext.Provider value={folds}>
-      <RailLayout>
+      <Layout>
         {lead}
         {fields.length > 0 && (
           <IssueFieldsPresenter fields={fieldRows(fields)} />
@@ -74,7 +78,7 @@ export function IssueRailSectionsContainer({
             webLinks={data.links}
           />
         )}
-      </RailLayout>
+      </Layout>
     </RailFoldsContext.Provider>
   );
 }

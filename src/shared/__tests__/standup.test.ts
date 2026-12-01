@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../test/mocks/models.mock';
+import {
+  MockStandup,
+  MockStandupLine,
+} from '../../test/mocks/src/shared/standup.mock';
 import { MockActivitySignal } from '../../test/mocks/src/shared/activity.mock';
 import type { ActivityKind, ActivitySignal } from '../activity';
 import { dayStart, HOUR_MS, parseIsoDate } from '../calendar';
@@ -9,6 +13,7 @@ import {
   activityOf,
   planStandup,
   standupPlaces,
+  standupRailFocus,
   previousWorkingDay,
   standupMarkdown,
   yesterdayTitle,
@@ -375,5 +380,64 @@ describe('standupPlaces', () => {
     ]);
     // The Copy text still has PAY-1 under Today too.
     expect(standup.today.map((l) => l.issueKey)).toContain('PAY-1');
+  });
+});
+
+describe('standupRailFocus', () => {
+  const line = (issueKey: string) => MockStandupLine({ issueKey });
+  const standup = MockStandup({
+    date: MONDAY,
+    previous: FRIDAY,
+    carriedFrom: undefined,
+    yesterday: [line('PAY-1')],
+    today: [line('PAY-2')],
+    blockers: [line('PAY-3')],
+  });
+  const none = () => null;
+
+  it('shows the day the standup looks back at with no row selected', () => {
+    expect(standupRailFocus(standup, null, none)).toEqual({
+      day: FRIDAY,
+      issueKey: null,
+    });
+    // One the standup doesn't hold: the same.
+    expect(standupRailFocus(standup, 'PAY-9', none)).toEqual({
+      day: FRIDAY,
+      issueKey: null,
+    });
+  });
+
+  it('follows the selected line to its day', () => {
+    expect(standupRailFocus(standup, 'PAY-1', none)).toEqual({
+      day: FRIDAY,
+      issueKey: 'PAY-1',
+    });
+    expect(standupRailFocus(standup, 'PAY-2', none)).toEqual({
+      day: MONDAY,
+      issueKey: 'PAY-2',
+    });
+  });
+
+  it('shows a carried line on the day it was carried from', () => {
+    const carried = { ...standup, carriedFrom: '2026-11-04' };
+    expect(standupRailFocus(carried, 'PAY-1', none).day).toBe('2026-11-04');
+    expect(standupRailFocus(carried, null, none).day).toBe('2026-11-04');
+  });
+
+  it('shows a blocker on its latest day with signals, else the date', () => {
+    const latest = (key: string, onOrBefore: string) =>
+      key === 'PAY-3' && onOrBefore === MONDAY ? '2026-11-03' : null;
+    expect(standupRailFocus(standup, 'PAY-3', latest)).toEqual({
+      day: '2026-11-03',
+      issueKey: 'PAY-3',
+    });
+    expect(standupRailFocus(standup, 'PAY-3', none).day).toBe(MONDAY);
+  });
+
+  it('places an issue on Blockers before Yesterday', () => {
+    const both = { ...standup, blockers: [line('PAY-1')] };
+    expect(standupRailFocus(both, 'PAY-1', () => '2026-11-02').day).toBe(
+      '2026-11-02',
+    );
   });
 });

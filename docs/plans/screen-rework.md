@@ -1,6 +1,6 @@
 # Screen rework
 
-Status: Planned.
+Status: Building. Phase 1 built (Dec 1), to be tried; the rest is next.
 
 Make the screens Relay has more useful, without adding pages. Each screen keeps its job; what changes is where facts Relay already works out are shown, and how lists are grouped. The mocks are in the "Relay Screens, Reworked" artifact (Nov 30, 2026). The Timesheet's own changes are [timesheet-steps.md](timesheet-steps.md).
 
@@ -28,8 +28,8 @@ Standup (Activity's Standup view) has no rail today (`railKind` returns null for
 
 ### The same issue facts at both sizes
 
-- **Development and Connections in the peek and the split panel**, folded to one line each (`IssueRailSectionsContainer`'s sections, as the issue page's rail draws them). Today `IssuePanelContainer` leaves them to the page's rail.
-- **The who-waits banner wherever the issue is shown**: `HandoverReasonContainer` is My work's peek reason only (`PEEK_REASONS`, `IssuePeekContainer`). It becomes the issue panel's own, shown in every peek, Inbox's panel and the issue page whenever the issue blocks someone or someone waits on it (the same `planHandover` reasons), under any page's own reason.
+- **Development and Connections in the peek and the split panel**: the rail's sections themselves (`IssueRailSectionsContainer`, without Details, which are the chips there) under the files, edge to edge (`IssuePanelSectionsLayout`), folded as the rail's are (`useRailFolds`). Linked work's panel-only look goes: it's the rail's section everywhere.
+- **The who-waits banner wherever the issue is shown**: `HandoverReasonContainer` was My work's peek reason only (`PEEK_REASONS`, `IssuePeekContainer`). It is the issue panel's own, after the place's reason, in every peek, Inbox's and Triage's panels and the issue page: whom the issue blocks (`Blocks PAY-991 (Daniel Sabau)`). The other reasons someone waits (a review, a mention, a release) stay the row's pill, as before.
 - `e2e/reuse.spec.ts` asserts the banner and sections are the same in a peek, a split panel and a page.
 
 **Keep if** you stop opening an issue's page just to see its PR or who waits.

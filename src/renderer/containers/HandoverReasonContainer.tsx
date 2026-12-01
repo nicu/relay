@@ -10,8 +10,9 @@ import { blockedKeys, blockingText } from '../view-models/handover';
 const NO_KEYS: string[] = [];
 
 /**
- * Whom My work's picked issue blocks, over its details
- * (docs/plans/handover.md), as Inbox's reason banner:
+ * Whom the issue blocks, over its details wherever it's shown (a peek,
+ * Inbox's and Triage's panels, its page; docs/plans/handover.md,
+ * docs/plans/screen-rework.md › Phase 1), as Inbox's reason banner:
  * `Blocks PAY-991 (Daniel Sabau)`, its keys links. Nothing when it blocks
  * nobody: the rest of who waits is the row's pill.
  */

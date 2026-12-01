@@ -92,13 +92,13 @@ export function SidebarContainer({
     [timers, now, timeFormat],
   );
 
-  // The other pages' counts (docs/plans/screen-rework.md › Phase 4): read
-  // quietly, never a Jira request of their own.
+  // The Timesheet's count (docs/plans/screen-rework.md › Phase 4): read
+  // quietly, never a Jira request of its own.
   const { weekStartsOn } = useCalendarPrefs();
-  const { triage, drafts, releases } = useSidebarCounts(now, weekStartsOn);
+  const { drafts } = useSidebarCounts(now, weekStartsOn);
   const counted = useMemo(
-    () => withPageCounts(navItems, { triage, drafts, releases, now }),
-    [navItems, triage, drafts, releases, now],
+    () => withPageCounts(navItems, { drafts }),
+    [navItems, drafts],
   );
   const tree = useMemo(
     () =>

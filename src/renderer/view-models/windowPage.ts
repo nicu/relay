@@ -4,9 +4,7 @@
 
 import type { Issue, WorklogDraft } from '../../shared/data/models';
 import { plural } from '../../shared/format';
-import { untaken, WORK_PAGES, type PageTitle } from '../../shared/pages';
-import type { ReleaseLane } from '../../shared/release-lanes';
-import { isLate } from '../../shared/release-schedule';
+import { WORK_PAGES, type PageTitle } from '../../shared/pages';
 import type { IconName } from '../primitives';
 
 /**
@@ -26,7 +24,7 @@ export function peekCrumbName(title: PageTitle): string {
  * Captures ⌘K's and the Go menu's): Inbox counts what's new for you (its
  * `unread`, as main counts it), My work everything open on your plate, and
  * as its badge those that block someone's open issue; the Assistant only
- * once a model is set up. The other pages' counts are `withPageCounts`.
+ * once a model is set up. The Timesheet's count is `withPageCounts`.
  */
 export function sidebarPages(
   items: NavListItem[],
@@ -59,41 +57,24 @@ export function sidebarPages(
 }
 
 /**
- * The other work pages' counts (docs/plans/screen-rework.md › Phase 4),
- * each only when it asks for something: Triage the issues nobody has
- * (`untaken`), the Timesheet this week's drafts, Releases a current release
- * gone late (`isLate`).
+ * The other work pages' count (docs/plans/screen-rework.md › Phase 4),
+ * only when it asks for something: the Timesheet's drafts this week.
  */
 export function withPageCounts(
   items: readonly NavListItem[],
   {
-    triage = [],
     drafts = [],
-    releases = [],
-    now,
   }: {
-    /** The Triage list as stored. */
-    triage?: readonly Issue[];
     /** This week's drafts and timers' entries. */
     drafts?: readonly WorklogDraft[];
-    releases?: readonly ReleaseLane[];
-    now: number;
   },
 ): NavListItem[] {
-  const untakenCount = triage.filter(untaken).length;
   const drafted = drafts.filter((draft) => !draft.timer).length;
-  const late = releases.find(
-    (lane) => lane.role === 'current' && !lane.released && isLate(lane, now),
+  return items.map((item) =>
+    item.id === 'timesheet' && drafted > 0
+      ? { ...item, trailing: plural(drafted, 'draft') }
+      : item,
   );
-  return items.map((item) => {
-    if (item.id === 'triage' && untakenCount > 0)
-      return { ...item, trailing: String(untakenCount) };
-    if (item.id === 'timesheet' && drafted > 0)
-      return { ...item, trailing: plural(drafted, 'draft') };
-    if (item.id === 'releases' && late)
-      return { ...item, trailing: `${late.name} late` };
-    return item;
-  });
 }
 
 export interface NavListItem {

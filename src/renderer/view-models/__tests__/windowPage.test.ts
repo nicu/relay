@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue, MockWorklogDraft } from '../../../test/mocks/models.mock';
-import { MockReleaseLane } from '../../../test/mocks/src/shared/release-lanes.mock';
-import type { ReleaseLane } from '../../../shared/release-lanes';
 import {
   type NavListItem,
   peekCrumbName,
@@ -106,60 +104,30 @@ describe('sidebarPages’ My work badge', () => {
 });
 
 describe('withPageCounts', () => {
-  const NOW = new Date('2026-12-01T10:00').getTime();
   const items: NavListItem[] = [
     { id: 'triage', label: 'Triage', icon: 'triage' },
     { id: 'timesheet', label: 'Timesheet', icon: 'calendar' },
     { id: 'releases', label: 'Releases', icon: 'release' },
   ];
-  const lane = (overrides: Partial<ReleaseLane>) =>
-    MockReleaseLane({
-      role: 'current',
-      released: false,
-      leftBehind: undefined,
-      ...overrides,
-    });
 
-  it('counts what asks for something on each page', () => {
+  it('counts this week’s drafts on the Timesheet, and nothing else', () => {
     const shown = withPageCounts(items, {
-      triage: [
-        MockIssue({
-          assigneeId: undefined,
-          epic: undefined,
-          parent: undefined,
-        }),
-        MockIssue({ assigneeId: 'someone' }),
-      ],
       drafts: [
         MockWorklogDraft({ timer: undefined }),
         MockWorklogDraft({ timer: undefined }),
         // A timer's entry isn't a draft.
         MockWorklogDraft({ timer: { held: 600, runningSince: null } }),
       ],
-      releases: [
-        lane({ name: '4.3', date: '2026-12-20' }),
-        lane({ name: '4.2', date: '2026-11-27' }),
-      ],
-      now: NOW,
     });
     expect(shown.map((item) => item.trailing)).toEqual([
-      '1',
+      undefined,
       '2 drafts',
-      '4.2 late',
+      undefined,
     ]);
   });
 
-  it('shows nothing where nothing asks', () => {
-    const shown = withPageCounts(items, {
-      triage: [MockIssue({ assigneeId: 'someone' })],
-      drafts: [],
-      releases: [
-        lane({ name: '4.2', date: '2026-12-20' }),
-        lane({ name: '4.1', date: '2026-11-01', released: true }),
-        lane({ name: '4.0', date: '2026-10-01', role: 'recent' }),
-      ],
-      now: NOW,
-    });
+  it('shows nothing without drafts', () => {
+    const shown = withPageCounts(items, { drafts: [] });
     expect(shown.map((item) => item.trailing)).toEqual([
       undefined,
       undefined,

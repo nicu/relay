@@ -63,6 +63,34 @@ test('accept a draft to log it, and undo to have the draft back', async ({
   await expect(waiting(page)).toHaveCount(0);
 });
 
+test('the sidebar counts this week’s drafts, and stops when they’re gone', async ({
+  page,
+}) => {
+  await ready(page);
+  const count = page.locator(
+    '[data-testid="sidebar-nav"][data-nav-id="timesheet"] [data-testid="sidebar-nav-trailing"]',
+  );
+  await draftsThisWeek(page);
+  const shown = await drafts(page).count();
+  await expect(count).toHaveText(
+    `${shown} ${shown === 1 ? 'draft' : 'drafts'}`,
+  );
+
+  // Accepting one counts one fewer; undo counts it again.
+  await drafts(page).last().click();
+  await page.getByRole('button', { name: 'Accept' }).click();
+  const left = shown - 1;
+  if (left > 0)
+    await expect(count).toHaveText(
+      `${left} ${left === 1 ? 'draft' : 'drafts'}`,
+    );
+  else await expect(count).toHaveCount(0);
+  await press(page, 'Mod+Z');
+  await expect(count).toHaveText(
+    `${shown} ${shown === 1 ? 'draft' : 'drafts'}`,
+  );
+});
+
 test('drag a draft to an earlier time and its edge to make it longer; undo each', async ({
   page,
 }) => {

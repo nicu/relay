@@ -26,19 +26,31 @@ export interface ReadResult<T> {
  * `select` picks what the caller needs from the result: the same read and
  * cache, and the caller renders again only when what it picked changes.
  * `enabled: false` reads nothing (so main syncs nothing for it) until it's
- * turned on.
+ * turned on. `sync: false` reads only what's stored, never asking main to
+ * refresh its topic from Jira (the sidebar's counts: always shown, so they
+ * mustn't add requests); it still follows every change to its tables.
  */
 export function useDataQuery<Q extends QueryName, S = QueryResult<Q>>(
   query: Q,
   params: QueryParams<Q>,
   select?: (data: QueryResult<Q>) => S,
-  { enabled = true }: { enabled?: boolean } = {},
+  {
+    enabled = true,
+    sync: refresh = true,
+  }: { enabled?: boolean; sync?: boolean } = {},
 ): ReadResult<S> {
   const topic = QUERY_TOPICS[query](params);
   const sync = useSyncStatus(topic);
   const result = useQuery({
-    queryKey: [topic, query, params],
-    queryFn: () => window.relay.data.read(query, params),
+    // Its own key when quiet, as `readOnce`'s: a view mounting later still
+    // reads and refreshes for itself.
+    queryKey: refresh
+      ? [topic, query, params]
+      : [topic, 'quiet', query, params],
+    queryFn: () =>
+      refresh
+        ? window.relay.data.read(query, params)
+        : window.relay.data.read(query, params, { sync: false }),
     meta: readsMeta(QUERY_READS[query]),
     enabled,
     // Only when asked: without one, a read keeps react-query's memo.

@@ -1,6 +1,6 @@
 # Screen rework
 
-Status: Building. Phases 1 to 3 built (Dec 1), to be tried; Phase 4 is next.
+Status: Building. Phases 1 to 4 built (Dec 1) on branch `screen-rework`, to be tried and kept or dropped.
 
 Make the screens Relay has more useful, without adding pages. Each screen keeps its job; what changes is where facts Relay already works out are shown, and how lists are grouped. The mocks are in the "Relay Screens, Reworked" artifact (Nov 30, 2026). The Timesheet's own changes are [timesheet-steps.md](timesheet-steps.md).
 
@@ -93,12 +93,12 @@ As built: `readinessSection` (`shared/release-readiness.ts`, from stored statuse
 
 Only Inbox has a badge; My work shows its open count (`view-models/windowPage.ts`). Each work page shows the one count that asks for something, and nothing when it doesn't:
 
-- **My work**: `N waiting` (accented) when someone waits on you, else its open count as today.
-- **Triage**: untaken issues in followed projects.
-- **Timesheet**: `N drafts` this week, when there are any.
-- **Releases**: the nearest release at risk, by its name (`4.2 at risk`).
+- **My work**: its open count as before, and as its badge the open issues that block someone's open issue (`issue.blocks`, from the list the sidebar already reads). Not the handover's every reason: that query reads each open issue's comments on main's thread, too much to keep running for a count always on screen; reviews and mentions stay the rows' pills and Next's first group.
+- **Triage**: the issues nobody has (`untaken`), when there are any.
+- **Timesheet**: this week's drafts (`2 drafts`), when there are any; timers' entries aren't drafts.
+- **Releases**: a current release gone late (`4.2 late`: unreleased past its day, `isLate`, as the Releases rail marks it). Relay has no "at risk" for a release, and the sidebar doesn't invent one.
 
-Each from the query its page already reads (`windowPage` stays pure; the counts come in as inputs).
+`sidebarPages` (My work's badge) and `withPageCounts` (the rest), pure, in `view-models/windowPage.ts`; the rest's data from `useSidebarCounts`, applied in `SidebarContainer` (it already ticks with the clock; the window's frame doesn't re-render for it). Every count is read quietly (`useDataQuery`'s `sync: false`): only what's stored, never a Jira request for the sidebar; each page refreshes its own data when opened, and the counts follow their tables as they change. The Triage list and release lanes are the read worker's.
 
 **Keep if** you act on them; drop any you learn to ignore (Triage's is the likely one).
 

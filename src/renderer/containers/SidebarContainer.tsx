@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { isPageKeyPress } from '../../shared/keymap';
 import { forwardToPage } from '../hooks/forwardToPage';
 import { runCommand } from '../hooks/useCommands';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useSidebarCounts } from '../data/useSidebarCounts';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSidebarFolds } from '../hooks/useSidebarFolds';
 import { useNow } from '../hooks/useNow';
@@ -11,7 +13,7 @@ import { isRunning } from '../../shared/timers';
 import { formatClock } from '../../shared/format';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
-import type { NavListItem } from '../view-models/windowPage';
+import { withPageCounts, type NavListItem } from '../view-models/windowPage';
 import { SidebarRowPresenter } from '../presenters/SidebarRowPresenter';
 import {
   type ProjectNavItem,
@@ -90,15 +92,23 @@ export function SidebarContainer({
     [timers, now, timeFormat],
   );
 
+  // The other pages' counts (docs/plans/screen-rework.md › Phase 4): read
+  // quietly, never a Jira request of their own.
+  const { weekStartsOn } = useCalendarPrefs();
+  const { triage, drafts, releases } = useSidebarCounts(now, weekStartsOn);
+  const counted = useMemo(
+    () => withPageCounts(navItems, { triage, drafts, releases, now }),
+    [navItems, triage, drafts, releases, now],
+  );
   const tree = useMemo(
     () =>
       sidebarTree({
-        navItems,
+        navItems: counted,
         projects,
         showEpics,
         timers: timersNode,
       }),
-    [navItems, showEpics, projects, timersNode],
+    [counted, showEpics, projects, timersNode],
   );
   const folds = useSidebarFolds(projects, tree);
   // Each section's fold toggle, by what's folded under it.

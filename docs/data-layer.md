@@ -39,7 +39,7 @@ Each stage has one home, and depends only on the ones before it. Rules, plugins,
 
 **The core runs without Electron.** `createIssueData` (`data/issue-data.ts`), `createInboxData` (`data/inbox-data.ts`), `createConversationEngine` (`assistant/conversation-engine.ts`), the sync engine (`SyncHost`), the outbox, the attachment server (`attachments/serve.ts`) and the rules (`rules/runner.ts`) each take a database and what they need as arguments, so tests, rules and plugins compose them directly. A `features/*` file is the thin shell that wires one to Electron, commands and stores: `features/issues.ts` is about 115 lines. Tests run this core on the real schema (`testDatabase`, `src/test/db.ts`) with an Electron mock that throws if it's imported.
 
-**Fewer requests**: a read from a view asks main to refresh its topic if stale; a read outside a component (`readOnce`, a menu or command) doesn't (`sync: false`), so opening a row's menu never reaches Jira, and repeated reads share one answer until the data changes.
+**Fewer requests**: a read from a view asks main to refresh its topic if stale; a read outside a component (`readOnce`, a menu or command) doesn't (`sync: false`), so opening a row's menu never reaches Jira (a view that's always shown reads the same way, `useDataQuery`'s `sync: false`: the sidebar's counts), and repeated reads share one answer until the data changes.
 
 ## Main process
 

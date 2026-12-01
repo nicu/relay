@@ -218,6 +218,7 @@ export const ISSUE_QUERIES = {
       'issue_worklogs',
       'issues',
       'outbox',
+      'outbox_ids',
       'settings',
       'sync_state',
     ],

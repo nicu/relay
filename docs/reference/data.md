@@ -16,10 +16,10 @@ Every query and mutation (docs/data-layer.md): what an outside caller may do wit
 | `epicPage` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `settings`, `sync_state` | yes |
 | `errors` | read | `error_log` | yes |
 | `findIssues` | read | `issues` | yes |
-| `handover` | read | `calendar`, `inbox_events`, `issue_comments`, `issue_development`, `issue_lists`, `issue_people`, `issue_worklogs`, `issues`, `settings` |  |
+| `handover` | read | `calendar`, `inbox_events`, `issue_comments`, `issue_development`, `issue_lists`, `issue_people`, `issue_worklogs`, `issues`, `outbox_ids`, `settings` |  |
 | `inbox` | read | `event_levels`, `inbox_events`, `inbox_state`, `issues`, `rule_asks`, `rule_matches`, `rules`, `settings`, `sync_state`, `worklogs` |  |
 | `issueActivity` | read | `event_levels`, `inbox_events`, `sync_state` | yes |
-| `issueDetails` | read | `event_levels`, `inbox_events`, `issue_attachments`, `issue_comments`, `issue_details`, `issue_development`, `issue_local_links`, `issue_remote_links`, `issue_seen`, `issue_transitions`, `issue_worklogs`, `issues`, `outbox`, `settings`, `sync_state` | yes |
+| `issueDetails` | read | `event_levels`, `inbox_events`, `issue_attachments`, `issue_comments`, `issue_details`, `issue_development`, `issue_local_links`, `issue_remote_links`, `issue_seen`, `issue_transitions`, `issue_worklogs`, `issues`, `outbox`, `outbox_ids`, `settings`, `sync_state` | yes |
 | `issueFieldAssistant` | left out: window | `conversation_messages`, `conversations` |  |
 | `issueFields` | read | `issue_seen`, `issue_transitions`, `issues`, `outbox`, `settings`, `sync_state` | yes |
 | `issueList` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `settings`, `sync_state` | yes |

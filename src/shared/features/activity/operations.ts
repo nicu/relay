@@ -242,6 +242,7 @@ export const ACTIVITY_QUERIES = {
       'issue_people',
       'issue_worklogs',
       'issues',
+      'outbox_ids',
       'settings',
     ],
     topic: () => topics.handover(),

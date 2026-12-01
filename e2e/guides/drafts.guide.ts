@@ -20,7 +20,6 @@ test('signals, drafts, and why each is there', async ({ page, shot }) => {
   await show(page, 'timesheet');
   // ⇧⌘G: this month's drafts.
   await press(page, 'Mod+Alt+G');
-  await expect(page.getByTestId('week-summary-drafts-text')).toBeVisible();
   // Generating's toast goes by itself; the shots are of the drafts.
   await expect(page.getByTestId('toast-message')).toHaveCount(0, {
     timeout: 20_000,

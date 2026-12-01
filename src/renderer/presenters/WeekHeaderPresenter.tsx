@@ -56,8 +56,8 @@ interface WeekHeaderPresenterProps {
 /**
  * `Today ‹ ›  Week of 5 Oct` … `View` `Day | Week | Month`. The stepper
  * leads, so it stays put whatever the title's length; the range sits
- * right-most so it stays put when View comes and goes. The time logged
- * is the strip's under it (`WeekSummaryPresenter`).
+ * right-most so it stays put when View comes and goes. Each day's header
+ * says its time logged; the sidebar counts the week's drafts.
  */
 export function WeekHeaderPresenter({
   title,

@@ -21,9 +21,6 @@ const drafts = (page: Page) =>
 async function draftsThisWeek(page: Page) {
   await show(page, 'timesheet');
   await press(page, 'Mod+Alt+G');
-  await expect(page.getByTestId('week-summary-drafts-text')).toContainText(
-    'drafts',
-  );
   await page.getByTestId('week-header-range-week').click();
   await page.getByTestId('week-header-today').click();
   await expect(drafts(page).first()).toBeVisible();
@@ -32,9 +29,6 @@ async function draftsThisWeek(page: Page) {
 test('drafts come from what you did, and say why', async ({ page }) => {
   await ready(page);
   await draftsThisWeek(page);
-  await expect(page.getByTestId('week-summary-drafts-text')).toContainText(
-    'if accepted',
-  );
 
   await drafts(page).last().click();
   await expect(page.getByText(/Drafted because: \d+ \w+/)).toBeVisible();

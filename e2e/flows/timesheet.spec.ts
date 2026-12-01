@@ -30,15 +30,12 @@ test('week and month show what was logged', async ({ page }) => {
 
   await expect(blocks(page).first()).toBeVisible();
   await expect(page.getByTestId('day-header')).toHaveCount(5);
-  await expect(page.getByTestId('week-summary-logged')).toHaveText(/\d+h/);
-  await expect(page.getByTestId('week-summary-row').first()).toBeVisible();
 
   await page.getByTestId('week-header-range-month').click();
   await expect(page.getByTestId('month-calendar')).toBeVisible();
   await expect(page.getByTestId('week-calendar')).toHaveCount(0);
   await expect(page.getByTestId('week-title')).toHaveText(/^\w+ \d{4}$/);
   await expect(page.getByTestId('month-chip').first()).toBeVisible();
-  await expect(page.getByTestId('week-summary-logged')).toHaveText(/\d+h/);
 
   await page.getByTestId('week-header-range-week').click();
   await expect(page.getByTestId('week-calendar')).toBeVisible();
@@ -66,17 +63,13 @@ test('picking a block shows its issue beside the calendar', async ({
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-previous').click();
-  // Nothing picked: the right side says so; the week's summary is the strip
-  // under the header.
+  // Nothing picked: the right side says so.
   const side = page.getByTestId('window-frame-inspector');
   await expect(side.getByTestId('empty-panel')).toBeVisible();
-  await expect(page.getByTestId('week-summary')).toBeVisible();
 
   await blocks(page).first().click();
 
   await expect(side.getByTestId('issue-title')).toBeVisible();
-  // The summary stays, whatever is picked.
-  await expect(page.getByTestId('week-summary')).toBeVisible();
 });
 
 test('log time on an issue, see the block, delete it, undo', async ({

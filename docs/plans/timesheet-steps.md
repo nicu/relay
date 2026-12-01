@@ -17,7 +17,7 @@ Two changes to the Timesheet, each its own phase:
   - Never both: once drafts are in view, making them again is a choice, not the next step, so it stays in the menu.
 - **Adjusting is optional and gets nothing new.** Drag, resize, Edit… (↵), Pin, Discard (⌫) and the Signals reason bar already cover it; nothing waits for it, and Accept works straight after Create.
 - **The Drafts menu keeps every row** (create, accept, discard, Auto-fit), so the menu still lists all a range can do. Its first row reads `Create drafts for …` with nothing in view and `Create drafts again for …` with drafts there, since it replaces the unpinned ones.
-- **Out of date stays where it is**: the summary's note with Regenerate (`WeekSummaryPresenter`). It's a note, not a step.
+- **Out of date**: the Timesheet's summary strip, where its note and Regenerate were, is gone (Dec 1); Create drafts again is the Drafts menu's first row.
 - **Discard stays in the menu** and on ⇧⌫: throwing drafts away is the exception, not a step.
 - **The decision is pure**: `draftStepTool(scope, where)` in `view-models/timesheetDraft.ts`, beside `acceptScope`, answers the tool (`{ id, icon, label, tooltip, command, params }`) or the Create one; `WeekPageContainer` passes it to the header, whose click runs the command by id. No new command, query or store, so the reference docs don't change.
 - **Same on every range**: Day, Week and Month show the same tool for what they show.
@@ -27,7 +27,6 @@ Two changes to the Timesheet, each its own phase:
 - `src/renderer/view-models/timesheetDraft.ts`: `draftStepTool`.
 - `src/renderer/containers/WeekPageContainer.tsx`: passes it as the header's `tools`, with the scope `useWeekDrafts` already works out (return it beside the menu).
 - `src/renderer/hooks/useDraftMenus.ts`: the first row's label by whether drafts are in view.
-- `src/renderer/presenters/WeekSummaryPresenter.tsx`: its comments say Accept is the header's.
 - `docs/plans/activity.md` › Drafts on the Timesheet, everywhere: the header's step tool; `docs/ui-structure.md` if it lists the Timesheet header's tools.
 - `data-testid`: `week-header-create-drafts`, `week-header-accept-drafts` (through `tools`' `week-header-<id>`).
 

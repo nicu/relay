@@ -20,7 +20,6 @@ import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
-import { WeekSummaryContainer } from './WeekSummaryContainer';
 
 /**
  * The user's worklogs on a calendar, by day, week or month, under the
@@ -131,7 +130,6 @@ export function WeekPageContainer() {
           onPluginAction={plugins.run}
         />
       }
-      toolbar={<WeekSummaryContainer />}
       body={body}
     />
   );

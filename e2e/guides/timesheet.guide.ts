@@ -10,7 +10,6 @@ test('the week and the month', async ({ page, shot }) => {
   // Last week is the one the demo has logged in full.
   await page.getByTestId('week-header-previous').click();
   await expect(page.getByTestId('worklog-block').first()).toBeVisible();
-  await expect(page.getByTestId('week-summary-row').first()).toBeVisible();
   await shot('timesheet/week');
 
   await page.getByTestId('week-header-range-month').click();

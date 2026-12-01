@@ -19,6 +19,8 @@ A page that shows what the user did, from Jira and from their linked repositorie
 
 ## Timesheet generation (next)
 
+Planned next: the header shows the step you’re on, Create drafts or Accept N, and days off are set from the Timesheet ([timesheet-steps.md](timesheet-steps.md)).
+
 - **Drafts, never straight to Jira**: `timesheet.generate` (⇧⌘G for this month; ⌘K: This Month, Last Month; Generate Drafts on the Timesheet, for the day, week or month it shows) runs `worklogDraftsGenerate { from, to }`, which makes draft worklogs kept locally (`worklog_drafts`, replacing the range's; undoable), shown on the Timesheet as dashed blocks beside the worklogs; the day's total counts only logged time. Accepting one is a `worklogAdd` through the outbox, so undo and offline work as for any worklog.
 - **Each working day filled to its hours** (working hours less the break), less what is already logged; days off (the calendar feed's out-of-office days too, docs/settings.md) and non-working days skipped.
 - **Days off show on the Timesheet**: a day off's column (day, week) or cell (month) is tinted a faint red (`--off-tint`, `--bad`'s hue) and its header names it after the date: the calendar event's title for a feed day, else Day off (`dayOffName`). A month's proportional cell leaves no empty room for hours on it. A day not worked (a weekend, by Settings › Region's working days) is set apart more faintly still (`--rest-tint`), in all three views.

@@ -1,0 +1,107 @@
+# Screen rework
+
+Status: Planned.
+
+Make the screens Relay has more useful, without adding pages. Each screen keeps its job; what changes is where facts Relay already works out are shown, and how lists are grouped. The mocks are in the "Relay Screens, Reworked" artifact (Nov 30, 2026). The Timesheet's own changes are [timesheet-steps.md](timesheet-steps.md).
+
+Out on purpose: a home screen that changes through the day, drafts that make themselves, gaps drawn on the Timesheet, Activity's signals on the Timesheet (Activity is a bird's-eye, debug view; the Timesheet stays light), meetings from the calendar feed, a weekly report.
+
+## How it runs
+
+- On a branch, one phase at a time: build, typecheck, lint, hand over; you use it for a few days on your own Jira; **keep or drop**, then the next. Each phase says what decides it.
+- Each change starts as the cheapest form that can be tried: a View option, a grouping, a rail, a tool. New groupings and views are added beside the existing ones; none is removed and no default changes.
+- Every list stays the shared issue list (or Inbox's), every action a command with a palette entry and a tool, every reason the same banner or pill it is elsewhere (docs/ui-structure.md).
+
+## Phase 1: Standup's rail, and one issue view everywhere
+
+### Standup gets Activity's rail
+
+Standup (Activity's Standup view) has no rail today (`railKind` returns null for `standup`, `shared/pages.ts`); only a peek opens its right side, and a line's evidence is behind the reason bar's Signals menu.
+
+- `railKind` gives Standup the `activity` rail: `ActivityBucketContainer`, the tree of signals by issue (`N Jira events · M commits`).
+- With a row selected, the rail shows that issue's signals on its line's day: the previous working day for a Yesterday or Carried line, today for a Today line (`standupPlaces` says which). A Blockers row shows the issue's signals on the latest day it has any, headed with that day.
+- With nothing selected, the rail shows the standup's previous working day, as Activity shows a picked day.
+- **The peek stays.** Selecting a row moves the rail to it; Space peeks at it over the rail, with everything an issue panel has (description, comments, attachments, the reason bar), and follows the cursor until Space or Esc closes it, as on a release's page. The header's toggle becomes the rail's (⌘I), as every page with a rail has; Space keeps the peek.
+- docs/ui-structure.md › Page layouts: Standup leaves "has none".
+
+**Keep if** you stop opening Signals or Activity while writing a standup.
+
+### The same issue facts at both sizes
+
+- **Development and Connections in the peek and the split panel**, folded to one line each (`IssueRailSectionsContainer`'s sections, as the issue page's rail draws them). Today `IssuePanelContainer` leaves them to the page's rail.
+- **The who-waits banner wherever the issue is shown**: `HandoverReasonContainer` is My work's peek reason only (`PEEK_REASONS`, `IssuePeekContainer`). It becomes the issue panel's own, shown in every peek, Inbox's panel and the issue page whenever the issue blocks someone or someone waits on it (the same `planHandover` reasons), under any page's own reason.
+- `e2e/reuse.spec.ts` asserts the banner and sections are the same in a peek, a split panel and a page.
+
+**Keep if** you stop opening an issue's page just to see its PR or who waits.
+
+### Tests
+
+`e2e/flows/standup.spec.ts`: the rail follows the selected row's day, a Blockers row's latest day, nothing selected; Space covers it. `e2e/reuse.spec.ts`: the banner and sections in each place. `src/shared/__tests__/pages.test.ts` for `railKind`.
+
+## Phase 2: two groupings
+
+Both are added to View's groupings: nothing is removed or replaced, and each page's default grouping stays as it is.
+
+### My work: Next
+
+A grouping My work alone offers (`OWN_GROUPINGS`, as `standup` is), from facts it already has:
+
+1. **Others wait on you**: issues with a handover reason (`planHandover`: blocks someone's open issue, a review, a mention, a release), strongest first; the row's who-waits pill as today.
+2. **In progress**: status category `indeterminate`.
+3. **Up next**: To Do issues in an open sprint, or in a release due within 14 days.
+4. **Later**: the rest, folded.
+
+An issue is in the first group it fits. `shared/issue-display.ts` (`ISSUE_GROUPINGS`), the grouping a pure function in `src/shared` with its unit test.
+
+**Keep if** you don't switch back to grouping by status.
+
+### Inbox: by issue
+
+A View grouping beside Type, Epic and None:
+
+- One row per issue: its key and title, the events it holds in one line (`PR merged · 2 comments · moved`), the newest's age, the count.
+- Groups: **Asks you** (the issue has an ask), then **Changed**.
+- Acting on the row acts on all of its items: E done, H snooze, U read, Not mine, ticking. One undo step.
+- Its panel opens the issue at the first unread event; the reason banner lists the items, newest last.
+- Rules, notifications and Inbox's count still count items, not rows (docs/rules.md).
+
+**Keep if** a morning Inbox takes fewer keys and you don't miss seeing events apart.
+
+### Tests
+
+Unit: the Next grouping's order and edge cases; Inbox's grouping by issue (`shared/inbox-items.ts`). `e2e/flows/`: My work grouped by Next on demo data; `e2e/flows/inbox.spec.ts`: Inbox by issue, Done on a row clears its items, undo brings them back.
+
+## Phase 3: the release page by why
+
+The release page pins one "Still open" group above the projects' groups. A new grouping in its View, **Readiness**, is added beside it (the default and the pinned group stay as they are); grouped by Readiness, the release's issues are:
+
+- **Blocked**: blocked by an open issue (`issue.blockedBy`) or in the workflow's Blocked column (`workflowColumns`), each naming its blocker.
+- **Not started**: status category `new`.
+- **In review or QA**: the workflow's review and QA columns.
+- **In progress**: the rest not done.
+- **Done**, folded.
+
+Release readiness's commands (Move to next release ⌥⌘V, Add ⇧⌥⌘V, Reopen ⇧⌥⌘R) get tools in the page's header, acting on the selection.
+
+**Keep if** a release check runs top to bottom without filtering.
+
+**Tests:** unit for the split (`shared/`, beside readiness); `e2e/flows/release-page.spec.ts`: a demo release's groups, Move to next from the header.
+
+## Phase 4: sidebar counts
+
+Only Inbox has a badge; My work shows its open count (`view-models/windowPage.ts`). Each work page shows the one count that asks for something, and nothing when it doesn't:
+
+- **My work**: `N waiting` (accented) when someone waits on you, else its open count as today.
+- **Triage**: untaken issues in followed projects.
+- **Timesheet**: `N drafts` this week, when there are any.
+- **Releases**: the nearest release at risk, by its name (`4.2 at risk`).
+
+Each from the query its page already reads (`windowPage` stays pure; the counts come in as inputs).
+
+**Keep if** you act on them; drop any you learn to ignore (Triage's is the likely one).
+
+**Tests:** unit for `windowPage`; an e2e that a count appears and goes when its cause does.
+
+## Open
+
+- Up next's window (14 days) and whether a sprint alone counts.

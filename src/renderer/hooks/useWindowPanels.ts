@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   pageLayout,
   panelWidthKind,
@@ -13,6 +14,7 @@ import { usePersistentState } from './usePersistentState';
 import { useResizableSize } from './useResizableSize';
 import { useNarrowerThan } from './useNarrowerThan';
 import { usePeek } from './usePeek';
+import { usePointerHeld } from './usePointerHeld';
 import { useTokenPx } from './useTokenPx';
 
 /**
@@ -44,8 +46,15 @@ export function useWindowPanels(page: PageView, selected = false) {
     !rail && (peekListView(page) !== null || page.searchQuery !== null);
   const [peeking, setPeeking] = usePeek(page.id);
   const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
-  const splitOpen =
-    layout === 'split' && (selected || !waitsForSelection(page));
+  // One that waits for a selection opens once the press that made it ends:
+  // a block dragged keeps its grid still until it's dropped. Open, it stays
+  // while something is selected.
+  const waits = layout === 'split' && waitsForSelection(page);
+  const held = usePointerHeld(waits);
+  const [shown, setShown] = useState(false);
+  const showsSelection = selected && (shown || !held);
+  useEffect(() => setShown(showsSelection), [showsSelection]);
+  const splitOpen = layout === 'split' && (!waits || showsSelection);
   const inspectorOpen = splitOpen || peeking || railOpen;
   const setRailOpen = (open: boolean) => {
     if (rail) setPanelsOpen((was) => ({ ...was, [rail]: open }));

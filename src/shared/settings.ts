@@ -235,6 +235,7 @@ export type SettingsSectionId =
   | 'repositories'
   | 'model'
   | 'access'
+  | 'plugins'
   | 'data'
   | 'about'
   /** Opened from About › Licenses; not in the nav. */
@@ -388,7 +389,7 @@ export const SETTINGS_NAV: {
   { name: 'Work', sections: ['schedule', 'timesheet'] },
   {
     name: 'Connections',
-    sections: ['jira', 'repositories', 'model', 'access'],
+    sections: ['jira', 'repositories', 'model', 'access', 'plugins'],
   },
   { name: 'Data', sections: ['data', 'about'] },
 ];
@@ -522,6 +523,13 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
       { id: 'access.who', title: 'Who can act on your data' },
       { id: 'access.openIn', title: 'Open in' },
     ],
+  },
+  {
+    id: 'plugins',
+    title: 'Plugins',
+    description:
+      'Plugins add commands and buttons to Relay. Ones you add are off until you turn them on in Access.',
+    groups: [{ id: 'plugins.installed', title: 'Installed' }],
   },
   {
     id: 'data',

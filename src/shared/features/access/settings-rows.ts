@@ -3,6 +3,33 @@
 import { settingRow } from '../../preferences';
 
 export const ACCESS_ROWS = [
+  // Settings › Plugins.
+  settingRow({
+    section: 'plugins',
+    group: 'plugins.installed',
+    order: 10,
+    id: 'plugins.folder',
+    label: 'Plugins folder',
+    paletteLabel: 'Plugins folder',
+    description:
+      'Copy a plugin’s folder (its plugin.json and index.js) into it to add it; delete it there to remove it.',
+    control: {
+      type: 'button',
+      label: 'Open folder',
+      command: 'plugins.openFolder',
+    },
+  }),
+  settingRow({
+    section: 'plugins',
+    group: 'plugins.installed',
+    order: 20,
+    id: 'plugins.refresh',
+    label: 'Refresh',
+    paletteLabel: 'Refresh plugins',
+    description:
+      'After adding, changing or deleting a plugin in the folder: Relay reads it again, and changed plugins start again with their new code.',
+    control: { type: 'button', label: 'Refresh', command: 'plugins.refresh' },
+  }),
   settingRow({
     section: 'access',
     group: 'access.mcpServer',

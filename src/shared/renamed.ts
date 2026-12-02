@@ -390,7 +390,7 @@ export const RENAMED: {
     flow: { to: 'general', since: '1.0.4' },
     assistant: { to: 'access', since: '1.0.4' },
     integrations: { to: 'access', since: '1.0.4' },
-    plugins: { to: 'access', since: '1.0.4' },
+    // `plugins` went into Access in 1.0.4 and is a section again (its folder).
   },
   settingsRow: {
     // Rows that moved: `settings.open { row }` with an old id lights the

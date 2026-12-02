@@ -31,7 +31,8 @@ describe('settings sections', () => {
 
   it('opens a section that went at the one that took its rows', () => {
     expect(currentSectionId('integrations')).toBe('access');
-    expect(currentSectionId('plugins')).toBe('access');
+    // Gone into Access in 1.0.4, a section again for the plugins folder.
+    expect(currentSectionId('plugins')).toBe('plugins');
     expect(currentSectionId('advanced')).toBe('appearance');
     expect(currentSectionId('model')).toBe('model');
     expect(currentSectionId('nope')).toBeUndefined();
@@ -46,7 +47,7 @@ describe('settings sections', () => {
       { name: 'Work', sections: ['schedule', 'timesheet'] },
       {
         name: 'Connections',
-        sections: ['jira', 'repositories', 'model', 'access'],
+        sections: ['jira', 'repositories', 'model', 'access', 'plugins'],
       },
       { name: 'Data', sections: ['data', 'about'] },
     ]);

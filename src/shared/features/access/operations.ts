@@ -2,7 +2,7 @@
 // plugins (docs/plugins.md), each with what it may do.
 
 import { z } from 'zod';
-import { command, oneOf, typed } from '../../operations';
+import { command, noInput, oneOf, typed } from '../../operations';
 import type { AccessLevel } from '../../access';
 import type { McpClientKind } from '../../mcp';
 import type { PluginOrigin } from '../../plugins/api';
@@ -97,6 +97,29 @@ export const ACCESS_COMMANDS = {
     title: 'Set plugin access',
     // One it doesn't know was dropped when stored: off, as no choice is.
     input: z.object({ plugin: z.string(), access: oneOf(LEVELS).catch('off') }),
+  }),
+  /**
+   * Settings › Plugins › Open folder: the folder installed plugins are
+   * copied into (made when missing), in the file manager (docs/plugins.md ›
+   * Installed plugins). Refresh picks up what changed there.
+   */
+  'plugins.openFolder': command({
+    host: 'main',
+    title: 'Open plugins folder',
+    palette: { section: 'app', keywords: 'install add extension import' },
+    input: noInput,
+  }),
+  /**
+   * Reads the plugins folder again: plugins copied in, changed or deleted
+   * there count from now; their processes start again with their new code.
+   * Answers the names of those it found.
+   */
+  'plugins.refresh': command({
+    host: 'main',
+    title: 'Refresh plugins',
+    palette: { section: 'app', keywords: 'reload plugins folder' },
+    input: noInput,
+    output: typed<{ plugins: string[] }>(),
   }),
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': command({

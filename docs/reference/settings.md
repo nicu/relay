@@ -117,6 +117,13 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `access.agentDefault` | Open in › Default app | select | `agentDefault` |  |
 | `access.claudeCodeIn` | Open in › Claude Code opens in | segmented | `claudeCodeIn` |  |
 
+### Plugins (`plugins`)
+
+| row | label | control | preference | shown when |
+| --- | --- | --- | --- | --- |
+| `plugins.folder` | Installed › Plugins folder | button |  |  |
+| `plugins.refresh` | Installed › Refresh | button |  |  |
+
 ## Data
 
 ### Data & privacy (`data`)

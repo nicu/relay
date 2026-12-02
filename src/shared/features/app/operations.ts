@@ -7,6 +7,7 @@ import { command, noInput, oneOf, typed } from '../../operations';
 import { SETUP_STEPS } from '../../setup';
 import type { ThemePreference } from '../../window-frame';
 import type { Toast } from '../../undo';
+import type { Notice } from '../../notices';
 import type { Action } from '../../rules/model';
 import type { MutationName } from '../../data/mutations';
 import type { IssueListView } from '../../data/topics';
@@ -141,6 +142,16 @@ export const APP_COMMANDS = {
     host: 'main',
     title: 'Close message',
     input: noInput,
+  }),
+  /**
+   * Tells the user something (docs/plans/notifications.md): a desktop
+   * notification, the window's toast, or both, by whether a window is in
+   * front (`planNotice`). A click runs `open` in the main window.
+   */
+  'notify.post': command({
+    host: 'main',
+    title: 'Notify',
+    input: typed<Notice>(),
   }),
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
   'app.reportIssue': command({

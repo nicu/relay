@@ -74,6 +74,7 @@ describe('demo mode', () => {
       { path: '/x/notes.md', content: 'x', mode: 0o644 },
     ]);
     outbound.notify({
+      key: 'rules:1',
       title: 'ONE-1 moved',
       body: '',
       silent: true,
@@ -96,6 +97,7 @@ describe('demo mode', () => {
     expect(outbound.openAtLogin()).toBe(true);
     expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(true);
     outbound.notify({
+      key: 'rules:1',
       title: 'ONE-1 moved',
       body: '',
       silent: true,

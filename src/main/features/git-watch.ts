@@ -21,7 +21,6 @@ import { issueKeysIn } from '../../shared/issue-key';
 import type { Repository } from '../../shared/assistant';
 import { git } from '../assistant/tools/run';
 import type { AppContext } from '../core/context';
-import { runInMainWindow } from '../windows/open-main';
 
 /** A repository's branches as git has them now; null when it can't be read. */
 export async function readBranches(
@@ -117,31 +116,27 @@ export function registerGitWatch(
       event.type === 'branch'
         ? `${event.key} has a new branch, ${event.branch}`
         : `${event.key}'s branch ${event.branch} is merged`;
+    // It asks for something: shown whether or not Relay is in front, its
+    // toast waiting until answered.
+    const run = {
+      id: 'playbooks.open' as const,
+      params: { id: playbook.id, key: event.key },
+    };
     void commands.run(
-      'app.toast',
+      'notify.post',
       {
+        key: `git:${event.type}:${event.key}:${event.branch}`,
+        title: `${playbook.name} on ${event.key}?`,
+        body: `${what}.`,
         message: `${what}. Run “${playbook.name}”?`,
+        issueKey: event.key,
+        open: run,
+        actions: [{ label: `Run ${playbook.name}`, call: run }],
+        when: 'always',
         sticky: true,
-        action: {
-          label: `Run ${playbook.name}`,
-          command: 'playbooks.open',
-          params: { id: playbook.id, key: event.key },
-        },
       },
       null,
     );
-    if (prefs.notifyFor !== 'off') {
-      context.outbound.notify({
-        title: `${playbook.name} on ${event.key}?`,
-        body: `${what}.`,
-        silent: prefs.sound === 'off',
-        onClick: () =>
-          void runInMainWindow(context, 'playbooks.open', {
-            id: playbook.id,
-            key: event.key,
-          }),
-      });
-    }
   };
 
   /** Reads a repository again: what changed since the last read, offered. */

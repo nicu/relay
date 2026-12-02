@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { STARTER_PLAYBOOKS } from '../../../shared/playbooks';
 import { readBranches, registerGitWatch } from '../git-watch';
+import type { Notice } from '../../../shared/notices';
 
 vi.mock('electron', () => {
   throw new Error('The git watcher needs no Electron.');
@@ -45,7 +46,7 @@ function tempRepo() {
 }
 
 function setup(repo: { id: string; name: string; path: string }) {
-  const toasts: { message: string; action?: { params: unknown } }[] = [];
+  const notices: Notice[] = [];
   const settings = new Map<string, unknown>();
   const prefs = {
     ...DEFAULT_PREFERENCES,
@@ -65,19 +66,17 @@ function setup(repo: { id: string; name: string; path: string }) {
       commands: {
         handle: () => undefined,
         run: async (id: string, params: never) => {
-          if (id === 'app.toast') toasts.push(params);
+          if (id === 'notify.post') notices.push(params);
         },
       },
       scope: { interval: () => undefined, add: () => undefined },
-      outbound: { notify: () => undefined },
-      windows: { open: () => undefined },
     } as never,
     {
       issue: (key) => (key === 'INS-7' ? { summary: 'Refunds' } : null),
       watchFolder: () => null,
     },
   );
-  return { toasts, rescan: watcher.rescan };
+  return { notices, rescan: watcher.rescan };
 }
 
 describe('readBranches', () => {
@@ -98,29 +97,36 @@ describe('the git watcher', () => {
   it('baselines, then offers Start work on a new branch and Ready for review on its merge, once each', async () => {
     const { repo, git, commit } = tempRepo();
     git('branch', 'ins-7-old');
-    const { toasts, rescan } = setup(repo);
+    const { notices, rescan } = setup(repo);
     // The first read: branches already there offer nothing.
     await rescan();
-    expect(toasts).toEqual([]);
+    expect(notices).toEqual([]);
 
     git('checkout', '-q', '-b', 'ins-7-refunds');
     // Another site's issue (not stored here): nothing.
     git('branch', 'other-99-x');
     commit('INS-7 Refunds');
     await rescan();
-    expect(toasts.map((toast) => toast.message)).toEqual([
+    expect(notices.map((notice) => notice.message)).toEqual([
       'INS-7 has a new branch, ins-7-refunds. Run “Start work”?',
     ]);
-    expect(toasts[0].action?.params).toEqual({
-      id: 'start-work',
-      key: 'INS-7',
+    // It asks: shown whether or not Relay is in front, until answered.
+    expect(notices[0]).toMatchObject({
+      title: 'Start work on INS-7?',
+      when: 'always',
+      sticky: true,
+      open: {
+        id: 'playbooks.open',
+        params: { id: 'start-work', key: 'INS-7' },
+      },
+      actions: [{ label: 'Run Start work' }],
     });
 
     git('checkout', '-q', 'main');
     git('merge', '-q', '--no-ff', '-m', 'Merge INS-7', 'ins-7-refunds');
     await rescan();
     await rescan();
-    expect(toasts.map((toast) => toast.message).slice(1)).toEqual([
+    expect(notices.map((notice) => notice.message).slice(1)).toEqual([
       "INS-7's branch ins-7-refunds is merged. Run “Ready for review”?",
     ]);
   });

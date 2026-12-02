@@ -415,6 +415,12 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `nav.timesheet` | window | no | `Mod+4` | Timesheet |
 | `nav.triage` | window | no | `Mod+3` | Triage |
 
+## notify
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `notify.post` | main | no |  | Notify |
+
 ## outbox
 
 | command | host | outside callers | keys | title |

@@ -13,6 +13,8 @@ import type { SafeLink } from './links';
 
 /** A desktop notification, and what clicking it does. */
 export interface OutboundNotification {
+  /** One showing per key: a new one replaces it. */
+  key: string;
   title: string;
   body: string;
   silent: boolean;

@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import type { Notice, WindowFocus } from '../../../shared/notices';
+import { DEFAULT_PREFERENCES } from '../../../shared/settings';
+import type { Toast } from '../../../shared/undo';
+import { registerNotices } from '../notices';
+
+function setup(window: WindowFocus) {
+  const stores = new Map<string, unknown>([
+    ['app.preferences', DEFAULT_PREFERENCES],
+  ]);
+  const handlers = new Map<string, (params: Notice) => void>();
+  const power = new Map<string, () => void>();
+  const shown: { key: string; title: string; onClick(): void }[] = [];
+  const history: { title: string }[] = [];
+  const ran: { id: string; params: unknown }[] = [];
+  const focus = { window };
+  registerNotices(
+    {
+      commands: {
+        handle: (id: string, fn: (params: Notice) => void) =>
+          void handlers.set(id, fn),
+        run: async (id: string, params: unknown) =>
+          void ran.push({ id, params }),
+      },
+      stores: {
+        get: (id: string) => stores.get(id),
+        set: (id: string, value: unknown) => void stores.set(id, value),
+      },
+      outbound: { notify: (note: (typeof shown)[number]) => shown.push(note) },
+      // The main window, there and loaded.
+      windows: {
+        get: () => ({ webContents: { isLoading: () => false } }),
+        open: () => ({ webContents: { isLoading: () => false } }),
+      },
+    } as never,
+    {
+      window: () => focus.window,
+      history: { add: (entries) => void history.push(...entries) },
+      power: { on: (event, listener) => void power.set(event, listener) },
+      now: () => 1000,
+    },
+  );
+  const post = (notice: Notice) => handlers.get('notify.post')!(notice);
+  const toast = () => stores.get('app.toast') as Toast | null | undefined;
+  return { post, toast, shown, history, ran, power, focus };
+}
+
+const branch: Notice = {
+  key: 'git:branch:INS-7:ins-7-refunds',
+  title: 'Start work on INS-7?',
+  message: 'INS-7 has a new branch. Run “Start work”?',
+  open: { id: 'playbooks.open', params: { id: 'start-work', key: 'INS-7' } },
+  when: 'always',
+  sticky: true,
+};
+const update: Notice = {
+  key: 'rules:1',
+  title: 'INS-7 Refunds',
+  body: 'Misi changed status',
+  open: { id: 'issues.peek', params: { key: 'INS-7' } },
+  when: 'unfocused',
+};
+
+describe('notify.post', () => {
+  it('in front: an update is only the toast, with Open', () => {
+    const { post, toast, shown } = setup('focused');
+    post(update);
+    expect(shown).toEqual([]);
+    expect(toast()).toMatchObject({
+      message: 'INS-7 Refunds · Misi changed status',
+      action: { label: 'Open', call: update.open },
+    });
+  });
+
+  it('away: a notification, kept in the history, whose click opens it and closes its toast', async () => {
+    const { post, toast, shown, history, ran } = setup('unfocused');
+    post(branch);
+    expect(shown.map((note) => note.key)).toEqual([branch.key]);
+    expect(history.map((entry) => entry.title)).toEqual([branch.title]);
+    expect(toast()?.sticky).toBe(true);
+    shown[0].onClick();
+    expect(toast()).toBeNull();
+    await Promise.resolve();
+    expect(ran).toEqual([{ id: 'playbooks.open', params: branch.open.params }]);
+  });
+
+  it('a notice that keeps its own history adds none', () => {
+    const { post, history } = setup('hidden');
+    post({ ...update, history: false });
+    expect(history).toEqual([]);
+  });
+
+  it('locked: held, then shown on unlock', () => {
+    const { post, shown, power } = setup('unfocused');
+    power.get('lock-screen')!();
+    post(update);
+    expect(shown).toEqual([]);
+    power.get('unlock-screen')!();
+    expect(shown.map((note) => note.key)).toEqual([update.key]);
+  });
+});

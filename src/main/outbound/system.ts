@@ -24,6 +24,14 @@ import {
   type OutboundSystem,
 } from './outbound';
 
+/**
+ * The notifications showing, by key: kept so their clicks still arrive (one
+ * nothing holds can be collected, and its click lost), and so a new one with
+ * the same key replaces it. The oldest go past a few dozen.
+ */
+const showing = new Map<string, Notification>();
+const KEEP_SHOWING = 30;
+
 let icon: NativeImage | undefined;
 /** assets/icons/icon.png, made once on first use. */
 const notificationIcon = () =>
@@ -98,7 +106,7 @@ const electronSystem: OutboundSystem = {
     globalShortcut.register(accelerator, run),
   unregisterShortcut: (accelerator) => globalShortcut.unregister(accelerator),
   unregisterShortcuts: () => globalShortcut.unregisterAll(),
-  notify: ({ onClick, ...options }) => {
+  notify: ({ key, onClick, ...options }) => {
     if (!Notification.isSupported()) return;
     // The app's own black and white icon, built in, so no system's cached
     // icon shows instead (macOS always shows the app bundle's icon).
@@ -106,7 +114,21 @@ const electronSystem: OutboundSystem = {
       ...options,
       ...(process.platform === 'darwin' ? {} : { icon: notificationIcon() }),
     });
-    notification.on('click', onClick);
+    const forget = () => {
+      if (showing.get(key) === notification) showing.delete(key);
+    };
+    notification.on('click', () => {
+      forget();
+      onClick();
+    });
+    notification.on('close', forget);
+    showing.get(key)?.close();
+    showing.delete(key);
+    showing.set(key, notification);
+    for (const old of showing.keys()) {
+      if (showing.size <= KEEP_SHOWING) break;
+      showing.delete(old);
+    }
     notification.show();
   },
   relaunch: () => app.relaunch(),

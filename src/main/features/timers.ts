@@ -32,7 +32,6 @@ import {
   type TimersState,
 } from '../../shared/timers';
 import type { AppContext } from '../core/context';
-import { runInMainWindow } from '../windows/open-main';
 import type { TimerRepository } from '../db/timers';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
@@ -143,23 +142,26 @@ export function registerTimers(
   // Each suggestion is told once (a notification), never again for the same end.
   const told = new Set<string>(context.settings.get('timers.told') ?? []);
   const tell = (next: TimersState) => {
-    const prefs = stores.get('app.preferences');
     for (const [id, suggested] of Object.entries(next.suggested ?? {})) {
       const once = `${id}@${suggested.at}`;
       if (told.has(once)) continue;
       told.add(once);
       context.settings.set('timers.told', [...told].slice(-50));
       const entry = next.entries.find((one) => one.id === id);
-      if (!entry || prefs.notifyFor === 'off') continue;
-      context.outbound.notify({
-        title: `Still working on ${entry.issueKey}?`,
-        body: `Its timer runs on, but ${suggested.reason}. End it then, or keep it running.`,
-        silent: prefs.sound === 'off',
-        onClick: () =>
-          void runInMainWindow(context, 'timers.show', {
-            key: entry.issueKey,
-          }),
-      });
+      if (!entry) continue;
+      // It asks for something: shown whether or not Relay is in front.
+      void context.commands.run(
+        'notify.post',
+        {
+          key: `timer:${id}`,
+          title: `Still working on ${entry.issueKey}?`,
+          body: `Its timer runs on, but ${suggested.reason}. End it then, or keep it running.`,
+          issueKey: entry.issueKey,
+          open: { id: 'timers.show', params: { key: entry.issueKey } },
+          when: 'always',
+        },
+        null,
+      );
     }
   };
 

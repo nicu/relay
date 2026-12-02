@@ -1,0 +1,119 @@
+// Notices (docs/plans/notifications.md): `notify.post`, the one way anything
+// tells the user something. `planNotice` decides from the window's state
+// whether it's a desktop notification, the window's toast, both, or held
+// while the screen is locked; this shows it. A click runs the notice's
+// `open` in the main window, and closes the toast it put up.
+
+import type { CommandCall } from '../../shared/commands';
+import {
+  noticeAction,
+  noticeMessage,
+  planNotice,
+  type Notice,
+  type WindowFocus,
+} from '../../shared/notices';
+import { TOAST_MS } from '../../shared/undo';
+import type { AppContext } from '../core/context';
+import type { NotificationRepository } from '../db/notifications';
+import { inQuietHours } from '../rules/hold';
+import { runInMainWindow } from '../windows/open-main';
+
+/** macOS system sound for Settings → Sound "Subtle". */
+const SUBTLE_SOUND = 'Tink';
+
+export function registerNotices(
+  context: AppContext,
+  deps: {
+    /** Whether a Relay window is in front, the main one behind others, or none showing. */
+    window: () => WindowFocus;
+    /** The notifications history (MCP `get_notifications`). */
+    history: Pick<NotificationRepository, 'add'>;
+    /** The screen locking and unlocking (tests: none). */
+    power?: {
+      on(event: 'lock-screen' | 'unlock-screen', listener: () => void): void;
+    };
+    now?: () => number;
+  },
+) {
+  const { commands, stores, outbound } = context;
+  const now = deps.now ?? Date.now;
+  let locked = false;
+  /** Waiting for the screen to unlock, the latest per key. */
+  const held = new Map<string, Notice>();
+  /** The toast a notice put up: its notification's click closes it. */
+  let toasted: { key: string; id: number } | null = null;
+
+  const run = (call: CommandCall) =>
+    void runInMainWindow(context, call.id, call.params);
+
+  const closeToast = (key: string) => {
+    if (toasted?.key !== key) return;
+    if (stores.get('app.toast')?.id === toasted.id)
+      stores.set('app.toast', null);
+    toasted = null;
+  };
+
+  const toast = (notice: Notice) => {
+    const id = now();
+    const { label, call } = noticeAction(notice);
+    stores.set('app.toast', {
+      id,
+      message: noticeMessage(notice),
+      action: { label, call },
+      ...(notice.sticky ? { sticky: true } : {}),
+    });
+    toasted = { key: notice.key, id };
+    if (notice.sticky) return;
+    setTimeout(() => {
+      if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
+    }, TOAST_MS);
+  };
+
+  const show = (notice: Notice) => {
+    const prefs = stores.get('app.preferences');
+    const at = now();
+    const plan = planNotice(notice, {
+      window: deps.window(),
+      locked,
+      notifyOff: prefs.notifyFor === 'off',
+      quiet: inQuietHours(prefs.quietHours, at),
+    });
+    if (plan.toast) toast(notice);
+    if (plan.hold) held.set(notice.key, notice);
+    if (!plan.system) return;
+    if (notice.history !== false)
+      deps.history.add([
+        {
+          at,
+          batch: at,
+          title: notice.title,
+          body: notice.body,
+          issueKey: notice.issueKey,
+        },
+      ]);
+    outbound.notify({
+      key: notice.key,
+      title: notice.title,
+      body: notice.body ?? '',
+      silent: prefs.sound === 'off',
+      // Default: the system sound; "Subtle": a soft one (macOS).
+      ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
+      onClick: () => {
+        closeToast(notice.key);
+        run(notice.open);
+      },
+    });
+  };
+
+  commands.handle('notify.post', (notice) => show(notice));
+
+  deps.power?.on('lock-screen', () => {
+    locked = true;
+  });
+  deps.power?.on('unlock-screen', () => {
+    locked = false;
+    const waiting = [...held.values()];
+    held.clear();
+    for (const notice of waiting) show(notice);
+  });
+}

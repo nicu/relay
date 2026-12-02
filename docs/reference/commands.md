@@ -319,6 +319,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `issues.move` | main | jira |  | Move issue |
 | `issues.moveAsks` | main | no |  | Move requirements |
 | `issues.moveMany` | main | no |  | Move issues |
+| `issues.moveNow` | main | jira |  | Move issue now |
 | `issues.moveToColumn` | window | no |  | Move to column |
 | `issues.moveWithFields` | window | no |  | Move… |
 | `issues.newDraftKey` | main | no |  | New issue draft key |

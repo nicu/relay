@@ -106,6 +106,7 @@ describe('Settings', () => {
         builtIn: true,
         error: null,
         stopped: null,
+        running: [],
       },
     ] as never);
     const { user, bridge } = renderApp(

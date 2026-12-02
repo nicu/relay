@@ -173,6 +173,14 @@ export type CommandCall =
   | { [K in CommandId]: { id: K; params: CommandParams<K> } }[CommandId]
   | { id: PlainCommandId; params?: undefined };
 
+/**
+ * A command to run once another is done (the Move dialog's `then`). An
+ * interface, so a command's own params may hold one.
+ */
+export interface FollowUp {
+  call: CommandCall;
+}
+
 export interface CommandSpec<K extends CommandId = CommandId> {
   host: CommandHost;
   /** Menu label and command palette title. */

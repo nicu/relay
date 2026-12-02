@@ -54,6 +54,11 @@ export interface PluginContribution {
   /** A Lucide icon's name (`file-down`). */
   icon: string;
   priority: PluginPriority;
+  /**
+   * `when.statuses`: shown only on an issue in one of these statuses (by
+   * name, any case); none, on every one. Read without running the plugin.
+   */
+  statuses?: string[];
 }
 
 export interface PluginManifest {
@@ -178,12 +183,21 @@ function contributionOf(
   const priority = raw.priority ?? 'normal';
   if (!PRIORITIES.includes(priority as PluginPriority))
     throw new Error(`${where}.priority must be low, normal or high.`);
+  if (raw.when !== undefined && !isRecord(raw.when))
+    throw new Error(`${where}.when must be an object.`);
+  const statuses =
+    raw.when?.statuses === undefined
+      ? undefined
+      : listOf(raw.when.statuses, `${where}.when.statuses`).map((name, at) =>
+          text(name, `${where}.when.statuses[${at}]`),
+        );
   return {
     slot: slot as PluginSlotId,
     command,
     title: text(raw.title, `${where}.title`),
     icon,
     priority: priority as PluginPriority,
+    ...(statuses ? { statuses } : {}),
   };
 }
 
@@ -278,4 +292,6 @@ export interface PluginInfo {
    * it (`plugins.restart`): its buttons stay drawn, disabled.
    */
   stopped: string | null;
+  /** Its commands running now, and the issue each runs on (its context's or params' `key`). */
+  running: { command: string; key: string | null }[];
 }

@@ -3,3 +3,10 @@
   flex-wrap: wrap;
   gap: var(--sp-4);
 }
+
+/* The status chip and plugins' buttons beside it. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}

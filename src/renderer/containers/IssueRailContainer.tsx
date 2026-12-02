@@ -2,6 +2,7 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
+import { useStatusActions } from '../hooks/useStatusActions';
 import { useStore } from '../hooks/useStore';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { Loader } from '../primitives';
@@ -24,6 +25,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
   const data = details.data;
   const editor = useRailFieldEditor(issueKey);
   const { offScreen } = useStore('jira.siteFields');
+  const statusActions = useStatusActions(data?.issue);
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
@@ -42,6 +44,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
         editor,
         openRelease: (name) => void runCommand('releases.open', { name }),
         offScreen: offScreen[issueKeyProject(data.issue.key)],
+        statusActions,
       })}
       related
     />

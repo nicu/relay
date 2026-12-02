@@ -1,6 +1,6 @@
 # Installed plugins and a status walk
 
-Status: Building. Phase 1 (the plugins folder) is built; phases 2 and 3 are next.
+Status: Building. Phases 1 and 2 are built; phase 3 (the example plugin) is next.
 
 A team's own plugin, not shipped with Relay, walks an issue through its workflow's statuses (Construction's many steps) one move at a time. Relay gains what it needs to load and draw such a plugin; the plugin itself is an example in `examples/`.
 
@@ -23,5 +23,5 @@ A team's own plugin, not shipped with Relay, walks an issue through its workflow
 On a branch, each tried before the next.
 
 1. **The plugins folder** (built): Settings › Plugins › Open folder and Refresh, loading the plugins there, no time limit (docs/plugins.md › Installed plugins).
-2. **The slot and the waiting move**: `issue.status` with `when` and the in-progress icon; `issues.moveNow`; asks reopening the dialog and running the command again.
+2. **The slot and the waiting move** (built, docs/plugins.md › Commands and slots): `issue.status` with `when` and the in-progress icon; `issues.moveNow`; `moveAsks` opening the Move dialog, whose `then` runs the command again.
 3. **The example plugin** in `examples/status-walk/`, imported and tried on Construction.

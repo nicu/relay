@@ -136,6 +136,11 @@ export function MoveIssueContainer({
       ...(time && !withMove ? { logFirst: time } : {}),
       checked: true,
       approves: request.approves,
+    }).then((moved) => {
+      // Made: what was waiting on it goes on (a plugin's walk).
+      const then = request.then?.call;
+      if (moved?.state === 'moved' && then)
+        void runCommand(then.id, then.params);
     });
   };
 

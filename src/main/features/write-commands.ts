@@ -41,6 +41,9 @@ import { errorMessage } from '../../shared/errors';
  * (automation) isn't recorded. Choosing or asking (a status menu, a move's
  * dialog) stays the window's: it reads the outcome these return.
  */
+/** How long a move sent now waits for Jira before it answers `queued`. */
+const MOVE_NOW_WAIT = 120_000;
+
 export function registerWriteCommands(
   context: AppContext,
   write: Write,
@@ -643,6 +646,24 @@ export function registerWriteCommands(
     return { state: 'moved' };
   };
   commands.handle('issues.move', move);
+
+  // A move sent to Jira at once, answering what Jira did: a plugin walking
+  // statuses one move at a time (docs/plans/status-walk-plugin.md) moves on
+  // only once Jira has the one before.
+  commands.handle('issues.moveNow', async ({ key, statusId }, origin) => {
+    const moved = await move({ key, statusId }, origin);
+    if (moved.state !== 'moved') return moved;
+    const [pushed] = await outbox.whenPushed(
+      [{ key, kind: 'transition' }],
+      MOVE_NOW_WAIT,
+    );
+    if (pushed.state === 'failed')
+      return { state: 'refused' as const, error: pushed.error };
+    if (pushed.state === 'queued') return { state: 'queued' as const };
+    const status =
+      runQuery(queries, 'issueFields', { key }).data?.issue.status ?? null;
+    return { state: 'moved' as const, status };
+  });
 
   // A rule's Jira action, once the user agrees: the same verbs anyone runs.
   commands.handle('rules.approveAsk', async ({ id }, origin) => {

@@ -8,20 +8,21 @@ import {
 } from '../primitives';
 import type { IssueLabelsView } from '../view-models/issuePanel';
 import styles from './IssueLabelsPresenter.module.css';
+import { StatusActionsPresenter } from './StatusActionsPresenter';
 
 const syncMark = (view: SyncMarkView | undefined, testId: string) =>
   view && <SyncMark testId={testId} state={view.state} title={view.title} />;
 
 /**
  * An issue's status, the first chip; the issue header's too. Opens the
- * status menu when it can change.
+ * status menu when it can change. Plugins' buttons follow it.
  */
 export function StatusChipPresenter({
   status,
 }: {
   status: IssueLabelsView['status'];
 }) {
-  return (
+  const chip = (
     <Chip
       variant="outlined"
       lead={<PropDotMark dot={{ status: status.kind }} />}
@@ -32,6 +33,13 @@ export function StatusChipPresenter({
     >
       {status.name}
     </Chip>
+  );
+  if (!status.actions?.length) return chip;
+  return (
+    <span className={styles.status}>
+      {chip}
+      <StatusActionsPresenter actions={status.actions} />
+    </span>
   );
 }
 

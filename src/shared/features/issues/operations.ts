@@ -8,6 +8,7 @@ import type {
   EditableField,
   LinkSide,
   MoveFieldKind,
+  IssueStatus,
   MoveOutcome,
   StatusCategory,
 } from '../../data/models';
@@ -128,6 +129,27 @@ export const ISSUE_COMMANDS = {
       approves: z.string().optional(),
     }),
     output: typed<MoveOutcome>(),
+  }),
+  /**
+   * A move sent to Jira at once, answering what Jira did: `moved` with the
+   * status the issue is in now, `refused` with Jira's reason, `queued` when
+   * Jira can't be asked now (offline, signed out, slow), or what the move's
+   * screen asks (`asks`: nothing happened). Made as `issues.move` makes it
+   * (local first, through the outbox, an undo step from a window). For a
+   * plugin walking statuses one move at a time
+   * (docs/plans/status-walk-plugin.md).
+   */
+  'issues.moveNow': command({
+    effect: 'jira',
+    host: 'main',
+    title: 'Move issue now',
+    input: z.object({ key, statusId: z.string() }),
+    output: typed<
+      | { state: 'moved'; status: IssueStatus | null }
+      | { state: 'refused'; error: string }
+      | { state: 'queued' }
+      | Exclude<MoveOutcome, { state: 'moved' }>
+    >(),
   }),
   'issues.sprintChoices': command({
     // What MCP's tools run.

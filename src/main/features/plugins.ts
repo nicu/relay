@@ -15,7 +15,7 @@ import {
   type PluginInfo,
   type PluginManifest,
 } from '../../shared/plugins/manifest';
-import type { PluginFile } from '../../shared/plugins/api';
+import type { PluginFile, PluginMoveAsks } from '../../shared/plugins/api';
 import { isEqual } from '../../shared/equal';
 import worklogsCsv from '../../plugins/worklogs-csv/plugin.json';
 import type { AppContext } from '../core/context';
@@ -37,6 +37,25 @@ import {
   installedPlugins,
   type InstalledPlugin,
 } from '../plugins/install';
+
+/** The issue a plugin's run is about: its slot context's `key`, else its params'. */
+const keyOf = (...from: unknown[]): string | null => {
+  for (const one of from) {
+    const key = (one as { key?: unknown } | null | undefined)?.key;
+    if (typeof key === 'string') return key.toUpperCase();
+  }
+  return null;
+};
+
+/** A command's answer that a move it made asks for more (`PluginMoveAsks`). */
+const moveAsksOf = (result: unknown) => {
+  const asks = (result as Partial<PluginMoveAsks> | null | undefined)?.moveAsks;
+  return asks &&
+    typeof asks.key === 'string' &&
+    typeof asks.statusId === 'string'
+    ? asks
+    : null;
+};
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
 const BUILT_IN: unknown[] = [worklogsCsv];
@@ -88,6 +107,8 @@ export function registerPlugins(
     if (!dir) throw new Error(`${id} is no longer in the plugins folder.`);
     return dir;
   };
+  /** Commands running now, each with the issue it runs on (the status button's spinner). */
+  const running: { plugin: string; command: string; key: string | null }[] = [];
   const errors = new Map<string, string>();
   /** Plugins whose process crashed or hung, and why, until restarted. */
   const stopped = new Map<string, string>();
@@ -104,6 +125,9 @@ export function registerPlugins(
       builtIn: builtIn(manifest),
       error: errors.get(manifest.id) ?? null,
       stopped: stopped.get(manifest.id) ?? null,
+      running: running
+        .filter((run) => run.plugin === manifest.id)
+        .map(({ command, key }) => ({ command, key })),
     }));
   stores.define('plugins.list', list());
   const publish = () => stores.set('plugins.list', list());
@@ -219,6 +243,10 @@ export function registerPlugins(
       const byWindow = !!from.window && origin !== 'tool';
       if (byWindow)
         windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
+      // Running, on its issue: the status button's spinner, wherever it shows.
+      const run = { plugin: manifest.id, command, key: keyOf(context, params) };
+      running.push(run);
+      publish();
       try {
         const result = await hostOf(manifest).run(named.name, {
           params: params ?? null,
@@ -226,6 +254,24 @@ export function registerPlugins(
           origin: origin ?? (from.window ? 'window' : 'automation'),
         });
         if (errors.delete(manifest.id)) publish();
+        // A move it made asks for more: from a window, Relay's own Move
+        // dialog for it, and once it's made the same command again.
+        const asks = moveAsksOf(result);
+        if (asks && from.window)
+          void commands.run(
+            'issues.moveWithFields',
+            {
+              key: asks.key,
+              statusId: asks.statusId,
+              then: {
+                call: {
+                  id: 'plugins.run',
+                  params: { command, params, context, origin },
+                },
+              },
+            },
+            from.window,
+          );
         return result;
       } catch (error) {
         errorLog.record({
@@ -248,6 +294,8 @@ export function registerPlugins(
       } finally {
         if (byWindow)
           windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 1) - 1);
+        running.splice(running.indexOf(run), 1);
+        publish();
       }
     },
   );

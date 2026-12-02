@@ -28,6 +28,7 @@ const plugin = (over: Record<string, unknown> = {}, access = 'read') => ({
   builtIn: true,
   error: null,
   stopped: null,
+  running: [],
 });
 
 describe('a plugin’s command, as a tool', () => {

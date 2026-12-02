@@ -158,7 +158,18 @@ export function registerTimers(
           body: `Its timer runs on, but ${suggested.reason}. End it then, or keep it running.`,
           issueKey: entry.issueKey,
           open: { id: 'timers.show', params: { key: entry.issueKey } },
+          // The sidebar's own answer: stop it where it probably ended.
+          actions: [
+            {
+              label: `End at ${formatClock(suggested.at, stores.get('app.preferences').timeFormat)}`,
+              call: {
+                id: 'timers.stop',
+                params: { ids: [id], at: suggested.at },
+              },
+            },
+          ],
           when: 'always',
+          attention: 'once',
         },
         null,
       );

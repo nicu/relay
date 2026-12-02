@@ -1,8 +1,9 @@
 // Notices (docs/plans/notifications.md): `notify.post`, the one way anything
 // tells the user something. `planNotice` decides from the window's state
 // whether it's a desktop notification, the window's toast, both, or held
-// while the screen is locked; this shows it. A click runs the notice's
-// `open` in the main window, and closes the toast it put up.
+// while the screen is locked, and whether the dock bounces or the taskbar
+// flashes; this shows it. A click runs the notice's `open` in the main
+// window, a button its own command; either closes the toast it put up.
 
 import type { CommandCall } from '../../shared/commands';
 import {
@@ -80,6 +81,7 @@ export function registerNotices(
     });
     if (plan.toast) toast(notice);
     if (plan.hold) held.set(notice.key, notice);
+    if (plan.attention) outbound.attention(plan.attention);
     if (!plan.system) return;
     if (notice.history !== false)
       deps.history.add([
@@ -98,9 +100,18 @@ export function registerNotices(
       silent: prefs.sound === 'off',
       // Default: the system sound; "Subtle": a soft one (macOS).
       ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
+      sticky: notice.sticky,
+      // Where the system shows buttons (docs/plans/notifications.md › Buttons).
+      actions: notice.actions?.map((action) => action.label),
       onClick: () => {
         closeToast(notice.key);
         run(notice.open);
+      },
+      onAction: (index) => {
+        const action = notice.actions?.[index];
+        if (!action) return;
+        closeToast(notice.key);
+        run(action.call);
       },
     });
   };

@@ -20,8 +20,17 @@ export interface OutboundNotification {
   silent: boolean;
   /** A system sound by name (macOS). */
   sound?: string;
+  /** Stays until acted on (Windows, Linux; macOS: the Alerts style). */
+  sticky?: boolean;
+  /** Its buttons' labels (macOS: a signed app in the Alerts style; Windows). */
+  actions?: string[];
   onClick(): void;
+  /** A button, by its index in `actions`. */
+  onAction?(index: number): void;
 }
+
+/** Drawing the eye to Relay: a bounce or flash once, or until it's in front. */
+export type AttentionLevel = 'once' | 'until-focused';
 
 /** A response: its status and its body, chunk by chunk. */
 export interface Fetched {
@@ -53,6 +62,10 @@ export interface OutboundSystem {
   unregisterShortcut(accelerator: string): void;
   unregisterShortcuts(): void;
   notify(notification: OutboundNotification): void;
+  /** The dock's bounce (macOS) or the taskbar's flash (Windows, Linux). */
+  attention(level: AttentionLevel): void;
+  /** Inbox's count on the dock (macOS), taskbar (Windows) or launcher (Linux); 0 hides it. */
+  setBadge(count: number): void;
   /** Starts the app again once this one exits (an account switch, Remove all data). */
   relaunch(): void;
   /** Quits and installs the update Squirrel downloaded (Windows), starting it after. */
@@ -88,6 +101,8 @@ export type OutboundKind =
   | 'openAtLogin'
   | 'shortcut'
   | 'notification'
+  | 'attention'
+  | 'badge'
   | 'relaunch'
   | 'install'
   | 'download'
@@ -139,6 +154,7 @@ export function createOutbound(
   const record = (kind: OutboundKind, target: string) =>
     void kept.push({ kind, target });
   let atLogin = false;
+  let badge = 0;
   return {
     open: async (link) => record('open', link.href),
     openPath: async (path) => {
@@ -161,6 +177,13 @@ export function createOutbound(
     unregisterShortcut: () => undefined,
     unregisterShortcuts: () => undefined,
     notify: ({ title }) => record('notification', title),
+    attention: (level) => record('attention', level),
+    // Only a change: Inbox sets it on every rebuild.
+    setBadge: (count) => {
+      if (count === badge) return;
+      badge = count;
+      record('badge', String(count));
+    },
     // A second app would outlive the test that started this one.
     relaunch: () => record('relaunch', ''),
     installUpdate: () => record('install', ''),

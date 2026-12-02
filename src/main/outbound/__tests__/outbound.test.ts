@@ -18,6 +18,8 @@ const fakeSystem = (): OutboundSystem => ({
   unregisterShortcut: vi.fn(),
   unregisterShortcuts: vi.fn(),
   notify: vi.fn(),
+  attention: vi.fn(),
+  setBadge: vi.fn(),
   relaunch: vi.fn(),
   installUpdate: vi.fn(),
   download: vi.fn(async () => ({
@@ -68,6 +70,8 @@ describe('demo mode', () => {
     outbound.registerShortcut('Alt+Space', () => undefined);
     outbound.unregisterShortcut('Alt+Space');
     outbound.unregisterShortcuts();
+    outbound.attention('until-focused');
+    outbound.setBadge(2);
     outbound.relaunch();
     outbound.installUpdate();
     await outbound.writeFiles([
@@ -103,6 +107,11 @@ describe('demo mode', () => {
       silent: true,
       onClick: () => undefined,
     });
+    outbound.attention('once');
+    // Only a change is recorded: Inbox sets it on every rebuild.
+    outbound.setBadge(3);
+    outbound.setBadge(3);
+    outbound.setBadge(0);
     outbound.relaunch();
     outbound.installUpdate();
     await outbound.writeFiles([
@@ -119,6 +128,9 @@ describe('demo mode', () => {
       { kind: 'openAtLogin', target: 'on' },
       { kind: 'shortcut', target: 'Alt+Space' },
       { kind: 'notification', target: 'ONE-1 moved' },
+      { kind: 'attention', target: 'once' },
+      { kind: 'badge', target: '3' },
+      { kind: 'badge', target: '0' },
       { kind: 'relaunch', target: '' },
       { kind: 'install', target: '' },
       { kind: 'writeFile', target: '/x/notes.md' },

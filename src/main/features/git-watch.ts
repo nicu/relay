@@ -134,6 +134,7 @@ export function registerGitWatch(
         actions: [{ label: `Run ${playbook.name}`, call: run }],
         when: 'always',
         sticky: true,
+        attention: 'once',
       },
       null,
     );

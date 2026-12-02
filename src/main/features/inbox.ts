@@ -1,4 +1,3 @@
-import { app } from 'electron';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import type { AppContext } from '../core/context';
 import {
@@ -44,8 +43,9 @@ export function registerInbox(
     captures: context.captures,
     errors: context.errors,
     preferences: () => workPreferences(stores),
+    // Through outbound: demo apps record it rather than badge the dock.
     onItems: (built) =>
-      app.setBadgeCount(
+      context.outbound.setBadge(
         badgeCount(built, stores.get('app.preferences').dockBadge),
       ),
   });

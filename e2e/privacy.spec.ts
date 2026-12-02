@@ -334,7 +334,11 @@ const trapSystem = (app: ElectronApplication) =>
       'writeShortcutLink',
     ])
       trap(shell, name);
-    for (const name of ['setLoginItemSettings', 'setAsDefaultProtocolClient'])
+    for (const name of [
+      'setLoginItemSettings',
+      'setAsDefaultProtocolClient',
+      'setBadgeCount',
+    ])
       trap(electronApp, name);
     trap(globalShortcut, 'register');
     Object.assign(globalThis, { __systemCalls: calls });
@@ -391,8 +395,11 @@ test('opening anything outside the app only records it', async ({
   expect(kinds).toContain('openPath');
   expect(kinds).toContain('showItem');
 
-  // What isn't a web or mail link never opens, recorded or not.
-  const before = (await outbound(app)).length;
+  // What isn't a web or mail link never opens, recorded or not (Inbox's
+  // badge may be recorded meanwhile: only links count).
+  const opened = async () =>
+    (await outbound(app)).filter((entry) => entry.kind === 'open').length;
+  const before = await opened();
   for (const url of [
     'javascript:void(0)',
     'file:///C:/Temp/notes.txt',
@@ -402,7 +409,7 @@ test('opening anything outside the app only records it', async ({
     'https://user:pass@example.com/',
   ])
     await run(page, 'app.openExternal', { url });
-  expect(await outbound(app)).toHaveLength(before);
+  expect(await opened()).toBe(before);
 
   expect(await systemCalls(app)).toEqual([]);
 });

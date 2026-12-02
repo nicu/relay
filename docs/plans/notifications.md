@@ -1,6 +1,6 @@
 # Notifications and attention
 
-Status: Building. Phase 1 is built; phases 2 and 3 are next.
+Status: Building. Phases 1 and 2 are built; phase 3 is next.
 
 Relay already shows desktop notifications from three places, each its own way: rules sending to Inbox (`features/rules.ts`, with quiet hours, digest and sound), the git watcher offering a playbook on a new or merged branch (`features/git-watch.ts`, beside a sticky toast), and a timer that may have ended (`features/timers.ts`). None of them looks at whether the window is in front, none has buttons, and nothing draws the eye when Relay is behind other windows or hidden. This plan makes notifications one thing with one set of rules, adds buttons, and adds attention (the dock bounce, the badge) as a separate signal.
 
@@ -38,7 +38,7 @@ Relay already shows desktop notifications from three places, each its own way: r
 
   Notify for Off and quiet hours take the notification away, never the toast. Rules keep their own hold (quiet hours and digest, kept in settings, released as a summary) and post when they release. Sound applies to every notice.
 
-- **The toast** reads `message`, else title · body, and shows the first action, else Open (the primitive has one button; more come with phase 2). A notification's click closes the toast it put up.
+- **The toast** reads `message`, else title · body, and shows the first action, else Open (the primitive has one button, and no notice has more than one yet). A notification's click closes the toast it put up.
 - **History**: every notice that shows a notification goes into the `notifications` history (MCP `get_notifications`); rules add theirs per event, as before.
 - **Kept until closed**: each shown notification is held by key (`outbound/system.ts`), so its click isn't lost to garbage collection; one with the same key replaces it. Rules' each have their own key, so a later one never takes an earlier one away.
 
@@ -46,26 +46,26 @@ Relay already shows desktop notifications from three places, each its own way: r
 
 The click works everywhere; buttons are extra, and never the only way to do something.
 
-- **macOS**: `actions` (buttons) show only for a signed app with the Alerts style; with Banners they sit under Options. Relay has no Developer ID yet, so expect them missing until it's signed. `closeButtonText` names Not now.
-- **Windows**: buttons through `toastXml`; clicks while Relay is closed need a COM activator, not in this plan. `timeoutType: 'never'` for sticky ones.
-- **Linux**: buttons depend on the desktop; the click and `urgency: 'critical'` for sticky ones.
+- **macOS**: `actions` (buttons) show only for a signed app with the Alerts style; with Banners they sit under Options. Relay has no Developer ID yet, so expect them missing until it's signed.
+- **Windows**: `actions` as buttons (Electron 44 has them without `toastXml`); clicks while Relay is closed need a COM activator, not in this plan. `timeoutType: 'never'` for sticky ones.
+- **Linux**: buttons depend on the desktop; the click, and `urgency: 'critical'` for sticky ones.
 
-The system side stays in `outbound/system.ts` (`OutboundNotification` grows `actions`, `onAction`, `sticky`); demo mode records them, with their actions, for e2e. Each shown `Notification` is kept until it closes, so its clicks aren't lost to garbage collection (they can be today).
+The system side is `outbound/system.ts` (`OutboundNotification`'s `actions`, `onAction`, `sticky`): a button runs its action's command in the main window and closes its toast, as a click runs `open`.
 
 ## Attention
 
-Separate from notifications: drawing the eye to Relay itself, only while it isn't focused.
+Separate from notifications: drawing the eye to Relay itself (`Notice.attention`, `outbound.attention`), only while no Relay window is focused. Quiet hours silence it; Notify for Off doesn't (a notice held while locked for its attention alone is decided again on unlock).
 
-- **Bounce**: `once` is macOS `dock.bounce('informational')`, Windows and Linux a short `flashFrame`; `until-focused` is `dock.bounce('critical')` and `flashFrame(true)`, stopped on focus.
-- **Badge is Inbox's**: the number Inbox's sidebar row shows, on macOS's dock (`dock.setBadge`), Windows' taskbar (`setOverlayIcon`) and Linux launchers that read it (`setBadgeCount`). Nothing else counts in it. Off with Settings › Notifications › Badge.
+- **Bounce**: `once` is macOS `dock.bounce('informational')`, Windows and Linux `flashFrame` for three seconds; `until-focused` is `dock.bounce('critical')` (the system stops it) and `flashFrame` until the window is focused.
+- **Badge is Inbox's**, as it was: Settings › Startup › Dock badge (unread in Inbox, the default; all of Inbox; off), through `outbound.setBadge` now: macOS's dock and Linux launchers (`app.setBadgeCount`); Windows' taskbar a dot overlay (`setOverlayIcon`, "N in Inbox"; the taskbar has no number), on every window, one opened later too. Nothing else counts in it. Demo mode records a change of count rather than badging the dock.
 
 ## What notifies
 
 `always` (they ask for something whether or not you're looking):
 
-- **A new or merged branch** offering its playbook: **[Start work] [Not now]**, attention `once`.
-- **A timer that may have ended**: "Still working on PAY-123?" **[Stop at 16:40] [Still working]**, opening Show in Timesheet.
-- **A change Jira refused** (the outbox's refusals): opens Changes not in Jira…, its toast waiting. A move Jira turned down opens Log work and move at once while a window shows, else notifies with it as its button.
+- **A new or merged branch** offering its playbook: **[Run Start work]**, its toast waiting, attention `once`.
+- **A timer that may have ended**: "Still working on PAY-123?" **[End at 16:40]** (the sidebar's answer, `timers.stop { ids, at }`), opening Show in Timesheet, attention `once`. Closing it keeps it running.
+- **A change Jira refused** (the outbox's refusals): opens Changes not in Jira…, its toast waiting, attention `once`. A move Jira turned down opens Log work and move at once while a window shows, else notifies with it as its button, attention `until-focused`.
 
 `unfocused`: everything else, rules' notifications among them.
 
@@ -84,7 +84,7 @@ Construction's steps are walked by status routes as they are; nothing here is sp
 On a branch, one phase at a time, each tried before the next.
 
 1. **One way to notify**: `notify.post`, `planNotice` and the window's state, the toast carrying `open` and `actions`; rules, the git watcher, timers and the outbox's refusals moved onto it; notifications kept until closed.
-2. **Buttons and attention**: system buttons where they work, bounce, Inbox's badge and its setting.
+2. **Buttons and attention** (built): system buttons where they work, bounce and flash, Inbox's badge through outbound with Windows' overlay.
 3. **Start work from the notification**: the headless plan and run, its result notice with Undo, the window brought forward when there's something to choose.
 
 ## Tests

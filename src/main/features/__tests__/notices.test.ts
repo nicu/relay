@@ -10,7 +10,14 @@ function setup(window: WindowFocus) {
   ]);
   const handlers = new Map<string, (params: Notice) => void>();
   const power = new Map<string, () => void>();
-  const shown: { key: string; title: string; onClick(): void }[] = [];
+  const shown: {
+    key: string;
+    title: string;
+    actions?: string[];
+    onClick(): void;
+    onAction?(index: number): void;
+  }[] = [];
+  const attended: string[] = [];
   const history: { title: string }[] = [];
   const ran: { id: string; params: unknown }[] = [];
   const focus = { window };
@@ -26,7 +33,10 @@ function setup(window: WindowFocus) {
         get: (id: string) => stores.get(id),
         set: (id: string, value: unknown) => void stores.set(id, value),
       },
-      outbound: { notify: (note: (typeof shown)[number]) => shown.push(note) },
+      outbound: {
+        notify: (note: (typeof shown)[number]) => shown.push(note),
+        attention: (level: string) => attended.push(level),
+      },
       // The main window, there and loaded.
       windows: {
         get: () => ({ webContents: { isLoading: () => false } }),
@@ -42,7 +52,7 @@ function setup(window: WindowFocus) {
   );
   const post = (notice: Notice) => handlers.get('notify.post')!(notice);
   const toast = () => stores.get('app.toast') as Toast | null | undefined;
-  return { post, toast, shown, history, ran, power, focus };
+  return { post, toast, shown, history, ran, power, focus, attended };
 }
 
 const branch: Notice = {
@@ -50,8 +60,18 @@ const branch: Notice = {
   title: 'Start work on INS-7?',
   message: 'INS-7 has a new branch. Run “Start work”?',
   open: { id: 'playbooks.open', params: { id: 'start-work', key: 'INS-7' } },
+  actions: [
+    {
+      label: 'Run Start work',
+      call: {
+        id: 'playbooks.open',
+        params: { id: 'start-work', key: 'INS-7' },
+      },
+    },
+  ],
   when: 'always',
   sticky: true,
+  attention: 'once',
 };
 const update: Notice = {
   key: 'rules:1',
@@ -97,5 +117,23 @@ describe('notify.post', () => {
     expect(shown).toEqual([]);
     power.get('unlock-screen')!();
     expect(shown.map((note) => note.key)).toEqual([update.key]);
+  });
+
+  it('away: its buttons on the notification, each running its command; the dock bounces', () => {
+    const { post, shown, ran, attended, toast } = setup('hidden');
+    post(branch);
+    expect(shown[0].actions).toEqual(['Run Start work']);
+    expect(attended).toEqual(['once']);
+    shown[0].onAction?.(0);
+    expect(toast()).toBeNull();
+    expect(ran).toEqual([
+      { id: 'playbooks.open', params: { id: 'start-work', key: 'INS-7' } },
+    ]);
+  });
+
+  it('in front: nothing bounces', () => {
+    const { post, attended } = setup('focused');
+    post(branch);
+    expect(attended).toEqual([]);
   });
 });

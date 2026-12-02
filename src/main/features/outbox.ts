@@ -152,6 +152,8 @@ export function registerOutbox(
           actions: [fix],
           when: 'always',
           sticky: true,
+          // No window showed it: until Relay is in front.
+          attention: 'until-focused',
         },
         null,
       );
@@ -245,6 +247,7 @@ export function registerOutbox(
           when: 'always',
           // Something to settle (retry, keep mine, discard): it waits.
           sticky: true,
+          attention: 'once',
         },
         null,
       );

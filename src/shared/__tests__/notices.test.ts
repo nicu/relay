@@ -16,29 +16,42 @@ const here: NoticeConditions = {
 const away: NoticeConditions = { ...here, window: 'unfocused' };
 
 describe('planNotice', () => {
+  const none = { attention: null };
+
   it('in front: the toast; the notification only when it always shows', () => {
     expect(planNotice({ when: 'unfocused' }, here)).toEqual({
       system: false,
       toast: true,
       hold: false,
+      ...none,
     });
-    expect(planNotice({ when: 'always' }, here)).toEqual({
+    expect(planNotice({ when: 'always', attention: 'once' }, here)).toEqual({
       system: true,
       toast: true,
       hold: false,
+      ...none,
     });
   });
 
-  it('away or hidden: the notification; only a sticky toast waits', () => {
+  it('away or hidden: the notification and its attention; only a sticky toast waits', () => {
     for (const window of ['unfocused', 'hidden'] as const) {
       expect(planNotice({ when: 'unfocused' }, { ...here, window })).toEqual({
         system: true,
         toast: false,
         hold: false,
+        ...none,
       });
       expect(
-        planNotice({ when: 'always', sticky: true }, { ...here, window }),
-      ).toEqual({ system: true, toast: true, hold: false });
+        planNotice(
+          { when: 'always', sticky: true, attention: 'until-focused' },
+          { ...here, window },
+        ),
+      ).toEqual({
+        system: true,
+        toast: true,
+        hold: false,
+        attention: 'until-focused',
+      });
     }
   });
 
@@ -47,10 +60,11 @@ describe('planNotice', () => {
       system: false,
       toast: false,
       hold: true,
+      ...none,
     });
     expect(
       planNotice({ when: 'always', sticky: true }, { ...away, locked: true }),
-    ).toEqual({ system: false, toast: true, hold: true });
+    ).toEqual({ system: false, toast: true, hold: true, ...none });
   });
 
   it('Notify for Off and quiet hours keep the notification, not the toast', () => {
@@ -59,14 +73,30 @@ describe('planNotice', () => {
         system: false,
         toast: true,
         hold: false,
+        ...none,
       });
       expect(
         planNotice({ when: 'always', sticky: true }, { ...away, ...off }),
-      ).toEqual({ system: false, toast: true, hold: false });
+      ).toEqual({ system: false, toast: true, hold: false, ...none });
       expect(
         planNotice({ when: 'always' }, { ...away, ...off, locked: true }),
-      ).toEqual({ system: false, toast: false, hold: false });
+      ).toEqual({ system: false, toast: false, hold: false, ...none });
     }
+  });
+
+  it('attention is its own: Notify for Off keeps it, quiet hours don’t', () => {
+    const asks = { when: 'always', attention: 'once' } as const;
+    expect(planNotice(asks, { ...away, notifyOff: true })).toMatchObject({
+      system: false,
+      attention: 'once',
+    });
+    // Locked with notifications off: held for its attention on unlock.
+    expect(
+      planNotice(asks, { ...away, notifyOff: true, locked: true }),
+    ).toMatchObject({ hold: true, attention: null });
+    expect(planNotice(asks, { ...away, quiet: true })).toMatchObject({
+      attention: null,
+    });
   });
 });
 

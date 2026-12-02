@@ -11,6 +11,9 @@ export interface NoticeAction {
   call: CommandCall;
 }
 
+/** Drawing the eye to Relay itself: a bounce or flash once, or until it's in front. */
+export type NoticeAttention = 'once' | 'until-focused';
+
 /** When a notice shows outside the window. */
 export type NoticeWhen = 'unfocused' | 'always';
 
@@ -30,6 +33,8 @@ export interface Notice {
   when: NoticeWhen;
   /** Its toast stays until acted on or dismissed, and waits while away. */
   sticky?: boolean;
+  /** While Relay isn't in front: the dock bounces, the taskbar flashes. */
+  attention?: NoticeAttention;
   /** The issue it's about, for the history. */
   issueKey?: string;
   /** Kept in the notifications history (false: the caller keeps its own, as rules do). */
@@ -58,6 +63,8 @@ export interface NoticePlan {
   toast: boolean;
   /** Kept until the screen unlocks, then decided again. */
   hold: boolean;
+  /** The dock's bounce or the taskbar's flash; null: none. */
+  attention: NoticeAttention | null;
 }
 
 /**
@@ -65,22 +72,36 @@ export interface NoticePlan {
  * window behind others or hidden): the notification; a sticky toast waits
  * for the user's return. Locked: held for unlock (a sticky toast still
  * waits). Notify for Off and quiet hours keep the notification, never the
- * toast.
+ * toast. Attention only while away and outside quiet hours: it's separate
+ * from notifications, so Notify for Off keeps it.
  */
 export function planNotice(
-  notice: Pick<Notice, 'when' | 'sticky'>,
+  notice: Pick<Notice, 'when' | 'sticky' | 'attention'>,
   { window, locked, notifyOff, quiet }: NoticeConditions,
 ): NoticePlan {
   const sticky = !!notice.sticky;
   const allowed = !notifyOff && !quiet;
-  if (locked) return { system: false, toast: sticky, hold: allowed };
+  // Held: decided again on unlock, attention then.
+  if (locked)
+    return {
+      system: false,
+      toast: sticky,
+      hold: allowed || (!quiet && !!notice.attention),
+      attention: null,
+    };
   if (window === 'focused')
     return {
       system: allowed && notice.when === 'always',
       toast: true,
       hold: false,
+      attention: null,
     };
-  return { system: allowed, toast: sticky, hold: false };
+  return {
+    system: allowed,
+    toast: sticky,
+    hold: false,
+    attention: quiet ? null : (notice.attention ?? null),
+  };
 }
 
 /** The toast's text: its own, else title and body. */

@@ -27,6 +27,8 @@ export interface OutboundNotification {
   onClick(): void;
   /** A button, by its index in `actions`. */
   onAction?(index: number): void;
+  /** The system didn't show it (macOS, Windows), in its words. */
+  onFailed?(error: string): void;
 }
 
 /** Drawing the eye to Relay: a bounce or flash once, or until it's in front. */

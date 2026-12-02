@@ -5,7 +5,7 @@
 // flashes; this shows it. A click runs the notice's `open` in the main
 // window, a button its own command; either closes the toast it put up.
 
-import type { CommandCall } from '../../shared/commands';
+import { COMMANDS, type CommandCall } from '../../shared/commands';
 import {
   noticeAction,
   noticeMessage,
@@ -17,7 +17,18 @@ import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
 import type { NotificationRepository } from '../db/notifications';
 import { inQuietHours } from '../rules/hold';
+import { errorRefs } from '../errors/log';
 import { runInMainWindow } from '../windows/open-main';
+
+/**
+ * Why the system didn't show a notification, in words: macOS's "not allowed"
+ * (`UNErrorDomain` 1) says where to allow it; anything else as it said it.
+ */
+export function refusal(title: string, error: string) {
+  if (/UNErrorDomain error 1\b/.test(error))
+    return `macOS doesn’t allow notifications from this app, so “${title}” didn’t show. Allow them in System Settings › Notifications (a development build, npm start, is listed as Electron).`;
+  return `The system didn’t show the notification “${title}”: ${error}`;
+}
 
 /** macOS system sound for Settings → Sound "Subtle". */
 const SUBTLE_SOUND = 'Tink';
@@ -46,6 +57,19 @@ export function registerNotices(
 
   const run = (call: CommandCall) =>
     void runInMainWindow(context, call.id, call.params);
+  /**
+   * A button: a window's command in the main window, brought forward; a
+   * main command where it is, the window left as it is (a playbook run from
+   * a notification), the user's while the main window exists (undoable).
+   */
+  const press = (call: CommandCall) =>
+    COMMANDS[call.id].host === 'main'
+      ? void commands.run(
+          call.id,
+          call.params,
+          context.windows.get('main') ?? null,
+        )
+      : run(call);
 
   const closeToast = (key: string) => {
     if (toasted?.key !== key) return;
@@ -107,11 +131,21 @@ export function registerNotices(
         closeToast(notice.key);
         run(notice.open);
       },
+      // Refused by the system (macOS: an app it doesn't trust to notify,
+      // notifications off for Relay): on the Errors page, in its words.
+      onFailed: (error) =>
+        context.errors.record({
+          source: 'notification',
+          key: notice.issueKey ?? null,
+          command: 'notify.post',
+          message: refusal(notice.title, error),
+          ref: errorRefs.notification,
+        }),
       onAction: (index) => {
         const action = notice.actions?.[index];
         if (!action) return;
         closeToast(notice.key);
-        run(action.call);
+        press(action.call);
       },
     });
   };

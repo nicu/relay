@@ -92,12 +92,15 @@ export interface UndoEntry {
   revert: Revert;
   /** The page the step was made on; undo and redo go back to it. */
   place?: string;
+  /** Its place in the order steps were recorded (`mark`, `app.undoSince`). */
+  seq: number;
 }
 
 /** Undone and redoable steps, newest last. In memory only: a restart forgets them. */
 export class UndoStack {
   private done: UndoEntry[] = [];
   private undone: UndoEntry[] = [];
+  private recorded = 0;
 
   constructor(
     private readonly depth = 50,
@@ -121,7 +124,7 @@ export class UndoStack {
 
   /** Records a step that has just been applied; clears the redo side. */
   push(plan: UndoPlan, revert: Revert, place?: string) {
-    this.done.push({ plan, revert, place });
+    this.done.push({ plan, revert, place, seq: ++this.recorded });
     if (this.done.length > this.depth) this.release(this.done.shift());
     this.undone.splice(0).forEach(this.release);
   }
@@ -148,6 +151,16 @@ export class UndoStack {
 
   peekUndo() {
     return this.done.at(-1)?.plan;
+  }
+
+  /** The last step recorded so far: steps recorded after it number above it. */
+  mark() {
+    return this.recorded;
+  }
+
+  /** The number of the step Undo would revert; 0: none. */
+  topSeq() {
+    return this.done.at(-1)?.seq ?? 0;
   }
 
   peekRedo() {

@@ -114,6 +114,22 @@ export const APP_COMMANDS = {
     },
     input: undoParams,
   }),
+  /**
+   * Undoes the steps recorded after `after` as one (a playbook run from a
+   * notification), only while `through` is still the newest; else nothing,
+   * and a toast says so.
+   */
+  'app.undoSince': command({
+    host: 'main',
+    title: 'Undo',
+    input: z.object({
+      after: z.number(),
+      through: z.number(),
+      /** What they did together: `Start work on PAY-12`. */
+      label: z.string(),
+    }),
+    output: typed<{ undone: number }>(),
+  }),
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': command({
     keys: 'Mod+Shift+Z',

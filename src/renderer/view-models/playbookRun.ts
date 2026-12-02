@@ -6,7 +6,6 @@ import type { IssueStatus } from '../../shared/data/models';
 import { plural } from '../../shared/format';
 
 type Plan = CommandResult<'playbooks.plan'>;
-type Runs = CommandResult<'playbooks.run'>['runs'];
 
 /** The dialog's rows, picks and button, as the plan and the choices so far say. */
 export function playbookRunView(
@@ -64,20 +63,6 @@ export function playbookRunView(
 function together(checked: number, total: number): 'on' | 'some' | 'off' {
   if (checked === 0) return 'off';
   return checked === total ? 'on' : 'some';
-}
-
-/** How a run went: `Start work on INS-1: 3 done` or what failed and why. */
-export function runSummary(name: string, runs: Runs): string {
-  return runs
-    .map((run) => {
-      const done = run.steps.filter((step) => step.state === 'done').length;
-      const failed = run.steps.filter((step) => step.state === 'failed');
-      const head = `${name} on ${run.key}: ${done} done`;
-      return failed.length === 0
-        ? head
-        : `${head}; ${failed.map((step) => `${step.label} failed (${step.reason ?? 'no reason'})`).join('; ')}`;
-    })
-    .join('. ');
 }
 
 /** A move whose status the issue's project names otherwise: picked here. */

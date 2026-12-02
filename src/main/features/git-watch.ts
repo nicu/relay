@@ -117,11 +117,12 @@ export function registerGitWatch(
         ? `${event.key} has a new branch, ${event.branch}`
         : `${event.key}'s branch ${event.branch} is merged`;
     // It asks for something: shown whether or not Relay is in front, its
-    // toast waiting until answered.
-    const run = {
-      id: 'playbooks.open' as const,
-      params: { id: playbook.id, key: event.key },
-    };
+    // toast waiting until answered. A click opens the run dialog; Run runs
+    // it as it stands (`playbooks.runOffered`), the dialog only when there's
+    // a status to pick.
+    const params = { id: playbook.id, key: event.key };
+    const open = { id: 'playbooks.open' as const, params };
+    const run = { id: 'playbooks.runOffered' as const, params };
     void commands.run(
       'notify.post',
       {
@@ -130,7 +131,7 @@ export function registerGitWatch(
         body: `${what}.`,
         message: `${what}. Run “${playbook.name}”?`,
         issueKey: event.key,
-        open: run,
+        open,
         actions: [{ label: `Run ${playbook.name}`, call: run }],
         when: 'always',
         sticky: true,

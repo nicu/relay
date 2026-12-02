@@ -6,7 +6,8 @@ import { menuOrigin } from '../hooks/menuHost';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { PlaybookRunPresenter } from '../presenters/PlaybookRunPresenter';
-import { playbookRunView, runSummary } from '../view-models/playbookRun';
+import { playbookRunView } from '../view-models/playbookRun';
+import { offByDefault, runSummary } from '../../shared/playbooks';
 import type { PlaybookRunRequest } from '../view-models/dialogRequests';
 import { errorMessage } from '../../shared/errors';
 
@@ -59,11 +60,7 @@ export function PlaybookRunContainer({
     void runCommand('playbooks.plan', request).then(
       (planned) => {
         if (!live || !planned) return;
-        const initial = new Set(
-          planned.steps
-            .filter((step) => step.optional && !step.on)
-            .map((step) => step.id),
-        );
+        const initial = new Set(offByDefault(planned));
         // Nothing to choose: run it.
         const choosing =
           planned.steps.some((step) => step.optional && !step.skip) ||

@@ -178,7 +178,15 @@ const electronSystem: OutboundSystem = {
     globalShortcut.register(accelerator, run),
   unregisterShortcut: (accelerator) => globalShortcut.unregister(accelerator),
   unregisterShortcuts: () => globalShortcut.unregisterAll(),
-  notify: ({ key, onClick, onAction, actions, sticky, ...options }) => {
+  notify: ({
+    key,
+    onClick,
+    onAction,
+    onFailed,
+    actions,
+    sticky,
+    ...options
+  }) => {
     if (!Notification.isSupported()) return;
     // The app's own black and white icon, built in, so no system's cached
     // icon shows instead (macOS always shows the app bundle's icon).
@@ -207,6 +215,10 @@ const electronSystem: OutboundSystem = {
       onAction?.(actionIndex);
     });
     notification.on('close', forget);
+    notification.on('failed', (_event, error) => {
+      forget();
+      onFailed?.(error);
+    });
     showing.get(key)?.close();
     showing.delete(key);
     showing.set(key, notification);

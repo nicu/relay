@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Notice, WindowFocus } from '../../../shared/notices';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { Toast } from '../../../shared/undo';
-import { registerNotices } from '../notices';
+import { refusal, registerNotices } from '../notices';
 
 function setup(window: WindowFocus) {
   const stores = new Map<string, unknown>([
@@ -18,6 +18,7 @@ function setup(window: WindowFocus) {
     onAction?(index: number): void;
   }[] = [];
   const attended: string[] = [];
+  const windowsOpened = { count: 0 };
   const history: { title: string }[] = [];
   const ran: { id: string; params: unknown }[] = [];
   const focus = { window };
@@ -40,7 +41,10 @@ function setup(window: WindowFocus) {
       // The main window, there and loaded.
       windows: {
         get: () => ({ webContents: { isLoading: () => false } }),
-        open: () => ({ webContents: { isLoading: () => false } }),
+        open: () => {
+          windowsOpened.count++;
+          return { webContents: { isLoading: () => false } };
+        },
       },
     } as never,
     {
@@ -52,7 +56,17 @@ function setup(window: WindowFocus) {
   );
   const post = (notice: Notice) => handlers.get('notify.post')!(notice);
   const toast = () => stores.get('app.toast') as Toast | null | undefined;
-  return { post, toast, shown, history, ran, power, focus, attended };
+  return {
+    post,
+    toast,
+    shown,
+    history,
+    ran,
+    power,
+    focus,
+    attended,
+    windowsOpened,
+  };
 }
 
 const branch: Notice = {
@@ -131,9 +145,50 @@ describe('notify.post', () => {
     ]);
   });
 
+  it('a main command’s button runs where it is, the window left as it is', () => {
+    const { post, shown, ran, windowsOpened } = setup('hidden');
+    post({
+      ...update,
+      actions: [
+        {
+          label: 'Undo',
+          call: {
+            id: 'app.undoSince',
+            params: { after: 2, through: 4, label: 'Start work on INS-7' },
+          },
+        },
+      ],
+    });
+    shown[0].onAction?.(0);
+    expect(ran).toEqual([
+      {
+        id: 'app.undoSince',
+        params: { after: 2, through: 4, label: 'Start work on INS-7' },
+      },
+    ]);
+    expect(windowsOpened.count).toBe(0);
+    // The click, the deep link, brings it forward.
+    shown[0].onClick();
+    expect(windowsOpened.count).toBe(1);
+  });
+
   it('in front: nothing bounces', () => {
     const { post, attended } = setup('focused');
     post(branch);
     expect(attended).toEqual([]);
+  });
+});
+
+describe('a notification the system refused', () => {
+  it('says where to allow it when macOS doesn’t, else as the system said', () => {
+    expect(
+      refusal(
+        'Start work on INS-7?',
+        'The operation couldn’t be completed. (UNErrorDomain error 1.)',
+      ),
+    ).toContain('Allow them in System Settings › Notifications');
+    expect(refusal('X', 'Something else.')).toBe(
+      'The system didn’t show the notification “X”: Something else.',
+    );
   });
 });

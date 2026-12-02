@@ -376,6 +376,7 @@ export function openAccount(base: AppBase): AccountContext {
       me: () => settings.get('jira.account')?.id ?? null,
       settingsWritten: (listener) =>
         context.scope.add(onWritten(db, ['settings'], listener)),
+      undoMark: undo.mark,
     });
     registerPlaybookFiles(context, {
       playbooks: () => context.stores.get('playbooks'),

@@ -1,6 +1,6 @@
 # Notifications and attention
 
-Status: Building. Phases 1 and 2 are built; phase 3 is next.
+Status: Built. Playbook steps from plugins come next (Later).
 
 Relay already shows desktop notifications from three places, each its own way: rules sending to Inbox (`features/rules.ts`, with quiet hours, digest and sound), the git watcher offering a playbook on a new or merged branch (`features/git-watch.ts`, beside a sticky toast), and a timer that may have ended (`features/timers.ts`). None of them looks at whether the window is in front, none has buttons, and nothing draws the eye when Relay is behind other windows or hidden. This plan makes notifications one thing with one set of rules, adds buttons, and adds attention (the dock bounce, the badge) as a separate signal.
 
@@ -71,21 +71,26 @@ Separate from notifications: drawing the eye to Relay itself (`Notice.attention`
 
 ## Start work from the notification
 
-1. A branch `PAY-12-refunds` appears: "Start work on PAY-12?" **[Start work] [Not now]**.
-2. **Start work** plans the run headless (`playbook.plan`):
-   - **Nothing to choose** (every move's status found, no move along the route asking for a worklog or field): main runs it (`playbook.run`) and posts "PAY-12 is in Construction" with **[Undo]** and **[Open]**.
-   - **Something to choose**: the window comes forward on the run dialog, or on Log time when a move asks for a worklog (the same ask `issues.move` returns today), with attention `until-focused`.
-3. **Not now** dismisses it; the branch isn't offered again (each change is offered once, as now).
+1. A branch `PAY-12-refunds` appears: "Start work on PAY-12?" **[Run Start work]**; a click opens the run dialog (`playbooks.open`).
+2. **Run Start work** is `playbooks.runOffered { id, key }` (main): it plans the run (`playbooks.plan`) and decides with `needsPick` (shared/playbooks.ts):
+   - **Nothing to pick** (every move that would run has its status found; optional steps as they start, `offByDefault`): main runs it (`playbooks.run`), from the main window while there is one, so its steps are the user's undo steps, and posts how it went: "Start work on PAY-12", its steps done and failed (`runSummary` in the toast), opening the issue, with **[Undo]** taking the whole run back (`app.undoSince`). The window stays where it is: a button whose command is main's runs where it is; only a window's command, or the click, brings the window forward.
+   - **A status to pick**: the run dialog in the main window, with attention `until-focused`.
+   - **A move whose screen wants more** (a worklog, a field; `issues.move` returned its asks): that step fails with `moveAsks`, and the notice offers **[Log work and move…]** (`issues.moveWithFields { logWork }`, the dialog Relay already opens for it), sticky, attention `until-focused`. A move along a route is walked by the outbox; Jira refusing a step of it comes back as the refused move above.
+3. Closing it, or ×, dismisses it; the branch isn't offered again (each change is offered once, as before).
+
+**Undo as one** (`app.undoSince { after, through, label }`): each undo step has a number (`UndoStack.mark`); the run's steps are those after the mark taken before it, through the last one it recorded. It undoes them together only while that last one is still the newest step; anything done since, and it takes nothing back and says so ("Other changes came after it"). Redo goes step by step.
 
 Construction's steps are walked by status routes as they are; nothing here is specific to one workflow.
+
+**A notification the system refused** (Electron's `failed`, macOS and Windows) is on the Errors page (source Notification): macOS's "not allowed" (`UNErrorDomain` 1) says where to allow it, and that `npm start` posts as Electron. macOS keeps a notification on screen only with Relay's Alert Style set to Persistent; the app can't ask for it per notification.
 
 ## Phases
 
 On a branch, one phase at a time, each tried before the next.
 
-1. **One way to notify**: `notify.post`, `planNotice` and the window's state, the toast carrying `open` and `actions`; rules, the git watcher, timers and the outbox's refusals moved onto it; notifications kept until closed.
+1. **One way to notify** (built): `notify.post`, `planNotice` and the window's state, the toast carrying `open` and `actions`; rules, the git watcher, timers and the outbox's refusals moved onto it; notifications kept until closed.
 2. **Buttons and attention** (built): system buttons where they work, bounce and flash, Inbox's badge through outbound with Windows' overlay.
-3. **Start work from the notification**: the headless plan and run, its result notice with Undo, the window brought forward when there's something to choose.
+3. **Start work from the notification** (built): `playbooks.runOffered`, its result notice with Undo for the whole run (`app.undoSince`), the run dialog when there's a status to pick, Log work and move when a move asks.
 
 ## Tests
 

@@ -1,3 +1,4 @@
+import type { IssueStatus } from './data/models';
 import { errorMessage } from './errors';
 // Playbooks (docs/plans/playbooks.md › Playbooks): named lists of steps
 // run on an issue, each one of the app's own actions (a move along its
@@ -355,3 +356,61 @@ export const triggersText = (triggers: readonly PlaybookTrigger[]): string =>
   triggers.length
     ? triggers.map((trigger) => TRIGGER_LABELS[trigger]).join(' · ')
     : 'Only when run';
+
+/** What `playbooks.plan` says a run would do: its steps, and each move's status or the statuses to pick. */
+export interface PlaybookPlan {
+  key: string;
+  projectKey: string;
+  steps: PlannedStep[];
+  moves: Record<string, { statusId?: string; choices: IssueStatus[] }>;
+}
+
+/** How one step of a run went. */
+export interface PlaybookStepResult {
+  id: string;
+  label: string;
+  state: 'done' | 'skipped' | 'failed';
+  reason?: string;
+  /** A move its screen wanted more for (a worklog, a field): the status, for Log work and move. */
+  moveAsks?: string;
+}
+
+/** A run on one issue: how each step went. */
+export interface PlaybookRun {
+  key: string;
+  steps: PlaybookStepResult[];
+}
+
+/** The optional steps a run leaves out unless ticked: those not on to start with. */
+export const offByDefault = (plan: Pick<PlaybookPlan, 'steps'>) =>
+  plan.steps.filter((step) => step.optional && !step.on).map((step) => step.id);
+
+/**
+ * A run as it stands (optional steps as they start) needs the user: a move
+ * that would run has no status found, only statuses to pick. What a move's
+ * screen asks for is Jira's to say as it's made.
+ */
+export function needsPick(plan: PlaybookPlan) {
+  const off = new Set(offByDefault(plan));
+  return plan.steps.some(
+    (step) =>
+      step.action.kind === 'move' &&
+      !step.skip &&
+      !off.has(step.id) &&
+      !plan.moves[step.id]?.statusId,
+  );
+}
+
+/** How a run went: `Start work on INS-1: 3 done` or what failed and why. */
+export function runSummary(name: string, runs: PlaybookRun[]): string {
+  return runs
+    .map((run) => {
+      const done = run.steps.filter((step) => step.state === 'done').length;
+      const failed = run.steps.filter((step) => step.state === 'failed');
+      const head = `${name} on ${run.key}: ${done} done`;
+      return failed.length === 0
+        ? head
+        : `${head}; ${failed.map((step) => `${step.label} failed (${step.reason ?? 'no reason'})`).join('; ')}`;
+    })
+    .join('. ');
+}

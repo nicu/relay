@@ -13,6 +13,7 @@ import {
 } from './SettingsActionRowsContainer';
 import {
   SettingsAccessListRowContainer,
+  SettingsPluginListRowContainer,
   SettingsAccountRowContainer,
   SettingsAttachmentCacheRowContainer,
   SettingsMcpServerRowContainer,
@@ -66,6 +67,7 @@ const ROWS: {
   'mcp-server': SettingsMcpServerRowContainer,
   update: SettingsUpdateRowContainer,
   'access-list': SettingsAccessListRowContainer,
+  'plugin-list': SettingsPluginListRowContainer,
   'mcp-tools': SettingsMcpToolsRowContainer,
   'attachment-cache': SettingsAttachmentCacheRowContainer,
   repos: SettingsReposRowContainer,

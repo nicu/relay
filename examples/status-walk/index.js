@@ -1,6 +1,6 @@
 // Status walk: a plugin Relay doesn't ship (docs/plans/status-walk-plugin.md).
 // To use it: Settings › Plugins › Open folder, copy this folder in, Refresh,
-// then turn it on in Settings › Access (Read & write).
+// then turn it on there (Read & write).
 //
 // STEPS are your workflow's statuses, in order. On an issue in one of them,
 // the button beside its status (or ⌘K, or MCP) moves it to the next, waits

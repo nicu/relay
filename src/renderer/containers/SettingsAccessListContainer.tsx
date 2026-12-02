@@ -10,7 +10,6 @@ import {
   type SettingsListItem,
 } from '../presenters/SettingsListPresenter';
 import { accessOptions, assistantAccessMeta } from '../view-models/access';
-import { pluginRowView } from '../view-models/plugins';
 import { mcpClientMeta } from '../view-models/settingsPage';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsMcpClientMenuContainer } from './SettingsMcpClientMenuContainer';
@@ -22,8 +21,7 @@ import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer
  * of the shown account (store `mcp.status`), listed under it with their
  * menus, then Add client. Then the sites they may act on in the browser
  * without asking (`browserSites`, granted once from the review), each with
- * Remove. Then the plugins Relay doesn't ship, each with
- * its own level (one Relay ships has what its manifest asks, and no row).
+ * Remove. Plugins have their own levels in Settings › Plugins.
  * Widening any level asks in main's own dialog first (`askFromWindow`).
  */
 export function SettingsAccessListContainer({
@@ -36,9 +34,6 @@ export function SettingsAccessListContainer({
   onConfirm: (confirm: SettingsConfirm) => void;
 }) {
   const { clients } = useStore('mcp.status');
-  const plugins = (useStore('plugins.list') ?? []).filter(
-    (plugin) => !plugin.builtIn,
-  );
   const add = useMenuButton();
 
   const assistants: SettingsListItem = {
@@ -86,35 +81,6 @@ export function SettingsAccessListContainer({
     ],
   }));
 
-  const pluginItems = plugins.map((plugin): SettingsListItem => {
-    const view = pluginRowView(plugin);
-    return {
-      id: `plugin:${view.id}`,
-      name: view.name,
-      meta: view.description,
-      controls: (
-        <AccessLevelPresenter
-          rowId={`plugin:${view.id}`}
-          label={view.name}
-          options={view.options}
-          value={view.access}
-          onChange={(access) =>
-            void runCommand('plugins.setAccess', { plugin: view.id, access })
-          }
-        />
-      ),
-      actions: view.stopped
-        ? [
-            {
-              label: 'Restart',
-              onClick: () =>
-                void runCommand('plugins.restart', { plugin: view.id }),
-            },
-          ]
-        : [],
-    };
-  });
-
   return (
     <>
       <SettingsListPresenter
@@ -136,9 +102,6 @@ export function SettingsAccessListContainer({
       />
       {siteItems.length > 0 && (
         <SettingsListPresenter empty="" items={siteItems} />
-      )}
-      {pluginItems.length > 0 && (
-        <SettingsListPresenter empty="" items={pluginItems} />
       )}
     </>
   );

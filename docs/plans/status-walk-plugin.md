@@ -6,7 +6,7 @@ A team's own plugin, not shipped with Relay, walks an issue through its workflow
 
 ## Decisions
 
-- **Installing**: Settings › Plugins › **Open folder** shows Relay's plugins folder (`userData/plugins/`); the user copies a plugin's folder into it, by any name, and deletes it there to remove it. **Refresh** reads the folder again. Relay never copies, moves or deletes plugins. Off until turned on in Settings › Access.
+- **Installing**: Settings › Plugins › **Open folder** shows Relay's plugins folder (`userData/plugins/`); the user copies a plugin's folder into it, by any name, and deletes it there to remove it. **Refresh** reads the folder again. Relay never copies, moves or deletes plugins. Off until turned on in Settings › Plugins.
 - **No time limit**: a plugin command runs until it ends (a walk waits on Jira; assistant plugins will run long). Turning the plugin off, or Restart, stops it.
 - **Slot `issue.status`**: a small button beside the status pill wherever a status shows (the issue's header and details, the peek), the same everywhere. Context `{ key, statusId, status }`. The manifest says on which statuses it shows (`when: { statuses: [...] }`), so Relay draws it without starting the plugin. While its command runs on that issue, it shows the in-progress icon.
 - **A move that waits** (`issues.moveNow { key, statusId }`, effect `jira`): sends the move to Jira now, not through the outbox's next push, and answers the status Jira reached, or what the move asks (`asks`). Applied locally as any move; undoable from a window.

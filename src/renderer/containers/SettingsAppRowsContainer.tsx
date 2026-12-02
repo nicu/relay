@@ -24,6 +24,7 @@ import {
   updateStatusLine,
   type SettingsRowOf,
 } from '../view-models/settingsPage';
+import { SettingsPluginListContainer } from './SettingsPluginListContainer';
 import { SettingsAccessListContainer } from './SettingsAccessListContainer';
 import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
@@ -119,7 +120,19 @@ export function SettingsUpdateRowContainer(props: SettingsRowOf<'update'>) {
   );
 }
 
-/** Everything that can act on the data: the Assistant, clients, plugins. */
+/** The plugins in the plugins folder, each with its access (Settings › Plugins). */
+export function SettingsPluginListRowContainer({
+  row,
+  flash,
+}: SettingsRowOf<'plugin-list'>) {
+  return (
+    <SettingsBlock rowId={row.id} flash={flash}>
+      <SettingsPluginListContainer />
+    </SettingsBlock>
+  );
+}
+
+/** Everything that can act on the data: the Assistant, clients, browser sites. */
 export function SettingsAccessListRowContainer({
   row,
   prefs,

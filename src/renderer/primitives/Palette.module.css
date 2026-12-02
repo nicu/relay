@@ -307,6 +307,12 @@
 }
 
 .meta {
+  /* A long one (a route's `via …`) ellipsizes rather than squeeze the
+     label to nothing; its whole text is its tooltip. */
+  max-width: var(--palette-aside-max-w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--faint);
   font-size: var(--text-small);
 }

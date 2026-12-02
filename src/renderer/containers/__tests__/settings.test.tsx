@@ -140,6 +140,42 @@ describe('Settings', () => {
     expect(screen.queryByText(/Inbox/)).toBeNull();
   });
 
+  it('lists the plugins folder’s plugins in Plugins, each with its access, and says when there are none', async () => {
+    renderApp(
+      <SettingsContainer
+        request={{ section: 'plugins' }}
+        onClose={() => undefined}
+      />,
+    );
+    expect(
+      screen.getByText('No plugins in the plugins folder yet.'),
+    ).toBeInTheDocument();
+
+    globalThis.fakeBridge.setStore('plugins.list', [
+      {
+        manifest: {
+          id: 'status-walk',
+          name: 'Status walk',
+          version: '1.0.0',
+          description: 'Moves an issue to In Construction.',
+          access: 'read-write',
+          files: [],
+          commands: [],
+          contributions: [],
+        },
+        access: 'off',
+        builtIn: false,
+        error: null,
+        stopped: null,
+        running: [],
+      },
+    ] as never);
+    expect(await screen.findByText('Status walk')).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-access-row="plugin:status-walk"]'),
+    ).toBeInTheDocument();
+  });
+
   it('opens a section that went at the one that took its rows', () => {
     renderApp(
       <SettingsContainer

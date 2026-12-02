@@ -430,7 +430,7 @@ export const RENAMED: {
     'integrations.mcpTools': { to: 'access.tools', since: '1.0.4' },
     'integrations.agentDefault': { to: 'access.agentDefault', since: '1.0.4' },
     'integrations.claudeCodeIn': { to: 'access.claudeCodeIn', since: '1.0.4' },
-    'plugins.list': { to: 'access.list', since: '1.0.4' },
+    'plugins.list': { to: 'plugins.installed', since: '1.0.4' },
     'model.status': { to: 'model.provider', since: '1.0.4' },
     'data.cacheAttachments': { to: 'data.attachmentCache', since: '1.0.4' },
     'data.attachmentsMaxMB': { to: 'data.attachmentCache', since: '1.0.4' },

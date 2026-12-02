@@ -234,11 +234,11 @@ export function registerPlugins(
         throw new Error(`No plugin command ${command}.`);
       if (accessOf(manifest) === 'off')
         throw new Error(
-          `${manifest.name} is off: turn it on in Settings › Access.`,
+          `${manifest.name} is off: turn it on in Settings › Plugins.`,
         );
       if (stopped.has(manifest.id))
         throw new Error(
-          `${manifest.name} stopped: restart it in Settings › Access.`,
+          `${manifest.name} stopped: restart it in Settings › Plugins.`,
         );
       const byWindow = !!from.window && origin !== 'tool';
       if (byWindow)

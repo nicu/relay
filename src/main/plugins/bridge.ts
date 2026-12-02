@@ -102,7 +102,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
   };
   const needs = (level: 'read' | 'read-write', what: string) => {
     const access = deps.access();
-    if (access === 'off') refuse('run: it’s off in Settings › Access');
+    if (access === 'off') refuse('run: it’s off in Settings › Plugins');
     if (level === 'read-write' && access !== 'read-write')
       refuse(`${what}: it may only read`);
   };

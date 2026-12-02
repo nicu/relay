@@ -378,6 +378,7 @@ export function PaletteItem({
               className={
                 metaMono ? `${styles.meta} ${styles.mono}` : styles.meta
               }
+              title={meta}
             >
               {meta}
             </span>

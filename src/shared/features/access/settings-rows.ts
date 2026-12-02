@@ -7,6 +7,17 @@ export const ACCESS_ROWS = [
   settingRow({
     section: 'plugins',
     group: 'plugins.installed',
+    order: 5,
+    id: 'plugins.installed',
+    label: 'Plugins',
+    paletteLabel: 'Plugins: installed',
+    description:
+      'Off: it can’t use Relay. Read: it reads, and makes drafts that wait for you. Read & write: it may also change issues.',
+    control: { type: 'plugin-list' },
+  }),
+  settingRow({
+    section: 'plugins',
+    group: 'plugins.installed',
     order: 10,
     id: 'plugins.folder',
     label: 'Plugins folder',

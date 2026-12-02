@@ -121,6 +121,7 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 
 | row | label | control | preference | shown when |
 | --- | --- | --- | --- | --- |
+| `plugins.installed` | Installed › Plugins | plugin-list |  |  |
 | `plugins.folder` | Installed › Plugins folder | button |  |  |
 | `plugins.refresh` | Installed › Refresh | button |  |  |
 

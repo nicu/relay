@@ -290,6 +290,8 @@ export type SettingControl =
    * (store `plugins.list`), and Add client.
    */
   | { type: 'access-list' }
+  /** The plugins in the plugins folder, each with its access (Settings › Plugins). */
+  | { type: 'plugin-list' }
   /**
    * The tools anything in Access may call (preference `disabledTools`),
    * ticked on or off, folded under "Choose tools…" (store `mcp.status`'s
@@ -517,7 +519,7 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
     id: 'access',
     title: 'Access',
     description:
-      'Everything that can read or change your data through Relay: its Assistant, apps using its MCP server, and plugins.',
+      'Everything that can read or change your data through Relay: its Assistant and apps using its MCP server. Plugins have theirs in Plugins.',
     groups: [
       { id: 'access.mcpServer', title: 'Local MCP server' },
       { id: 'access.who', title: 'Who can act on your data' },
@@ -528,7 +530,7 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
     id: 'plugins',
     title: 'Plugins',
     description:
-      'Plugins add commands and buttons to Relay. Ones you add are off until you turn them on in Access.',
+      'Plugins add commands and buttons to Relay. Ones you add are off until you turn them on here.',
     groups: [{ id: 'plugins.installed', title: 'Installed' }],
   },
   {

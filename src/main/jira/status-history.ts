@@ -37,6 +37,30 @@ export interface ChangeHistoryDto {
   }[];
 }
 
+type ChangeItem = NonNullable<ChangeHistoryDto['items']>[number];
+
+/** Its own text, or none: never what an object inherits under the name. */
+const own = (item: object, name: string): string | null => {
+  const value = Object.hasOwn(item, name)
+    ? (item as Record<string, unknown>)[name]
+    : undefined;
+  return typeof value === 'string' ? value : null;
+};
+
+/**
+ * An item as the search's changelog has it. The bulk one leaves out a
+ * field with no value, and an item without its own `toString` would read
+ * `Object.prototype.toString`, a function, where its text is.
+ */
+const ownItem = (item: ChangeItem): ChangeItem => ({
+  ...(own(item, 'field') !== null ? { field: own(item, 'field')! } : {}),
+  ...(own(item, 'fieldId') !== null ? { fieldId: own(item, 'fieldId')! } : {}),
+  from: own(item, 'from'),
+  fromString: own(item, 'fromString'),
+  to: own(item, 'to'),
+  toString: own(item, 'toString'),
+});
+
 interface ChangelogDto {
   issueId?: string;
   changeHistories?: ChangeHistoryDto[];
@@ -66,7 +90,10 @@ export async function fetchChangelogs(
         if (!log.issueId) continue;
         found.set(log.issueId, [
           ...(found.get(log.issueId) ?? []),
-          ...(log.changeHistories ?? []),
+          ...(log.changeHistories ?? []).map((history) => ({
+            ...history,
+            items: (history.items ?? []).map(ownItem),
+          })),
         ]);
       }
       nextPageToken = page.nextPageToken || undefined;

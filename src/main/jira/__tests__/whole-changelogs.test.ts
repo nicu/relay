@@ -57,4 +57,28 @@ describe('a changelog the search cut short', () => {
       activity.events.filter((e) => e.type === 'status').map((e) => e.to),
     ).toEqual(['Doing', 'Review', 'Done']);
   });
+
+  it('reads items the bulk read sends without their empty text', async () => {
+    const asked: string[][] = [];
+    const jira = client(asked);
+    // As /changelog/bulkfetch answers: a cleared field has no toString.
+    const cleared = {
+      id: '4',
+      created: '2026-11-04T10:00:00.000Z',
+      author: { accountId: 'lead', displayName: 'Lead' },
+      items: [{ field: 'description', fieldId: 'description', from: null }],
+    };
+    Object.assign(jira.issues, {
+      getBulkChangelogs: async () => ({
+        issueChangeLogs: [
+          { issueId: '10', changeHistories: [...changes, cleared] },
+        ],
+      }),
+    });
+    const activity = await fetchInboxActivity(jira, 'me', 0, {
+      rebuild: true,
+    });
+    const field = activity.events.find((e) => e.id.startsWith('h:4:'));
+    expect(field?.to).toBeUndefined();
+  });
 });

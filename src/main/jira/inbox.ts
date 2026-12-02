@@ -323,7 +323,9 @@ export async function issueComments(
 const MENTION_MARKUP = /\[~accountid:([^\]\s]+)\]/g;
 
 export function markupMentions(value: string | null | undefined): string[] {
-  return [...(value ?? '').matchAll(MENTION_MARKUP)].map((match) => match[1]);
+  // Only text: a payload's missing field may read as something inherited.
+  if (typeof value !== 'string') return [];
+  return [...value.matchAll(MENTION_MARKUP)].map((match) => match[1]);
 }
 
 /** A changelog value as plain text: mentions read `@you` / `@someone`. */

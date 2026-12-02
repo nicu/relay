@@ -142,6 +142,8 @@ export interface State {
   deletedWorklogs: { id: string; at: number }[];
   /** How many of an issue's worklogs a search brings inline. */
   worklogsInline: number;
+  /** How many of an issue's newest changes a search brings inline. */
+  changelogInline: number;
   /** Screens of the moves into a status, by status id. */
   screens: Map<string, Record<string, ScreenField>>;
   next: { id: number };
@@ -343,6 +345,7 @@ export function loadState(folder: string): State {
       links: [],
       deletedWorklogs: [],
       worklogsInline: 20,
+      changelogInline: 100,
       screens: new Map(),
       next: { id: 30000 },
       now: () => Date.now(),

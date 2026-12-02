@@ -242,6 +242,7 @@ export function registerIssues(
     sync,
     stores,
     pause: { until: () => sync.pausedUntil(), onChange: onRequestPause },
+    idleMs: () => powerMonitor.getSystemIdleTime() * 1000,
   });
   context.scope.on(powerMonitor, 'resume', schedule.resumed);
   context.scope.add(schedule.stop);

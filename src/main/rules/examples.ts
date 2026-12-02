@@ -184,6 +184,7 @@ function materials(ctx: Stored) {
       issueType: 'Story',
       assigneeId: me,
       watching: false,
+      workedOn: false,
       labels: [],
       fixVersions: [],
       components: [],
@@ -555,6 +556,7 @@ function force(
         if (roles[0] === 'assignee') issue.assigneeId = me;
         else if (roles[0] === 'reporter') issue.reporterId = me;
         else if (roles[0] === 'watcher') issue.watching = true;
+        else if (roles[0] === 'contributor') issue.workedOn = true;
         return;
       }
       if (roles.includes('assignee') && issue.assigneeId === me) {
@@ -564,6 +566,7 @@ function force(
         issue.reporterId = other;
       }
       if (roles.includes('watcher')) issue.watching = false;
+      if (roles.includes('contributor')) issue.workedOn = false;
       return;
     }
     case 'assignee':

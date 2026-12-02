@@ -163,6 +163,14 @@ export class FakeJira {
     this.state.worklogsInline = limit;
   }
 
+  /**
+   * An issue's changelog brings at most its newest `limit` changes inline,
+   * with their total: past it, the app reads the whole one in bulk.
+   */
+  inlineChangelog(limit: number) {
+    this.state.changelogInline = limit;
+  }
+
   /** Moves into this status ask for these fields on their screen. */
   screen(statusId: string, fields: Record<string, ScreenField>) {
     this.state.screens.set(statusId, fields);

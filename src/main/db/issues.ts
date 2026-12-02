@@ -209,6 +209,11 @@ export interface IssueRepository {
    */
   removeFromList(view: IssueListView, keys: string[]): void;
   /**
+   * Takes the issues done and not updated since `before` out of a list,
+   * all but `except`; their rows stay until the next prune.
+   */
+  dropDone(view: IssueListView, before: number, except?: string[]): void;
+  /**
    * Makes a list exactly these stored issues, in order, without touching
    * their rows (the `tabs` list keeps open and recent issues stored).
    */
@@ -491,6 +496,11 @@ export function createIssueRepository(
     `SELECT COUNT(*) AS count FROM issue_lists l
        JOIN issues i ON i.key = l.issue_key WHERE l.list = ?`,
   );
+  const deleteDoneBefore = db.prepare(
+    `DELETE FROM issue_lists WHERE list = ? AND issue_key IN (
+       SELECT key FROM issues WHERE status_category = 'done' AND updated_at < ?
+     ) AND issue_key NOT IN (SELECT value FROM json_each(?))`,
+  );
   const removeEntry = db.prepare(
     'DELETE FROM issue_lists WHERE list = ? AND issue_key = ?',
   );
@@ -650,6 +660,9 @@ export function createIssueRepository(
       transaction(db, () => {
         for (const key of keys) removeEntry.run(view, key);
       });
+    },
+    dropDone(view, before, except = []) {
+      deleteDoneBefore.run(view, before, JSON.stringify(except));
     },
     keep(view, keys) {
       transaction(db, () => {

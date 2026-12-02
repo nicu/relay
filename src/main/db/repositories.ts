@@ -25,6 +25,7 @@ import { createStatusRepository } from './statuses';
 import { createSyncStateRepository } from './sync-state';
 import { createTimerRepository } from './timers';
 import { createTriageRepository } from './triage';
+import { createWorkedOnRepository } from './worked-on';
 import { createWorklogDraftRepository } from './worklog-drafts';
 import { createWorklogRepository } from './worklogs';
 
@@ -49,6 +50,7 @@ const FACTORIES = {
   syncState: createSyncStateRepository,
   timers: createTimerRepository,
   triage: createTriageRepository,
+  workedOn: createWorkedOnRepository,
   worklogDrafts: createWorklogDraftRepository,
   worklogs: createWorklogRepository,
 };

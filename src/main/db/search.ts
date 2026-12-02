@@ -92,7 +92,8 @@ export interface SearchRepository {
    * prefixes ("cars" → "car*") would rank them lower; a number alone lists
    * the issues it numbers in any project first, then the text holding it.
    * Among matches about as good, those the user worked on come first
-   * (assigned, raised, logged time on, commented: `WORKED_ON`).
+   * (assigned, raised, logged time on, commented, or marked worked on:
+   * `WORKED_ON`).
    */
   search(text: string, limit: number): IssueSearchResult[];
   /**
@@ -165,15 +166,17 @@ type SearchRow = IssueFactRow & {
 };
 
 /**
- * How much the user has done on issue `i`, 0 to 4: it is theirs, they
+ * How much the user has done on issue `i`, 0 to 5: it is theirs, they
  * raised it, logged time on it, wrote a comment on it (`:me`, their
- * account id; null counts none of the people ones). Search weighs its rank
+ * account id; null counts none of the people ones), it's marked worked on
+ * (`issue_worked_on`: was theirs, moved by them). Search weighs its rank
  * by it, so among matches about as good, the ones they worked on come first.
  */
 const WORKED_ON = `(coalesce(i.assignee_id = :me, 0)
   + EXISTS (SELECT 1 FROM issue_people p WHERE p.key = i.key AND p.reporter_id = :me)
   + EXISTS (SELECT 1 FROM worklogs w WHERE w.issue_key = i.key)
-  + EXISTS (SELECT 1 FROM issue_comments c WHERE c.issue_key = i.key AND c.author_id = :me))`;
+  + EXISTS (SELECT 1 FROM issue_comments c WHERE c.issue_key = i.key AND c.author_id = :me)
+  + EXISTS (SELECT 1 FROM issue_worked_on o WHERE o.issue_id = i.id))`;
 
 /**
  * Full-text search over stored issues (`issue_search`, migration 0009),

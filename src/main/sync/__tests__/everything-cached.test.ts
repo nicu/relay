@@ -262,6 +262,6 @@ describe('an issue’s details', () => {
     settings.set('jira.auth', 'oauth');
     await data.storeExtras('NW-1');
     await data.storeExtras('NW-1');
-    expect(jira.getIssue).toHaveBeenCalledTimes(1);
+    expect(jira.rawAsked('/remotelink')).toBe(1);
   });
 });

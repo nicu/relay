@@ -35,7 +35,7 @@ export {
   searchJiraText,
   searchJql,
 } from './jql';
-export { fetchInboxActivity, fetchInvolvedKeys } from './inbox';
+export { fetchInboxActivity, fetchInvolvedKeys, fetchWorkedOn } from './inbox';
 export {
   fetchCustomFields,
   findSprintField,

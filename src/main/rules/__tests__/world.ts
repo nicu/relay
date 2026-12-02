@@ -23,6 +23,7 @@ import { createIssueRepository, type IssueRow } from '../../db/issues';
 import { createNotificationRepository } from '../../db/notifications';
 import { createRulesRepository } from '../../db/rules';
 import { createSyncStateRepository } from '../../db/sync-state';
+import { createWorkedOnRepository } from '../../db/worked-on';
 import { createWorklogRepository } from '../../db/worklogs';
 import type { AssistantRequest } from '../effects';
 import { createRulesService, type PendingNotification } from '../service';
@@ -171,6 +172,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
   const inbox = createInboxRepository(db);
   const issues = createIssueRepository(db);
   const worklogs = createWorklogRepository(db);
+  const workedOn = createWorkedOnRepository(db);
   const syncState = createSyncStateRepository(db);
   const notifications = createNotificationRepository(db);
 
@@ -190,6 +192,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     inbox,
     issues,
     worklogs,
+    workedOn,
     syncState,
     notifications,
     me: () => account,
@@ -234,6 +237,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     inbox,
     issues,
     worklogs,
+    workedOn,
     syncState,
     notifications,
     service,

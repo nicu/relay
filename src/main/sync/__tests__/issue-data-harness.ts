@@ -85,6 +85,14 @@ export function fakeJira() {
   );
   const getIssue = vi.fn(async (): Promise<unknown> => ({ transitions: [] }));
   const getFields = vi.fn(async () => answers.fields);
+  // Raw requests (remote links, development, edit screens), by URL.
+  const sendRequest = vi.fn(
+    async (_request: { url: string }): Promise<unknown> => ({}),
+  );
+  /** How many raw requests asked for this path's end (`/remotelink`). */
+  const rawAsked = (path: string) =>
+    sendRequest.mock.calls.filter(([request]) => request.url.endsWith(path))
+      .length;
   const searchPriorities = vi.fn(async () => ({ values: answers.priorities }));
   const searchProjects = vi.fn(async () => ({
     values: answers.projects,
@@ -101,7 +109,7 @@ export function fakeJira() {
     issues: { bulkFetchIssues, getIssue },
     issueRemoteLinks: { getRemoteIssueLinks: async () => [] },
     userSearch: { findUsers: async () => answers.users },
-    sendRequest: async () => ({}),
+    sendRequest,
   } as unknown as JiraClient;
   return {
     client,
@@ -110,6 +118,8 @@ export function fakeJira() {
     bulkFetchIssues,
     getIssue,
     getFields,
+    sendRequest,
+    rawAsked,
     searchPriorities,
     searchProjects,
   };

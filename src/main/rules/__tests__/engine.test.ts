@@ -28,6 +28,7 @@ const issue: IssueFacts = {
   issueType: 'Task',
   assigneeId: ME,
   watching: false,
+  workedOn: false,
   labels: [],
   fixVersions: [],
   components: [],

@@ -2,6 +2,7 @@ import type { InboxActor } from '../../shared/data/inbox';
 import {
   involvedJql,
   involvedKeptJql,
+  workedOnKeptJql,
   mentionsMeJql,
 } from '../../shared/involvement';
 import { isNoiseChange } from '../../shared/inbox-text';
@@ -21,6 +22,7 @@ import { mapLimit } from './worklogs';
 import { isApiError } from 'jira.js';
 import { isIssueKey } from '../../shared/issue-key';
 import { isRefusal } from './errors';
+import { fetchChangelogs } from './status-history';
 
 /** Field changes too frequent to mean anything (board order). */
 const IGNORED_FIELDS = new Set(['Rank']);
@@ -80,7 +82,8 @@ interface IssueDto {
     /** The description and rich-text fields, read for mention candidates. */
     [field: string]: unknown;
   };
-  changelog?: { histories?: HistoryDto[] };
+  /** `total`: how many changes the issue has; a search may send fewer. */
+  changelog?: { total?: number; histories?: HistoryDto[] };
 }
 
 const toActor = (user: UserDto | null | undefined): InboxActor | undefined =>
@@ -126,7 +129,74 @@ async function search(
     issues.push(...((page.issues ?? []) as IssueDto[]));
     nextPageToken = page.isLast ? undefined : (page.nextPageToken ?? undefined);
   } while (nextPageToken && issues.length < MAX_ISSUES);
+  await completeChangelogs(client, issues);
   return issues;
+}
+
+/**
+ * The changelogs a search cut short (`total` over what came) made whole
+ * from `POST /changelog/bulkfetch`, in place: a first sync, a rebuild or a
+ * long offline stretch then misses no change on a busy issue. A request
+ * per 1000 such issues, none when nothing was cut.
+ */
+export async function completeChangelogs(
+  client: JiraClient,
+  dtos: IssueDto[],
+): Promise<void> {
+  const cut = dtos.filter(
+    (dto) =>
+      dto.id &&
+      (dto.changelog?.total ?? 0) > (dto.changelog?.histories?.length ?? 0),
+  );
+  if (cut.length === 0) return;
+  const logs = await fetchChangelogs(
+    client,
+    cut.map((dto) => dto.id!),
+  );
+  for (const dto of cut) {
+    const histories = logs.get(dto.id!);
+    if (!histories) continue;
+    dto.changelog = {
+      total: histories.length,
+      histories: histories.map((history) => ({
+        id: history.id,
+        author: history.author,
+        created:
+          history.created instanceof Date
+            ? history.created.toISOString()
+            : String(history.created ?? ''),
+        items: history.items,
+      })),
+    };
+  }
+}
+
+/**
+ * A keys-only search's ceiling: a request per 100, so 50 at most. Past it a
+ * set isn't read whole.
+ */
+const MAX_KEYS = 5000;
+
+/** Every issue a keys-only search finds, paged; null past `MAX_KEYS`. */
+async function searchKeys(
+  client: JiraClient,
+  jql: string,
+): Promise<{ id: string; key: string }[] | null> {
+  const found: { id: string; key: string }[] = [];
+  let nextPageToken: string | undefined;
+  do {
+    const page = await client.issueSearch.searchIssues({
+      jql,
+      fields: ['status'],
+      maxResults: PAGE_SIZE,
+      nextPageToken,
+    });
+    for (const issue of page.issues ?? [])
+      if (issue.key && issue.id) found.push({ id: issue.id, key: issue.key });
+    nextPageToken = page.isLast ? undefined : (page.nextPageToken ?? undefined);
+    if (nextPageToken && found.length >= MAX_KEYS) return null;
+  } while (nextPageToken);
+  return found;
 }
 
 /**
@@ -139,25 +209,47 @@ export async function fetchInvolvedKeys(
   client: JiraClient,
   keepDays: number,
 ): Promise<string[] | null> {
-  const keys: string[] = [];
-  let nextPageToken: string | undefined;
-  do {
-    const page = await client.issueSearch.searchIssues({
-      jql: involvedKeptJql(keepDays),
-      fields: ['status'],
-      maxResults: PAGE_SIZE,
-      nextPageToken,
-    });
-    for (const issue of page.issues ?? []) if (issue.key) keys.push(issue.key);
-    nextPageToken = page.isLast ? undefined : (page.nextPageToken ?? undefined);
-    if (nextPageToken && keys.length >= MAX_ISSUES) return null;
-  } while (nextPageToken);
-  return keys;
+  const found = await searchKeys(client, involvedKeptJql(keepDays));
+  return found && found.map((issue) => issue.key);
+}
+
+/**
+ * The issues the user worked on (`workedOnKeptJql`), changed since `since`
+ * when given, by id and key; null past `MAX_KEYS`.
+ */
+export const fetchWorkedOn = (
+  client: JiraClient,
+  keepDays: number,
+  since?: number,
+) => searchKeys(client, workedOnKeptJql(keepDays, since));
+
+/**
+ * When the changelog shows the user working on the issue, the latest time:
+ * a change of theirs (a move, an edit, logged time), or the assignee
+ * changing to or from them. Null when it shows none.
+ */
+export function workedAt(dto: unknown, me: string): number | null {
+  const histories = (dto as IssueDto | null)?.changelog?.histories ?? [];
+  let latest: number | null = null;
+  for (const history of histories) {
+    const theirs =
+      history.author?.accountId === me ||
+      (history.items ?? []).some(
+        (item) =>
+          item.fieldId === 'assignee' && (item.from === me || item.to === me),
+      );
+    if (!theirs) continue;
+    const at = time(history.created);
+    if (latest === null || at > latest) latest = at;
+  }
+  return latest;
 }
 
 export interface InboxActivity {
   /** Involved issues updated since `since`, to keep their details current. */
   issues: IssueRow[];
+  /** The issues read whose changelog shows the user's work, by id, with its latest time. */
+  worked: { id: string; at: number }[];
   /**
    * Issues outside the involved set where someone @mentioned the user (a
    * verified mention, or one already in the `mentioned` set), updated since.
@@ -516,7 +608,9 @@ async function searchLinked(
       fields: ['status'],
       expand: ['changelog'],
     });
-    return (found.issues ?? []) as IssueDto[];
+    const dtos = (found.issues ?? []) as IssueDto[];
+    await completeChangelogs(client, dtos);
+    return dtos;
   }
 }
 
@@ -543,8 +637,6 @@ export async function fetchInboxActivity(
     extraFields?: string[];
     rebuild?: boolean;
     mentions?: MentionOptions;
-    /** _Keep history for_: how far back "was my issue" reaches. */
-    keepDays: number;
     changed?: ChangedOnly;
     missed?: Missed;
   },
@@ -553,7 +645,6 @@ export async function fetchInboxActivity(
     extraFields = [],
     rebuild = false,
     mentions,
-    keepDays,
     changed,
     missed,
   } = options;
@@ -562,7 +653,7 @@ export async function fetchInboxActivity(
   const searchInvolved = (scope: string) =>
     search(
       client,
-      `${involvedJql(keepDays)} AND ${scope} ORDER BY updated DESC`,
+      `${involvedJql()} AND ${scope} ORDER BY updated DESC`,
       listFields,
     );
   let updated = byDay;
@@ -780,9 +871,15 @@ export async function fetchInboxActivity(
       .map((dto) => toIssueRow(withoutBodies(dto, textFields, extraFields)))
       .filter((row): row is IssueRow => row !== null);
 
+  const worked = [...involvedDtos, ...mentionDtos].flatMap((dto) => {
+    const at = dto.id && kept(dto.key) ? workedAt(dto, me) : null;
+    return at === null ? [] : [{ id: dto.id!, at }];
+  });
+
   return {
     issues: rowsOf(involvedDtos),
     mentioned: rowsOf(mentionDtos),
+    worked,
     events: keptEvents,
     threads: threads.filter((thread) => kept(thread.key)),
     linked: linkedNow,

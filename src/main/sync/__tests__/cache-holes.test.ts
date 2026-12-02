@@ -287,17 +287,17 @@ describe('asked again inside the window', () => {
     settings.set('jira.auth', 'token');
     data.issues.replaceList('assigned', [row('A-1')]);
     data.issueDetails.replaceExtras('A-1', { development: {} } as never, T);
-    jira.getIssue.mockRejectedValue(limited());
+    jira.sendRequest.mockRejectedValue(limited());
     await data.storeExtras('A-1');
     await data.storeExtras('A-1');
-    expect(jira.getIssue).toHaveBeenCalledTimes(2);
+    expect(jira.rawAsked('/remotelink')).toBe(2);
   });
 
   it('two who want one issue’s links share the read', async () => {
     const { data, jira } = setup();
     data.issues.replaceList('assigned', [row('A-1')]);
     await Promise.all([data.storeExtras('A-1'), data.storeExtras('A-1')]);
-    expect(jira.getIssue).toHaveBeenCalledTimes(1);
+    expect(jira.rawAsked('/remotelink')).toBe(1);
   });
 
   it('a project’s list, on an expired sign-in', async () => {

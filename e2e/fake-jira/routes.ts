@@ -221,12 +221,11 @@ function issueJson(
       ? {
           changelog: {
             startAt: 0,
-            maxResults: issue.histories.length,
+            maxResults: state.changelogInline,
             total: issue.histories.length,
-            histories: issue.histories.map((history) => ({
-              ...history,
-              author: userJson(history.author),
-            })),
+            histories: issue.histories
+              .slice(-state.changelogInline)
+              .map((history) => historyJson(history)),
           },
         }
       : {}),
@@ -235,6 +234,11 @@ function issueJson(
       : {}),
   };
 }
+
+const historyJson = (history: Issue['histories'][number]) => ({
+  ...history,
+  author: userJson(history.author),
+});
 
 const list = (value: string | null | undefined) =>
   value ? value.split(',').filter(Boolean) : [];
@@ -612,6 +616,30 @@ export const routes: Route[] = [
         ...(more ? { nextPageToken: String(start + size) } : {}),
       },
     };
+  }),
+
+  // Whole changelogs, every issue on one page (the app pages by token).
+  route('POST', `${API}/changelog/bulkfetch`, ({ state, body }) => {
+    const { issueIdsOrKeys = [], fieldIds } = requireBody(body) as {
+      issueIdsOrKeys?: string[];
+      fieldIds?: string[];
+    };
+    const issueChangeLogs = issueIdsOrKeys.flatMap((idOrKey) => {
+      const issue =
+        state.issues.get(idOrKey) ??
+        [...state.issues.values()].find((one) => one.id === idOrKey);
+      if (!issue) return [];
+      const changeHistories = issue.histories
+        .map((history) => ({
+          ...historyJson(history),
+          items: history.items.filter(
+            (item) => !fieldIds || fieldIds.includes(item.fieldId),
+          ),
+        }))
+        .filter((history) => history.items.length > 0);
+      return [{ issueId: issue.id, changeHistories }];
+    });
+    return { body: { issueChangeLogs } };
   }),
 
   route('POST', `${API}/issue/bulkfetch`, ({ state, origin, body }) => {

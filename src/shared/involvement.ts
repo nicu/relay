@@ -1,17 +1,24 @@
 // Who the user is on an issue, and the issue sets built on it, named once
 // (docs/rules.md → Scope):
 // - My work: assigned to the user, open or done within the keep window.
-// - Involved: any role (assignee, reporter, watcher), the same window. What
+// - Involved: any role (assignee, reporter, watcher, contributor), the same
+//   window. What
 //   rules look at; only a rule sends any of it to Inbox.
 // - Mentioned: issues outside those roles where someone @mentioned the user
 //   within the keep window. Rules look at them too.
 
-export type Role = 'assignee' | 'reporter' | 'watcher';
+/**
+ * A contributor worked on the issue: was assigned it, or moved, edited or
+ * logged time on it (kept locally once seen, `issue_worked_on`), so an issue
+ * passed on to test stays theirs to follow.
+ */
+export type Role = 'assignee' | 'reporter' | 'watcher' | 'contributor';
 
 export const ROLE_LABELS: Record<Role, string> = {
   assignee: 'Assignee',
   reporter: 'Reporter',
   watcher: 'Watcher',
+  contributor: 'Contributor',
 };
 
 export const isRole = (value: unknown): value is Role =>
@@ -19,13 +26,20 @@ export const isRole = (value: unknown): value is Role =>
 
 /** The user's roles on an issue. */
 export function rolesOf(
-  issue: { assigneeId?: string; reporterId?: string; watching: boolean },
+  issue: {
+    assigneeId?: string;
+    reporterId?: string;
+    watching: boolean;
+    /** Marked as worked on (`issue_worked_on`), and not Not mine since. */
+    workedOn?: boolean;
+  },
   me: string,
 ): Role[] {
   const roles: Role[] = [];
   if (issue.assigneeId === me) roles.push('assignee');
   if (issue.reporterId === me) roles.push('reporter');
   if (issue.watching) roles.push('watcher');
+  if (issue.workedOn) roles.push('contributor');
   return roles;
 }
 
@@ -33,17 +47,28 @@ export function rolesOf(
 const keptJql = (keepDays: number) =>
   `(statusCategory != Done OR updated >= -${keepDays}d)`;
 
+/** JQL: issues the user worked on: was the assignee, moved it or logged time on it. */
+export const workedOnJql =
+  'assignee WAS currentUser() OR status CHANGED BY currentUser() OR worklogAuthor = currentUser()';
+
 /**
- * JQL: issues where the user has any role, or was the assignee within the
- * last `keepDays` days, so the change that took an issue off them still
- * arrives (Unassigned from me) whether or not they watch it.
+ * JQL: issues where the user has any role, a contributor's included, so an
+ * issue passed on to test still arrives whether or not they watch it.
  */
-export const involvedJql = (keepDays: number) =>
-  `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR assignee CHANGED FROM currentUser() AFTER -${keepDays}d)`;
+export const involvedJql = () =>
+  `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR ${workedOnJql})`;
+
+/**
+ * JQL: what the user worked on, open or done within the keep window, and
+ * changed since `since` (epoch ms) when given: work of theirs moves
+ * `updated`, so that finds the new ones.
+ */
+export const workedOnKeptJql = (keepDays: number, since?: number) =>
+  `(${workedOnJql}) AND ${keptJql(keepDays)}${since === undefined ? '' : ` AND updated >= ${Math.floor(since)}`}`;
 
 /** JQL: the involved set within the keep window. */
 export const involvedKeptJql = (keepDays: number) =>
-  `${involvedJql(keepDays)} AND ${keptJql(keepDays)}`;
+  `${involvedJql()} AND ${keptJql(keepDays)}`;
 
 /**
  * JQL: issues whose comments, description or the given rich-text fields

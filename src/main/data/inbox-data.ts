@@ -184,6 +184,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     inbox,
     issues,
     worklogs,
+    workedOn: repositories.workedOn,
     syncState,
     notifications,
     me: () => settings.get('jira.account')?.id ?? null,
@@ -216,6 +217,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     inbox,
     rules,
     rulesService,
+    workedOn: repositories.workedOn,
     errors: deps.errors,
   });
 

@@ -53,6 +53,7 @@ export function createMcpRequestQueries({
         .map((request) => ({
           id: request.id,
           clientLabel: request.clientLabel,
+          ...(request.clientId.startsWith('plugin:') ? { plugin: true } : {}),
           tool: request.tool,
           summary: request.summary,
           createdAt: request.createdAt,

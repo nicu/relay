@@ -6,7 +6,7 @@
 // It reads only through `relay`, so its manifest asks for `read` and to open
 // and save files, nothing more.
 
-import { definePlugin } from '../../shared/plugins/api';
+import { definePlugin } from '../../src/shared/plugins/api';
 import {
   buildCsv,
   duration,

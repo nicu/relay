@@ -1,6 +1,6 @@
 // The docs name code that exists (docs/plans/overhaul.md, Phase 1): every
 // backticked identifier in docs/*.md that looks like code is looked up in
-// src/, e2e/, scripts/ and server/ (plans in docs/plans/ are left alone:
+// src/, e2e/, scripts/, server/ and examples/ (plans in docs/plans/ are left alone:
 // they describe what isn't built yet).
 //
 // Looks like code:
@@ -18,7 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const ROOTS = ['src', 'e2e', 'scripts', 'server'];
+const ROOTS = ['src', 'e2e', 'scripts', 'server', 'examples'];
 const SKIP = [/^src\/test\/mocks\//, /(^|\/)node_modules\//];
 
 const walk = (dir) =>

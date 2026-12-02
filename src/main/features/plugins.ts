@@ -4,6 +4,7 @@
 // commands, each plugin in its own utility process (plugins/host.ts) behind
 // the bridge that checks its every call (plugins/bridge.ts).
 
+import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, utilityProcess } from 'electron';
@@ -17,12 +18,14 @@ import {
 } from '../../shared/plugins/manifest';
 import type { PluginFile, PluginMoveAsks } from '../../shared/plugins/api';
 import { isEqual } from '../../shared/equal';
-import worklogsCsv from '../../plugins/worklogs-csv/plugin.json';
+import worklogsCsv from '../../../examples/worklogs-csv/plugin.json';
+import statusWalk from '../../../examples/status-walk/plugin.json';
 import type { AppContext } from '../core/context';
 import { errorRefs } from '../errors/log';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
-import { createPluginBridge } from '../plugins/bridge';
+import { createPluginBridge, type PluginDecision } from '../plugins/bridge';
+import { onWritten } from '../db/tables';
 import { askInReview } from '../data/mcp-mutations';
 import type { McpRequestRepository } from '../db/mcp-requests';
 import {
@@ -58,10 +61,10 @@ const moveAsksOf = (result: unknown) => {
 };
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
-const BUILT_IN: unknown[] = [worklogsCsv];
+const BUILT_IN: unknown[] = [worklogsCsv, statusWalk];
 
 export function registerPlugins(
-  { commands, stores, outbound, errors: errorLog, scope }: AppContext,
+  { commands, stores, outbound, errors: errorLog, scope, db }: AppContext,
   deps: {
     queries: Queries;
     write: Write;
@@ -79,7 +82,7 @@ export function registerPlugins(
       );
     }
   }
-  // Those Relay ships: on, with what its manifest asks, no Access row.
+  // Those Relay ships (examples/): off until turned on, as any plugin.
   const builtInIds: ReadonlySet<string> = new Set(builtIns.map((m) => m.id));
   const builtIn = (manifest: PluginManifest) => builtInIds.has(manifest.id);
   // Those the user copied into the plugins folder (Settings › Plugins ›
@@ -116,7 +119,6 @@ export function registerPlugins(
     grantedAccess(
       manifest,
       stores.get('app.preferences').pluginAccess[manifest.id],
-      builtIn(manifest),
     );
   const list = (): PluginInfo[] =>
     manifests.map((manifest) => ({
@@ -153,6 +155,45 @@ export function registerPlugins(
   // meanwhile are the user's, an undo step each.
   const windowRuns = new Map<string, number>();
   const fromWindow = (id: string) => (windowRuns.get(id) ?? 0) > 0;
+  /**
+   * A plugin's run a window started, going now: where its asks open, what
+   * the user started (its first ask's words), and whether they approved it
+   * (its later writes then ask no more).
+   */
+  const windowRun = new Map<
+    string,
+    { window: BrowserWindow; what: string; approved: boolean }
+  >();
+  /**
+   * Runs gone to the Move dialog, by the token its re-run brings back
+   * (`resume`): their plugin, and whether the user had approved them.
+   */
+  const resumed = new Map<string, { plugin: string; approved: boolean }>();
+
+  /**
+   * A request's decision, once made: approved with its call's outcome (a
+   * command's lands after the approval), or turned down or expired.
+   */
+  const decision = (requestId: string): Promise<PluginDecision> =>
+    new Promise((resolve) => {
+      const settled = (): PluginDecision | null => {
+        const request = deps.requests.get(requestId);
+        if (!request || request.status === 'pending') return null;
+        if (request.status !== 'approved') return { approved: false };
+        if (request.error) return { approved: true, error: request.error };
+        if (request.result === undefined) return null;
+        const done = request.result as { result?: unknown };
+        return { approved: true, result: done.result };
+      };
+      const check = () => {
+        const decided = settled();
+        if (!decided) return;
+        stop();
+        resolve(decided);
+      };
+      const stop = onWritten(db, ['mcp_requests'], check);
+      check();
+    });
   const hostOf = (manifest: PluginManifest) => {
     const known = hosts.get(manifest.id);
     if (known) return known;
@@ -183,6 +224,14 @@ export function registerPlugins(
             summary,
           },
         ).id,
+      // A click's run asks there and then, and goes on once decided.
+      decided: (requestId) => {
+        const run = windowRun.get(manifest.id);
+        if (!run || run.window.isDestroyed()) return null;
+        void commands.run('changes.review', { id: requestId }, run.window);
+        return decision(requestId);
+      },
+      windowRun: () => windowRun.get(manifest.id) ?? null,
       toast: (message, sticky) =>
         void commands.run(
           'app.toast',
@@ -227,7 +276,7 @@ export function registerPlugins(
 
   commands.handle(
     'plugins.run',
-    async ({ command, params, context, origin }, from) => {
+    async ({ command, params, context, origin, resume }, from) => {
       const named = splitPluginCommandId(command);
       const manifest = manifests.find((m) => m.id === named?.plugin);
       if (!named || !manifest?.commands.some((c) => c.name === named.name))
@@ -241,8 +290,22 @@ export function registerPlugins(
           `${manifest.name} stopped: restart it in Settings › Plugins.`,
         );
       const byWindow = !!from.window && origin !== 'tool';
-      if (byWindow)
+      if (byWindow) {
         windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
+        const title =
+          manifest.commands.find((c) => c.name === named.name)?.title ??
+          named.name;
+        const key = keyOf(context, params);
+        const what = `${title.charAt(0).toLowerCase()}${title.slice(1)}`;
+        // Back from the Move dialog: approved then, approved still.
+        const before = resume ? resumed.get(resume) : undefined;
+        if (resume) resumed.delete(resume);
+        windowRun.set(manifest.id, {
+          window: from.window!,
+          what: key ? `${what} (${key})` : what,
+          approved: before?.plugin === manifest.id && before.approved,
+        });
+      }
       // Running, on its issue: the status button's spinner, wherever it shows.
       const run = { plugin: manifest.id, command, key: keyOf(context, params) };
       running.push(run);
@@ -257,7 +320,12 @@ export function registerPlugins(
         // A move it made asks for more: from a window, Relay's own Move
         // dialog for it, and once it's made the same command again.
         const asks = moveAsksOf(result);
-        if (asks && from.window)
+        if (asks && from.window) {
+          const token = randomUUID();
+          resumed.set(token, {
+            plugin: manifest.id,
+            approved: windowRun.get(manifest.id)?.approved ?? false,
+          });
           void commands.run(
             'issues.moveWithFields',
             {
@@ -266,12 +334,13 @@ export function registerPlugins(
               then: {
                 call: {
                   id: 'plugins.run',
-                  params: { command, params, context, origin },
+                  params: { command, params, context, origin, resume: token },
                 },
               },
             },
             from.window,
           );
+        }
         return result;
       } catch (error) {
         errorLog.record({
@@ -292,8 +361,10 @@ export function registerPlugins(
         );
         throw error;
       } finally {
-        if (byWindow)
+        if (byWindow) {
           windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 1) - 1);
+          if (!fromWindow(manifest.id)) windowRun.delete(manifest.id);
+        }
         running.splice(running.indexOf(run), 1);
         publish();
       }

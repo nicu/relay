@@ -118,7 +118,7 @@ describe('Settings', () => {
     const rows = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="access-level"]'),
     ].map((each) => each.dataset.accessRow);
-    // One level for every AI assistant; Export CSV ships with Relay: no row.
+    // One level for every AI assistant; plugins have theirs in Settings › Plugins.
     expect(rows).toEqual(['assistants']);
     expect(screen.getByText('Relay’s Assistant')).toBeInTheDocument();
     expect(screen.queryByText('Export CSV')).toBeNull();
@@ -140,16 +140,14 @@ describe('Settings', () => {
     expect(screen.queryByText(/Inbox/)).toBeNull();
   });
 
-  it('lists the plugins folder’s plugins in Plugins, each On or Off, and says when there are none', async () => {
+  it('lists every plugin in Plugins, those Relay ships too, each On or Off, and says when there are none', async () => {
     const { user, bridge } = renderApp(
       <SettingsContainer
         request={{ section: 'plugins' }}
         onClose={() => undefined}
       />,
     );
-    expect(
-      screen.getByText('No plugins in the plugins folder yet.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('No plugins yet.')).toBeInTheDocument();
 
     globalThis.fakeBridge.setStore('plugins.list', [
       {
@@ -164,7 +162,7 @@ describe('Settings', () => {
           contributions: [],
         },
         access: 'off',
-        builtIn: false,
+        builtIn: true,
         error: null,
         stopped: null,
         running: [],

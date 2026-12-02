@@ -423,6 +423,17 @@ export const approveNextDialog = (app: ElectronApplication) =>
     }) as typeof original;
   });
 
+/** A plugin Relay ships, turned on (each is off until then); turning it on asks first. */
+export async function pluginOn(
+  page: Page,
+  app: ElectronApplication,
+  plugin: string,
+  access: 'read' | 'read-write' = 'read',
+) {
+  await approveNextDialog(app);
+  await run(page, 'plugins.setAccess', { plugin, access });
+}
+
 /**
  * A model set up (the demo has none), so the Assistant's pages and commands
  * show, on a local endpoint nothing answers on. Its address asks first.

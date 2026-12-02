@@ -88,6 +88,12 @@ export const ACCESS_COMMANDS = {
       /** Where it was run from (a click is the window's, ⌘K the palette's, MCP or the Assistant a tool). */
       // One it doesn't know: from the window, else automation.
       origin: oneOf(ORIGINS).optional().catch(undefined),
+      /**
+       * Main's own: the run that opened the Move dialog, going on once the
+       * move is made, the user's approval of it kept (one per run). One it
+       * didn't hand out is ignored.
+       */
+      resume: z.string().optional(),
     }),
     output: typed<unknown>(),
   }),

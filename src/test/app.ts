@@ -45,8 +45,8 @@ import { settle } from './settle';
 import type { FakeWorker } from './assistant-worker';
 import { builtPlugins } from './plugins';
 
-/** The plugins that ship with Relay, by their folders in src/plugins/. */
-const PLUGIN_IDS = readdirSync(path.resolve(__dirname, '../plugins'), {
+/** The plugins that ship with Relay, by their folders in examples/. */
+const PLUGIN_IDS = readdirSync(path.resolve(__dirname, '../../examples'), {
   withFileTypes: true,
 })
   .filter((entry) => entry.isDirectory())

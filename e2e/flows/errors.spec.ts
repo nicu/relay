@@ -1,7 +1,14 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { relaunch } from '../app';
 import { API, expect, failedSync, type FakeJira, test } from '../fake-jira';
-import { press, ready, show, showErrors, sidebarStatus } from '../helpers';
+import {
+  pluginOn,
+  press,
+  ready,
+  show,
+  showErrors,
+  sidebarStatus,
+} from '../helpers';
 
 /** One of the error pane's toolbar buttons, by the command it runs. */
 const tool = (page: Page, command: string) =>
@@ -25,7 +32,8 @@ async function refusedCreate(page: Page, jira: FakeJira) {
 
 /** The Worklogs CSV plugin runs once, then its process dies. */
 async function crashedPlugin(app: ElectronApplication, page: Page) {
-  // Export CSV ships with Relay: on from the start.
+  // Export CSV ships with Relay, off until turned on.
+  await pluginOn(page, app, 'worklogs-csv');
   await show(page, 'timesheet');
   await page
     .locator(

@@ -9,16 +9,14 @@ import { pluginRowView } from '../view-models/plugins';
 import { ON_OFF } from '../view-models/settingsPage';
 
 /**
- * Settings › Plugins' list (docs/plugins.md › Installed plugins): each
- * plugin in the plugins folder with what it does and asks for, On or Off
- * (On grants what its manifest asks; docs/security.md › Access), and
- * Restart once it stopped. Relay's own plugins have what their manifest asks, and no row.
+ * Settings › Plugins' list (docs/plugins.md › Installed plugins): those
+ * Relay ships, then each in the plugins folder, with what it does and asks
+ * for, On or Off (On grants what its manifest asks; docs/security.md ›
+ * Access), and Restart once it stopped. Every one is off until turned on.
  * Widening a level asks in main's own dialog first (`askFromWindow`).
  */
 export function SettingsPluginListContainer() {
-  const plugins = (useStore('plugins.list') ?? []).filter(
-    (plugin) => !plugin.builtIn,
-  );
+  const plugins = useStore('plugins.list') ?? [];
   const items = plugins.map((plugin): SettingsListItem => {
     const view = pluginRowView(plugin);
     return {
@@ -50,10 +48,5 @@ export function SettingsPluginListContainer() {
         : [],
     };
   });
-  return (
-    <SettingsListPresenter
-      empty="No plugins in the plugins folder yet."
-      items={items}
-    />
-  );
+  return <SettingsListPresenter empty="No plugins yet." items={items} />;
 }

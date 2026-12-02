@@ -61,7 +61,7 @@
       }
     },
     {
-      "files": ["src/plugins/**"],
+      "files": ["examples/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

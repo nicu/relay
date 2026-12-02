@@ -47,11 +47,14 @@ export type PluginFileOutcome =
   | { cancelled: true };
 
 /**
- * A write that waits for the user's OK in Relay's review instead of running
- * ("Ask before changes" on, and a change to Jira or the user's setup).
+ * A write that asked for the user's OK in Relay's review ("Ask before
+ * changes" on, and a change to Jira or the user's setup). A run a window
+ * started (a click, ⌘K) asks there and then, and answers once decided: the
+ * write's own answer when approved, else `denied`. Any other run's write
+ * waits in the review (`pending`).
  */
 export interface PluginAsked {
-  status: 'pending';
+  status: 'pending' | 'denied';
   requestId: string;
   message: string;
 }
@@ -64,7 +67,7 @@ export interface RelayApi {
   ): Promise<QueryResult<Q>>;
   /**
    * A named write: local first, then the outbox. Needs `read-write`. One
-   * that asks first answers `PluginAsked` and changes nothing yet.
+   * that asks first and isn't approved answers `PluginAsked`.
    */
   mutate<M extends MutationName>(
     name: M,
@@ -75,7 +78,7 @@ export interface RelayApi {
    * `people.search`, ...), as a shortcut or MCP does, and answers its
    * result. Only those its level allows (`COMMAND_EFFECTS` in
    * shared/access.ts); never a window's, a setting's or another plugin's.
-   * One that asks first answers `PluginAsked` and runs nothing yet.
+   * One that asks first and isn't approved answers `PluginAsked`.
    */
   run<K extends CommandId>(
     id: K,

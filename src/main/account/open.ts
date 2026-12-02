@@ -35,6 +35,8 @@ import { registerWriteCommands } from '../features/write-commands';
 import { registerChangeSets } from '../features/change-sets';
 import { registerJiraConnection } from '../features/jira-connection';
 import { registerMcp } from '../features/mcp';
+import { registerReviewAsks } from '../features/review-asks';
+import type { WindowFocus } from '../../shared/notices';
 import { registerPlugins } from '../features/plugins';
 import { registerOffline } from '../features/offline';
 import { registerLoadLog } from '../features/load-log';
@@ -151,14 +153,13 @@ export function openAccount(base: AppBase): AccountContext {
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
+    const windowFocus = (): WindowFocus => {
+      if (BrowserWindow.getFocusedWindow()) return 'focused';
+      const main = context.windows.get('main');
+      return main?.isVisible() && !main.isMinimized() ? 'unfocused' : 'hidden';
+    };
     registerNotices(context, {
-      window: () => {
-        if (BrowserWindow.getFocusedWindow()) return 'focused';
-        const main = context.windows.get('main');
-        return main?.isVisible() && !main.isMinimized()
-          ? 'unfocused'
-          : 'hidden';
-      },
+      window: windowFocus,
       history: repositoriesOf(db).notifications,
       power: {
         on: (event, listener) =>
@@ -453,6 +454,9 @@ export function openAccount(base: AppBase): AccountContext {
       write,
       requests: inbox.requests,
     });
+    // Whatever asks for review shows at once (its dialog, or a notification
+    // and the dock's bounce while away), whoever asked.
+    registerReviewAsks(context, { queries, window: windowFocus });
     // Tests' seeds (e2e/helpers.ts `seed`): only in the demo.
     if (DEMO_DIR)
       registerDemoSeed(context, {

@@ -137,13 +137,83 @@ describe('the plugin bridge', () => {
         mutation: 'issueAssign',
         params: { key: 'ONE-1', accountId: 'x' },
       },
-      'Export CSV: issueAssign',
+      'issueAssign (ONE-1)',
     );
     expect(ask).toHaveBeenNthCalledWith(
       2,
       { command: 'issues.move', params: { key: 'ONE-1', to: 'done' } },
-      'Export CSV: issues.move',
+      'move issue (ONE-1)',
     );
+  });
+
+  it('a run a window started asks at once, and goes on once decided', async () => {
+    const approved = bridgeWith(
+      'read-write',
+      { access: 'read-write' },
+      '',
+      true,
+    );
+    const decided = vi.fn(async () => ({
+      approved: true as const,
+      result: { state: 'moved' },
+    }));
+    const bridge = createPluginBridge({
+      manifest: manifest({ access: 'read-write' }),
+      access: () => 'read-write',
+      ...approved,
+      decided,
+    });
+    // Approved: the command's own answer, run by the review (not here).
+    await expect(
+      bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
+    ).resolves.toEqual({ state: 'moved' });
+    expect(decided).toHaveBeenCalledWith('req-1');
+    expect(approved.run).not.toHaveBeenCalled();
+
+    // Turned down: said so, nothing run.
+    decided.mockResolvedValueOnce({ approved: false } as never);
+    await expect(
+      bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
+    ).resolves.toMatchObject({ status: 'denied', requestId: 'req-1' });
+
+    // Approved but it failed: the plugin hears why.
+    decided.mockResolvedValueOnce({
+      approved: true,
+      error: 'Jira refused.',
+    } as never);
+    await expect(
+      bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
+    ).rejects.toThrow('Jira refused.');
+  });
+
+  it('a run a window started asks once, as what the user started', async () => {
+    const deps = bridgeWith('read-write', { access: 'read-write' }, '', true);
+    const run = { what: 'move to Construction (ONE-1)', approved: false };
+    const decided = vi.fn(async () => ({
+      approved: true as const,
+      result: { state: 'moved' },
+    }));
+    const bridge = createPluginBridge({
+      manifest: manifest({ access: 'read-write' }),
+      access: () => 'read-write',
+      ...deps,
+      decided,
+      windowRun: () => run,
+    });
+    await bridge('run', ['issues.moveNow', { key: 'ONE-1', statusId: '3' }]);
+    expect(deps.ask).toHaveBeenCalledWith(
+      expect.anything(),
+      'move to Construction (ONE-1)',
+    );
+    // Approved: the rest of the run asks no more.
+    await expect(
+      bridge('run', ['issues.moveNow', { key: 'ONE-1', statusId: '4' }]),
+    ).resolves.toEqual({ moved: true });
+    expect(deps.ask).toHaveBeenCalledOnce();
+    expect(deps.run).toHaveBeenCalledWith('issues.moveNow', {
+      key: 'ONE-1',
+      statusId: '4',
+    });
   });
 
   it('with Ask before changes on, a local write and a read still run at once', async () => {

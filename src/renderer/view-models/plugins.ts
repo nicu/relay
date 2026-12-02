@@ -52,7 +52,7 @@ export interface StatusActionView {
   title: string;
   icon: IconName;
   disabled: boolean;
-  /** Its command runs on this issue now: the in-progress icon instead. */
+  /** Its command runs on this issue now: the button disabled, no second spinner. */
   running: boolean;
 }
 

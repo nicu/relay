@@ -17,6 +17,7 @@
   },
   "include": [
     "src/**/*",
+    "examples/**/*",
     "e2e/**/*",
     "extension/src/**/*",
     "scripts/**/*.ts",

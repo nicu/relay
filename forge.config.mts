@@ -303,15 +303,17 @@ const config: ForgeConfig = {
           config: 'vite.process.config.mts',
           target: 'main',
         },
-        {
-          // The built-in plugins (src/plugins/), each .vite/build/plugins/<id>.cjs,
-          // read by features/plugins.ts and run in their own process.
-          entry: {
-            'plugins/worklogs-csv': 'src/plugins/worklogs-csv/index.ts',
-          },
+        // The plugins Relay ships (examples/), each .vite/build/plugins/<id>.cjs,
+        // read by features/plugins.ts and run in their own process: one build
+        // each, since each is one file.
+        ...Object.entries({
+          'worklogs-csv': 'examples/worklogs-csv/index.ts',
+          'status-walk': 'examples/status-walk/index.ts',
+        }).map(([id, source]) => ({
+          entry: { [`plugins/${id}`]: source },
           config: 'vite.process.config.mts',
-          target: 'main',
-        },
+          target: 'main' as const,
+        })),
       ],
       renderer: [
         {

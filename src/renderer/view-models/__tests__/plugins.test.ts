@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import worklogsCsv from '../../../../examples/worklogs-csv/plugin.json';
 import type { AccessLevel } from '../../../shared/access';
 import {
   parseManifest,
@@ -144,7 +144,7 @@ describe('a plugin beside an issue’s status', () => {
     ).toEqual([]);
   });
 
-  it('runs on its issue only: the in-progress icon there, the button elsewhere', () => {
+  it('runs on its issue only: disabled there, a button to press elsewhere', () => {
     const plugins = [
       walk({ running: [{ command: 'status-walk.walk', key: 'NW-1' }] }),
     ];

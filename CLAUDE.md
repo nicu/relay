@@ -91,7 +91,7 @@ Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its w
 
 ## Plugins: Relay's own UI, a plugin's commands
 
-- A plugin (`src/plugins/<id>/`, a manifest and `definePlugin`) adds commands and fills slots the app draws (`shared/plugins/slots.ts`), never UI of its own. It runs in its own utility process, and reaches the app only through `relay`, checked against what the user granted (`off` / `read` / `read-write`, files `open` / `save`), like MCP.
+- A plugin (`examples/<id>/` for those Relay ships, off until turned on; a manifest and `definePlugin`) adds commands and fills slots the app draws (`shared/plugins/slots.ts`), never UI of its own. It runs in its own utility process, and reaches the app only through `relay`, checked against what the user granted (`off` / `read` / `read-write`, files `open` / `save`), like MCP.
 
 Read [docs/plugins.md](docs/plugins.md) before touching plugins, a slot, the plugin API, or Lucide icons.
 

@@ -2,13 +2,17 @@
 // forge.config.mts builds them (vite.process.config.mts: one CommonJS file
 // each, nothing left outside), in memory, once per test run.
 
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { build, type Rollup } from 'vite';
 
 const built = new Map<string, Promise<string>>();
 
-const sourceOf = (id: string) =>
-  path.resolve(__dirname, '../plugins', id, 'index.ts');
+/** Its entry: index.ts, or a plain index.js (status walk). */
+const sourceOf = (id: string) => {
+  const ts = path.resolve(__dirname, '../../examples', id, 'index.ts');
+  return existsSync(ts) ? ts : ts.replace(/\.ts$/, '.js');
+};
 
 async function buildOne(id: string): Promise<string> {
   const output = (await build({

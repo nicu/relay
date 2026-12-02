@@ -103,6 +103,8 @@ export const MCP_REQUEST_TTL = 24 * 60 * 60 * 1000;
 export interface PendingMcpRequest {
   id: string;
   clientLabel: string;
+  /** A plugin asked (its client id `plugin:<id>`), not an MCP client. */
+  plugin?: boolean;
   tool: string;
   summary: string;
   createdAt: number;
@@ -121,8 +123,8 @@ export function mcpRequestText(
 }
 
 /** Who asks, and that nothing changes before the user approves. */
-export function mcpRequestNote(clientLabel: string) {
-  return `An MCP request from ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
+export function mcpRequestNote(clientLabel: string, plugin = false) {
+  return `${plugin ? 'A request from the plugin' : 'An MCP request from'} ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
 }
 
 /** A request's arguments, pretty-printed; none without them. */

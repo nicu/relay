@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import worklogsCsv from '../../../../examples/worklogs-csv/plugin.json';
 import {
   grantedAccess,
   parseManifest,

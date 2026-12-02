@@ -27,6 +27,12 @@ const opened = (app: TestApp) =>
 describe('a plugin', { timeout: 30_000 }, () => {
   it('Export CSV writes the month and opens it, from a click and from MCP', async () => {
     app = await createTestApp({ plugins: true });
+    // It ships with Relay, off until turned on (which asks first).
+    app.approveNextDialog();
+    await app.run('plugins.setAccess', {
+      plugin: 'worklogs-csv',
+      access: 'read',
+    });
 
     await app.run('plugins.run', {
       command: 'worklogs-csv.export',

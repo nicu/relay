@@ -97,22 +97,25 @@ export function IssueCardPresenter({
       {(tag || epic || age || points || assignee || assigneeMark) && (
         <span className={styles.bottom}>
           {tag && (
-            <span className={styles.tag} title={tag.title ?? tag.label}>
+            <span className={styles.shrinks} title={tag.title ?? tag.label}>
               <StatePill testId="issue-card-tag" tone={tag.tone}>
                 {tag.label}
               </StatePill>
             </span>
           )}
           {epic && (
-            <Chip
-              variant="outlined"
-              shape="pill"
-              size="sm"
-              lead={<Dot tone={epic.tone} />}
-              testId="issue-card-epic"
-            >
-              {epic.name}
-            </Chip>
+            // Gives way to the age and assignee, its name ellipsized.
+            <span className={styles.shrinks} title={epic.name}>
+              <Chip
+                variant="outlined"
+                shape="pill"
+                size="sm"
+                lead={<Dot tone={epic.tone} />}
+                testId="issue-card-epic"
+              >
+                {epic.name}
+              </Chip>
+            </span>
           )}
           {points && (
             <Chip

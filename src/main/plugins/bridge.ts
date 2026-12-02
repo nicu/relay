@@ -17,7 +17,7 @@ import {
   type QueryName,
   type QueryParams,
 } from '../../shared/data/queries';
-import { isCommandId, type CommandId } from '../../shared/commands';
+import { COMMANDS, isCommandId, type CommandId } from '../../shared/commands';
 import { type AccessLevel, type Effect } from '../../shared/access';
 import {
   COMMAND_EFFECTS,
@@ -56,12 +56,29 @@ export interface PluginBridgeDeps {
    * client's (`askInReview`); the request's id.
    */
   ask(call: McpWriteCall, summary: string): string;
+  /**
+   * A run a window started: the review opened on the request now, and the
+   * decision once made (an approved command's answer, or its error).
+   * Otherwise null: the request waits in the review.
+   */
+  decided?(requestId: string): Promise<PluginDecision> | null;
+  /**
+   * The run a window started, going now: what the user started ("move to
+   * Construction (PAY-1)"), which its first ask names, and whether they
+   * approved it already, so its later writes ask no more. Otherwise null.
+   */
+  windowRun?(): { what: string; approved: boolean } | null;
   toast(message: string, sticky?: boolean): void;
   /** Writes it beside the app's data and opens it; '' when it opened, else why not. */
   openFile(file: PluginFile): Promise<string>;
   /** Asks where to save it; the path, or null when cancelled. */
   saveFile(file: PluginFile): Promise<string | null>;
 }
+
+/** How the user decided a plugin's asked write. */
+export type PluginDecision =
+  | { approved: true; result?: unknown; error?: string }
+  | { approved: false };
 
 export type PluginBridge = (
   method: PluginMethod,
@@ -86,6 +103,18 @@ function fileOf(raw: unknown): PluginFile {
   if (typeof contents !== 'string')
     throw new Error('A file’s contents must be text.');
   return { name: cleanFileName(name), contents };
+}
+
+/** An asked write as its review names it: "move issue now (PAY-1)". */
+function describe(name: string, params: unknown, title?: string) {
+  const { key, keys } = (params ?? {}) as { key?: unknown; keys?: unknown };
+  const named = Array.isArray(keys)
+    ? keys.filter((one) => typeof one === 'string').join(', ')
+    : typeof key === 'string'
+      ? key
+      : '';
+  const what = title ? title.charAt(0).toLowerCase() + title.slice(1) : name;
+  return named ? `${what} (${named})` : what;
 }
 
 /** How many things a call's params name at once (`keys`, `ids`). */
@@ -116,13 +145,38 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
   const asks = (effect: Effect | undefined, params: unknown) =>
     effect !== undefined &&
     shouldAsk({ effect, targets: targetsOf(params) }, deps.askBeforeChanges());
-  const ask = (call: McpWriteCall, what: string): PluginAsked => {
-    const summary = `${manifest.name}: ${what}`;
-    return {
-      status: 'pending',
-      requestId: deps.ask(call, summary),
-      message: `Nothing changed yet: ${summary} waits for the user’s OK in Relay’s review.`,
-    };
+  // The review reads "<plugin> wants to <what>": a run a window started
+  // asks once, as what the user started; approved, the rest of it runs.
+  const ask = async (call: McpWriteCall, write: string) => {
+    const run = deps.windowRun?.() ?? null;
+    if (run?.approved) return perform(call);
+    const what = run?.what ?? write;
+    const requestId = deps.ask(call, what);
+    const decided = deps.decided?.(requestId);
+    if (!decided)
+      return {
+        status: 'pending',
+        requestId,
+        message: `Nothing changed yet: ${manifest.name}’s ${what} waits for the user’s OK in Relay’s review.`,
+      } satisfies PluginAsked;
+    const decision = await decided;
+    if (!decision.approved)
+      return {
+        status: 'denied',
+        requestId,
+        message: `Turned down: ${what}.`,
+      } satisfies PluginAsked;
+    if (run) run.approved = true;
+    if (decision.error) throw new Error(decision.error);
+    return decision.result;
+  };
+  /** An asked write the user already approved: run as if it never asked. */
+  const perform = async (call: McpWriteCall) => {
+    if ('mutation' in call) {
+      deps.mutate(call.mutation, call.params as never);
+      return undefined;
+    }
+    return deps.run(call.command, call.params);
   };
 
   const save = async (file: PluginFile): Promise<PluginFileOutcome> => {
@@ -152,7 +206,10 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
           throw new Error(`${name}: params must be an object.`);
         const checked = paramsOfMutation(name, params);
         if (asks(mutationEffect(name), checked))
-          return ask({ mutation: name, params: checked }, name);
+          return ask(
+            { mutation: name, params: checked },
+            describe(name, checked),
+          );
         deps.mutate(name, checked);
         return undefined;
       }
@@ -172,7 +229,10 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         if (!isParams(params))
           throw new Error(`${id}: params must be an object.`);
         if (asks(COMMAND_EFFECTS[id], params))
-          return ask({ command: id, params }, id);
+          return ask(
+            { command: id, params },
+            describe(id, params, COMMANDS[id].title),
+          );
         return deps.run(id, params);
       }
       case 'toast': {

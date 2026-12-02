@@ -5,6 +5,7 @@ import {
   outbound,
   palette,
   pick,
+  pluginOn,
   ready,
   resize,
   show,
@@ -34,8 +35,11 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   page,
 }) => {
   await ready(page);
-  // It ships with Relay: on from the start, with no row in Settings › Access.
+  // It ships with Relay, off until turned on.
   await show(page, 'timesheet');
+  await expect(page.getByTestId('week-header')).toBeVisible();
+  await expect(exportButton(page)).toHaveCount(0);
+  await pluginOn(page, app, 'worklogs-csv');
   await expect(exportButton(page)).toBeVisible();
 
   // Last week is always logged in the seed.
@@ -73,6 +77,7 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
 
 test('Export CSV folds into ⋯ first', async ({ app, page }) => {
   await ready(page);
+  await pluginOn(page, app, 'worklogs-csv');
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 

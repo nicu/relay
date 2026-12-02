@@ -69,6 +69,10 @@ Separate from notifications: drawing the eye to Relay itself (`Notice.attention`
 
 `unfocused`: everything else, rules' notifications among them.
 
+## Asks
+
+Whatever asks for the user's decision shows the moment it arrives, never left to be found in the sidebar's `N to review`: a change set, an MCP client's, the Assistant's or a plugin's write, a rule's Jira action (`registerReviewAsks`, `features/review-asks.ts`, following `change_sets`, `mcp_requests` and `rule_asks`, whoever wrote them; `reviewAsks` and `newAsks`, `shared/review-asks.ts`). Its review opens in the main window (`changes.review { id }`). While Relay isn't in front, a notification names it ("Status walk wants to move issue now (PAY-1)") with **[Review]**, and attention `until-focused`; with no main window, it notifies whatever is in front. What waited at startup isn't told again. A plugin run from a click asks once for the whole run, waits for the decision and goes on (docs/plugins.md).
+
 ## Start work from the notification
 
 1. A branch `PAY-12-refunds` appears: "Start work on PAY-12?" **[Run Start work]**; a click opens the run dialog (`playbooks.open`).

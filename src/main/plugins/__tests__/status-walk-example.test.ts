@@ -1,13 +1,14 @@
 // @vitest-environment node
-// The example plugin (examples/status-walk/, docs/plans/status-walk-plugin.md)
-// as Relay runs it: read from its folder, its code in the plugin sandbox,
+// The status walk plugin (examples/status-walk/, docs/plans/status-walk-plugin.md)
+// as Relay runs it: built to one file as the app builds it, in the plugin sandbox,
 // `relay` answered here as main would, over ONE's two workflows to
 // Construction: the Generic one with its design steps, the Bug one without.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
-import { readPluginFolder } from '../install';
+import { build } from 'vite';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { parseManifest } from '../../../shared/plugins/manifest';
 import { createPluginSandbox, type SandboxHost } from '../sandbox';
 
 vi.mock('electron', () => {
@@ -15,7 +16,26 @@ vi.mock('electron', () => {
 });
 
 const FOLDER = path.join(__dirname, '../../../../examples/status-walk');
-const CODE = readFileSync(path.join(FOLDER, 'index.js'), 'utf8');
+let CODE = '';
+
+// One CommonJS file, as forge.config.mts builds `.vite/build/plugins/status-walk.cjs`.
+beforeAll(async () => {
+  const built = await build({
+    configFile: path.join(__dirname, '../../../../vite.process.config.mts'),
+    logLevel: 'silent',
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: path.join(FOLDER, 'index.ts'),
+        formats: ['cjs'],
+        fileName: 'status-walk',
+      },
+    },
+  });
+  const [output] = Array.isArray(built) ? built : [built];
+  CODE = (output as { output: { code: string }[] }).output[0].code;
+});
 
 /** Where Jira lets an issue move from each status (forward and back). */
 type Workflow = Record<string, string[]>;
@@ -94,8 +114,10 @@ const walk = (host: SandboxHost) =>
   });
 
 describe('the status walk example', () => {
-  it('is a plugin Relay reads, its button on every step before Construction', () => {
-    const manifest = readPluginFolder(FOLDER, new Set(['worklogs-csv']));
+  it('its manifest reads, its button on every step before Construction', () => {
+    const manifest = parseManifest(
+      JSON.parse(readFileSync(path.join(FOLDER, 'plugin.json'), 'utf8')),
+    );
     expect(manifest.contributions[0]).toMatchObject({
       slot: 'issue.status',
       statuses: [
@@ -149,6 +171,20 @@ describe('the status walk example', () => {
       moveAsks: { key: 'CRUISE-2392', statusId: status('Construction').id },
     });
     expect(fake.at()).toBe('Design Review');
+  });
+
+  it('stops quietly where the user turns a move down', async () => {
+    const fake = jira(GENERIC, 'Open', (to) =>
+      to === 'Engineering Requirements'
+        ? { status: 'denied', requestId: 'r1', message: 'Turned down.' }
+        : null,
+    );
+    await expect(walk(fake.host)).resolves.toEqual({
+      key: 'CRUISE-2392',
+      status: 'Approved for Development',
+      denied: true,
+    });
+    expect(fake.toasts).toEqual([]);
   });
 
   it('says why when the issue is off the way, or Jira refuses', async () => {

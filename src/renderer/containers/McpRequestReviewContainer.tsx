@@ -39,7 +39,7 @@ export function McpRequestReviewContainer({
       testId="mcp-request-dialog"
       title={mcpRequestText(request)}
       meta={meta}
-      note={mcpRequestNote(request.clientLabel)}
+      note={mcpRequestNote(request.clientLabel, request.plugin)}
       noteTestId="mcp-request-note"
       decline={{
         testId: 'mcp-request-deny',

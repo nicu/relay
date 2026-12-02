@@ -1,6 +1,6 @@
-// Status walk: a plugin Relay doesn't ship (docs/plans/status-walk-plugin.md).
-// To use it: Settings › Plugins › Open folder, copy this folder in, Refresh,
-// then turn it on there (Read & write).
+// Status walk (docs/plugins.md › Built-in plugins,
+// docs/plans/status-walk-plugin.md): ships with Relay, off until turned on
+// in Settings › Plugins (Read & write).
 //
 // START are the statuses a walk may begin in, never moved to; STEPS the ones
 // on the way to the last, in order, across the workflows it walks (ONE's
@@ -11,6 +11,8 @@
 // issue walks the design steps first. A move that asks for time opens
 // Relay's Move dialog; once it's made, the walk goes on.
 // Keep plugin.json's `when.statuses` as START and STEPS without the last.
+
+import { definePlugin, type PluginAsked } from '../../src/shared/plugins/api';
 
 const START = ['Open', 'Backlog'];
 const STEPS = [
@@ -23,12 +25,22 @@ const STEPS = [
 ];
 const TARGET = STEPS[STEPS.length - 1];
 
-const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
 
-module.exports = {
+/** Ask before changes held the call: turned down, or waiting in the review. */
+const asked = (answer: unknown): answer is PluginAsked =>
+  typeof answer === 'object' &&
+  answer !== null &&
+  'requestId' in answer &&
+  'status' in answer;
+
+export default definePlugin({
   commands: {
     async walk({ context, params }, relay) {
-      const key = (context && context.key) || (params && params.key);
+      const key =
+        (context as { key?: unknown } | undefined)?.key ??
+        (params as { key?: unknown } | null)?.key;
       if (typeof key !== 'string')
         throw new Error(`Move to ${TARGET} needs an issue key.`);
 
@@ -54,11 +66,11 @@ module.exports = {
         }
 
         const read = await relay.run('issues.transitions', { key });
-        if (!read || read.state !== 'ready')
+        if (asked(read) || read.state !== 'ready')
           throw new Error(`Couldn’t read where ${key} can move now.`);
         // The furthest step ahead Jira offers from here: workflows that skip
         // steps go straight on.
-        let to = null;
+        let to: { id: string; name: string } | undefined;
         let next = '';
         for (const step of STEPS.slice(at + 1)) {
           const move = read.moves.find((one) => same(one.name, step));
@@ -76,8 +88,11 @@ module.exports = {
           key,
           statusId: to.id,
         });
-        // Ask before changes is on: it waits in Relay's review.
-        if (moved.status === 'pending') {
+        // Ask before changes is on: run from a click, Relay asked there and
+        // then and this goes on once approved; turned down, it stops here.
+        // Run otherwise (MCP, automation), the move waits in the review.
+        if (asked(moved)) {
+          if (moved.status === 'denied') return { key, status, denied: true };
           await relay.toast(moved.message);
           return { key, status, pending: true };
         }
@@ -94,9 +109,9 @@ module.exports = {
           );
           return { key, status, queued: true };
         }
-        status = (moved.status && moved.status.name) || next;
+        status = moved.status?.name || next;
       }
       throw new Error(`${key} didn’t reach ${TARGET}.`);
     },
   },
-};
+});

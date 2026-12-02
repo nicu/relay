@@ -83,7 +83,8 @@ export function pageView(
  * Page layouts). The right side has one rule: a peek while one is open,
  * else what the layout gives it, else closed. Never a switch.
  * - `split`: the selected item is the right side. It is the content: no
- *   toggle; nothing selected draws the empty panel.
+ *   toggle; nothing selected draws the empty panel, or closes it on a page
+ *   that waits for a selection (`waitsForSelection`: the Timesheet).
  * - `page`: the page's own details rail, toggled (⌘I); a peek covers it.
  * - `list`: nothing, until a peek.
  */
@@ -106,6 +107,12 @@ const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
   assistant: 'page',
   'my-work': 'list',
 };
+
+/**
+ * A split page whose right side shows only while something is selected (a
+ * worklog or a draft's issue): the calendar keeps the room otherwise.
+ */
+export const waitsForSelection = (page: PageView) => page.id === 'timesheet';
 
 export function pageLayout(page: PageView): PageLayout {
   if (page.pageIssue || page.projectKey || page.releaseKey) return 'page';

@@ -63,9 +63,9 @@ test('picking a block shows its issue beside the calendar', async ({
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-previous').click();
-  // Nothing picked: the right side says so.
+  // Nothing picked: no right side, the calendar keeps the room.
   const side = page.getByTestId('window-frame-inspector');
-  await expect(side.getByTestId('empty-panel')).toBeVisible();
+  await expect(side).toBeHidden();
 
   await blocks(page).first().click();
 

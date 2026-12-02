@@ -3,6 +3,7 @@ import {
   panelWidthKind,
   peekListView,
   railKind,
+  waitsForSelection,
   type PageView,
   type RailKind,
 } from '../../shared/pages';
@@ -16,9 +17,10 @@ import { useTokenPx } from './useTokenPx';
 
 /**
  * The window's two side regions: whether each shows, their dragged widths
- * and the `view.*` commands that toggle them.
+ * and the `view.*` commands that toggle them. `selected`: the page has
+ * something selected (a split page that waits for one shows it then).
  */
-export function useWindowPanels(page: PageView) {
+export function useWindowPanels(page: PageView, selected = false) {
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'relay.sidebar',
     'full',
@@ -42,7 +44,9 @@ export function useWindowPanels(page: PageView) {
     !rail && (peekListView(page) !== null || page.searchQuery !== null);
   const [peeking, setPeeking] = usePeek(page.id);
   const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
-  const inspectorOpen = layout === 'split' || peeking || railOpen;
+  const splitOpen =
+    layout === 'split' && (selected || !waitsForSelection(page));
+  const inspectorOpen = splitOpen || peeking || railOpen;
   const setRailOpen = (open: boolean) => {
     if (rail) setPanelsOpen((was) => ({ ...was, [rail]: open }));
   };

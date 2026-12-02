@@ -41,12 +41,13 @@ test('a split page always shows its item beside the list, with no toggle', async
   await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // The Timesheet's is its selected worklog's issue: nothing selected says so.
+  // The Timesheet's is its selected worklog's issue, shown only once one
+  // is selected: nothing selected, the calendar keeps the room.
   await show(page, 'timesheet');
   await expect(toggle(page)).toHaveCount(0);
-  await expect(panel(page).getByTestId('empty-panel')).toBeVisible();
+  await expect(panel(page)).toBeHidden();
   await press(page, 'Mod+I');
-  await expect(panel(page).getByTestId('empty-panel')).toBeVisible();
+  await expect(panel(page)).toBeHidden();
 });
 
 test('My work shows nothing beside it until a peek: its toggle, Space, Esc', async ({

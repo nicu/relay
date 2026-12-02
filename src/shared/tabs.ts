@@ -269,8 +269,18 @@ export function stepTab(state: TabsState, id: string, by: 1 | -1): TabsState {
   });
 }
 
-export function closeTabs(state: TabsState, ids: string[]): TabsState {
+export function closeTabs(
+  state: TabsState,
+  ids: string[],
+  keep?: string | null,
+): TabsState {
   const closing = new Set(ids);
+  // A window always shows a tab: closing them all leaves `keep` (the shown
+  // one), else the last.
+  if (state.tabs.every((tab) => closing.has(tab.id))) {
+    const kept = state.tabs.find((tab) => tab.id === keep) ?? state.tabs.at(-1);
+    if (kept) closing.delete(kept.id);
+  }
   if (!state.tabs.some((tab) => closing.has(tab.id))) return state;
   return { ...state, tabs: state.tabs.filter((tab) => !closing.has(tab.id)) };
 }

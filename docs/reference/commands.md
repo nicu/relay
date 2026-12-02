@@ -703,7 +703,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `view.quickOpen` | window | no | `Mod+P` | Go to issue… |
 | `view.refresh` | window | no | `Mod+R` | Refresh |
 | `view.showSidePanel` | window | no |  | Show side panel |
-| `view.toggleAlwaysShowTabs` | main | no |  | Always show tabs |
 | `view.togglePeek` | window | no |  | Show/hide peek |
 | `view.toggleSidePanel` | window | no | `Mod+I` | Show/hide side panel |
 | `view.toggleSidebar` | window | no | `Mod+\\` | Show/hide sidebar |

@@ -456,3 +456,9 @@ export const noSettingsFound = (query: string) => ({
   title: `No settings match “${query.trim()}”.`,
   note: 'Try “sync”, “theme” or “rules”.',
 });
+
+/** A setting that is on or off, as a `Segmented` (the MCP server, a plugin). */
+export const ON_OFF = [
+  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'On' },
+] as const;

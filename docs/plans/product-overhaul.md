@@ -75,7 +75,7 @@ Line 1 and line 3.
 
 - **Work pages**: Inbox, My work, Triage, Timesheet, Activity, Releases, Assistant. ⌘1–9 are these, in this order.
 - **Automation** has no sidebar row (tried as a footer row, dropped on Nov 25): Rules, Skills and Playbooks open from ⌘K, Go and their links until phase 5 makes them one page. **Errors** stays the footer badge. **Captures** stays a page reached from ⌘K and the Go menu, until it has a home.
-- **The tab strip hides while a window has one tab** (View › Always show tabs).
+- ~~**The tab strip hides while a window has one tab** (View › Always show tabs).~~ Reversed Dec 2: closing down to one tab hid the strip with the tab still open, which read as every tab gone. The strip always shows, and a window always keeps a tab: its only one has no ×, and closing it (⌘W, Close all tabs with none pinned, `tabs.close`) leaves it. The preference and View › Always Show Tabs are gone.
 
 **You test:** every page with nothing selected, with a row selected, peeking and opening; switching tabs and back; ⌘1–9.
 

@@ -352,7 +352,7 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
       if (ids.length === 0) return;
       const what = tabsPhrase(ids.map((id) => nameOf(id)));
       change(origin, { label: `Close ${what}`, done: `Closed ${what}` }, (s) =>
-        closeTabs(s, ids),
+        closeTabs(s, ids, shown),
       );
     },
 
@@ -400,6 +400,7 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
           closeTabs(
             s,
             s.tabs.filter((t) => !t.pinned).map((t) => t.id),
+            shown,
           ),
       );
     },

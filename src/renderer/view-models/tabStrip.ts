@@ -49,6 +49,7 @@ export function stripTabs(
       lead: type ? { type } : { icon: title.icon as IconName },
       pinned: tab.pinned,
       active: tab.id === activeTab,
+      closable: view.tabs.length > 1,
     };
   });
 }
@@ -93,4 +94,6 @@ export interface StripTabView {
   lead: { icon: IconName } | { type: { kind: IssueTypeKind; name: string } };
   pinned: boolean;
   active: boolean;
+  /** Its ×: never the window's only tab, which stays. */
+  closable: boolean;
 }

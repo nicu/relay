@@ -29,10 +29,8 @@ function fakeMain({ late = false } = {}) {
     if (late) setTimeout(() => act(send), 10);
     else send();
   };
-  // Each test starts with no tabs, whatever the last one left, and the
-  // strip shown with one too (View › Always Show Tabs) so it can be read.
+  // Each test starts with no tabs, whatever the last one left.
   state = EMPTY_TABS;
-  bridge.setPreferences({ alwaysShowTabs: true });
   bridge.setStore('tabs', { ...state, issues: {} });
   bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
     const id = `t${++made}`;
@@ -148,15 +146,25 @@ it('shows the tab beside one that closes, and a pinned one first, icon only', as
   expect(shown()).toBe('activity');
 });
 
-it('opens a tab when the last one closes', async () => {
+it('keeps the last tab: closing it leaves it where it was', async () => {
   fakeMain();
   renderApp(<Window />);
   await waitFor(() => expect(stripTabs()).toHaveLength(1));
   act(() => navigation.go('timesheet'));
   await waitFor(() => expect(shown()).toBe('timesheet'));
-  fireEvent.click(
-    screen.getAllByTestId('strip-tab')[0].querySelector('button')!,
-  );
+  await act(() => runCommand('tabs.close', { ids: [state.tabs[0].id] }));
+  expect(stripTabs()).toHaveLength(1);
+  expect(shown()).toBe('timesheet');
+});
+
+it('opens a tab when none is left (Clear data)', async () => {
+  const bridge = fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  act(() => navigation.go('timesheet'));
+  await waitFor(() => expect(shown()).toBe('timesheet'));
+  state = EMPTY_TABS;
+  act(() => bridge.setStore('tabs', { ...state, issues: {} }));
   // A fresh one on the Open to page.
   await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
   expect(shown()).toBe('inbox');
@@ -269,15 +277,15 @@ it('keeps a pinned tab on its page: browsing from it shows another tab', async (
   expect(stripTabs()).toHaveLength(2);
 });
 
-it('hides the strip while the window has one tab, unless asked to show it', async () => {
-  const bridge = fakeMain();
-  bridge.setPreferences({ alwaysShowTabs: false });
+it('shows the strip with one tab, which has no × to close it', async () => {
+  fakeMain();
   renderApp(<Window />);
-  await waitFor(() => expect(shown()).toBe('inbox'));
-  expect(screen.queryByTestId('strip-tab')).toBeNull();
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  expect(screen.queryByTestId('strip-tab-close')).toBeNull();
   await act(() => runCommand('tabs.new', undefined));
   await waitFor(() => expect(stripTabs()).toHaveLength(2));
-  act(() => bridge.setPreferences({ alwaysShowTabs: true }));
+  expect(screen.getAllByTestId('strip-tab-close')).toHaveLength(2);
   await act(() => runCommand('tabs.close', { ids: [state.tabs[1].id] }));
   await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  expect(screen.queryByTestId('strip-tab-close')).toBeNull();
 });

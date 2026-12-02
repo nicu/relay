@@ -2,12 +2,12 @@
   "id": "status-walk",
   "name": "Status walk",
   "version": "1.0.0",
-  "description": "Moves an issue one status at a time through your workflow to In Construction, waiting for Jira after each move.",
+  "description": "Moves an issue one status at a time through your workflow to Construction, waiting for Jira after each move.",
   "access": "read-write",
   "commands": [
     {
       "name": "walk",
-      "title": "Move to In Construction",
+      "title": "Move to Construction",
       "palette": "app",
       "effect": "jira",
       "input": {
@@ -26,10 +26,20 @@
     {
       "slot": "issue.status",
       "command": "walk",
-      "title": "Move to In Construction",
+      "title": "Move to Construction",
       "icon": "route",
-      "when": { "statuses": ["To Do", "Ready"] }
+      "when": {
+        "statuses": [
+          "Open",
+          "Backlog",
+          "Business Requirements",
+          "Approved for Development",
+          "Engineering Requirements",
+          "Detailed Design",
+          "Design Review"
+        ]
+      }
     }
   ],
-  "about": "Walks an issue through the team's workflow (To Do, Ready, In Construction) one move at a time, waiting for Jira after each. A move whose screen asks for time stops it until that move is made."
+  "about": "Walks an issue to Construction through ONE's workflows (Open, Backlog, Business Requirements, Approved for Development, Engineering Requirements, Detailed Design, Design Review), taking the furthest step Jira offers each time and waiting for Jira after each move. A move whose screen asks for time stops it until that move is made."
 }

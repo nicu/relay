@@ -16,7 +16,6 @@ import {
   pick,
   press,
   ready,
-  run,
   show,
   showErrors,
   structure,
@@ -476,8 +475,6 @@ test.describe('a menu', () => {
     const rows = await menuRows(page);
     await press(page, 'Escape');
 
-    // The strip shows with one tab too (View › Always Show Tabs).
-    await run(page, 'view.toggleAlwaysShowTabs');
     await openIssue(page, 'NW-118');
     await page
       .locator('[data-testid="strip-tab"][aria-selected="true"]')

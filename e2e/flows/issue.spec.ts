@@ -14,7 +14,6 @@ import {
   pick,
   press,
   ready,
-  run,
   show,
   toast,
   undo,
@@ -68,9 +67,8 @@ test('Space peeks at an issue, a double click opens its page', async ({
 
   await issueRow(page, 'NW-118').dblclick();
   await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
-  // In the window's tab, which now shows it: still one tab, so no strip.
-  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
-  await run(page, 'view.toggleAlwaysShowTabs');
+  // In the window's tab, which now shows it: still one tab.
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
   await expect(shownTab(page)).toContainText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
@@ -562,8 +560,7 @@ test('reply to a comment from its hover button', async ({ page }) => {
 test('open in a tab, pin, close the tab', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');
-  // One tab: no strip.
-  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
 
   await issueRow(page, 'NW-118').click();
   await page.keyboard.press('Space');

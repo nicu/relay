@@ -123,6 +123,15 @@ describe('forgetting Recently viewed', () => {
   });
 });
 
+describe('closing', () => {
+  it('leaves the kept tab when all would close, else the last', () => {
+    const state = opened('a', 'b', 'c');
+    expect(order(closeTabs(state, ['a', 'b', 'c'], 'b'))).toEqual(['b']);
+    expect(order(closeTabs(state, ['a', 'b', 'c']))).toEqual(['c']);
+    expect(closeTabs(opened('a'), ['a'])).toEqual(opened('a'));
+  });
+});
+
 describe('undo', () => {
   it('takes back only the tabs a step touched, as they are now', () => {
     const before = opened('a', 'b');

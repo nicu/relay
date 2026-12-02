@@ -69,7 +69,11 @@ export function useTabs() {
         commandEntry(
           'tabs.close',
           () => void runCommand('tabs.close', { ids: [id] }),
-          { accelerator: acceleratorFor('tabs.close') },
+          {
+            accelerator: acceleratorFor('tabs.close'),
+            // The window's only tab stays.
+            enabled: view.tabs.length > 1,
+          },
         ),
         commandEntry(
           'tabs.closeOthers',
@@ -84,7 +88,7 @@ export function useTabs() {
           () => void runCommand('tabs.closeAll', undefined),
           {
             accelerator: acceleratorFor('tabs.closeAll'),
-            enabled: view.tabs.some((t) => !t.pinned),
+            enabled: view.tabs.length > 1 && view.tabs.some((t) => !t.pinned),
           },
         ),
       ];

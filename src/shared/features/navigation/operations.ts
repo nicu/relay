@@ -393,13 +393,6 @@ export const NAVIGATION_COMMANDS = {
     palette: { section: 'view', keywords: 'display group order show' },
     input: noInput,
   }),
-  /** Main: the tab strip with one tab too (preference `alwaysShowTabs`). */
-  'view.toggleAlwaysShowTabs': command({
-    host: 'main',
-    title: 'Always show tabs',
-    palette: { section: 'view', keywords: 'tab strip bar one tab hide' },
-    input: noInput,
-  }),
   /** Closes the window it's run from. */
   'window.close': command({
     // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.

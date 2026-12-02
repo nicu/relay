@@ -28,7 +28,8 @@ interface StripTabProps {
   closeLabel: string;
   /** A click: `newTab` when ⌘ / Ctrl was held. */
   onSelect: () => void;
-  onClose: () => void;
+  /** Its × and middle-click; none: it doesn't close (the only tab). */
+  onClose?: () => void;
   onMenu: (at?: { x: number; y: number }) => void;
   drag?: StripTabDrag;
 }
@@ -81,7 +82,7 @@ export function StripTab({
       onAuxClick={(event: MouseEvent) => {
         if (event.button !== 1) return;
         event.preventDefault();
-        onClose();
+        onClose?.();
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -96,7 +97,7 @@ export function StripTab({
     >
       <span className={styles.lead}>{lead}</span>
       {!pinned && <span className={styles.label}>{label}</span>}
-      {!pinned && (
+      {!pinned && onClose && (
         <button
           type="button"
           data-testid="strip-tab-close"

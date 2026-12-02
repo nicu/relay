@@ -77,8 +77,9 @@ export const lastPointer = () => pointer;
 /**
  * Where a menu a command opens goes: under the button that has focus (the
  * label chip or Details row just clicked, or tabbed to); else, opened from
- * the keyboard (⌘K, a shortcut), under the title bar's search, where ⌘K
- * was; else at the pointer.
+ * the keyboard (⌘K, a shortcut), under the sidebar's search, where ⌘K is,
+ * or with the sidebar folded, at the top of the window's middle (never its
+ * corner, under the window buttons); else at the pointer.
  */
 export function menuOrigin(): Element | { x: number; y: number } {
   const focused = document.activeElement;
@@ -88,8 +89,8 @@ export function menuOrigin(): Element | { x: number; y: number } {
   ) {
     return focused;
   }
-  const search = fromKeys
-    ? document.querySelector('[data-testid="command-search"]')
-    : null;
-  return search ?? pointer;
+  if (!fromKeys) return pointer;
+  const search = document.querySelector('[data-testid="sidebar-search"]');
+  if (search && search.getClientRects().length > 0) return search;
+  return { x: window.innerWidth / 2, y: window.innerHeight / 5 };
 }

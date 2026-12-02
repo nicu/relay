@@ -12,7 +12,6 @@ import {
   pick,
   press,
   ready,
-  run,
   show,
   shownTab,
   stripTab,
@@ -27,10 +26,9 @@ test('pages, issues, epics and a search in tabs, each with its own back and forw
   page,
 }) => {
   await ready(page);
-  // One tab, on Inbox: no strip, unless View › Always Show Tabs.
-  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
-  await run(page, 'view.toggleAlwaysShowTabs');
+  // One tab, on Inbox, in the strip: it has no × (a window keeps a tab).
   await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await expect(page.getByTestId('strip-tab-close')).toHaveCount(0);
   // The sidebar's rows browse it.
   await expect(shownTab(page)).toHaveAttribute('aria-label', 'Inbox');
   await openIssue(page, 'NW-118');
@@ -103,12 +101,13 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await undo(page, 'Close Timesheet');
   await expect(stripTab(page, 'Timesheet')).toHaveCount(1);
 
-  // Close all keeps the pinned tab, alone, so the strip hides; Recently
-  // viewed opens a page beside it (a pinned tab keeps its page).
+  // Close all keeps the pinned tab, alone; Recently viewed opens a page
+  // beside it (a pinned tab keeps its page).
   await press(page, 'Mod+K');
   await page.keyboard.type('Close All Tabs');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await expect(shownTab(page)).toHaveAttribute('data-pinned', 'true');
   await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   await page.getByTestId('history-nav-recent').click();
   await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
@@ -200,8 +199,6 @@ test('a pinned Standup is Standup again after a restart', async ({
   folder,
 }) => {
   await ready(page);
-  // The strip with one tab too, to read the tab.
-  await run(page, 'view.toggleAlwaysShowTabs');
   await show(page, 'activity');
   await page.getByTestId('activity-views-standup').click();
   await expect(shownTab(page)).toHaveAttribute('aria-label', 'Standup');

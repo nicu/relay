@@ -1,3 +1,4 @@
+import { ON_OFF } from '../view-models/settingsPage';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -89,11 +90,6 @@ export function SettingsMcpServerRowContainer(
     </SettingsRowPresenter>
   );
 }
-
-const ON_OFF = [
-  { value: 'off', label: 'Off' },
-  { value: 'on', label: 'On' },
-];
 
 /** The update's line and what it offers. */
 export function SettingsUpdateRowContainer(props: SettingsRowOf<'update'>) {

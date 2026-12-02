@@ -155,15 +155,6 @@ export function registerSettings(
     ),
   );
 
-  commands.handle('view.toggleAlwaysShowTabs', () =>
-    save(
-      normalize({
-        ...stores.get('app.preferences'),
-        alwaysShowTabs: !stores.get('app.preferences').alwaysShowTabs,
-      }),
-    ),
-  );
-
   commands.handle('timesheet.toggleAutoFit', () =>
     save(
       normalize({

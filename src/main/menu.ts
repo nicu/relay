@@ -278,10 +278,6 @@ export function installAppMenu(
           item('view.toggleSidebar', undefined),
           item('view.toggleSidebarClosed', undefined),
           item('view.toggleSidePanel', undefined),
-          item('view.toggleAlwaysShowTabs', undefined, {
-            type: 'checkbox',
-            checked: stores.get('app.preferences').alwaysShowTabs,
-          }),
           item('assistant.open', undefined),
           item('assistant.toggleHistory', undefined, {
             enabled: stores.get('app.page') === 'assistant',

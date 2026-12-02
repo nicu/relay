@@ -195,6 +195,19 @@ describe('tabs', () => {
     expect(pages()).toEqual(['timesheet']);
   });
 
+  it('never closes the last tab: a window always shows one', () => {
+    const { tabs, stores, pages, idOf } = setup();
+    tabs.open({ page: 'inbox' }, headless);
+    tabs.close({ ids: [idOf('inbox')] }, inWindow);
+    expect(pages()).toEqual(['inbox']);
+    // Close all with none pinned: the shown one stays.
+    tabs.open({ page: 'issue:NW-1' }, headless);
+    tabs.open({ page: 'timesheet' }, headless);
+    stores.set('app.place', { page: 'issue:NW-1', tab: idOf('issue:NW-1') });
+    tabs.closeAll(inWindow);
+    expect(pages()).toEqual(['issue:NW-1']);
+  });
+
   it('reopens the tab closed last where it was, with its history, newest first', () => {
     const { tabs, pages, idOf, state } = setup();
     for (const page of ['my-work', 'issue:NW-1', 'timesheet'])
@@ -314,16 +327,20 @@ describe('tabs', () => {
   });
 
   it('undoing a close brings the tab back with its history', () => {
-    const { tabs, undos, state, idOf } = setup();
+    const { tabs, undos, state, idOf, pages } = setup();
     tabs.open({ page: 'inbox' }, headless);
+    tabs.open({ page: 'timesheet' }, headless);
     const id = idOf('inbox');
     tabs.navigate(id, 'my-work');
     tabs.close({ ids: [id] }, inWindow);
-    expect(state().tabs).toEqual([]);
+    expect(pages()).toEqual(['timesheet']);
     undos[0]();
-    expect(state().tabs).toEqual([
-      { id, history: ['inbox', 'my-work'], index: 1, pinned: false },
-    ]);
+    expect(state().tabs[0]).toEqual({
+      id,
+      history: ['inbox', 'my-work'],
+      index: 1,
+      pinned: false,
+    });
   });
 });
 

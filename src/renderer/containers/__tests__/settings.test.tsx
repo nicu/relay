@@ -140,8 +140,8 @@ describe('Settings', () => {
     expect(screen.queryByText(/Inbox/)).toBeNull();
   });
 
-  it('lists the plugins folder’s plugins in Plugins, each with its access, and says when there are none', async () => {
-    renderApp(
+  it('lists the plugins folder’s plugins in Plugins, each On or Off, and says when there are none', async () => {
+    const { user, bridge } = renderApp(
       <SettingsContainer
         request={{ section: 'plugins' }}
         onClose={() => undefined}
@@ -171,9 +171,18 @@ describe('Settings', () => {
       },
     ] as never);
     expect(await screen.findByText('Status walk')).toBeInTheDocument();
-    expect(
-      document.querySelector('[data-access-row="plugin:status-walk"]'),
-    ).toBeInTheDocument();
+    const toggle = document.querySelector<HTMLElement>(
+      '[data-testid="plugin-switch"][data-plugin="status-walk"]',
+    )!;
+    // On grants all it asks for: here, read and write.
+    await user.click(within(toggle).getByText('On'));
+    expect(bridge.calls).toContainEqual(
+      expect.objectContaining({
+        kind: 'command',
+        name: 'plugins.setAccess',
+        params: { plugin: 'status-walk', access: 'read-write' },
+      }),
+    );
   });
 
   it('opens a section that went at the one that took its rows', () => {

@@ -83,9 +83,11 @@ describe('plugin slots', () => {
     ]);
   });
 
-  it('offers only the access a plugin asks for, and says what it asks', () => {
+  it('is On or Off, On granting what it asks, and says what it asks', () => {
     const view = pluginRowView(exportCsv('read', 'No app opens .csv')[0]);
-    expect(view.options.map((option) => option.value)).toEqual(['off', 'read']);
+    expect(view.on).toBe(true);
+    expect(view.grant).toBe('read');
+    expect(pluginRowView(exportCsv('off')[0]).on).toBe(false);
     expect(view.description).toContain(
       'Asks to read, and to open and save files.',
     );

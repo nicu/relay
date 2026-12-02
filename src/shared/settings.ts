@@ -42,7 +42,6 @@ import { SETTINGS_PREFERENCES } from './features/settings/preferences';
 import { SETTINGS_ROWS } from './features/settings/settings-rows';
 import { SYNC_PREFERENCES } from './features/sync/preferences';
 import { SYNC_ROWS } from './features/sync/settings-rows';
-import { TABS_PREFERENCES } from './features/tabs/preferences';
 import { WORKLOGS_PREFERENCES } from './features/worklogs/preferences';
 import { WORKLOGS_ROWS } from './features/worklogs/settings-rows';
 
@@ -81,7 +80,6 @@ const PREFERENCE_DEFINITIONS = collect(
   CALENDAR_PREFERENCES,
   WORKLOGS_PREFERENCES,
   APPEARANCE_PREFERENCES,
-  TABS_PREFERENCES,
   ISSUES_PREFERENCES,
   INBOX_PREFERENCES,
   SYNC_PREFERENCES,

@@ -64,7 +64,7 @@ export function TabStripPresenter({
       pinned={tab.pinned}
       closeLabel={closeLabel}
       onSelect={() => onSelect(tab.id)}
-      onClose={() => onClose(tab.id)}
+      onClose={tab.closable ? () => onClose(tab.id) : undefined}
       onMenu={(at) => onMenu(tab.id, at)}
       drag={dragFor(tab.id)}
     />

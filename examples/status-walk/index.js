@@ -2,13 +2,25 @@
 // To use it: Settings › Plugins › Open folder, copy this folder in, Refresh,
 // then turn it on there (Read & write).
 //
-// STEPS are your workflow's statuses, in order. On an issue in one of them,
-// the button beside its status (or ⌘K, or MCP) moves it to the next, waits
-// for Jira, and goes on until the last. A move that asks for time opens
+// START are the statuses a walk may begin in, never moved to; STEPS the ones
+// on the way to the last, in order, across the workflows it walks (ONE's
+// Generic and Bug workflows here). On an issue in one of them, the button
+// beside its status (or ⌘K, or MCP) moves it to the furthest step ahead that
+// Jira offers from where it is, waits for Jira, and goes on until the last:
+// a Bug in Approved for Development goes straight to Construction; a Generic
+// issue walks the design steps first. A move that asks for time opens
 // Relay's Move dialog; once it's made, the walk goes on.
-// Keep plugin.json's `when.statuses` as STEPS without the last.
+// Keep plugin.json's `when.statuses` as START and STEPS without the last.
 
-const STEPS = ['To Do', 'Ready', 'In Construction'];
+const START = ['Open', 'Backlog'];
+const STEPS = [
+  'Business Requirements',
+  'Approved for Development',
+  'Engineering Requirements',
+  'Detailed Design',
+  'Design Review',
+  'Construction',
+];
 const TARGET = STEPS[STEPS.length - 1];
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -27,8 +39,12 @@ module.exports = {
 
       // At most one move per step: never round in circles.
       for (let moves = 0; moves < STEPS.length; moves++) {
-        const at = STEPS.findIndex((step) => same(step, status));
-        if (at === -1)
+        // From a start, every step is ahead; never back to a start.
+        const starting = START.some((start) => same(start, status));
+        const at = starting
+          ? -1
+          : STEPS.findIndex((step) => same(step, status));
+        if (at === -1 && !starting)
           throw new Error(
             `${key} is in ${status}, which isn’t on the way to ${TARGET}.`,
           );
@@ -37,13 +53,24 @@ module.exports = {
           return { key, status };
         }
 
-        const next = STEPS[at + 1];
         const read = await relay.run('issues.transitions', { key });
         if (!read || read.state !== 'ready')
           throw new Error(`Couldn’t read where ${key} can move now.`);
-        const to = read.moves.find((move) => same(move.name, next));
+        // The furthest step ahead Jira offers from here: workflows that skip
+        // steps go straight on.
+        let to = null;
+        let next = '';
+        for (const step of STEPS.slice(at + 1)) {
+          const move = read.moves.find((one) => same(one.name, step));
+          if (move) {
+            to = move;
+            next = step;
+          }
+        }
         if (!to)
-          throw new Error(`Jira offers no move from ${status} to ${next}.`);
+          throw new Error(
+            `Jira offers no move from ${status} toward ${TARGET}.`,
+          );
 
         const moved = await relay.run('issues.moveNow', {
           key,

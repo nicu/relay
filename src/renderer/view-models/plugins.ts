@@ -1,7 +1,6 @@
 // What plugins add to a slot, shaped for the slot's presenter and for ⌘K
 // (docs/plugins.md › Slots). Plain functions of `plugins.list`.
 
-import type { AccessLevel } from '../../shared/access';
 import type { PaletteSection } from '../../shared/commands';
 import {
   pluginCommandId,
@@ -141,28 +140,21 @@ export function pluginPaletteEntries(
     );
 }
 
-const ACCESS_LABELS: Record<AccessLevel, string> = {
-  off: 'Off',
-  read: 'Read',
-  'read-write': 'Read & write',
-};
-
 const FILE_WORDS: Record<PluginFileGrant, string> = {
   open: 'open',
   save: 'save',
 };
 
-/** Settings › Access' row: the access it may get, and what it says of itself. */
+/**
+ * Settings › Plugins' row: On or Off, on granting what its manifest asks
+ * (`grant`), and what it says of itself and asks for.
+ */
 export function pluginRowView({
   manifest,
   access,
   error,
   stopped,
 }: PluginInfo) {
-  const levels: AccessLevel[] =
-    manifest.access === 'read-write'
-      ? ['off', 'read', 'read-write']
-      : ['off', 'read'];
   const asks = [
     manifest.access === 'read-write' ? 'read and change issues' : 'read',
     manifest.files.length > 0 &&
@@ -180,8 +172,9 @@ export function pluginRowView({
     ]
       .filter(Boolean)
       .join(' '),
-    options: levels.map((value) => ({ value, label: ACCESS_LABELS[value] })),
-    access,
+    on: access !== 'off',
+    /** What On grants: all its manifest asks. */
+    grant: manifest.access,
     stopped: stopped !== null,
   };
 }

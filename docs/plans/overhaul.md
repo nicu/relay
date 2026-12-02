@@ -303,6 +303,6 @@ Rules, Skills, Playbooks, Errors and Captures stop hand-wiring (§2b–2f).
 
   - D (what Linear does): Linear also has window tabs (pinned, drag, ⌘T, since May 2023). Its project sidebar (⌘I) is a toggle that only ever shows the project's details. An issue is either peeked (Space, a transient preview) or opened, which takes over the tab. Split view (list beside issue) is only in Inbox and Triage, with no switch inside the detail. For Relay: a page's panel shows the page's details only, issues are peeked or opened, and Inbox and Timesheet keep their issue pane.
 
-  - Linear's desktop shell (1.32.8, read from its app.asar) hides the tab bar while a window has one tab. View › "Always Show Navigation Tabs" is the only tab setting. It also has Reopen Closed Tab (⇧⌘T), Close Tab (⌘W) and Close Window (⇧⌘W). Relay could adopt the same: no strip until a second tab exists.
+  - Linear's desktop shell (1.32.8, read from its app.asar) hides the tab bar while a window has one tab. View › "Always Show Navigation Tabs" is the only tab setting. It also has Reopen Closed Tab (⇧⌘T), Close Tab (⌘W) and Close Window (⇧⌘W). Relay could adopt the same: no strip until a second tab exists. (Adopted in product-overhaul.md phase 1, reversed Dec 2: the strip always shows and a window keeps one tab, since hiding it read as every tab gone.)
 
   No choice yet. It affects Phase 6 (`PageSidePanelContainer`), so decide before that phase. The status bar's chat tabs stay.

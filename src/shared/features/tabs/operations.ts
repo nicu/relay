@@ -27,7 +27,10 @@ export const TAB_COMMANDS = {
     }),
     output: typed<{ id: string }>(),
   }),
-  /** Closes tabs by id, or the tabs showing these issues; none: the shown one. */
+  /**
+   * Closes tabs by id, or the tabs showing these issues; none: the shown one.
+   * Never the last: a window always has a tab.
+   */
   'tabs.close': command({
     keys: 'Mod+W',
     effect: 'local',
@@ -87,7 +90,7 @@ export const TAB_COMMANDS = {
     palette: { section: 'tabs' },
     input: z.object({ id: z.string().optional() }).optional(),
   }),
-  /** Closes every unpinned tab. */
+  /** Closes every unpinned tab; none pinned, all but the shown one. */
   'tabs.closeAll': command({
     host: 'main',
     title: 'Close all tabs',

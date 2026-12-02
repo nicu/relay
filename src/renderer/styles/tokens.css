@@ -585,12 +585,14 @@
   --viewer-button-hi: rgba(255, 255, 255, 0.2);
   /* Soft tints of a status colour: a fill behind its ink (a notice, a
      diff), at the theme's --tint; a faint one at --tint-faint (a day off's
-     column, today's). */
+     column). Today's is neutral, the text's own colour: the accent may be
+     red (an account's colour) and read as a day off; its date stays in
+     the accent. */
   --ok-soft: oklch(from var(--ok) l c h / var(--tint));
   --bad-soft: oklch(from var(--bad) l c h / var(--tint));
   --rev-soft: oklch(from var(--rev) l c h / var(--tint));
   --info-soft: oklch(from var(--info) l c h / var(--tint));
-  --today-tint: oklch(from var(--seed) l c h / var(--tint-faint));
+  --today-tint: oklch(from var(--text) l c h / var(--tint-faint));
   --off-tint: oklch(from var(--bad) l c h / var(--tint-faint));
   /* Field suggestions: the accent, softly, on the page. */
   --suggestion-bg: color-mix(in oklch, var(--sel) 7%, var(--area));

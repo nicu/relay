@@ -94,8 +94,8 @@ On a branch, one phase at a time, each tried before the next.
 
 ## Tests
 
-- Unit: `planNotice` for each window state, `when`, quiet hours and digest; a held notice released on unlock.
-- e2e (`RELAY_DEMO`, outbound recorded): a seeded branch notifies with its actions while the window is unfocused and only toasts while focused; clicking it opens the run dialog; Start work with nothing to choose moves the issue and Undo moves it back; a route asking for a worklog opens Log time; Inbox's badge follows its count.
+- Unit: `planNotice` for each window state, `when`, quiet hours and attention (`shared/__tests__/notices.test.ts`); `notify.post` showing, holding, buttons and refusals (`main/features/__tests__/notices.test.ts`); `needsPick`, `offByDefault`, `runSummary`; `playbooks.runOffered`; `app.undoSince` (`main/__tests__/flows/undo-since.test.ts`).
+- e2e (`RELAY_DEMO`, outbound recorded; `inFront` sets whether Relay counts as focused, `cutBranch` makes a branch in the demo's repository): `e2e/flows/notifications.spec.ts` (a new branch toasts and notifies in front, notifies and bounces away, its toast waiting; Run Start work moves NW-121 and starts its timer, Undo takes the run back; Inbox's badge follows its count); `e2e/flows/jira-notifications.spec.ts` (a move that wants a worklog: the run says so, Log work and move opens its dialog).
 
 ## Later
 

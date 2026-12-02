@@ -1,4 +1,5 @@
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -517,4 +518,35 @@ export async function hourHeight(page: Page) {
   ];
   if (!first || !second) throw new Error('No hours on the grid.');
   return second.y - first.y;
+}
+
+/**
+ * Whether Relay counts as in front (docs/plans/notifications.md): a window
+ * Playwright drives is rarely the system's focused one, so main's check
+ * (`BrowserWindow.getFocusedWindow`) answers as the test says.
+ */
+export const inFront = (app: ElectronApplication, focused: boolean) =>
+  app.evaluate(({ BrowserWindow }, focused) => {
+    Object.defineProperty(BrowserWindow, 'getFocusedWindow', {
+      configurable: true,
+      writable: true,
+      value: () =>
+        focused
+          ? (BrowserWindow.getAllWindows().find((win) => win.isVisible()) ??
+            null)
+          : null,
+    });
+  }, focused);
+
+/**
+ * A new branch in the demo's linked repository (`repos/northwind`), after
+ * a first read so it's new to the git watcher, then read again: its offer
+ * is made by the time this returns.
+ */
+export async function cutBranch(page: Page, folder: string, name: string) {
+  await run(page, 'git.rescan');
+  execFileSync('git', ['branch', name], {
+    cwd: path.join(folder, 'repos', 'northwind'),
+  });
+  await run(page, 'git.rescan');
 }

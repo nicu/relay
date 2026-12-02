@@ -9,8 +9,10 @@ import {
   chunk,
   fetchInboxActivity,
   fetchInvolvedKeys,
+  fetchWorkedOn,
   searchJql,
 } from '../../jira';
+import type { WorkedOnRepository } from '../../db/worked-on';
 import type { RulesService } from '../../rules/service';
 import { wasRateLimited } from '../../jira/requests';
 import { copySources, withCurrentCopies } from '../issue-copies';
@@ -26,6 +28,9 @@ import type { TopicDeps } from '../deps';
  * turn comes, is a quiet rebuild, restarts or not.
  */
 const REBUILD = 'rebuild:';
+
+/** Asked this far before the last look for work: search lags. */
+const WORKED_ON_OVERLAP = 15 * 60_000;
 
 /**
  * An issue only a mention brought to the user starts at the first: an
@@ -89,6 +94,7 @@ interface InboxTopicDeps extends Pick<
   inbox: InboxRepository;
   rules: RulesRepository;
   rulesService: RulesService;
+  workedOn: WorkedOnRepository;
 }
 
 /**
@@ -116,6 +122,7 @@ export function registerInboxTopic({
   inbox,
   rules,
   rulesService,
+  workedOn,
   errors,
 }: InboxTopicDeps) {
   const { issues, syncState, sync, cache } = data;
@@ -181,7 +188,6 @@ export function registerInboxTopic({
             seen: passes?.seen ?? {},
           }
         : undefined,
-      keepDays: prefs.keepDays,
       mentions: {
         known: new Set(mentioned),
         richFields,
@@ -194,6 +200,17 @@ export function registerInboxTopic({
     // request per 100, so only a full pass asks; none leaves until it does.
     const involved = pass?.full
       ? await fetchInvolvedKeys(jira, prefs.keepDays)
+      : null;
+    // What the user worked on, kept for good once seen: the whole set once,
+    // then on each full pass what changed since the last look (work of
+    // theirs moves `updated`). The changelogs read meanwhile mark it sooner.
+    const checkedAt = full ? workedOn.checkedAt() : null;
+    const worked = full
+      ? await fetchWorkedOn(
+          jira,
+          prefs.keepDays,
+          checkedAt === null ? undefined : checkedAt - WORKED_ON_OVERLAP,
+        )
       : null;
     const known = issues.storedKeys(involved ?? []);
     const joined = (involved ?? []).filter((key) => !known.has(key));
@@ -228,6 +245,14 @@ export function registerInboxTopic({
       }
     }
     issues.addToList('mentioned', activity.mentioned);
+    workedOn.mark(activity.worked);
+    // Only Jira's search says so: no time, so Not mine since still holds.
+    if (worked) workedOn.mark(worked.map(({ id }) => ({ id, at: 0 })));
+    // Done before the keep window: out of the set now, not at the next
+    // whole read of its keys (none past 5000).
+    issues.dropDone('involved', began - keepWindow(prefs), [
+      ...issues.listKeys(['assigned']),
+    ]);
     // A linked issue's move leaves this one as it was in Jira, yet its copy
     // of that issue's status (Blocked by) is out of date.
     if (activity.linked.length > 0) {
@@ -291,6 +316,7 @@ export function registerInboxTopic({
         inboxTopic,
         passed(passes, { at: began, full, scope, read }),
       );
+      if (worked) workedOn.setCheckedAt(began);
     }
   });
 

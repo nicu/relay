@@ -18,7 +18,7 @@ import {
 } from '../../jira';
 import { fetchEditScreenRichFields } from '../../jira/fields';
 import { countRequests } from '../../jira/requests';
-import { fetchTransitions } from '../../jira/transitions';
+import { DAY } from '../read-cache';
 import { errorMessage } from '../../../shared/errors';
 import { errorRefs } from '../../errors/log';
 import type { ClientSource, TopicDeps } from '../deps';
@@ -29,6 +29,9 @@ const DETAILS_BATCH_DELAY = 30;
 const ISSUE_PREFIX = 'issue:';
 
 type Fields = Pick<TopicDeps['site'], 'extraIssueFields' | 'richFieldIds'>;
+
+/** An issue's project and type: what its edit screen depends on. */
+type Kind = { projectKey: string; type: string };
 
 /**
  * Issue details (description and whole comment thread) are fetched on
@@ -81,8 +84,11 @@ export function createDetailsQueue(client: ClientSource, site: Fields) {
 }
 
 /**
- * What an issue page shows besides the details: its remote links and the
- * Development panel (only with the issue's id). Either may fail without
+ * What an issue page shows besides the details: its remote links, the
+ * Development panel (only with the issue's id) and, on a site with
+ * rich-text fields, which its edit screen has (read once per project and
+ * issue type, kept a day). Its moves aren't read here: the Move menu asks
+ * for them when it opens (`issues.transitions`). Either may fail without
  * failing the refresh: it's logged, and the stored value stays. The
  * Development panel's source (Jira's internal dev-status API) answers only
  * an API token: with the browser sign-in no OAuth scope opens it, so it
@@ -94,7 +100,8 @@ function createExtrasReader({
   site,
   online,
   errors,
-}: Pick<TopicDeps, 'settings' | 'errors'> & {
+  cache,
+}: Pick<TopicDeps, 'settings' | 'errors' | 'cache'> & {
   site: Fields;
   online: () => boolean;
 }) {
@@ -137,33 +144,34 @@ function createExtrasReader({
     settings.get('jira.auth') === 'oauth'
       ? Promise.resolve(undefined)
       : part(fetchIssueDevelopment(client, id), key, 'development', passed);
+  /**
+   * Which rich-text fields the edit screen has (its tabs): the same for
+   * every issue of a project and type, so asked of one of them a day. An
+   * issue whose type isn't known yet (never stored) is asked on its own.
+   */
+  const readEditScreen = (client: JiraClient, key: string, kind?: Kind) =>
+    cache.read(
+      kind ? `editScreen:${kind.projectKey}:${kind.type}` : `editScreen:${key}`,
+      { window: DAY },
+      () => fetchEditScreenRichFields(client, key),
+    );
   const readExtras = async (
     client: JiraClient,
     key: string,
     id: string | undefined,
+    kind?: Kind,
   ): Promise<{ extras: IssueExtras; holds: boolean }> => {
     let holds = true;
     const passed = () => void (holds = false);
-    const [remoteLinks, development, transitions, fieldScreen] =
-      await Promise.all([
-        part(fetchRemoteLinks(client, key), key, 'remote links', passed),
-        id ? readDevelopment(client, key, id, passed) : undefined,
-        part(fetchTransitions(client, key), key, 'transitions', passed),
-        // Which rich-text fields its edit screen has (its tabs); only on a
-        // site that has any.
-        site.richFieldIds().length > 0
-          ? part(
-              fetchEditScreenRichFields(client, key),
-              key,
-              'edit screen',
-              passed,
-            )
-          : undefined,
-      ]);
-    return {
-      extras: { remoteLinks, development, transitions, fieldScreen },
-      holds,
-    };
+    const [remoteLinks, development, fieldScreen] = await Promise.all([
+      part(fetchRemoteLinks(client, key), key, 'remote links', passed),
+      id ? readDevelopment(client, key, id, passed) : undefined,
+      // Only on a site that has any.
+      site.richFieldIds().length > 0
+        ? part(readEditScreen(client, key, kind), key, 'edit screen', passed)
+        : undefined,
+    ]);
+    return { extras: { remoteLinks, development, fieldScreen }, holds };
   };
   // Whoever wants one issue's at the same time shares the read.
   const reading = new Map<string, ReturnType<typeof readExtras>>();
@@ -171,10 +179,13 @@ function createExtrasReader({
     client: JiraClient,
     key: string,
     id: string | undefined,
+    kind?: Kind,
   ) => {
     const under = reading.get(key);
     if (under) return under;
-    const read = readExtras(client, key, id).finally(() => reading.delete(key));
+    const read = readExtras(client, key, id, kind).finally(() =>
+      reading.delete(key),
+    );
     reading.set(key, read);
     return read;
   };
@@ -223,7 +234,8 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
         await site.loadFields(client);
         if (!site.knownKey(key)) return;
         if (forced) forgetIssue(key);
-        const knownId = issues.byKeys([key]).get(key)?.id;
+        const known = issues.byKeys([key]).get(key);
+        const knownId = known?.id;
         // Stored in bulk inside the window (Fetch Everything, after a push):
         // only links and development, if due, and the topic is as fresh as
         // that read. A manual refresh reads it all.
@@ -231,7 +243,12 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
         // (Its row gone, e.g. after Clear data, it's read again whole.)
         if (!forced && knownId && stored && sync.holds(stored.syncedAt)) {
           if (!extrasHold(key)) {
-            const { extras, holds } = await readExtras(client, key, knownId);
+            const { extras, holds } = await readExtras(
+              client,
+              key,
+              knownId,
+              known,
+            );
             if (stale()) return;
             issueDetails.replaceExtras(key, extras, Date.now());
             if (holds) cache.mark(extrasId(key));
@@ -239,7 +256,7 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
           return stored.syncedAt;
         }
         // In parallel with the details; never rejects.
-        const reading = readExtras(client, key, knownId);
+        const reading = readExtras(client, key, knownId, known);
         let row;
         try {
           row = await queueDetails(key);
@@ -336,8 +353,8 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     if (!client) return;
     if (force) forgetIssue(key);
     else if (extrasHold(key)) return;
-    const id = issues.byKeys([key]).get(key)?.id;
-    const { extras, holds } = await readExtras(client, key, id);
+    const issue = issues.byKeys([key]).get(key);
+    const { extras, holds } = await readExtras(client, key, issue?.id, issue);
     if (deps.client() !== client) return;
     issueDetails.replaceExtras(key, extras, Date.now());
     if (holds) cache.mark(extrasId(key));

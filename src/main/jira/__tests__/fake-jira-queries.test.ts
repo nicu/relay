@@ -44,7 +44,6 @@ describe('the fake Jira reads the queries of what changed', () => {
       },
     } as unknown as JiraClient;
     await fetchInboxActivity(client, 'me', since, {
-      keepDays: 30,
       changed: { linking: [] },
     });
     await fetchOwnActivity(client, 'me', since, undefined, { changed: true });

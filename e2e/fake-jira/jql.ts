@@ -185,6 +185,7 @@ class Parser {
       return (issue) => (read(issue).length === 0) !== negated;
     }
     if (this.isWord('CHANGED')) return this.changed(name);
+    if (this.isWord('WAS')) return this.was(name);
     let op: string;
     if (this.isWord('NOT') && this.isWord('IN', 1)) {
       this.at += 2;
@@ -342,9 +343,39 @@ class Parser {
     throw new Unsupported(`The fake searches no ${name}.`);
   }
 
-  /** `assignee CHANGED FROM currentUser() AFTER -30d`. */
+  /** `assignee WAS currentUser()`: holds it now, or did before. */
+  private was(name: string): Predicate {
+    this.take();
+    if (name !== 'assignee') throw new Unsupported(`${name} WAS`);
+    const ids = this.texts(this.value());
+    const now = this.reader(name);
+    return (issue) =>
+      now(issue).some((id) => ids.includes(id)) ||
+      issue.histories.some((history) =>
+        history.items.some(
+          (item) =>
+            item.fieldId === name &&
+            [item.from, item.to].some((id) => ids.includes(id ?? '')),
+        ),
+      );
+  }
+
+  /**
+   * `assignee CHANGED FROM currentUser() AFTER -30d`, and `status CHANGED
+   * BY currentUser()`.
+   */
   private changed(name: string): Predicate {
     this.take();
+    if (this.isWord('BY')) {
+      this.take();
+      const by = this.texts(this.value());
+      return (issue) =>
+        issue.histories.some(
+          (history) =>
+            by.includes(history.author.accountId) &&
+            history.items.some((item) => item.fieldId === name),
+        );
+    }
     this.expect('word', 'FROM');
     const from = this.texts(this.value());
     this.expect('word', 'AFTER');

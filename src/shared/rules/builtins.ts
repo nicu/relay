@@ -1,13 +1,12 @@
 // The rules that ship with the app: only ones that name no statuses, so they
 // are right on any Jira site. Team workflows are imported as JSON
-// (docs/rules.md). Status changes, comments and blockers count on issues
-// you're assigned to or reported; mentions, assignments and unassignments
-// wherever you're involved, watched and mentioned issues included; being put
-// on a release on issues you're assigned to or reported.
+// (docs/rules.md). Comments, blockers and being put on a release count on issues you're assigned to, reported or worked on (a
+// contributor: assigned before, or changed or logged time on it); mentions
+// and assignments wherever you're involved, watched and mentioned issues
+// included.
 
 import {
   DEFAULT_OPTIONS,
-  DEFAULT_SUMMARY,
   ME,
   WORKDAY,
   type ConditionRow,
@@ -17,27 +16,27 @@ import {
 
 const notMe: ConditionRow = { field: 'changedBy', op: 'isNot', value: [ME] };
 const NONE: Conditions = { match: 'all', conditions: [] };
-/** On issues where I'm the assignee or reporter: not only watching. */
+/** On issues where I'm the assignee or reporter, as first shipped. */
 export const ASSIGNED_OR_REPORTED: Conditions = {
   match: 'all',
   conditions: [{ field: 'role', op: 'is', value: ['assignee', 'reporter'] }],
 };
+/**
+ * On issues where I'm the assignee, reporter or a contributor (passed on to
+ * test, still mine to follow): not only watching.
+ */
+export const MY_ISSUES: Conditions = {
+  match: 'all',
+  conditions: [
+    {
+      field: 'role',
+      op: 'is',
+      value: ['assignee', 'reporter', 'contributor'],
+    },
+  ],
+};
 
 export const BUILT_IN_RULES: Rule[] = [
-  {
-    id: 'builtin-status',
-    builtIn: 'status',
-    name: 'Status changed by someone else',
-    enabled: true,
-    when: { kind: 'change' },
-    event: {
-      match: 'all',
-      conditions: [{ field: 'change', op: 'is', value: ['status'] }, notMe],
-    },
-    if: ASSIGNED_OR_REPORTED,
-    then: [{ do: 'needs_me', reason: 'Status changed' }],
-    options: DEFAULT_OPTIONS,
-  },
   {
     id: 'builtin-mention',
     builtIn: 'mention',
@@ -62,7 +61,7 @@ export const BUILT_IN_RULES: Rule[] = [
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['comment'] }, notMe],
     },
-    if: ASSIGNED_OR_REPORTED,
+    if: MY_ISSUES,
     then: [{ do: 'needs_me', reason: 'New comment' }],
     options: DEFAULT_OPTIONS,
   },
@@ -84,20 +83,6 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
-    id: 'builtin-unassigned',
-    builtIn: 'unassigned',
-    name: 'Unassigned from me by someone else',
-    enabled: true,
-    when: { kind: 'change' },
-    event: {
-      match: 'all',
-      conditions: [{ field: 'change', op: 'is', value: ['unassigned'] }, notMe],
-    },
-    if: NONE,
-    then: [{ do: 'needs_me', reason: 'Unassigned from you' }],
-    options: DEFAULT_OPTIONS,
-  },
-  {
     id: 'builtin-release',
     builtIn: 'release',
     name: 'Added to a release by someone else',
@@ -107,7 +92,7 @@ export const BUILT_IN_RULES: Rule[] = [
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['release'] }, notMe],
     },
-    if: ASSIGNED_OR_REPORTED,
+    if: MY_ISSUES,
     then: [{ do: 'needs_me', reason: 'Added to {release} · {release.when}' }],
     options: DEFAULT_OPTIONS,
   },
@@ -126,7 +111,7 @@ export const BUILT_IN_RULES: Rule[] = [
         notMe,
       ],
     },
-    if: ASSIGNED_OR_REPORTED,
+    if: MY_ISSUES,
     then: [{ do: 'needs_me', reason: 'Blocker moved' }],
     options: DEFAULT_OPTIONS,
   },
@@ -167,24 +152,6 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
-    id: 'builtin-quiet',
-    builtIn: 'quiet',
-    name: 'To do, no update for 60 working days',
-    enabled: true,
-    when: { kind: 'state' },
-    event: NONE,
-    if: {
-      match: 'all',
-      conditions: [
-        { field: 'statusCategory', op: 'is', value: ['new'] },
-        { field: 'assignee', op: 'is', value: [ME] },
-        { field: 'noUpdateDays', op: 'moreThan', value: 60 },
-      ],
-    },
-    then: [{ do: 'needs_me', reason: 'No update for 60 working days' }],
-    options: DEFAULT_OPTIONS,
-  },
-  {
     // A suggestion: shipped off, since what a release date means varies by
     // team. Below 3 includes a late Current (Release in counts down past 0),
     // never a version left behind (it counts nothing).
@@ -222,20 +189,6 @@ export const BUILT_IN_RULES: Rule[] = [
       ],
     },
     then: [{ do: 'needs_me', reason: 'Under {hours} logged' }],
-    options: DEFAULT_OPTIONS,
-  },
-  {
-    id: 'builtin-standup',
-    builtIn: 'standup',
-    name: 'Standup in Inbox',
-    enabled: true,
-    // Weekdays at 9: the action skips a day off (Settings › Region, the
-    // calendar feed) and a day with nothing to report.
-    when: DEFAULT_SUMMARY,
-    event: NONE,
-    // No If rows: a timer, its action at every slot.
-    if: NONE,
-    then: [{ do: 'standup' }],
     options: DEFAULT_OPTIONS,
   },
 ];

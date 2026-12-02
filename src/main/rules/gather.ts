@@ -15,6 +15,7 @@ import type { InboxRepository, StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
 import type { RulesRepository } from '../db/rules';
 import type { SyncStateRepository } from '../db/sync-state';
+import type { WorkedOnRepository } from '../db/worked-on';
 import type { WorklogRepository } from '../db/worklogs';
 import {
   dayFacts,
@@ -34,6 +35,8 @@ export interface GatherDeps {
   inbox: InboxRepository;
   issues: IssueRepository;
   worklogs: WorklogRepository;
+  /** What the user worked on (My role › Contributor); none without it. */
+  workedOn?: Pick<WorkedOnRepository, 'keys'>;
   syncState: SyncStateRepository;
   /** The testing instructions field in use (chosen in Settings or found). */
   testField: () => string | null;
@@ -145,6 +148,7 @@ export function createGather(deps: GatherDeps) {
         testField,
       ),
       editedTests: editedTestIssues(events, testField),
+      workedOn: deps.workedOn?.keys(),
     };
     const facts = new Map<string, IssueFacts>();
     for (const [key, row] of rows)

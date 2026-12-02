@@ -31,7 +31,7 @@ export const TOOLSETS: readonly Toolset[] = [
     title: 'Issues',
     line: 'find and read issues, epics and people',
     about:
-      'An issue is a Jira work item the user is involved in (assignee, reporter or watcher), stored here with its state. My work is the issues assigned to the user. Relay holds the involved issues; a Jira search reaches the rest while the user allows Jira searches.',
+      'An issue is a Jira work item the user is involved in (assignee, reporter, watcher, or contributor: was assigned, moved it or logged time on it), stored here with its state. My work is the issues assigned to the user. Relay holds the involved issues; a Jira search reaches the rest while the user allows Jira searches.',
     tips: [
       'Read before you answer: one issue by its key, several with a search or a list; never guess a key.',
       'Search what Relay holds first; search Jira only for what it may not hold.',

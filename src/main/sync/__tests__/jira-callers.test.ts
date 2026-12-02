@@ -12,9 +12,10 @@ const CALLERS = {
   topic: {
     'features/activity.ts': 'fetchOwnActivity',
     'sync/topics/epics.ts': 'fetchEpicsChildren',
-    'sync/topics/inbox.ts': 'fetchInboxActivity fetchInvolvedKeys searchJql',
+    'sync/topics/inbox.ts':
+      'fetchInboxActivity fetchInvolvedKeys fetchWorkedOn searchJql',
     'sync/topics/issue-details.ts':
-      'fetchEditScreenRichFields fetchIssueDetailsBatch×2 fetchIssueDevelopment fetchRemoteLinks fetchTransitions',
+      'fetchEditScreenRichFields fetchIssueDetailsBatch×2 fetchIssueDevelopment fetchRemoteLinks',
     'sync/list-changes.ts': 'fetchChangedIssues',
     'sync/topics/lists.ts': 'fetchAssignedIssues fetchProjectEpics fetchTriage',
     'sync/topics/project-lists.ts': 'fetchProjectDone fetchProjectIssues',

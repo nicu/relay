@@ -31,6 +31,8 @@ export const TABLES = [
   'issue_seen',
   'issue_status_history',
   'issue_transitions',
+  'issue_worked_on',
+  'issue_worked_on_check',
   'issue_worklogs',
   'issues',
   'jira_reads',

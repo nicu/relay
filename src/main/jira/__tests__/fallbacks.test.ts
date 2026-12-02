@@ -49,7 +49,6 @@ describe.each(PASSING)('a %i isn’t tried again another way', (status) => {
       async () => ({ issues: [], isLast: true }) as never,
     );
     await fetchInboxActivity(client, 'me', 0, {
-      keepDays: 30,
       mentions: {
         known: new Set(),
         richFields: [{ id: 'customfield_2', name: 'Steps' }],

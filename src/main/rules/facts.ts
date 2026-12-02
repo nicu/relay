@@ -27,6 +27,8 @@ export interface IssueFacts {
   assigneeId?: string;
   reporterId?: string;
   watching: boolean;
+  /** The user worked on it, and hasn't said Not mine since: My role › Contributor. */
+  workedOn: boolean;
   labels: string[];
   priority?: string;
   fixVersions: string[];
@@ -123,6 +125,8 @@ export interface FactsContext {
   template: string | null;
   /** Issue keys whose testing instructions field was edited (from stored events). */
   editedTests: Set<string>;
+  /** The keys the user worked on (`WorkedOnRepository.keys`). */
+  workedOn?: ReadonlySet<string>;
 }
 
 function testInstructions(
@@ -167,6 +171,7 @@ export function issueFacts(
     assigneeId: issue.assigneeId,
     reporterId: fields.reporter?.accountId,
     watching: fields.watches?.isWatching === true,
+    workedOn: context.workedOn?.has(issue.key) ?? false,
     labels: fields.labels ?? [],
     priority: fields.priority?.name,
     fixVersions: names(fields.fixVersions),

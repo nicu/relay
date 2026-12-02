@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_RULES, SHIPPED_BEFORE } from '../../../shared/rules/builtins';
+import {
+  ASSIGNED_OR_REPORTED,
+  BUILT_IN_RULES,
+  MY_ISSUES,
+  SHIPPED_BEFORE,
+} from '../../../shared/rules/builtins';
+import { isEqual } from '../../../shared/equal';
 import type { ConditionRow, Rule } from '../../../shared/rules/model';
 import { testDatabase } from '../../../test/db';
 import { createRuleMutations } from '../../data/rule-mutations';
@@ -242,7 +248,18 @@ describe('built-in upgrades', () => {
     const applied = new Set<string>(['roles']);
     const upgraded = upgradedList(list, applied);
     expect(upgraded).toEqual(BUILT_IN_RULES);
-    expect(applied).toEqual(new Set(['roles', 'workdays']));
+    expect(applied).toEqual(new Set(['roles', 'workdays', 'contributor']));
+  });
+
+  it('assignee or reporter, as shipped, takes contributor too', () => {
+    const list = BUILT_IN_RULES.map((rule) =>
+      isEqual(rule.if, MY_ISSUES)
+        ? { ...rule, if: ASSIGNED_OR_REPORTED }
+        : rule,
+    );
+    expect(upgradedList(list, new Set(['roles', 'workdays']))).toEqual(
+      BUILT_IN_RULES,
+    );
   });
 
   it('an edited rule stays the user’s', () => {

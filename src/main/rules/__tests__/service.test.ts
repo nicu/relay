@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { Standup } from '../../../shared/standup';
+import { emptyState } from '../../db/inbox';
 import { buildInbox } from '../../data/inbox';
 import { describe, expect, it } from 'vitest';
 import { standingReleases } from '../../../shared/release-lanes';
@@ -17,6 +18,7 @@ import {
   HOUR,
   INBOX,
   IN_REVIEW,
+  issueRow,
   IN_REVIEW_NOW,
   ME,
   NOW,
@@ -1097,20 +1099,20 @@ describe('deciding stored changes again', () => {
 describe('built-ins', () => {
   it('put back what’s missing, after the one it follows', () => {
     const world = createWorld();
-    const without = BUILT_IN_RULES.filter((r) => r.builtIn !== 'unassigned');
+    const without = BUILT_IN_RULES.filter((r) => r.builtIn !== 'release');
     world.rules.replaceAll(without);
     world.service.ensureBuiltIns();
     const ids = world.rules.list().map((r) => r.builtIn);
     expect(ids).toEqual(BUILT_IN_RULES.map((r) => r.builtIn));
   });
 
-  it('a new one lands after the one it follows: To do, quiet after In progress, stale', () => {
+  it('a new one lands after the one it follows: release soon after In progress, stale', () => {
     const world = createWorld();
-    const without = BUILT_IN_RULES.filter((r) => r.builtIn !== 'quiet');
+    const without = BUILT_IN_RULES.filter((r) => r.builtIn !== 'releaseSoon');
     world.rules.replaceAll(without);
     world.service.ensureBuiltIns();
     const ids = world.rules.list().map((r) => r.builtIn);
-    expect(ids.indexOf('quiet')).toBe(ids.indexOf('stale') + 1);
+    expect(ids.indexOf('releaseSoon')).toBe(ids.indexOf('stale') + 1);
     expect(ids).toEqual(BUILT_IN_RULES.map((r) => r.builtIn));
   });
 
@@ -1267,36 +1269,48 @@ describe('built-ins', () => {
     });
   });
 
-  it('To do, no update for 60 working days: in Inbox with how long', () => {
+  it('Commented: an issue passed on to test still counts; one I only got mentioned on does not', () => {
     const world = createWorld();
-    const TO_DO = { id: '1', name: 'To Do', category: 'new' } as const;
-    // Wed 11 Mar 2026 less 120 days: 86 working days; 30 days: 21.
-    world.issue('PAY-1', { status: TO_DO, updatedAt: NOW - 120 * DAY });
-    world.issue('PAY-2', { status: TO_DO, updatedAt: NOW - 30 * DAY });
-    world.issue('PAY-3', {
-      status: TO_DO,
-      assignee: OTHER.id,
-      updatedAt: NOW - 120 * DAY,
-    });
-    world.rules.replaceAll(BUILT_IN_RULES.filter((r) => r.builtIn === 'quiet'));
-    sync(world);
-    expect(world.holding('builtin-quiet')).toEqual(['PAY-1']);
-    const { items } = buildInbox(world.service.inboxInputs());
-    expect(items).toMatchObject([
-      {
-        id: 'rule:builtin-quiet:PAY-1',
-        group: 'check',
-        check: { rule: 'stale', days: 86 },
-        rule: { name: 'To do, no update for 60 working days' },
-      },
+    // Mine once: someone else holds it now, and I worked on it.
+    world.issue('PAY-1', { assignee: OTHER.id });
+    world.workedOn.mark([{ id: '1', at: NOW - DAY }]);
+    world.issues.addToList('mentioned', [
+      issueRow('PAY-2', { assignee: OTHER.id }),
     ]);
+    world.rules.replaceAll(
+      BUILT_IN_RULES.filter((r) => r.builtIn === 'comment'),
+    );
+    const passedOn = world.event('PAY-1', { type: 'comment' });
+    const others = world.event('PAY-2', { type: 'comment' });
+    applied(world);
+    expect(world.level(passedOn.id)).toBe('needs_me');
+    expect(world.level(others.id)).not.toBe('needs_me');
+  });
+
+  it('Not mine sets worked on aside until newer work', () => {
+    const world = createWorld();
+    world.issue('PAY-1', { assignee: OTHER.id });
+    world.workedOn.mark([{ id: '1', at: NOW - DAY }]);
+    world.inbox.saveState({
+      ...emptyState('issue:PAY-1'),
+      clearedAt: NOW - HOUR,
+      clearedHow: 'dismissed',
+    });
+    expect(world.workedOn.keys().has('PAY-1')).toBe(false);
+    world.workedOn.mark([{ id: '1', at: NOW }]);
+    expect(world.workedOn.keys().has('PAY-1')).toBe(true);
   });
 
   it('upgrades each once, and keeps what the user edited', () => {
     const world = createWorld();
     world.service.ensureBuiltIns();
     const done = world.service.upgradeBuiltIns([]);
-    expect(done.sort()).toEqual(['ownChange', 'roles', 'workdays']);
+    expect(done.sort()).toEqual([
+      'contributor',
+      'ownChange',
+      'roles',
+      'workdays',
+    ]);
     expect(world.service.upgradeBuiltIns(done).sort()).toEqual(done);
   });
 

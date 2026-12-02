@@ -5,6 +5,7 @@ import {
   ASSIGNED_OR_REPORTED,
   builtInRule,
   BUILT_IN_RULES,
+  MY_ISSUES,
   SHIPPED_BEFORE,
 } from '../../shared/rules/builtins';
 import type { Rule } from '../../shared/rules/model';
@@ -95,10 +96,28 @@ function upgradeWorkdays(list: Rule[]) {
   return changed;
 }
 
+/**
+ * Assignee or reporter became assignee, reporter or contributor: a built-in
+ * whose If is still exactly that takes the new scope, so an issue passed on
+ * to test still reaches Inbox.
+ */
+function upgradeContributor(list: Rule[]) {
+  let changed = false;
+  for (const [i, rule] of list.entries()) {
+    const shipped = builtInRule(rule.builtIn ?? '');
+    if (!shipped || !isEqual(shipped.if, MY_ISSUES)) continue;
+    if (!isEqual(rule.if, ASSIGNED_OR_REPORTED)) continue;
+    list[i] = { ...rule, if: MY_ISSUES };
+    changed = true;
+  }
+  return changed;
+}
+
 /** The upgrades of the list's rules, in order, each once. */
 const LIST_UPGRADES: [string, (list: Rule[]) => boolean][] = [
   ['roles', upgradeRoles],
   ['workdays', upgradeWorkdays],
+  ['contributor', upgradeContributor],
 ];
 
 /**

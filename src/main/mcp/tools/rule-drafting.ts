@@ -88,7 +88,7 @@ const draftInput = {
       'Changed by: `others` (default), `me`, `anyone`, or one person (an account id from find_people, with the name).',
     ),
   role: z
-    .array(z.enum(['assignee', 'reporter', 'watcher']))
+    .array(z.enum(['assignee', 'reporter', 'watcher', 'contributor']))
     .optional()
     .describe('My role on the issue is any of these.'),
   then: z

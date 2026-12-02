@@ -10,6 +10,12 @@ const WAKE_DELAY = 5_000;
  * at most.
  */
 const LOOK_EVERY = 60_000;
+/** No input for this long: the user is away (docs/plans/sync-budget.md). */
+const AWAY_AFTER = 10 * 60_000;
+/** While away, the background looks for what's due this often at most. */
+const AWAY_EVERY = 30 * 60_000;
+/** While away, how often input is looked for, to catch up when it comes. */
+const BACK_CHECK = 5_000;
 
 /** Jira's rate limit, as the schedule follows it. */
 interface Pause {
@@ -24,16 +30,21 @@ interface Pause {
  * in (`resumed` after a sleep). Focusing a window reads nothing: the
  * background has read what was due. A rate limit's
  * pause is told to every window (store `jira.pausedUntil`), and what went
- * stale meanwhile refreshes when it ends.
+ * stale meanwhile refreshes when it ends. With no input for 10 minutes
+ * (`idleMs`, the system's), the background looks every 30 minutes instead;
+ * the first input after reads what's stale.
  */
 export function startSyncSchedule({
   sync,
   stores,
   pause,
+  idleMs = () => 0,
 }: {
   sync: Pick<SyncEngine, 'refreshAll' | 'signedIn' | 'onOnline'>;
   stores: Stores;
   pause?: Pause;
+  /** How long since the user's last input (keyboard, mouse), in ms. */
+  idleMs?: () => number;
 }) {
   let connected = stores.get('jira.connection').status === 'connected';
   let pausedUntil: number | null = null;
@@ -69,16 +80,34 @@ export function startSyncSchedule({
   // Back online: whatever went stale meanwhile (topics read offline are).
   sync.onOnline(refresh);
 
-  // Background refresh of what's older than Settings › Sync every.
+  // Background refresh of what's older than Settings › Sync every; while
+  // the user is away, every 30 minutes at most, and at once on their return.
   let quietUntil = 0;
-  const interval = setInterval(() => {
-    if (connected && Date.now() >= quietUntil) void sync.refreshAll();
-  }, LOOK_EVERY);
+  let lookedAt = Date.now();
+  let backCheck: ReturnType<typeof setInterval> | undefined;
+  const watchForReturn = () => {
+    backCheck ??= setInterval(() => {
+      if (idleMs() >= AWAY_AFTER) return;
+      clearInterval(backCheck);
+      backCheck = undefined;
+      look();
+    }, BACK_CHECK);
+  };
+  const look = () => {
+    if (!connected || Date.now() < quietUntil) return;
+    const away = idleMs() >= AWAY_AFTER;
+    if (away) watchForReturn();
+    if (away && Date.now() - lookedAt < AWAY_EVERY) return;
+    lookedAt = Date.now();
+    void sync.refreshAll();
+  };
+  const interval = setInterval(look, LOOK_EVERY);
 
   return {
     /** No more background refreshes (the account closed). */
     stop() {
       clearInterval(interval);
+      clearInterval(backCheck);
       clearTimeout(resume);
       stopFollowing?.();
     },

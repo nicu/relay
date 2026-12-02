@@ -7,7 +7,7 @@ import { fakeStores } from './issue-data-harness';
 const connected = { status: 'connected' } as never;
 const signedOut = { status: 'start' } as never;
 
-function setup(connection = connected) {
+function setup(connection = connected, idle = { ms: 0 }) {
   const stores = fakeStores({ 'jira.connection': connection });
   let wentOnline = () => undefined as void;
   const sync = {
@@ -19,8 +19,8 @@ function setup(connection = connected) {
       return () => undefined;
     },
   };
-  const schedule = startSyncSchedule({ sync, stores });
-  return { stores, sync, schedule, online: () => wentOnline() };
+  const schedule = startSyncSchedule({ sync, stores, idleMs: () => idle.ms });
+  return { stores, sync, schedule, idle, online: () => wentOnline() };
 }
 
 const prefs = (change: Partial<typeof DEFAULT_PREFERENCES>) => ({
@@ -48,6 +48,23 @@ describe('the sync schedule', () => {
 
     stores.set('jira.connection', signedOut);
     vi.advanceTimersByTime(60_000);
+    expect(sync.refreshAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks every 30 minutes while the user is away', () => {
+    const { sync } = setup(connected, { ms: 11 * 60_000 });
+    vi.advanceTimersByTime(29 * 60_000);
+    expect(sync.refreshAll).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(sync.refreshAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads what’s stale on the first input after being away', () => {
+    const { sync, idle } = setup(connected, { ms: 11 * 60_000 });
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(sync.refreshAll).not.toHaveBeenCalled();
+    idle.ms = 0;
+    vi.advanceTimersByTime(5_000);
     expect(sync.refreshAll).toHaveBeenCalledTimes(1);
   });
 

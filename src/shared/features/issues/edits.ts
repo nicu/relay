@@ -178,6 +178,8 @@ export const ISSUE_EDIT_COMMANDS = {
    * / `failed`: never read and Jira can't be asked now.
    */
   'issues.transitions': command({
+    // A plugin walking statuses reads where the issue can go next.
+    effect: 'read',
     host: 'main',
     title: 'Status choices',
     input: z.object({ key }),

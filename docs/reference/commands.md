@@ -357,7 +357,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `issues.toggleOwnWorklogs` | main | no | `Mod+Alt+Y` | Show only my worklogs |
 | `issues.toggleSortDirection` | window | no | `Mod+Shift+O` | Reverse sort order |
 | `issues.toggleThreadOrder` | main | no | `Mod+Alt+O` | Reverse comments and activity order |
-| `issues.transitions` | main | no |  | Status choices |
+| `issues.transitions` | main | read |  | Status choices |
 | `issues.unassign` | main | no |  | Unassign |
 | `issues.versionChoices` | main | no |  | Fix version choices |
 

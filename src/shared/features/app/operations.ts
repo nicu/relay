@@ -7,6 +7,7 @@ import { command, noInput, oneOf, typed } from '../../operations';
 import { SETUP_STEPS } from '../../setup';
 import type { ThemePreference } from '../../window-frame';
 import type { Toast } from '../../undo';
+import type { Notice } from '../../notices';
 import type { Action } from '../../rules/model';
 import type { MutationName } from '../../data/mutations';
 import type { IssueListView } from '../../data/topics';
@@ -113,6 +114,22 @@ export const APP_COMMANDS = {
     },
     input: undoParams,
   }),
+  /**
+   * Undoes the steps recorded after `after` as one (a playbook run from a
+   * notification), only while `through` is still the newest; else nothing,
+   * and a toast says so.
+   */
+  'app.undoSince': command({
+    host: 'main',
+    title: 'Undo',
+    input: z.object({
+      after: z.number(),
+      through: z.number(),
+      /** What they did together: `Start work on PAY-12`. */
+      label: z.string(),
+    }),
+    output: typed<{ undone: number }>(),
+  }),
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': command({
     keys: 'Mod+Shift+Z',
@@ -141,6 +158,16 @@ export const APP_COMMANDS = {
     host: 'main',
     title: 'Close message',
     input: noInput,
+  }),
+  /**
+   * Tells the user something (docs/plans/notifications.md): a desktop
+   * notification, the window's toast, or both, by whether a window is in
+   * front (`planNotice`). A click runs `open` in the main window.
+   */
+  'notify.post': command({
+    host: 'main',
+    title: 'Notify',
+    input: typed<Notice>(),
   }),
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
   'app.reportIssue': command({

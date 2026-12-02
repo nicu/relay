@@ -135,7 +135,7 @@ Inbox never expires, like an email inbox: an item stays until the user clears it
 - **Only Notify rules**: just rules with a Notify action (and Ask the Assistant drafts from such a rule, once ready).
 - **Nothing**: none; what was held for quiet hours is dropped.
 
-At most one desktop notification per sync. One event: its notification opens that issue's Inbox item. Several: one summary ("6 updates") that opens Inbox. Every notification is kept (store `notifications`, for _Keep history for_), read by MCP's `get_notifications`; the app has no page for it.
+At most one notification per sync, posted with `notify.post` (docs/plans/notifications.md): while a Relay window is in front it's the window's toast instead, with Open. One event: it opens that issue's Inbox item. Several: one summary ("6 updates") that opens Inbox. Every notification is kept (store `notifications`, for _Keep history for_), read by MCP's `get_notifications`; the app has no page for it.
 
 ## UI: Rules
 

@@ -27,3 +27,24 @@ it('opens a saved video from its toast, which stays until then', async () => {
     expect.objectContaining({ kind: 'command', name: 'app.dismissToast' }),
   );
 });
+
+it('runs a notice’s button, whatever command it names', async () => {
+  const bridge = globalThis.fakeBridge;
+  bridge.setStore('app.toast', {
+    id: 2,
+    message: 'Still working on INS-7?',
+    sticky: true,
+    action: {
+      label: 'Start timer',
+      // Main's: a window command runs in the window, never reaching the bridge.
+      call: { id: 'timers.start', params: { key: 'INS-7' } },
+    },
+  });
+  const { user } = renderApp(<ToastContainer />);
+  await user.click(await screen.findByTestId('toast-action'));
+  expect(bridge.calls).toContainEqual({
+    kind: 'command',
+    name: 'timers.start',
+    params: { key: 'INS-7' },
+  });
+});

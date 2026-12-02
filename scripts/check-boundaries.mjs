@@ -12,9 +12,9 @@
 // - data is compared with isEqual (src/shared/equal.ts), not by comparing
 //   JSON.stringify's strings: those differ by key order and lose undefined;
 // - only src/main/outbound/ hands the system a link, a file, a login item, a
-//   system-wide shortcut, a notification or a relaunch (docs/security.md): everything
-//   else goes through `context.outbound`, which checks links and keeps demo
-//   mode inside the app;
+//   system-wide shortcut, a notification, the badge, a bounce or a relaunch
+//   (docs/security.md): everything else goes through `context.outbound`,
+//   which checks links and keeps demo mode inside the app;
 // - nor, in src/main, updates (`autoUpdater`, `netGet`), child processes
 //   (`execFile`, `spawn`), native dialogs (`dialog.`) or file writes
 //   (`writeFile`): today's exceptions are listed in MAIN_EXCEPTIONS, each with
@@ -141,7 +141,7 @@ const stringifiedCompares = (tree) => {
 };
 
 const OUTBOUND =
-  /\bshell\.(openExternal|openPath|showItemInFolder|trashItem|writeShortcutLink)\b|\bglobalShortcut\.register|\bset(LoginItemSettings|AsDefaultProtocolClient)\(|\bnew Notification\(|\bgetApplicationNameForProtocol\(|\bapp\.relaunch\(/;
+  /\bshell\.(openExternal|openPath|showItemInFolder|trashItem|writeShortcutLink)\b|\bglobalShortcut\.register|\bset(LoginItemSettings|AsDefaultProtocolClient|BadgeCount|OverlayIcon)\(|\bdock\??\.bounce\(|\bflashFrame\(|\bnew Notification\(|\bgetApplicationNameForProtocol\(|\bapp\.relaunch\(/;
 
 /** What src/main hands the system directly, by kind. */
 const MAIN_OUTBOUND = {

@@ -1,0 +1,106 @@
+# Notifications and attention
+
+Status: Built. Playbook steps from plugins come next (Later).
+
+Relay already shows desktop notifications from three places, each its own way: rules sending to Inbox (`features/rules.ts`, with quiet hours, digest and sound), the git watcher offering a playbook on a new or merged branch (`features/git-watch.ts`, beside a sticky toast), and a timer that may have ended (`features/timers.ts`). None of them looks at whether the window is in front, none has buttons, and nothing draws the eye when Relay is behind other windows or hidden. This plan makes notifications one thing with one set of rules, adds buttons, and adds attention (the dock bounce, the badge) as a separate signal.
+
+## Model
+
+- **One command, `notify.post`** (main), the only way anything notifies. Rules, the git watcher, timers and the outbox run it. It has no effect yet, so MCP and plugins can't run it: a notice's buttons run any command on a click, so what an outside caller may put there is decided with plugins, next.
+
+  `Notice` (`src/shared/notices.ts`):
+
+  ```ts
+  {
+    key: string;          // one showing per key ("git:branch:PAY-12:pay-12-x")
+    title: string;
+    body?: string;
+    message?: string;     // the toast's text, when it reads otherwise
+    open: CommandCall;    // what a click does: the deep link
+    actions?: { label: string; call: CommandCall }[];
+    when: 'unfocused' | 'always';
+    sticky?: boolean;     // its toast stays until acted on or dismissed
+    issueKey?: string;    // for the history
+    history?: boolean;    // false: the caller keeps its own (rules)
+  }
+  ```
+
+  `CommandCall` is `{ id, params }`. A click and every button run a command by id in the main window (`runInMainWindow`), so a deep link is a command (`issues.peek`, `nav.open`, `playbooks.open`, `timers.show`, `outbox.showChanges`) and a button does what the same command does from ⌘K. No URL scheme: no `relay://` links. `attention` comes with phase 2.
+
+- **What shows is decided by a pure function**, `planNotice` in `src/shared/notices.ts`, from the notice and the conditions (`features/notices.ts` reads them: a Relay window focused, the main one showing, the screen locked):
+
+  | Window                         | `when: 'unfocused'`                | `when: 'always'`                   |
+  | ------------------------------ | ---------------------------------- | ---------------------------------- |
+  | Focused                        | toast only                         | toast and notification             |
+  | Visible, not focused           | notification; a sticky toast waits | notification; a sticky toast waits |
+  | Minimised, hidden or no window | notification; a sticky toast waits | notification; a sticky toast waits |
+  | Screen locked                  | held until unlock (latest per key) | held until unlock (latest per key) |
+
+  Notify for Off and quiet hours take the notification away, never the toast. Rules keep their own hold (quiet hours and digest, kept in settings, released as a summary) and post when they release. Sound applies to every notice.
+
+- **The toast** reads `message`, else title · body, and shows the first action, else Open (the primitive has one button, and no notice has more than one yet). A notification's click closes the toast it put up.
+- **History**: every notice that shows a notification goes into the `notifications` history (MCP `get_notifications`); rules add theirs per event, as before.
+- **Kept until closed**: each shown notification is held by key (`outbound/system.ts`), so its click isn't lost to garbage collection; one with the same key replaces it. Rules' each have their own key, so a later one never takes an earlier one away.
+
+## Buttons by system
+
+The click works everywhere; buttons are extra, and never the only way to do something.
+
+- **macOS**: `actions` (buttons) show only for a signed app with the Alerts style; with Banners they sit under Options. Relay has no Developer ID yet, so expect them missing until it's signed.
+- **Windows**: `actions` as buttons (Electron 44 has them without `toastXml`); clicks while Relay is closed need a COM activator, not in this plan. `timeoutType: 'never'` for sticky ones.
+- **Linux**: buttons depend on the desktop; the click, and `urgency: 'critical'` for sticky ones.
+
+The system side is `outbound/system.ts` (`OutboundNotification`'s `actions`, `onAction`, `sticky`): a button runs its action's command in the main window and closes its toast, as a click runs `open`.
+
+## Attention
+
+Separate from notifications: drawing the eye to Relay itself (`Notice.attention`, `outbound.attention`), only while no Relay window is focused. Quiet hours silence it; Notify for Off doesn't (a notice held while locked for its attention alone is decided again on unlock).
+
+- **Bounce**: `once` is macOS `dock.bounce('informational')`, Windows and Linux `flashFrame` for three seconds; `until-focused` is `dock.bounce('critical')` (the system stops it) and `flashFrame` until the window is focused.
+- **Badge is Inbox's**, as it was: Settings › Startup › Dock badge (unread in Inbox, the default; all of Inbox; off), through `outbound.setBadge` now: macOS's dock and Linux launchers (`app.setBadgeCount`); Windows' taskbar a dot overlay (`setOverlayIcon`, "N in Inbox"; the taskbar has no number), on every window, one opened later too. Nothing else counts in it. Demo mode records a change of count rather than badging the dock.
+
+## What notifies
+
+`always` (they ask for something whether or not you're looking):
+
+- **A new or merged branch** offering its playbook: **[Run Start work]**, its toast waiting, attention `once`.
+- **A timer that may have ended**: "Still working on PAY-123?" **[End at 16:40]** (the sidebar's answer, `timers.stop { ids, at }`), opening Show in Timesheet, attention `once`. Closing it keeps it running.
+- **A change Jira refused** (the outbox's refusals): opens Changes not in Jira…, its toast waiting, attention `once`. A move Jira turned down opens Log work and move at once while a window shows, else notifies with it as its button, attention `until-focused`.
+
+`unfocused`: everything else, rules' notifications among them.
+
+## Start work from the notification
+
+1. A branch `PAY-12-refunds` appears: "Start work on PAY-12?" **[Run Start work]**; a click opens the run dialog (`playbooks.open`).
+2. **Run Start work** is `playbooks.runOffered { id, key }` (main): it plans the run (`playbooks.plan`) and decides with `needsPick` (shared/playbooks.ts):
+   - **Nothing to pick** (every move that would run has its status found; optional steps as they start, `offByDefault`): main runs it (`playbooks.run`), from the main window while there is one, so its steps are the user's undo steps, and posts how it went: "Start work on PAY-12", its steps done and failed (`runSummary` in the toast), opening the issue, with **[Undo]** taking the whole run back (`app.undoSince`). The window stays where it is: a button whose command is main's runs where it is; only a window's command, or the click, brings the window forward.
+   - **A status to pick**: the run dialog in the main window, with attention `until-focused`.
+   - **A move whose screen wants more** (a worklog, a field; `issues.move` returned its asks): that step fails with `moveAsks`, and the notice offers **[Log work and move…]** (`issues.moveWithFields { logWork }`, the dialog Relay already opens for it), sticky, attention `until-focused`. A move along a route is walked by the outbox; Jira refusing a step of it comes back as the refused move above.
+3. Closing it, or ×, dismisses it; the branch isn't offered again (each change is offered once, as before).
+
+**Undo as one** (`app.undoSince { after, through, label }`): each undo step has a number (`UndoStack.mark`); the run's steps are those after the mark taken before it, through the last one it recorded. It undoes them together only while that last one is still the newest step; anything done since, and it takes nothing back and says so ("Other changes came after it"). Redo goes step by step.
+
+Construction's steps are walked by status routes as they are; nothing here is specific to one workflow.
+
+**A notification the system refused** (Electron's `failed`, macOS and Windows) is on the Errors page (source Notification): macOS's "not allowed" (`UNErrorDomain` 1) says where to allow it, and that `npm start` posts as Electron. macOS keeps a notification on screen only with Relay's Alert Style set to Persistent; the app can't ask for it per notification.
+
+## Phases
+
+On a branch, one phase at a time, each tried before the next.
+
+1. **One way to notify** (built): `notify.post`, `planNotice` and the window's state, the toast carrying `open` and `actions`; rules, the git watcher, timers and the outbox's refusals moved onto it; notifications kept until closed.
+2. **Buttons and attention** (built): system buttons where they work, bounce and flash, Inbox's badge through outbound with Windows' overlay.
+3. **Start work from the notification** (built): `playbooks.runOffered`, its result notice with Undo for the whole run (`app.undoSince`), the run dialog when there's a status to pick, Log work and move when a move asks.
+
+## Tests
+
+- Unit: `planNotice` for each window state, `when`, quiet hours and attention (`shared/__tests__/notices.test.ts`); `notify.post` showing, holding, buttons and refusals (`main/features/__tests__/notices.test.ts`); `needsPick`, `offByDefault`, `runSummary`; `playbooks.runOffered`; `app.undoSince` (`main/__tests__/flows/undo-since.test.ts`).
+- e2e (`RELAY_DEMO`, outbound recorded; `inFront` sets whether Relay counts as focused, `cutBranch` makes a branch in the demo's repository): `e2e/flows/notifications.spec.ts` (a new branch toasts and notifies in front, notifies and bounces away, its toast waiting; Run Start work moves NW-121 and starts its timer, Undo takes the run back; Inbox's badge follows its count); `e2e/flows/jira-notifications.spec.ts` (a move that wants a worklog: the run says so, Log work and move opens its dialog).
+
+## Later
+
+- **Playbook steps from plugins**: what a team's workflow needs per step beyond what routes know. Next, after this.
+
+## Out of scope
+
+`relay://` links; clicks while Relay is closed (Windows' COM activator); a page of past notifications.

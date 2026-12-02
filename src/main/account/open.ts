@@ -2,7 +2,7 @@
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
 
-import { app, net, powerMonitor } from 'electron';
+import { app, BrowserWindow, net, powerMonitor } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { AppContext } from '../core/context';
@@ -18,6 +18,7 @@ import { registerAppFeature } from '../features/app';
 import { registerAttachments } from '../features/attachments';
 import { registerAvatars } from '../features/avatars';
 import { registerInbox } from '../features/inbox';
+import { registerNotices } from '../features/notices';
 import { registerIssues } from '../features/issues';
 import { createQueries, type Queries } from '../data/queries';
 import { createStoredQueries, queryDepsFrom } from '../data/stored-queries';
@@ -150,6 +151,20 @@ export function openAccount(base: AppBase): AccountContext {
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
+    registerNotices(context, {
+      window: () => {
+        if (BrowserWindow.getFocusedWindow()) return 'focused';
+        const main = context.windows.get('main');
+        return main?.isVisible() && !main.isMinimized()
+          ? 'unfocused'
+          : 'hidden';
+      },
+      history: repositoriesOf(db).notifications,
+      power: {
+        on: (event, listener) =>
+          context.scope.on(powerMonitor, event, listener),
+      },
+    });
     const jira = registerJiraConnection(context);
     const load = registerLoadLog(context);
     const data = registerIssues(
@@ -361,6 +376,7 @@ export function openAccount(base: AppBase): AccountContext {
       me: () => settings.get('jira.account')?.id ?? null,
       settingsWritten: (listener) =>
         context.scope.add(onWritten(db, ['settings'], listener)),
+      undoMark: undo.mark,
     });
     registerPlaybookFiles(context, {
       playbooks: () => context.stores.get('playbooks'),

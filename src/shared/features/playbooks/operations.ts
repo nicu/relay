@@ -4,9 +4,14 @@
 import { z } from 'zod';
 import { windowOnly } from '../../access';
 import { command, mutation, noInput, oneOf, typed } from '../../operations';
-import type { IssueStatus, MoveOutcome } from '../../data/models';
+import type { MoveOutcome } from '../../data/models';
 import type { Action } from '../../actions';
-import type { PlannedStep, Playbook, PlaybookTrigger } from '../../playbooks';
+import type {
+  Playbook,
+  PlaybookPlan,
+  PlaybookRun,
+  PlaybookTrigger,
+} from '../../playbooks';
 import type { PlaybooksImportPreview } from '../../playbooks-file';
 
 /** Checked by the handler (`playbookProblem`, a name trimmed), as before. */
@@ -25,12 +30,7 @@ export const PLAYBOOK_COMMANDS = {
     host: 'main',
     title: 'Plan playbook',
     input: z.object({ id: z.string(), key: z.string() }),
-    output: typed<{
-      key: string;
-      projectKey: string;
-      steps: PlannedStep[];
-      moves: Record<string, { statusId?: string; choices: IssueStatus[] }>;
-    }>(),
+    output: typed<PlaybookPlan>(),
   }),
   /**
    * Runs a playbook on issues, each step as the app's own command: `skip`
@@ -49,17 +49,19 @@ export const PLAYBOOK_COMMANDS = {
       statuses: z.record(z.string(), z.string()).optional(),
       remember: z.boolean().optional(),
     }),
-    output: typed<{
-      runs: {
-        key: string;
-        steps: {
-          id: string;
-          label: string;
-          state: 'done' | 'skipped' | 'failed';
-          reason?: string;
-        }[];
-      }[];
-    }>(),
+    output: typed<{ runs: PlaybookRun[] }>(),
+  }),
+  /**
+   * The answer to a playbook a branch offered (docs/plans/notifications.md):
+   * with nothing to pick, run on the issue as it stands, how it went told in
+   * a notice with Undo; else its run dialog (`asks`). Not a plugin's: they
+   * plan and run.
+   */
+  'playbooks.runOffered': command({
+    host: 'main',
+    title: 'Run offered playbook',
+    input: z.object({ id: z.string(), key: z.string() }),
+    output: typed<{ state: 'ran' | 'asks'; runs?: PlaybookRun[] }>(),
   }),
   /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
   'playbooks.open': command({

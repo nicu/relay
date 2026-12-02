@@ -84,13 +84,11 @@ function setup() {
       get: (key: string) => settings.get(key),
       set: (key: string, value: unknown) => void settings.set(key, value),
     },
-    outbound: {
-      notify: (note: { title: string; body: string }) =>
-        void notified.push(note),
-    },
-    windows: { open: () => undefined },
     commands: {
       handle: (id: string, fn: Handler) => void handlers.set(id, fn),
+      run: async (id: string, notice: { title: string; body: string }) => {
+        if (id === 'notify.post') notified.push(notice);
+      },
     },
     scope: { interval: () => undefined },
     stores: {

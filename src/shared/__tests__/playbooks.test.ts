@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { branchName, slug } from '../branch-name';
 import {
   fillTemplate,
+  needsPick,
+  offByDefault,
   planPlaybook,
   playbookProblem,
+  runSummary,
   STARTER_PLAYBOOKS,
   toggledTrigger,
   triggersOf,
@@ -130,5 +133,55 @@ describe('playbook triggers', () => {
       trigger: 'branch',
       id: 'done',
     });
+  });
+});
+
+describe('a run on its own (from a notification)', () => {
+  const plan = (moves: Record<string, { statusId?: string }>) => ({
+    key: 'INS-1',
+    projectKey: 'INS',
+    steps: planPlaybook(startWork, facts(), STARTER_PLAYBOOKS),
+    moves: Object.fromEntries(
+      Object.entries(moves).map(([id, move]) => [id, { ...move, choices: [] }]),
+    ),
+  });
+
+  it('needs the user only for a move that runs with no status found', () => {
+    expect(needsPick(plan({ s1: {} }))).toBe(true);
+    expect(needsPick(plan({ s1: { statusId: '3' } }))).toBe(false);
+  });
+
+  it('leaves out the optional steps that start unticked, and needs no status for them', () => {
+    const off: Playbook = {
+      ...startWork,
+      steps: startWork.steps.map((step) =>
+        step.id === 's1' ? { ...step, on: false } : step,
+      ),
+    };
+    const unticked = {
+      ...plan({ s1: {} }),
+      steps: planPlaybook(off, facts(), STARTER_PLAYBOOKS),
+    };
+    expect(offByDefault(unticked)).toEqual(['s1']);
+    expect(needsPick(unticked)).toBe(false);
+  });
+
+  it('says how it went, failures with their reason', () => {
+    expect(
+      runSummary('Start work', [
+        {
+          key: 'INS-1',
+          steps: [
+            { id: 's1', label: 'Move to Construction', state: 'done' },
+            {
+              id: 's3',
+              label: 'Start timer',
+              state: 'failed',
+              reason: 'offline',
+            },
+          ],
+        },
+      ]),
+    ).toBe('Start work on INS-1: 1 done; Start timer failed (offline)');
   });
 });

@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   app,
   autoUpdater,
+  BrowserWindow,
   globalShortcut,
   nativeImage,
   net,
@@ -18,11 +19,90 @@ import appIcon from '../../../assets/icons/icon.png?inline';
 import {
   createOutbound,
   DEMO_OUTBOUND,
+  type AttentionLevel,
   type DownloadRequest,
   type Fetched,
   type Outbound,
   type OutboundSystem,
 } from './outbound';
+
+/**
+ * The notifications showing, by key: kept so their clicks still arrive (one
+ * nothing holds can be collected, and its click lost), and so a new one with
+ * the same key replaces it. The oldest go past a few dozen.
+ */
+const showing = new Map<string, Notification>();
+const KEEP_SHOWING = 30;
+
+/** How long a flash for `once` lasts (Windows, Linux). */
+const FLASH_ONCE_MS = 3000;
+
+/**
+ * Windows' taskbar overlay for Inbox's count: a 16×16 dot (the taskbar has
+ * no badge with a number), made once. Pixels as `toBitmap` gives them, BGRA.
+ */
+let dot: NativeImage | undefined;
+const badgeDot = () => {
+  if (dot) return dot;
+  const size = 16;
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const dx = x - 7.5;
+      const dy = y - 7.5;
+      if (dx * dx + dy * dy > 7.5 * 7.5) continue;
+      pixels.set([0x4d, 0x48, 0xe5, 0xff], (y * size + x) * 4);
+    }
+  return (dot = nativeImage.createFromBitmap(pixels, {
+    width: size,
+    height: size,
+  }));
+};
+
+/** Inbox's count as last set: a window opened later gets its overlay too (Windows). */
+let badge = 0;
+const overlay = (win: BrowserWindow) =>
+  win.setOverlayIcon(
+    badge > 0 ? badgeDot() : null,
+    badge > 0 ? `${badge} in Inbox` : '',
+  );
+let overlaysFollow = false;
+
+/** The window to flash: one showing, else any (Windows, Linux). */
+const windowToFlash = () => {
+  const open = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed());
+  return open.find((w) => w.isVisible()) ?? open[0];
+};
+
+const attention = (level: AttentionLevel) => {
+  if (process.platform === 'darwin') {
+    // Critical bounces until Relay is in front; the system stops it then.
+    app.dock?.bounce(level === 'once' ? 'informational' : 'critical');
+    return;
+  }
+  const win = windowToFlash();
+  if (!win || win.isFocused()) return;
+  const stop = () => {
+    if (!win.isDestroyed()) win.flashFrame(false);
+  };
+  win.flashFrame(true);
+  win.once('focus', stop);
+  if (level === 'once') setTimeout(stop, FLASH_ONCE_MS);
+};
+
+const setBadge = (count: number) => {
+  if (process.platform !== 'win32') {
+    app.setBadgeCount(count);
+    return;
+  }
+  badge = count;
+  if (!overlaysFollow) {
+    overlaysFollow = true;
+    app.on('browser-window-created', (_event, win) => overlay(win));
+  }
+  for (const win of BrowserWindow.getAllWindows())
+    if (!win.isDestroyed()) overlay(win);
+};
 
 let icon: NativeImage | undefined;
 /** assets/icons/icon.png, made once on first use. */
@@ -98,17 +178,58 @@ const electronSystem: OutboundSystem = {
     globalShortcut.register(accelerator, run),
   unregisterShortcut: (accelerator) => globalShortcut.unregister(accelerator),
   unregisterShortcuts: () => globalShortcut.unregisterAll(),
-  notify: ({ onClick, ...options }) => {
+  notify: ({
+    key,
+    onClick,
+    onAction,
+    onFailed,
+    actions,
+    sticky,
+    ...options
+  }) => {
     if (!Notification.isSupported()) return;
     // The app's own black and white icon, built in, so no system's cached
     // icon shows instead (macOS always shows the app bundle's icon).
     const notification = new Notification({
       ...options,
       ...(process.platform === 'darwin' ? {} : { icon: notificationIcon() }),
+      ...(actions?.length
+        ? { actions: actions.map((text) => ({ type: 'button', text })) }
+        : {}),
+      // Stays until acted on: Windows' never times out, Linux's is critical.
+      ...(sticky
+        ? process.platform === 'linux'
+          ? { urgency: 'critical' }
+          : { timeoutType: 'never' }
+        : {}),
     });
-    notification.on('click', onClick);
+    const forget = () => {
+      if (showing.get(key) === notification) showing.delete(key);
+    };
+    notification.on('click', () => {
+      forget();
+      onClick();
+    });
+    notification.on('action', ({ actionIndex }) => {
+      forget();
+      onAction?.(actionIndex);
+    });
+    notification.on('close', forget);
+    notification.on('failed', (_event, error) => {
+      forget();
+      onFailed?.(error);
+    });
+    showing.get(key)?.close();
+    showing.delete(key);
+    showing.set(key, notification);
+    for (const old of showing.keys()) {
+      if (showing.size <= KEEP_SHOWING) break;
+      showing.delete(old);
+    }
     notification.show();
   },
+  attention,
+  setBadge,
   relaunch: () => app.relaunch(),
   installUpdate: () => autoUpdater.quitAndInstall(),
   download: netGet,

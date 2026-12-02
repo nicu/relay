@@ -48,6 +48,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `app.showFinder` | main | no |  | Search from anywhere |
 | `app.toast` | main | no |  | Show message |
 | `app.undo` | main | no | `Mod+Z` | Undo |
+| `app.undoSince` | main | no |  | Undo |
 | `app.wentOnline` | main | no |  | Back online |
 
 ## assistant
@@ -415,6 +416,12 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `nav.timesheet` | window | no | `Mod+4` | Timesheet |
 | `nav.triage` | window | no | `Mod+3` | Triage |
 
+## notify
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `notify.post` | main | no |  | Notify |
+
 ## outbox
 
 | command | host | outside callers | keys | title |
@@ -457,6 +464,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `playbooks.plan` | main | read |  | Plan playbook |
 | `playbooks.readImport` | main | no |  | Read playbooks file |
 | `playbooks.run` | main | jira |  | Run playbook |
+| `playbooks.runOffered` | main | no |  | Run offered playbook |
 | `playbooks.setTrigger` | main | no |  | Set playbook trigger |
 | `playbooks.toggleBranchTrigger` | window | no |  | Offer on a new branch |
 | `playbooks.toggleMergeTrigger` | window | no |  | Offer on a merge |

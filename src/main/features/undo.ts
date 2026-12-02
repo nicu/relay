@@ -45,7 +45,11 @@ async function editingText(contents: WebContents) {
  * `app.undo` store tells menus and ⌘K what they would do, and `app.toast`
  * confirms each step. MCP writes never reach `record`.
  */
-export function registerUndo(context: AppContext): { record: RecordUndo } {
+export function registerUndo(context: AppContext): {
+  record: RecordUndo;
+  /** The last step recorded so far (`app.undoSince { after }`). */
+  mark: () => number;
+} {
   const { commands, stores, db } = context;
   const stack = new UndoStack(DEPTH, context.errors);
 
@@ -106,14 +110,10 @@ export function registerUndo(context: AppContext): { record: RecordUndo } {
     toast(plan.done, undoAction);
   };
 
-  commands.handle('app.undo', async (params, { window }) => {
-    if (!params?.app && window && (await editingText(window.webContents))) {
-      window.webContents.undo();
-      return;
-    }
-    if (window && (await steppedLocally(window.webContents, 'undo'))) return;
+  /** Reverts the step on top, onto the redo side; undefined: none. */
+  const revertTop = () => {
     const entry = stack.takeUndo();
-    if (!entry) return;
+    if (!entry) return undefined;
     try {
       transaction(db, entry.revert);
     } catch (error) {
@@ -122,6 +122,31 @@ export function registerUndo(context: AppContext): { record: RecordUndo } {
     }
     stack.pushUndone(entry);
     publish();
+    return entry;
+  };
+
+  // Several steps as one (a playbook run from a notification): those
+  // recorded after `after`, only while `through` is still the newest, so
+  // nothing done since is taken with them. Redo goes step by step.
+  commands.handle('app.undoSince', ({ after, through, label }) => {
+    if (stack.topSeq() !== through || through <= after) {
+      toast('Other changes came after it: Undo takes them back one at a time.');
+      return { undone: 0 };
+    }
+    let undone = 0;
+    while (stack.topSeq() > after && revertTop()) undone++;
+    toast(`Undone: ${label}`, redoAction);
+    return { undone };
+  });
+
+  commands.handle('app.undo', async (params, { window }) => {
+    if (!params?.app && window && (await editingText(window.webContents))) {
+      window.webContents.undo();
+      return;
+    }
+    if (window && (await steppedLocally(window.webContents, 'undo'))) return;
+    const entry = revertTop();
+    if (!entry) return;
     toast(`Undone: ${entry.plan.label}`, redoAction);
     // Back where the step was made, so the change is in view; then the
     // step's own follow-up (the item it brought back).
@@ -154,5 +179,5 @@ export function registerUndo(context: AppContext): { record: RecordUndo } {
     }
   });
 
-  return { record };
+  return { record, mark: () => stack.mark() };
 }

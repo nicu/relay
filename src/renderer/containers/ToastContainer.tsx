@@ -16,7 +16,7 @@ export function ToastContainer() {
       message={toast.message}
       actionLabel={action?.label}
       shortcut={
-        action && !('params' in action)
+        action && 'command' in action && !('params' in action)
           ? shortcutFor(action.command)
           : undefined
       }
@@ -26,7 +26,10 @@ export function ToastContainer() {
         (() => {
           // A sticky toast's action is its answer: it goes once acted on.
           if (toast.sticky) void runCommand('app.dismissToast', undefined);
-          if (action.command === 'issues.changeStatus')
+          // A notice's button: any command, by id.
+          if ('call' in action)
+            void runCommand(action.call.id, action.call.params);
+          else if (action.command === 'issues.changeStatus')
             void runCommand(action.command, action.params);
           else if (action.command === 'issues.moveWithFields')
             void runCommand(action.command, action.params);

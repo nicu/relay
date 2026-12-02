@@ -1,7 +1,7 @@
 // Undo / redo state shared by main (which owns the stack) and every window.
 // See docs/commands.md › Undo.
 
-import type { CommandParams, CommandId } from './commands';
+import type { CommandCall, CommandParams, CommandId } from './commands';
 
 /** What Undo and Redo would do now. Labels are imperative (`Mark ONE-12 as done`). */
 export interface UndoState {
@@ -48,7 +48,9 @@ export interface Toast {
         label: string;
         command: 'timesheet.acceptDrafts';
         params: CommandParams<'timesheet.acceptDrafts'>;
-      };
+      }
+    /** A notice's button (`notify.post`): any command, by id. */
+    | { label: string; call: CommandCall };
 }
 
 /** How long a toast stays up. */

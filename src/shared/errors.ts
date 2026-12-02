@@ -17,6 +17,7 @@ export const ERROR_SOURCES = [
   'auth',
   'data',
   'search',
+  'notification',
 ] as const;
 
 export type ErrorSource = (typeof ERROR_SOURCES)[number];
@@ -33,6 +34,7 @@ export const ERROR_SOURCE_LABELS: Record<ErrorSource, string> = {
   auth: 'Sign-in',
   data: 'Data',
   search: 'Jira search',
+  notification: 'Notification',
 };
 
 /** What any thrown value says: an error's message, anything else as text. */

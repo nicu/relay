@@ -4,7 +4,6 @@ import { onWritten } from '../db/tables';
 import { isRateLimitError } from 'jira.js';
 import type { CommandResult } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
-import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
 import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
@@ -44,13 +43,6 @@ export function registerOutbox(
   const { sync, issues, cache } = data;
 
   let failed = new Set<number>();
-  const toast = (message: string) => {
-    const id = Date.now();
-    stores.set('app.toast', { id, message });
-    setTimeout(() => {
-      if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
-    }, TOAST_MS);
-  };
 
   // Set once the outbox exists; its constructor reports nothing.
   let publish = () => undefined as void;
@@ -129,27 +121,42 @@ export function registerOutbox(
               refusal: said,
             }
           : null;
+      // A window showing: the dialog at once. None: a notification, its
+      // toast waiting, either opening it.
       const main = context.windows.get('main');
       if (again && main?.isVisible()) {
         void commands.run('issues.moveWithFields', again, main);
         return;
       }
-      stores.set('app.toast', {
-        id: Date.now(),
-        message: said,
-        sticky: true,
-        action: again
-          ? {
-              label: 'Log work and move…',
-              command: 'issues.moveWithFields',
-              params: again,
-            }
-          : {
-              label: 'Change status…',
-              command: 'issues.changeStatus',
+      const fix = again
+        ? {
+            label: 'Log work and move…',
+            call: { id: 'issues.moveWithFields' as const, params: again },
+          }
+        : {
+            label: 'Change status…',
+            call: {
+              id: 'issues.changeStatus' as const,
               params: { key: op.issueKey },
             },
-      });
+          };
+      void commands.run(
+        'notify.post',
+        {
+          key: `outbox:${op.id}`,
+          title: `Jira didn’t move ${op.issueKey} to ${to}`,
+          body: `${back ? `It’s back in ${back}. ` : ''}${message}`,
+          message: said,
+          issueKey: op.issueKey,
+          open: fix.call,
+          actions: [fix],
+          when: 'always',
+          sticky: true,
+          // No window showed it: until Relay is in front.
+          attention: 'until-focused',
+        },
+        null,
+      );
     },
     // Undone already: kept per project, so its menus stop offering the
     // field, and said once. No error to keep: nothing is left to fix.
@@ -228,7 +235,22 @@ export function registerOutbox(
     const fresh = status.entries.find((e) => isRefused(e) && !failed.has(e.id));
     failed = now;
     if (fresh)
-      toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}.`);
+      void commands.run(
+        'notify.post',
+        {
+          key: `outbox:${fresh.id}`,
+          title: `Jira refused a change on ${fresh.issueKey}`,
+          body: `${fresh.label}.`,
+          message: `Jira refused a change on ${fresh.issueKey}: ${fresh.label}.`,
+          issueKey: fresh.issueKey,
+          open: { id: 'outbox.showChanges' },
+          when: 'always',
+          // Something to settle (retry, keep mine, discard): it waits.
+          sticky: true,
+          attention: 'once',
+        },
+        null,
+      );
   };
   stores.define('outbox', outbox.status());
   stores.define('issues.renamed', { seq: 0, recent: [] });

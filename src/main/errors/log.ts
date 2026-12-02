@@ -83,6 +83,8 @@ export const errorRefs = {
   accountOpen: 'accounts:open',
   /** An account's data that couldn't all be removed. */
   accountRemove: 'accounts:remove',
+  /** A desktop notification the system didn't show. */
+  notification: 'notification',
 } as const;
 
 export function createErrorLog(

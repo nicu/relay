@@ -16,7 +16,12 @@ import {
   type Playbook,
   type PlaybookFacts,
   type PlannedStep,
+  type PlaybookStepResult,
+  needsPick,
+  offByDefault,
+  runSummary,
 } from '../../shared/playbooks';
+import { runInMainWindow } from '../windows/open-main';
 import type { StatusRoute } from '../../shared/status-routes';
 import { isRunning } from '../../shared/timers';
 import type { AppContext } from '../core/context';
@@ -27,12 +32,7 @@ import type { ActionResolver } from '../actions/resolve';
 import { errorMessage } from '../../shared/errors';
 
 /** How each step of a run went. */
-export interface StepResult {
-  id: string;
-  label: string;
-  state: 'done' | 'skipped' | 'failed';
-  reason?: string;
-}
+type StepResult = PlaybookStepResult;
 
 export function registerPlaybooks(
   context: AppContext,
@@ -50,6 +50,8 @@ export function registerPlaybooks(
     me: () => string | null;
     /** Calls back after each committed write to the settings, where they're kept. */
     settingsWritten?: (listener: () => void) => void;
+    /** The last undo step recorded so far (`app.undoSince`); none: a run isn't undone as one. */
+    undoMark?: () => number;
   },
 ) {
   const { commands, stores, settings } = context;
@@ -193,7 +195,10 @@ export function registerPlaybooks(
         return result('skipped', `no status ${step.action.status} to move to`);
       const moved = await commands.run('issues.move', { key, statusId }, win);
       if (moved?.state === 'asks')
-        return result('failed', `the move wants ${moved.missing.join(', ')}`);
+        return {
+          ...result('failed', `the move wants ${moved.missing.join(', ')}`),
+          moveAsks: statusId,
+        };
       if (moved?.state === 'gone')
         return result('failed', 'the workflow no longer leads there');
       return result('done');
@@ -272,6 +277,80 @@ export function registerPlaybooks(
       return { runs };
     },
   );
+
+  // A playbook a branch offered, run from its notification or toast
+  // (docs/plans/notifications.md › Start work from the notification): with
+  // nothing to pick, run as it stands and told how it went, Undo taking the
+  // whole run back; with a status to pick, its run dialog, Relay asking to
+  // be brought forward.
+  commands.handle('playbooks.runOffered', async ({ id, key }, origin) => {
+    const playbook = find(id);
+    const plan = await commands.run(
+      'playbooks.plan',
+      { id, key },
+      origin.window,
+    );
+    if (!plan) return { state: 'asks' as const };
+    if (needsPick(plan)) {
+      void runInMainWindow(context, 'playbooks.open', { id, key: plan.key });
+      context.outbound.attention('until-focused');
+      return { state: 'asks' as const };
+    }
+    const before = deps.undoMark?.() ?? 0;
+    const result = await commands.run(
+      'playbooks.run',
+      { id, keys: [plan.key], skip: offByDefault(plan) },
+      origin.window,
+    );
+    const after = deps.undoMark?.() ?? 0;
+    const runs = result?.runs ?? [];
+    const steps = runs[0]?.steps ?? [];
+    const label = `${playbook.name} on ${plan.key}`;
+    const asked = steps.find((step) => step.moveAsks);
+    const fix = asked?.moveAsks && {
+      label: 'Log work and move…',
+      call: {
+        id: 'issues.moveWithFields' as const,
+        params: {
+          key: plan.key,
+          statusId: asked.moveAsks,
+          logWork: true as const,
+        },
+      },
+    };
+    const undo = deps.undoMark &&
+      after > before && {
+        label: 'Undo',
+        call: {
+          id: 'app.undoSince' as const,
+          params: { after: before, through: after, label },
+        },
+      };
+    const said = (state: PlaybookStepResult['state']) =>
+      steps.filter((step) => step.state === state);
+    void commands.run(
+      'notify.post',
+      {
+        key: `playbook:${id}:${plan.key}`,
+        title: label,
+        body: [
+          ...said('done').map((step) => step.label),
+          ...said('failed').map(
+            (step) => `${step.label} failed (${step.reason ?? 'no reason'})`,
+          ),
+        ].join(' · '),
+        message: runSummary(playbook.name, runs),
+        issueKey: plan.key,
+        open: { id: 'issues.peek', params: { key: plan.key } },
+        actions: fix ? [fix] : undo ? [undo] : [],
+        when: 'unfocused',
+        // A move still waits on the user: until it's answered.
+        ...(fix ? { sticky: true, attention: 'until-focused' as const } : {}),
+      },
+      null,
+    );
+    return { state: 'ran' as const, runs };
+  });
 
   // Triggers (docs/plans/playbooks.md › Triggers): the playbook a new branch
   // or a merge offers, through the preference git-watch reads.

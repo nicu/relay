@@ -12,7 +12,6 @@ import {
   toRulesFile,
 } from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
-import { runInMainWindow } from '../windows/open-main';
 import { handleRuleAgent } from '../rules/agent';
 import { registerStatusTopic } from '../sync/topics/statuses';
 import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
@@ -24,10 +23,6 @@ import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 import { isEqual } from '../../shared/equal';
-
-/** A project's statuses are read again after this long (they rarely change). */
-/** macOS system sound for Settings → Sound "Subtle". */
-const SUBTLE_SOUND = 'Tink';
 
 type Sync = IssueData['sync'];
 
@@ -43,32 +38,35 @@ function registerNotifications(
   /** Something is held: the scheduler wakes when the hold may lift. */
   onHeld: () => void,
 ) {
-  const { settings, outbound } = context;
+  const { settings } = context;
   type Shown = { title: string; body?: string; issueKey?: string };
   const show = (batch: Shown[], summaryTitle?: string) => {
     const prefs = context.stores.get('app.preferences');
     if (prefs.notifyFor === 'off' || batch.length === 0) return;
     const single = batch.length === 1 && !summaryTitle ? batch[0] : null;
     const keys = [...new Set(batch.map((n) => n.issueKey).filter(Boolean))];
-    outbound.notify({
-      ...(single
-        ? { title: single.title, body: single.body ?? '' }
-        : {
-            title: summaryTitle ?? `${batch.length} updates`,
-            body: keys.slice(0, 4).join(', ') + (keys.length > 4 ? ' …' : ''),
-          }),
-      silent: prefs.sound === 'off',
-      // Default: the system sound; "Subtle": a soft one (macOS).
-      ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
-      onClick: () => {
-        // Its Inbox item, where the change is.
-        if (single?.issueKey)
-          void runInMainWindow(context, 'issues.peek', {
-            key: single.issueKey,
-          });
-        else void runInMainWindow(context, 'nav.open', { page: 'inbox' });
+    // Its Inbox item, where the change is; several: Inbox. Kept in the
+    // history per event already (`inbox.notifications`).
+    void context.commands.run(
+      'notify.post',
+      {
+        // Each its own: a later one never takes an earlier one away.
+        key: `rules:${Date.now()}`,
+        ...(single
+          ? { title: single.title, body: single.body }
+          : {
+              title: summaryTitle ?? `${batch.length} updates`,
+              body: keys.slice(0, 4).join(', ') + (keys.length > 4 ? ' …' : ''),
+            }),
+        issueKey: single?.issueKey,
+        open: single?.issueKey
+          ? { id: 'issues.peek', params: { key: single.issueKey } }
+          : { id: 'nav.open', params: { page: 'inbox' } },
+        when: 'unfocused',
+        history: false,
       },
-    });
+      null,
+    );
   };
 
   // Held ones wait in settings, so a restart doesn't lose them.

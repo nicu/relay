@@ -319,6 +319,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `issues.move` | main | jira |  | Move issue |
 | `issues.moveAsks` | main | no |  | Move requirements |
 | `issues.moveMany` | main | no |  | Move issues |
+| `issues.moveNow` | main | jira |  | Move issue now |
 | `issues.moveToColumn` | window | no |  | Move to column |
 | `issues.moveWithFields` | window | no |  | Move… |
 | `issues.newDraftKey` | main | no |  | New issue draft key |
@@ -356,7 +357,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `issues.toggleOwnWorklogs` | main | no | `Mod+Alt+Y` | Show only my worklogs |
 | `issues.toggleSortDirection` | window | no | `Mod+Shift+O` | Reverse sort order |
 | `issues.toggleThreadOrder` | main | no | `Mod+Alt+O` | Reverse comments and activity order |
-| `issues.transitions` | main | no |  | Status choices |
+| `issues.transitions` | main | read |  | Status choices |
 | `issues.unassign` | main | no |  | Unassign |
 | `issues.versionChoices` | main | no |  | Fix version choices |
 
@@ -473,6 +474,8 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
+| `plugins.openFolder` | main | no |  | Open plugins folder |
+| `plugins.refresh` | main | no |  | Refresh plugins |
 | `plugins.restart` | main | no |  | Restart plugin |
 | `plugins.run` | main | no |  | Run plugin command |
 | `plugins.setAccess` | main | no |  | Set plugin access |

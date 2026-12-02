@@ -74,6 +74,7 @@ describe('a window widening access asks the user first', () => {
       access: 'off',
       error: null,
       stopped: null,
+      running: [],
       builtIn: false,
     });
     const ask = (

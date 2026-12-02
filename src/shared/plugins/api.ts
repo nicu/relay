@@ -118,6 +118,16 @@ export interface PluginCommandInput<S extends PluginSlotId = PluginSlotId> {
   origin: PluginOrigin;
 }
 
+/**
+ * What a command may answer when a move it made asks for more (a worklog, a
+ * field): run from a window, Relay opens its Move dialog for that move, and
+ * once it's made runs the command again with the same input
+ * (docs/plans/status-walk-plugin.md).
+ */
+export interface PluginMoveAsks {
+  moveAsks: { key: string; statusId: string };
+}
+
 export type PluginCommandHandler = (
   input: PluginCommandInput,
   relay: RelayApi,

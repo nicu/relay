@@ -1,8 +1,10 @@
-// Plugins (docs/plugins.md): the built-in ones' manifests, what each may do
+// Plugins (docs/plugins.md): the built-in ones' manifests and those copied
+// into the plugins folder (plugins/install.ts, read again on Refresh), what each may do
 // (preference `pluginAccess`, store `plugins.list`), and running their
 // commands, each plugin in its own utility process (plugins/host.ts) behind
 // the bridge that checks its every call (plugins/bridge.ts).
 
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, utilityProcess } from 'electron';
 import { pickToSave } from '../outbound/dialogs';
@@ -13,7 +15,7 @@ import {
   type PluginInfo,
   type PluginManifest,
 } from '../../shared/plugins/manifest';
-import type { PluginFile } from '../../shared/plugins/api';
+import type { PluginFile, PluginMoveAsks } from '../../shared/plugins/api';
 import { isEqual } from '../../shared/equal';
 import worklogsCsv from '../../plugins/worklogs-csv/plugin.json';
 import type { AppContext } from '../core/context';
@@ -30,6 +32,30 @@ import {
 } from '../plugins/host';
 import { errorMessage } from '../../shared/errors';
 import { builtPluginCode } from '../plugins/built';
+import {
+  installedCode,
+  installedPlugins,
+  type InstalledPlugin,
+} from '../plugins/install';
+
+/** The issue a plugin's run is about: its slot context's `key`, else its params'. */
+const keyOf = (...from: unknown[]): string | null => {
+  for (const one of from) {
+    const key = (one as { key?: unknown } | null | undefined)?.key;
+    if (typeof key === 'string') return key.toUpperCase();
+  }
+  return null;
+};
+
+/** A command's answer that a move it made asks for more (`PluginMoveAsks`). */
+const moveAsksOf = (result: unknown) => {
+  const asks = (result as Partial<PluginMoveAsks> | null | undefined)?.moveAsks;
+  return asks &&
+    typeof asks.key === 'string' &&
+    typeof asks.statusId === 'string'
+    ? asks
+    : null;
+};
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
 const BUILT_IN: unknown[] = [worklogsCsv];
@@ -43,21 +69,49 @@ export function registerPlugins(
     requests: McpRequestRepository;
   },
 ) {
-  const manifests: PluginManifest[] = [];
+  const builtIns: PluginManifest[] = [];
   for (const raw of BUILT_IN) {
     try {
-      manifests.push(parseManifest(raw));
+      builtIns.push(parseManifest(raw));
     } catch (error) {
       console.warn(
         `A built-in plugin’s manifest is wrong: ${errorMessage(error)}`,
       );
     }
   }
+  // Those Relay ships: on, with what its manifest asks, no Access row.
+  const builtInIds: ReadonlySet<string> = new Set(builtIns.map((m) => m.id));
+  const builtIn = (manifest: PluginManifest) => builtInIds.has(manifest.id);
+  // Those the user copied into the plugins folder (Settings › Plugins ›
+  // Open folder), each run from its folder there: off until turned on in
+  // Access. One that doesn't read as a plugin is left out, on the Errors page.
+  const installedDir = path.join(app.getPath('userData'), 'plugins');
+  const readInstalled = () => {
+    const found = installedPlugins(installedDir, builtInIds);
+    for (const problem of found.problems)
+      errorLog.record({
+        source: 'plugin',
+        command: 'plugins.openFolder',
+        message: `A plugin in the plugins folder couldn’t load: ${problem}`,
+        ref: errorRefs.plugin('installed'),
+      });
+    return found.plugins;
+  };
+  let installed: InstalledPlugin[] = readInstalled();
+  const manifests: PluginManifest[] = [
+    ...builtIns,
+    ...installed.map((one) => one.manifest),
+  ];
+  const folderOf = (id: string) => {
+    const dir = installed.find((one) => one.manifest.id === id)?.dir;
+    if (!dir) throw new Error(`${id} is no longer in the plugins folder.`);
+    return dir;
+  };
+  /** Commands running now, each with the issue it runs on (the status button's spinner). */
+  const running: { plugin: string; command: string; key: string | null }[] = [];
   const errors = new Map<string, string>();
   /** Plugins whose process crashed or hung, and why, until restarted. */
   const stopped = new Map<string, string>();
-  // Every plugin today ships with Relay: on, with what its manifest asks.
-  const builtIn = (_manifest: PluginManifest) => true;
   const accessOf = (manifest: PluginManifest) =>
     grantedAccess(
       manifest,
@@ -71,6 +125,9 @@ export function registerPlugins(
       builtIn: builtIn(manifest),
       error: errors.get(manifest.id) ?? null,
       stopped: stopped.get(manifest.id) ?? null,
+      running: running
+        .filter((run) => run.plugin === manifest.id)
+        .map(({ command, key }) => ({ command, key })),
     }));
   stores.define('plugins.list', list());
   const publish = () => stores.set('plugins.list', list());
@@ -147,7 +204,10 @@ export function registerPlugins(
         utilityProcess.fork(path.join(__dirname, 'plugin-host.cjs'), [], {
           serviceName: `Relay Plugin: ${manifest.name}`,
         }) as unknown as PluginProcess,
-      code: () => builtPluginCode(manifest.id),
+      code: () =>
+        builtIn(manifest)
+          ? builtPluginCode(manifest.id)
+          : installedCode(folderOf(manifest.id)),
       bridge,
       onStopped: (reason) => {
         errorLog.record({
@@ -183,6 +243,10 @@ export function registerPlugins(
       const byWindow = !!from.window && origin !== 'tool';
       if (byWindow)
         windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
+      // Running, on its issue: the status button's spinner, wherever it shows.
+      const run = { plugin: manifest.id, command, key: keyOf(context, params) };
+      running.push(run);
+      publish();
       try {
         const result = await hostOf(manifest).run(named.name, {
           params: params ?? null,
@@ -190,6 +254,24 @@ export function registerPlugins(
           origin: origin ?? (from.window ? 'window' : 'automation'),
         });
         if (errors.delete(manifest.id)) publish();
+        // A move it made asks for more: from a window, Relay's own Move
+        // dialog for it, and once it's made the same command again.
+        const asks = moveAsksOf(result);
+        if (asks && from.window)
+          void commands.run(
+            'issues.moveWithFields',
+            {
+              key: asks.key,
+              statusId: asks.statusId,
+              then: {
+                call: {
+                  id: 'plugins.run',
+                  params: { command, params, context, origin },
+                },
+              },
+            },
+            from.window,
+          );
         return result;
       } catch (error) {
         errorLog.record({
@@ -212,6 +294,8 @@ export function registerPlugins(
       } finally {
         if (byWindow)
           windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 1) - 1);
+        running.splice(running.indexOf(run), 1);
+        publish();
       }
     },
   );
@@ -234,6 +318,44 @@ export function registerPlugins(
       },
       origin.window,
     );
+  });
+
+  // Settings › Plugins › Refresh: the plugins folder read again after a
+  // change there (a plugin copied in, edited or deleted). Installed
+  // plugins' processes stop; the next command starts each with what its
+  // folder holds now.
+  commands.handle('plugins.refresh', (_params, origin) => {
+    for (const one of installed) {
+      hosts.get(one.manifest.id)?.stop();
+      hosts.delete(one.manifest.id);
+      stopped.delete(one.manifest.id);
+      errors.delete(one.manifest.id);
+    }
+    installed = readInstalled();
+    manifests.splice(
+      builtIns.length,
+      Infinity,
+      ...installed.map((one) => one.manifest),
+    );
+    publish();
+    const names = installed.map((one) => one.manifest.name);
+    void commands.run(
+      'app.toast',
+      {
+        message: names.length
+          ? `Plugins in the folder: ${names.join(', ')}.`
+          : 'No plugins in the plugins folder.',
+      },
+      origin.window,
+    );
+    return { plugins: names };
+  });
+
+  // Settings › Plugins › Open folder: where plugins are copied to add them.
+  commands.handle('plugins.openFolder', async () => {
+    mkdirSync(installedDir, { recursive: true });
+    const failed = await outbound.openPath(installedDir);
+    if (failed) throw new Error(failed);
   });
 
   commands.handle('plugins.restart', ({ plugin }) => {

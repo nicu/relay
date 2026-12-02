@@ -47,6 +47,56 @@ export function pluginActions(
     );
 }
 
+/** A plugin's button beside an issue's status (slot `issue.status`). */
+export interface StatusActionView {
+  command: string;
+  title: string;
+  icon: IconName;
+  disabled: boolean;
+  /** Its command runs on this issue now: the in-progress icon instead. */
+  running: boolean;
+}
+
+/** One of them, with running it on its issue. */
+export type StatusAction = StatusActionView & { onRun: () => void };
+
+/**
+ * The buttons beside this issue's status: each plugin that's on and fills
+ * `issue.status`, where its `when.statuses` names the status (any case).
+ */
+export function statusActions(
+  plugins: readonly PluginInfo[],
+  issue: { key: string; status: string },
+): StatusActionView[] {
+  const status = issue.status.toLowerCase();
+  const key = issue.key.toUpperCase();
+  return plugins
+    .filter((plugin) => plugin.access !== 'off')
+    .flatMap(({ manifest, stopped, running }) =>
+      manifest.contributions
+        .filter(
+          (contribution) =>
+            contribution.slot === 'issue.status' &&
+            (!contribution.statuses ||
+              contribution.statuses.some(
+                (name) => name.toLowerCase() === status,
+              )),
+        )
+        .map((contribution) => {
+          const command = pluginCommandId(manifest.id, contribution.command);
+          return {
+            command,
+            title: contribution.title,
+            icon: `lucide:${contribution.icon}` as const,
+            disabled: stopped !== null,
+            running: running.some(
+              (run) => run.command === command && run.key === key,
+            ),
+          };
+        }),
+    );
+}
+
 /** A slot shown now, with the context its contributions run with. */
 export type ShownSlots = Partial<{
   [S in PluginSlotId]: PluginSlotContexts[S];

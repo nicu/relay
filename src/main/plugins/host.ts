@@ -1,16 +1,12 @@
 // Runs one plugin's commands in its own utility process (worker.ts). The
 // process starts on the first command, loads the plugin's code, and goes
-// once it has been idle a while; one that throws, hangs or exits fails only
-// its own command. Electron-free: `fork` and the plugin's code are handed in
+// once it has been idle a while; one that throws or exits fails only its own
+// command. A command runs until it ends, however long (a walk waits on Jira,
+// an assistant's on its model): turning the plugin off or Restart stops it. Electron-free: `fork` and the plugin's code are handed in
 // (features/plugins.ts), so tests can fake them.
 
 import type { PluginCommandInput } from '../../shared/plugins/api';
-import {
-  ChannelError,
-  mainEnd,
-  processPort,
-  type MainChannel,
-} from '../core/channel';
+import { mainEnd, processPort, type MainChannel } from '../core/channel';
 import type { PluginBridge } from './bridge';
 import { PLUGIN_CHANNEL, PLUGIN_METHODS } from './protocol';
 
@@ -29,8 +25,6 @@ export interface PluginHost {
 }
 
 const IDLE_MS = 60_000;
-/** Longest a command may take, its `relay` calls included. */
-const COMMAND_MS = 60_000;
 
 type PluginChannel = MainChannel<typeof PLUGIN_CHANNEL>;
 
@@ -41,13 +35,11 @@ export function createPluginHost(options: {
   code: () => string;
   bridge: PluginBridge;
   idleMs?: number;
-  commandMs?: number;
-  /** Its process crashed, or a command hung and was cut off with it. */
+  /** Its process crashed. */
   onStopped?: (reason: string) => void;
 }): PluginHost {
   const { plugin, fork, code, bridge } = options;
   const idleMs = options.idleMs ?? IDLE_MS;
-  const commandMs = options.commandMs ?? COMMAND_MS;
   let child: { process: PluginProcess; channel: PluginChannel } | null = null;
   let idle: ReturnType<typeof setTimeout> | null = null;
 
@@ -92,24 +84,9 @@ export function createPluginHost(options: {
       idle = null;
       const { channel } = started();
       try {
-        const value = await channel.request(
-          'run',
-          { command, input },
-          { timeoutMs: commandMs },
-        );
+        return await channel.request('run', { command, input });
+      } finally {
         settled();
-        return value;
-      } catch (error) {
-        // A command that never answers is cut off, and the process with it.
-        if (error instanceof ChannelError && error.timedOut) {
-          stop();
-          options.onStopped?.(
-            `${plugin} took longer than ${Math.round(commandMs / 1000)}s`,
-          );
-          throw new Error(`${plugin} stopped`, { cause: error });
-        }
-        settled();
-        throw error;
       }
     },
     stop,

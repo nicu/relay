@@ -127,29 +127,30 @@ describe('the plugin host', () => {
     expect(fork).toHaveBeenCalledTimes(2);
   });
 
-  it('cuts off a command that never answers, and its process', async () => {
+  it('lets a command run until it ends, however long', async () => {
     vi.useFakeTimers();
-    let signal: AbortSignal | undefined;
-    const fake = fakeProcess((_input, asked) => {
-      signal = asked.signal;
-      return new Promise(() => {});
-    });
+    let finish: (value: unknown) => void = () => {};
+    const fake = fakeProcess(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
     const onStopped = vi.fn();
     const host = createPluginHost({
-      plugin: 'worklogs-csv',
+      plugin: 'status-walk',
       fork: () => fake.process,
       code: () => '',
       bridge: vi.fn(),
-      commandMs: 1000,
       onStopped,
     });
-    const hung = host.run('export', input);
-    const failed = expect(hung).rejects.toThrow(/worklogs-csv stopped/);
-    await vi.advanceTimersByTimeAsync(1000);
-    await failed;
-    expect(fake.process.killed).toBe(true);
-    expect(signal?.aborted).toBe(true);
-    expect(onStopped).toHaveBeenCalledWith('worklogs-csv took longer than 1s');
+    const walking = host.run('export', input);
+    // A walk waiting on Jira, or an assistant on its model: no cut-off.
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(fake.process.killed).toBe(false);
+    finish('In Construction');
+    await expect(walking).resolves.toBe('In Construction');
+    expect(onStopped).not.toHaveBeenCalled();
   });
 
   it('stopping it on purpose, or idle, is no crash', () => {

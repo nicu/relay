@@ -3,6 +3,7 @@
 // the batches a selection's menu runs. Jira writes go through the outbox.
 
 import { z } from 'zod';
+import type { FollowUp } from '../../commands';
 import { checkedBy, command, noInput, oneOf, typed } from '../../operations';
 import type {
   DraftPublishOutcome,
@@ -78,6 +79,11 @@ export const ISSUE_EDIT_COMMANDS = {
       prepared: z.object({ to: status, asks: moveAsks }).optional(),
       /** The rule's ask this move approves. */
       approves: z.string().optional(),
+      /**
+       * Run once the move is made (a plugin's walk going on after a step
+       * that asked for time, docs/plans/status-walk-plugin.md).
+       */
+      then: typed<FollowUp>().optional(),
     }),
   }),
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
@@ -172,6 +178,8 @@ export const ISSUE_EDIT_COMMANDS = {
    * / `failed`: never read and Jira can't be asked now.
    */
   'issues.transitions': command({
+    // A plugin walking statuses reads where the issue can go next.
+    effect: 'read',
     host: 'main',
     title: 'Status choices',
     input: z.object({ key }),

@@ -1,3 +1,4 @@
+import { useStatusActions } from '../hooks/useStatusActions';
 import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { epicDay, epicSize } from '../../shared/epic-page';
@@ -50,6 +51,11 @@ export function EpicPageContainer({
   const now = useNow();
   const linkFor = useIssueLinks();
   const { issue } = details;
+  // The epic is the page's issue: ⌘K offers its plugins' status commands.
+  const statusActions = useStatusActions(
+    { key: issueKey, status: issue.status },
+    { palette: true },
+  );
   const progress = epic.data?.progress;
   const viewId = epicCursorView(issueKey);
   const newIssue = useMemo(() => ({ epicKey: issueKey }), [issueKey]);
@@ -125,6 +131,7 @@ export function EpicPageContainer({
           <IssueLabelsPresenter
             view={issueLabelsView({
               status: statusView(issue.status),
+              statusActions,
               assignee: details.assignee,
               assigneeRole: 'Lead',
               target: details.dueDate

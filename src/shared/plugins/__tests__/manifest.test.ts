@@ -47,6 +47,36 @@ describe('parseManifest', () => {
     expect(manifest.contributions[0].priority).toBe('normal');
   });
 
+  it('reads on which statuses a status button shows', () => {
+    const manifest = parseManifest({
+      ...base,
+      contributions: [
+        {
+          slot: 'issue.status',
+          command: 'go',
+          title: 'Move to In Construction',
+          icon: 'route',
+          when: { statuses: ['To Do', 'Ready'] },
+        },
+      ],
+    });
+    expect(manifest.contributions[0].statuses).toEqual(['To Do', 'Ready']);
+    expect(() =>
+      parseManifest({
+        ...base,
+        contributions: [
+          {
+            slot: 'issue.status',
+            command: 'go',
+            title: 'Go',
+            icon: 'route',
+            when: { statuses: [3] },
+          },
+        ],
+      }),
+    ).toThrow(/when\.statuses\[0\]/);
+  });
+
   it.each([
     [{ ...base, id: 'My Plugin' }, /id must be/],
     [{ ...base, access: 'everything' }, /access must be/],

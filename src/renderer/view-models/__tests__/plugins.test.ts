@@ -5,7 +5,12 @@ import {
   parseManifest,
   type PluginInfo,
 } from '../../../shared/plugins/manifest';
-import { pluginActions, pluginPaletteEntries, pluginRowView } from '../plugins';
+import {
+  pluginActions,
+  pluginPaletteEntries,
+  pluginRowView,
+  statusActions,
+} from '../plugins';
 
 const exportCsv = (
   access: AccessLevel,
@@ -13,7 +18,13 @@ const exportCsv = (
   stopped: string | null = null,
 ) =>
   [
-    { manifest: parseManifest(worklogsCsv), access, error, stopped },
+    {
+      manifest: parseManifest(worklogsCsv),
+      access,
+      error,
+      stopped,
+      running: [] as PluginInfo['running'],
+    },
   ] as PluginInfo[];
 
 const week = {
@@ -80,5 +91,66 @@ describe('plugin slots', () => {
     );
     expect(view.description).toContain('Last run failed: No app opens .csv');
     expect(view.stopped).toBe(false);
+  });
+});
+
+describe('a plugin beside an issue’s status', () => {
+  const walk = (over: Partial<PluginInfo> = {}): PluginInfo => ({
+    manifest: parseManifest({
+      id: 'status-walk',
+      name: 'Status walk',
+      version: '1.0.0',
+      description: 'Walks an issue to In Construction.',
+      access: 'read-write',
+      commands: [{ name: 'walk', title: 'Move to In Construction' }],
+      contributions: [
+        {
+          slot: 'issue.status',
+          command: 'walk',
+          title: 'Move to In Construction',
+          icon: 'route',
+          when: { statuses: ['To Do', 'Ready'] },
+        },
+      ],
+    }),
+    access: 'read-write',
+    builtIn: false,
+    error: null,
+    stopped: null,
+    running: [],
+    ...over,
+  });
+
+  it('shows on the statuses it names, any case, and on no other', () => {
+    expect(statusActions([walk()], { key: 'NW-1', status: 'to do' })).toEqual([
+      {
+        command: 'status-walk.walk',
+        title: 'Move to In Construction',
+        icon: 'lucide:route',
+        disabled: false,
+        running: false,
+      },
+    ]);
+    expect(
+      statusActions([walk()], { key: 'NW-1', status: 'In Construction' }),
+    ).toEqual([]);
+    expect(
+      statusActions([walk({ access: 'off' })], {
+        key: 'NW-1',
+        status: 'Ready',
+      }),
+    ).toEqual([]);
+  });
+
+  it('runs on its issue only: the in-progress icon there, the button elsewhere', () => {
+    const plugins = [
+      walk({ running: [{ command: 'status-walk.walk', key: 'NW-1' }] }),
+    ];
+    expect(
+      statusActions(plugins, { key: 'nw-1', status: 'Ready' })[0].running,
+    ).toBe(true);
+    expect(
+      statusActions(plugins, { key: 'NW-2', status: 'Ready' })[0].running,
+    ).toBe(false);
   });
 });

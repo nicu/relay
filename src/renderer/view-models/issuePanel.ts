@@ -12,6 +12,7 @@ import type { ThreadTab } from '../../shared/issue-thread';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import type { PanelTab, PriorityLevel, SyncMarkView } from '../primitives';
 import { embeddedFile } from './richImages';
+import type { StatusAction } from './plugins';
 
 /** The tabs of an issue with details; none without. */
 export function issueThreadTabs({
@@ -175,6 +176,8 @@ export interface IssueLabelsInput {
   onMore?: () => void;
   /** A fix version's chip opens its release's page (`releases.open`). */
   onFixVersion?: (name: string) => void;
+  /** Plugins' buttons beside the status (`useStatusActions`). */
+  statusActions?: StatusAction[];
   /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;
   assigneeSync?: SyncMarkView;
@@ -185,7 +188,12 @@ export interface IssueLabelsInput {
 
 /** The chips under an issue's title; the ones without a value are left out. */
 export interface IssueLabelsView {
-  status: LabelChip & { kind: StatusKind; name: string };
+  status: LabelChip & {
+    kind: StatusKind;
+    name: string;
+    /** Plugins' buttons beside it. */
+    actions?: StatusAction[];
+  };
   assignee?: LabelChip & { name: string; person?: Face };
   priority?: LabelChip & { name: string; level?: PriorityLevel };
   epic?: LabelChip & { name: string; tone: EpicTone };
@@ -249,7 +257,11 @@ function blockedByChip(
 export function issueLabelsView(input: IssueLabelsInput): IssueLabelsView {
   const { status, priority, epic, sprint } = input;
   return {
-    status: { ...chip('Status', input.statusSync, input.onStatus), ...status },
+    status: {
+      ...chip('Status', input.statusSync, input.onStatus),
+      ...status,
+      ...(input.statusActions?.length ? { actions: input.statusActions } : {}),
+    },
     assignee: assigneeChip(input),
     priority: priority && {
       ...chip('Priority', input.prioritySync, input.onPriority),

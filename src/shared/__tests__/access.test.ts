@@ -157,6 +157,9 @@ describe('what a plugin may reach directly', () => {
     expect(mayRunCommand('read', 'people.search')).toBe(true);
     expect(mayRunCommand('read', 'issues.move')).toBe(false);
     expect(mayRunCommand('read-write', 'issues.move')).toBe(true);
+    // A plugin walking statuses: only one that may write.
+    expect(mayRunCommand('read', 'issues.moveNow')).toBe(false);
+    expect(mayRunCommand('read-write', 'issues.moveNow')).toBe(true);
     for (const id of [
       'plugins.run',
       'plugins.setAccess',

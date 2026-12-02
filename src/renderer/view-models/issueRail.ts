@@ -1,6 +1,7 @@
 // An issue's rail, shaped for its presenters (`IssueFieldsPresenter`, …): Details' rows, its
 // Development and Links, an epic's Releases.
 
+import type { StatusAction } from './plugins';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
 import type { IssueDetails } from '../../shared/data/queries';
 import type { EpicRelease } from '../../shared/epic';
@@ -45,6 +46,8 @@ export interface FieldView {
    * the value, which itself still opens the field's menu.
    */
   opens?: { name: string; onOpen: () => void }[];
+  /** Plugins' buttons beside it (the status's, slot `issue.status`). */
+  actions?: StatusAction[];
   /** Being edited in place (labels, a date, points): the field instead of the value. */
   editing?: {
     value: string;
@@ -283,6 +286,8 @@ export interface FieldActions {
    * rows show, and offer no change.
    */
   offScreen?: readonly string[];
+  /** Plugins' buttons beside the status (`useStatusActions`). */
+  statusActions?: StatusAction[];
 }
 
 /** A row's change, unless the issue's screen lacks its field. */
@@ -403,7 +408,7 @@ export function fieldChanges(
 /** An issue's Details: status, people, priority, type, epic, sprint… */
 export function issueFieldViews(
   data: IssueDetails,
-  { change, editor, openRelease, offScreen }: FieldActions,
+  { change, editor, openRelease, offScreen, statusActions }: FieldActions,
 ): FieldView[] {
   const changed = data.pendingFields.fields;
   const { issue } = data;
@@ -419,6 +424,7 @@ export function issueFieldViews(
       dot: { status: statusKind(issue.status) },
       mark: syncMarkView('status', data.pendingFields.status),
       onChange: change('issues.changeStatus'),
+      ...(statusActions?.length ? { actions: statusActions } : {}),
     },
     {
       label: 'Assignee',

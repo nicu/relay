@@ -11,6 +11,7 @@ import { syncMarkView } from '../view-models/syncStatus';
 import { issueKeyProject } from '../../shared/issue-key';
 import { useStore } from './useStore';
 import { runCommand } from './useCommands';
+import { useStatusActions } from './useStatusActions';
 
 /**
  * An issue's chips, shaped once (`issueLabelsView`) for every place that
@@ -23,8 +24,14 @@ export function useIssueLabels(
   issueKey: string,
   issue: InboxIssue | undefined,
   data: IssueDetails | null | undefined,
+  /** The issue ⌘K acts on: its plugins' status commands are offered there. */
+  { palette = false }: { palette?: boolean } = {},
 ): IssueLabelsView | undefined {
   const { offScreen } = useStore('jira.siteFields');
+  const statusActions = useStatusActions(
+    issue && { key: issueKey, status: issue.status },
+    { palette },
+  );
   if (!issue) return undefined;
   const can = data
     ? fieldChanges(data, offScreen[issueKeyProject(issueKey)])
@@ -69,6 +76,7 @@ export function useIssueLabels(
     sprintSync: syncMarkView('sprint', data?.pendingFields.fields.sprint),
     prioritySync: syncMarkView('priority', data?.pendingFields.fields.priority),
     epicSync: syncMarkView('epic', data?.pendingFields.fields.epic),
+    statusActions,
     statusSync: syncMarkView('status', data?.pendingFields.status),
     assigneeSync: syncMarkView('assignee', data?.pendingFields.assignee),
   });

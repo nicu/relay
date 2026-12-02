@@ -1,0 +1,35 @@
+{
+  "id": "status-walk",
+  "name": "Status walk",
+  "version": "1.0.0",
+  "description": "Moves an issue one status at a time through your workflow to In Construction, waiting for Jira after each move.",
+  "access": "read-write",
+  "commands": [
+    {
+      "name": "walk",
+      "title": "Move to In Construction",
+      "palette": "app",
+      "effect": "jira",
+      "input": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key (PAY-123)."
+          }
+        },
+        "required": ["key"]
+      }
+    }
+  ],
+  "contributions": [
+    {
+      "slot": "issue.status",
+      "command": "walk",
+      "title": "Move to In Construction",
+      "icon": "route",
+      "when": { "statuses": ["To Do", "Ready"] }
+    }
+  ],
+  "about": "Walks an issue through the team's workflow (To Do, Ready, In Construction) one move at a time, waiting for Jira after each. A move whose screen asks for time stops it until that move is made."
+}

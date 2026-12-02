@@ -150,7 +150,7 @@ function IssueWithDetails({
   const page = size === 'full';
   const panel = useIssuePanel(issueKey, known);
   const { data, issue, hasDetails, fetched, state, message, tabs } = panel;
-  const labels = useIssueLabels(issueKey, issue, data);
+  const labels = useIssueLabels(issueKey, issue, data, { palette: true });
   const onKeyDown = useIssueKeys(issueKey);
   const linkFor = useIssueLinks();
   const root = useRef<HTMLDivElement>(null);

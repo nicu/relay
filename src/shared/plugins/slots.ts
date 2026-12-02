@@ -11,6 +11,12 @@ export interface PluginSlotContexts {
    * plus any other day with a worklog; or every day of the month.
    */
   'timesheet.header': { range: CalendarRange; date: string; days: string[] };
+  /**
+   * Beside an issue's status, wherever it shows (the issue's header and
+   * Details, the peek, the hover preview, an epic's page): a small button,
+   * on the statuses its contribution names (`when.statuses`).
+   */
+  'issue.status': { key: string; statusId: string; status: string };
 }
 
 export type PluginSlotId = keyof PluginSlotContexts;
@@ -18,6 +24,7 @@ export type PluginSlotId = keyof PluginSlotContexts;
 /** Every slot, with a line on what it draws. */
 export const PLUGIN_SLOTS: Record<PluginSlotId, string> = {
   'timesheet.header': 'A button in the Timesheet’s header',
+  'issue.status': 'A button beside an issue’s status',
 };
 
 /** `HeaderItem` priorities: below the header's own buttons (0) for `low`. */

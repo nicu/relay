@@ -3,14 +3,18 @@
   gap: var(--sp-8);
 }
 
-/* The native lights' room: where we place them (--traffic-x, main's
-   trafficLightPosition) plus their three dots, less the lead column's own
-   left padding. Not env(titlebar-area-x): Electron recomputes it while the
-   window resizes, and for a frame or two it is 0, so everything after the
-   lights jumped left and back. */
+/* The native lights' room, less the lead column's own left padding: where
+   they end as the window reports it (--traffic-end, useTrafficLightsEnd:
+   their size changes between macOS releases), until then where we place
+   them (--traffic-x, main's trafficLightPosition) plus three of the older,
+   smaller dots. */
 .reserve {
   flex: none;
   width: calc(
-    var(--traffic-x) + var(--size-12) * 3 + var(--size-8) * 2 - var(--sp-12)
+    var(
+        --traffic-end,
+        calc(var(--traffic-x) + var(--size-12) * 3 + var(--size-8) * 2)
+      ) -
+      var(--sp-12)
   );
 }

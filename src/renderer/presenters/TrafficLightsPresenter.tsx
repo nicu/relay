@@ -7,8 +7,8 @@ interface TrafficLightsPresenterProps {
 }
 
 export function TrafficLightsPresenter({ ghost }: TrafficLightsPresenterProps) {
-  // The native lights' size and spacing differ between macOS releases, so the
-  // reserved space follows the bounds the OS reports rather than the mockup.
+  // The native lights' size and spacing differ between macOS releases: the
+  // reserved space follows where the window reports they end.
   if (ghost) return <span className={styles.reserve} aria-hidden="true" />;
   return (
     <span className={styles.lights}>

@@ -1,4 +1,5 @@
 import { usePlatform } from '../hooks/usePlatform';
+import { useTrafficLightsEnd } from '../hooks/useTrafficLightsEnd';
 import { useWindowControls } from '../hooks/useWindowControls';
 import { GnomeCaptionsPresenter } from '../presenters/GnomeCaptionsPresenter';
 import { TrafficLightsPresenter } from '../presenters/TrafficLightsPresenter';
@@ -25,6 +26,9 @@ export function WindowCaptionsContainer({
 }: WindowCaptionsContainerProps) {
   const { platform, captions, captionsSide = 'end' } = usePlatform();
   const controls = useWindowControls();
+  useTrafficLightsEnd(
+    side === 'lead' && platform === 'macos' && captions === 'overlay',
+  );
   if (captions === 'frame') return null;
   const ghost = captions === 'overlay';
   const actions = {

@@ -39,13 +39,21 @@ test('a split page always shows its item beside the list, with no toggle', async
   await expect(page.getByTestId('palette-item').first()).toBeVisible();
   await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
+});
 
-  // The Timesheet's is its month's time, always; its toggle is the peek's.
+test('the Timesheet’s time hides and shows with its toggle and ⌘I', async ({
+  page,
+}) => {
+  await ready(page);
   await show(page, 'timesheet');
-  await expect(panel(page)).toBeVisible();
+  // Its time, shown until hidden: a rail, not an empty panel.
+  await expect(panel(page).getByTestId('time-totals').first()).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await press(page, 'Mod+I');
-  await expect(panel(page)).toBeVisible();
+  await expect(panel(page).getByTestId('time-totals').first()).toBeVisible();
 });
 
 test('My work shows nothing beside it until a peek: its toggle, Space, Esc', async ({

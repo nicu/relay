@@ -17,7 +17,7 @@ import { timeTotalsView } from '../view-models/timeTotals';
 import { PagePanelContainer } from './PagePanelContainer';
 
 /**
- * The Timesheet's right side, always: the time of the month it shows (its
+ * The Timesheet's rail (its toggle and ⌘I hide and show it): the time of the month it shows (its
  * working days less the days off, logged and drafted by epic against the
  * hours owed), the week's or day's first when it shows one. Space peeks at the selected entry's issue
  * over it (`TimesheetPeekReasonContainer`).

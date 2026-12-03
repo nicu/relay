@@ -86,9 +86,6 @@ test('the side shows the week’s and the month’s time; Space peeks at a block
   await expect(totals('month')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(side.getByTestId('issue-title')).toBeVisible();
-  await expect(
-    page.getByTestId('window-frame-main').getByTestId('panel-toggle-right'),
-  ).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(totals('month')).toBeVisible();
 });

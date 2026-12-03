@@ -83,9 +83,9 @@ export function pageView(
  * Page layouts). The right side has one rule: a peek while one is open,
  * else what the layout gives it, else closed. Never a switch.
  * - `split`: the selected item is the right side. It is the content: no
- *   toggle; nothing selected draws the empty panel. The Timesheet's is its
- *   month's time, always, and a peek covers it (`peekListView`).
- * - `page`: the page's own details rail, toggled (⌘I); a peek covers it.
+ *   toggle; nothing selected draws the empty panel.
+ * - `page`: the page's own details rail, toggled (⌘I); a peek covers it
+ *   (the Timesheet's time: Space peeks at its entry's issue, `peekListView`).
  * - `list`: nothing, until a peek.
  */
 export type PageLayout = 'split' | 'page' | 'list';
@@ -94,7 +94,7 @@ export type PageLayout = 'split' | 'page' | 'list';
 const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
   inbox: 'split',
   triage: 'split',
-  timesheet: 'split',
+  timesheet: 'page',
   errors: 'split',
   captures: 'split',
   rules: 'split',
@@ -123,9 +123,10 @@ export function pageLayout(page: PageView): PageLayout {
 
 /**
  * A page layout's rail, by kind: each kind keeps whether it is open. A peek
- * covers Activity's (the picked dot's signals, drilled into).
+ * covers Activity's (the picked dot's signals, drilled into) and the
+ * Timesheet's (its time, under the selected entry's issue).
  */
-export type RailKind = 'issue' | 'activity' | 'assistant';
+export type RailKind = 'issue' | 'activity' | 'assistant' | 'timesheet';
 
 export function railKind(page: PageView): RailKind | null {
   if (pageLayout(page) !== 'page') return null;

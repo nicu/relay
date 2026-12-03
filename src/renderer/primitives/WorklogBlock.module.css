@@ -14,13 +14,9 @@
   line-height: 1.35;
 }
 
+/* One line, at the top as a tall block's key is, however tall the block. */
 .compact {
-  justify-content: center;
   padding: var(--sp-2) var(--sp-8);
-}
-
-.top {
-  justify-content: flex-start;
 }
 
 .plain {

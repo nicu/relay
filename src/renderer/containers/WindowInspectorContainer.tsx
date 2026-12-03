@@ -52,6 +52,7 @@ export function WindowInspectorContainer({
   }
   if (id === 'activity') return <ActivityPanelContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
+  if (id === 'timesheet') return <WeekPanelContainer />;
   // A split page's selected item.
   if (id === 'inbox') return <InboxDetailContainer />;
   if (id === 'triage') {
@@ -64,7 +65,6 @@ export function WindowInspectorContainer({
       />
     );
   }
-  if (id === 'timesheet') return <WeekPanelContainer />;
   if (id === 'errors') return <ErrorsPanelContainer />;
   if (id === 'captures') return <CapturesPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;

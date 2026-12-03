@@ -21,8 +21,6 @@ interface WorklogBlockPresenterProps {
   epicTone?: EpicTone;
   /** One line for short blocks. */
   compact: boolean;
-  /** That line at the top of a taller block (a month chip sized by its time). */
-  top?: boolean;
   selected: boolean;
   focused: boolean;
   /** Not in Jira yet, or refused. */
@@ -50,7 +48,6 @@ export function WorklogBlockPresenter({
   duration,
   epicTone,
   compact,
-  top,
   selected,
   focused,
   mark,
@@ -91,7 +88,6 @@ export function WorklogBlockPresenter({
       }}
       tone={epicTone}
       compact={compact}
-      top={top}
       selected={selected}
       focused={focused}
       draft={draft}

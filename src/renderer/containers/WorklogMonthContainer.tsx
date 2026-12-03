@@ -260,7 +260,6 @@ export function WorklogMonthContainer({
                 duration={duration}
                 epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
                 compact
-                top={proportional}
                 selected={selection.has(worklog.id)}
                 focused={grid.active && focusedKey === worklog.id}
                 timer={
@@ -281,7 +280,6 @@ export function WorklogMonthContainer({
                 duration={duration}
                 epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
                 compact
-                top={proportional}
                 selected={selection.has(worklog.id)}
                 focused={grid.active && focusedKey === worklog.id}
                 draft
@@ -300,7 +298,6 @@ export function WorklogMonthContainer({
               duration={duration}
               epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
               compact
-              top={proportional}
               selected={selection.has(worklog.id)}
               focused={grid.active && focusedKey === worklog.id}
               mark={syncMarkView('worklog', worklog)}

@@ -96,11 +96,12 @@ describe('the right side', () => {
     expect(railKind(page('issue:ONE-12', 'Story'))).toBe('issue');
     expect(railKind(page('activity'))).toBe('activity');
     expect(railKind(page('assistant'))).toBe('assistant');
+    // The Timesheet's time: hidden and shown as a rail is, a peek over it.
+    expect(railKind(page('timesheet'))).toBe('timesheet');
     // Split and list pages have no rail: an epic's, a project's, a
     // release's and Releases' details are in the page; Standup only peeks.
     for (const id of [
       'inbox',
-      'timesheet',
       'my-work',
       'search',
       'epic:ONE-5',

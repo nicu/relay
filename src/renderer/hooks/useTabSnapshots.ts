@@ -21,6 +21,8 @@ import {
 interface Snapshot {
   issue: IssueCursor;
   inbox: string | null;
+  /** Inbox opened that item by itself: shown again, it stays unread. */
+  inboxBySelf: string | null;
   /** The page a peek was open on. */
   peek: string | null;
   /** Each scrolled list's offset, in document order. */
@@ -71,6 +73,7 @@ export function useTabSnapshots(
       snapshots.set(tab, {
         issue: readIssueCursor(),
         inbox: readInboxCursor().current,
+        inboxBySelf: readInboxCursor().openedBySelf,
         peek: readPeek(),
         scroll: was?.scroll ?? [],
       });
@@ -85,6 +88,7 @@ export function useTabSnapshots(
       snapshots.set(tab, {
         issue: was?.issue ?? readIssueCursor(),
         inbox: was?.inbox ?? readInboxCursor().current,
+        inboxBySelf: was ? was.inboxBySelf : readInboxCursor().openedBySelf,
         peek: was?.peek ?? readPeek(),
         scroll: scrollersIn(page).map((el) => el.scrollTop),
       });
@@ -120,7 +124,10 @@ export function useTabSnapshots(
       return;
     }
     setIssueCursor(saved.issue);
-    setInboxCursor({ current: saved.inbox });
+    setInboxCursor({
+      current: saved.inbox,
+      openedBySelf: saved.inboxBySelf,
+    });
     setPeek(saved.peek);
     const frame = requestAnimationFrame(() => {
       scrollersIn(root()).forEach((el, i) => {

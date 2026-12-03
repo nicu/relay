@@ -51,19 +51,26 @@ export function CalendarStepperPresenter({
   );
 }
 
-/** `Day | Week | Month`: a calendar's range, the same switch on every calendar. */
+/**
+ * `Day | Week | Month`: a calendar's range, the same switch on every
+ * calendar; `ranges`, those it offers (a calendar of releases: no Day).
+ */
 export function CalendarRangePresenter({
   range,
+  ranges,
   onChange,
 }: {
   range: CalendarRange;
+  ranges?: readonly CalendarRange[];
   onChange: (range: CalendarRange) => void;
 }) {
   return (
     <Segmented
       testId="week-header-range"
       label="Range"
-      options={RANGES}
+      options={
+        ranges ? RANGES.filter((one) => ranges.includes(one.value)) : RANGES
+      }
       value={range}
       onChange={onChange}
     />

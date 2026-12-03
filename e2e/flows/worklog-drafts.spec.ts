@@ -30,7 +30,9 @@ test('drafts come from what you did, and say why', async ({ page }) => {
   await ready(page);
   await draftsThisWeek(page);
 
+  // Space peeks at its issue, its card over it.
   await drafts(page).last().click();
+  await page.keyboard.press('Space');
   await expect(page.getByText(/Drafted because: \d+ \w+/)).toBeVisible();
   await page.getByRole('button', { name: 'Signals' }).click();
   await expect(page.getByTestId('draft-summary-title')).toContainText('Draft');
@@ -47,6 +49,7 @@ test('accept a draft to log it, and undo to have the draft back', async ({
   const count = await drafts(page).count();
 
   await drafts(page).last().click();
+  await page.keyboard.press('Space');
   await page.getByRole('button', { name: 'Accept' }).click();
 
   await expect(drafts(page)).toHaveCount(count - 1);
@@ -104,6 +107,7 @@ test('the sidebar counts this week’s drafts, and stops when they’re gone', a
 
   // Accepting one counts one fewer; undo counts it again.
   await drafts(page).last().click();
+  await page.keyboard.press('Space');
   await page.getByRole('button', { name: 'Accept' }).click();
   const left = shown - 1;
   if (left > 0)

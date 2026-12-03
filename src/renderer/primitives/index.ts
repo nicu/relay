@@ -121,7 +121,7 @@ export { ResizeHandle } from './ResizeHandle';
 export { RoundButton } from './RoundButton';
 export { SearchField } from './SearchField';
 export { Segmented, type SegmentedOption } from './Segmented';
-export { Skeleton } from './Skeleton';
+export { Skeleton, SkeletonLines } from './Skeleton';
 export { Spinner } from './Spinner';
 export { StatusIcon } from './StatusIcon';
 export { Surface, type SurfaceEdge, type SurfaceTone } from './Surface';
@@ -150,6 +150,7 @@ export {
 export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
+export { ReleaseIcon } from './ReleaseIcon';
 export { ToolButton } from './ToolButton';
 export { TreeFold } from './TreeFold';
 export { SiteMark } from './SiteMark';

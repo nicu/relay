@@ -10,12 +10,15 @@ import tones from './tones.module.css';
  */
 export function Swatch({
   tone,
+  hatched = false,
 }: {
   tone: EpicTone | GroupTone | SourceTone | 'none' | 'track';
+  /** A `ProportionBar`'s hatched share, for its legend. */
+  hatched?: boolean;
 }) {
   return (
     <span
-      className={`${styles.swatch} ${tone === 'track' ? styles.track : tones[typeof tone === 'number' ? `epic${tone}` : tone]}`}
+      className={`${styles.swatch} ${tone === 'track' ? styles.track : tones[typeof tone === 'number' ? `epic${tone}` : tone]} ${hatched ? styles.hatched : ''}`}
       aria-hidden="true"
     />
   );

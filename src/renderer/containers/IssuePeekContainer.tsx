@@ -7,12 +7,14 @@ import { PeekCrumbPresenter } from '../presenters/PeekCrumbPresenter';
 import { peekCrumbName } from '../view-models/windowPage';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { StandupPeekReasonContainer } from './StandupPeekReasonContainer';
+import { TimesheetPeekReasonContainer } from './TimesheetPeekReasonContainer';
 
 /** Over the peeked issue's description, by page: why it's on the list. */
 const PEEK_REASONS: Partial<
   Record<string, ComponentType<{ issueKey: string }>>
 > = {
   standup: StandupPeekReasonContainer,
+  timesheet: TimesheetPeekReasonContainer,
 };
 
 /**

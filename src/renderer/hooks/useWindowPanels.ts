@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
 import {
   pageLayout,
   panelWidthKind,
   peekListView,
   railKind,
-  waitsForSelection,
   type PageView,
   type RailKind,
 } from '../../shared/pages';
@@ -14,15 +12,19 @@ import { usePersistentState } from './usePersistentState';
 import { useResizableSize } from './useResizableSize';
 import { useNarrowerThan } from './useNarrowerThan';
 import { usePeek } from './usePeek';
-import { usePointerHeld } from './usePointerHeld';
 import { useTokenPx } from './useTokenPx';
 
 /**
  * The window's two side regions: whether each shows, their dragged widths
- * and the `view.*` commands that toggle them. `selected`: the page has
- * something selected (a split page that waits for one shows it then).
+ * and the `view.*` commands that toggle them. `empty`: a split page's list
+ * has nothing in it, so nothing beside it. `viewLayout`: the page's view's
+ * layout (`peekListView`).
  */
-export function useWindowPanels(page: PageView, selected = false) {
+export function useWindowPanels(
+  page: PageView,
+  empty = false,
+  viewLayout?: string,
+) {
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'relay.sidebar',
     'full',
@@ -42,19 +44,14 @@ export function useWindowPanels(page: PageView, selected = false) {
   const rail = railKind(page);
   // Without a rail, a page with a list to peek from (My work, Search): its
   // toolbar toggle is the peek's.
-  const peekToggles =
-    !rail && (peekListView(page) !== null || page.searchQuery !== null);
-  const [peeking, setPeeking] = usePeek(page.id);
+  const peekable =
+    peekListView(page, viewLayout) !== null || page.searchQuery !== null;
+  const peekToggles = !rail && peekable;
+  const [peekOpen, setPeeking] = usePeek(page.id);
+  // A peek left open shows again once the page has a list to peek from.
+  const peeking = peekOpen && peekable;
   const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
-  // One that waits for a selection opens once the press that made it ends:
-  // a block dragged keeps its grid still until it's dropped. Open, it stays
-  // while something is selected.
-  const waits = layout === 'split' && waitsForSelection(page);
-  const held = usePointerHeld(waits);
-  const [shown, setShown] = useState(false);
-  const showsSelection = selected && (shown || !held);
-  useEffect(() => setShown(showsSelection), [showsSelection]);
-  const splitOpen = layout === 'split' && (!waits || showsSelection);
+  const splitOpen = layout === 'split' && !empty;
   const inspectorOpen = splitOpen || peeking || railOpen;
   const setRailOpen = (open: boolean) => {
     if (rail) setPanelsOpen((was) => ({ ...was, [rail]: open }));

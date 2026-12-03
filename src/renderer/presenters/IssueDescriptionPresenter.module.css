@@ -1,6 +1,0 @@
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-4) 0;
-}

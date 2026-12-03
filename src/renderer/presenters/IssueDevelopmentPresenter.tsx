@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { Loader, RailHint, RailSection, type RailAction } from '../primitives';
+import {
+  RailHint,
+  RailSection,
+  SkeletonLines,
+  type RailAction,
+} from '../primitives';
 
 /**
  * Development: branches, pull requests, commits and checks from Jira, as a
@@ -30,13 +35,7 @@ export function IssueDevelopmentPresenter({
       actions={actions}
     >
       {state === 'loader' && (
-        <RailHint>
-          <Loader
-            testId="issue-development-loader"
-            size="inline"
-            label="Loading development…"
-          />
-        </RailHint>
+        <SkeletonLines testId="issue-development-loader" widths={[0.7, 0.45]} />
       )}
       {state === 'none' && (
         <RailHint testId="issue-development-hint">{hint}</RailHint>

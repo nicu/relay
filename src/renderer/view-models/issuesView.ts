@@ -54,6 +54,12 @@ export interface IssuesViewProps {
   withPeople?: boolean;
   /** Filter fields its bar leaves out (an epic's page: Epic). */
   without?: readonly FilterField[];
+  /**
+   * Filter fields whose pill always shows, `Release: any` until one is
+   * picked, a click opening that field's values (a project's and an epic's
+   * Release, a release's Project).
+   */
+  pinnedFilters?: readonly FilterField[];
   /** The groupings View offers (an epic's: no Epic or Parent); default all shared. */
   groupings?: readonly IssueGrouping[];
   /** A project whose statuses its board has too, issues or not (an epic's own). */

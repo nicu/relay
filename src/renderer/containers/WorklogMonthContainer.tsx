@@ -49,6 +49,7 @@ interface MonthCalendarContainerProps {
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
   onActivate: (worklogs: Entry[]) => void;
+  /** `+N more`: shows the day on its own (the Day view). */
   onOpenDay: (date: string) => void;
 }
 
@@ -204,7 +205,6 @@ export function WorklogMonthContainer({
           total={plan.total > 0 ? formatDuration(plan.total) : ''}
           today={plan.date === today}
           off={off}
-          onOpen={() => onOpenDay(plan.date)}
           onMenu={(at) => dayMenu(plan.date, at)}
         />
       ),

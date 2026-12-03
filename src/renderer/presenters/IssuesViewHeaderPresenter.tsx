@@ -25,7 +25,12 @@ interface IssuesViewHeaderPresenterProps {
     label: string;
     stepper: CalendarStepperProps;
     /** Day | Week | Month after it (an issue calendar's, as the Timesheet's). */
-    range?: { value: CalendarRange; onChange: (range: CalendarRange) => void };
+    range?: {
+      value: CalendarRange;
+      /** Those it offers; all when absent. */
+      options?: readonly CalendarRange[];
+      onChange: (range: CalendarRange) => void;
+    };
   };
   /** The page's views (My work's `My work | Standup`), right-most before the panel toggle. */
   views?: HeaderViews;
@@ -89,6 +94,7 @@ export function IssuesViewHeaderPresenter({
           {day.range && (
             <CalendarRangePresenter
               range={day.range.value}
+              ranges={day.range.options}
               onChange={day.range.onChange}
             />
           )}

@@ -1,5 +1,6 @@
 import { releaseList } from '../../shared/data/queries';
 import { RELEASE_EMPTY } from '../../shared/pages';
+import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { moveSelectedToNext } from '../hooks/useReleaseCommands';
@@ -10,6 +11,7 @@ import { epicProgressView } from '../view-models/epicPage';
 import type { IssueViewTool } from '../view-models/issuesView';
 import { readinessSectionGroups } from '../view-models/releaseReadiness';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { ReleaseNotesPopoverContainer } from './ReleaseNotesPopoverContainer';
 import { ReleaseRoadmapContainer } from './ReleaseRoadmapContainer';
 
 /**
@@ -34,6 +36,17 @@ const RELEASE_TOOLS: readonly IssueViewTool[] = [
   },
 ];
 
+/** Its notes, in a popover (`ReleaseNotesPopoverContainer`). */
+const NOTES_TOOL: IssueViewTool = {
+  command: 'releases.showNotes',
+  run: () => void runCommand('releases.showNotes', undefined),
+  icon: 'lucide:scroll-text',
+  label: 'Notes',
+};
+
+/** Its Project pill, always: one project's issues of the release. */
+const RELEASE_PINNED = ['project'] as const;
+
 /**
  * A release's page (`release:#4.2`, docs/plans/releases.md): every issue in
  * it across the projects it's in, whoever has it (My work's page on the
@@ -56,43 +69,49 @@ export function ReleasePageContainer({
   const linkFor = useIssueLinks();
   const progress = release.page?.progress;
   return (
-    <IssuesPageContainer
-      key={pageId}
-      viewId={pageId}
-      title={release.name}
-      list={list}
-      withPeople
-      byProject
-      storageKey={`relay.${pageId}`}
-      loading="Loading the release’s issues…"
-      empty={RELEASE_EMPTY}
-      head={{
-        head: (
-          <PageHeadPresenter
-            title={release.name}
-            mark="release"
-            summary={release.head}
+    <>
+      <IssuesPageContainer
+        key={pageId}
+        viewId={pageId}
+        title={release.name}
+        list={list}
+        withPeople
+        byProject
+        storageKey={`relay.${pageId}`}
+        loading="Loading the release’s issues…"
+        empty={RELEASE_EMPTY}
+        pinnedFilters={RELEASE_PINNED}
+        head={{
+          head: (
+            <PageHeadPresenter
+              title={release.name}
+              mark="release"
+              summary={release.head}
+              linkFor={linkFor}
+            />
+          ),
+          progress: progress && progress.total > 0 && (
+            <EpicProgressPresenter {...epicProgressView(progress)} />
+          ),
+        }}
+        pinned={release.pinned}
+        ownGrouping={READINESS_GROUPING}
+        tools={
+          release.page?.total ? [NOTES_TOOL, ...RELEASE_TOOLS] : RELEASE_TOOLS
+        }
+        burnupLine
+        timeline={(list, shown) => (
+          <ReleaseRoadmapContainer
+            releaseKey={releaseKey}
+            name={release.name}
+            date={release.page?.first ?? null}
             linkFor={linkFor}
+            list={list}
+            shown={shown}
           />
-        ),
-        progress: progress && progress.total > 0 && (
-          <EpicProgressPresenter {...epicProgressView(progress)} />
-        ),
-      }}
-      pinned={release.pinned}
-      ownGrouping={READINESS_GROUPING}
-      tools={RELEASE_TOOLS}
-      burnupLine
-      timeline={(list, shown) => (
-        <ReleaseRoadmapContainer
-          releaseKey={releaseKey}
-          name={release.name}
-          date={release.page?.first ?? null}
-          linkFor={linkFor}
-          list={list}
-          shown={shown}
-        />
-      )}
-    />
+        )}
+      />
+      <ReleaseNotesPopoverContainer releaseKey={releaseKey} />
+    </>
   );
 }

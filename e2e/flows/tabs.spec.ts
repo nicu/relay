@@ -54,8 +54,19 @@ test('pages, issues, epics and a search in tabs, each with its own back and forw
     'Search: price',
   );
 
-  // ⌘-click on an issue key: a new tab, shown.
+  // A plain click on a row's key selects the row, as anywhere on it: no
+  // tab, no page.
   await show(page, 'myWork');
+  await issueRow(page, 'NW-121').getByTestId('issue-row-key').click();
+  await expect(page.getByTestId('strip-tab')).toHaveCount(2);
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+  await expect(
+    page
+      .locator('[aria-selected="true"]')
+      .locator('[data-testid="issue-row"][data-issue-key="NW-121"]'),
+  ).toHaveCount(1);
+
+  // ⌘-click on it: a new tab, shown.
   await issueRow(page, 'NW-121')
     .getByTestId('issue-row-key')
     .click({ modifiers: [await modKey(page)] });

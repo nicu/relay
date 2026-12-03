@@ -15,11 +15,13 @@ import {
   addDays,
   dayStart,
   HOUR_MS,
+  isDayOff,
   isoDate,
   parseIsoDate,
   rangeDaysOn,
   startOfMonth,
   type CalendarRange,
+  type WorkCalendar,
 } from './calendar';
 import type { WorklogDraft } from './data/models';
 import { formatDay, sentenceCase, formatDuration, plural } from './format';
@@ -610,6 +612,109 @@ export function loggedByDay(
     if (day >= from && day < to) days[day] = (days[day] ?? 0) + worklog.seconds;
   }
   return days;
+}
+
+/**
+ * Time on some days against their working hours (the Timesheet's side
+ * panel: its month, its week or day): logged plus drafted is the total,
+ * the days off taken out of the target.
+ */
+export interface TimeTotals {
+  /** The days' worked weekdays, days off among them. */
+  workdays: number;
+  /** Of those, days off (a holiday, a vacation, the calendar feed's). */
+  daysOff: number;
+  /** Seconds owed: the working days left, each a working day's hours. */
+  target: number;
+  logged: number;
+  drafted: number;
+  /** Drafts and timers' entries on the days. */
+  drafts: number;
+  /** `logged + drafted`. */
+  total: number;
+  /** Where the time went: by epic, the most first, no epic as `''`. */
+  epics: EpicTime[];
+}
+
+/** An epic's share of a span's time; `key` `''`: issues with no epic. */
+export interface EpicTime {
+  key: string;
+  /** Its summary, else its key; `''` for no epic. */
+  name: string;
+  logged: number;
+  drafted: number;
+}
+
+type TimedEntry = {
+  startedAt: number;
+  seconds: number;
+  epic?: { key: string; summary?: string };
+};
+
+/** `entries` summed by epic into `epics`, as `field`. */
+function addByEpic(
+  epics: Map<string, EpicTime>,
+  entries: readonly TimedEntry[],
+  field: 'logged' | 'drafted',
+) {
+  for (const entry of entries) {
+    const key = entry.epic?.key ?? '';
+    const epic = epics.get(key) ?? {
+      key,
+      name: entry.epic ? entry.epic.summary || entry.epic.key : '',
+      logged: 0,
+      drafted: 0,
+    };
+    epic[field] += entry.seconds;
+    epics.set(key, epic);
+  }
+}
+
+/** `TimeTotals` for `days` (ISO dates); `dayHours`: a working day's hours. */
+export function timeTotals({
+  days,
+  calendar,
+  dayHours,
+  logged,
+  drafts,
+}: {
+  days: readonly string[];
+  calendar: WorkCalendar;
+  dayHours: number;
+  logged: readonly TimedEntry[];
+  drafts: readonly TimedEntry[];
+}): TimeTotals {
+  const inDays = new Set(days);
+  const on = (entry: { startedAt: number }) =>
+    inDays.has(isoDate(new Date(entry.startedAt)));
+  const sum = (entries: readonly { seconds: number }[]) =>
+    entries.reduce((total, entry) => total + entry.seconds, 0);
+  const worked = days.filter((day) =>
+    calendar.workingDays.includes(parseIsoDate(day).getDay()),
+  );
+  const daysOff = worked.filter((day) => isDayOff(day, calendar.daysOff));
+  const shown = drafts.filter(on);
+  const loggedOn = logged.filter(on);
+  const loggedSeconds = sum(loggedOn);
+  const drafted = sum(shown);
+  const epics = new Map<string, EpicTime>();
+  addByEpic(epics, loggedOn, 'logged');
+  addByEpic(epics, shown, 'drafted');
+  return {
+    workdays: worked.length,
+    daysOff: daysOff.length,
+    target: Math.round((worked.length - daysOff.length) * dayHours * 3600),
+    logged: loggedSeconds,
+    drafted,
+    drafts: shown.length,
+    total: loggedSeconds + drafted,
+    epics: [...epics.values()].sort(
+      (a, b) =>
+        b.logged + b.drafted - (a.logged + a.drafted) ||
+        Number(a.key === '') - Number(b.key === '') ||
+        a.name.localeCompare(b.name),
+    ),
+  };
 }
 
 /**

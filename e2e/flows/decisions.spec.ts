@@ -1,13 +1,11 @@
 import { expect, test } from '../app';
-import { openEpic, openIssue, pick, ready, toast, undo } from '../helpers';
+import { openIssue, pick, ready, toast, undo } from '../helpers';
 
 // An epic's decision record (docs/plans/decision-record.md): recorded by
-// hand from a comment, with no model, and read in the epic's rail. Kept in
-// Relay only: nothing waits for Jira.
+// hand from a comment, with no model; read through MCP (the epic's page has
+// no list of them). Kept in Relay only: nothing waits for Jira.
 
-test('record a decision from a comment and see it in the epic’s rail', async ({
-  page,
-}) => {
+test('record a decision from a comment, and undo it', async ({ page }) => {
   await ready(page);
   await openIssue(page, 'NW-112');
 
@@ -34,20 +32,6 @@ test('record a decision from a comment and see it in the epic’s rail', async (
   await expect(dialog).toHaveCount(0);
   await expect(toast(page)).toContainText('Recorded');
 
-  await openEpic(page, 'NW-100');
-  const decisions = page.getByTestId('issue-decisions');
-  const row = decisions.getByTestId('decision-row');
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('The supplier portal follows design v3.');
-  await expect(row).toContainText('Priya Nair');
-
-  // A click opens where it was decided.
-  await row.click();
-  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-112');
-
   // Undo takes it back off the record.
   await undo(page, 'Record decision on NW-100');
-  await openEpic(page, 'NW-100');
-  await expect(decisions.getByTestId('decision-row')).toHaveCount(0);
-  await expect(decisions.getByTestId('issue-decisions-hint')).toBeVisible();
 });

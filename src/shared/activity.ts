@@ -242,18 +242,3 @@ export function rootsOf(
       })),
     }));
 }
-
-/** The latest day on or before `onOrBefore` with a signal on `issueKey`, or null. */
-export function latestSignalDay(
-  activity: Activity,
-  issueKey: string,
-  onOrBefore: string,
-): string | null {
-  let latest: string | null = null;
-  for (const signal of activity.signals) {
-    if (signal.issueKey !== issueKey) continue;
-    const day = dayOf(signal.at);
-    if (day <= onOrBefore && (latest === null || day > latest)) latest = day;
-  }
-  return latest;
-}

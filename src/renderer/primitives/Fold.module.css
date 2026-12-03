@@ -1,7 +1,9 @@
-/* A one-row grid whose row grows from 0fr to its content's height. */
+/* A one-row grid whose row grows from 0fr to its content's height; its
+   column never wider than the fold (a long line truncates, not overflows). */
 .fold {
   display: grid;
   grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .body {

@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { readInboxCursor, setInboxCursor } from '../useInboxCursor';
 import { readIssueCursor, setIssueCursor } from '../useIssueCursor';
 import { renameInSnapshots, useTabSnapshots } from '../useTabSnapshots';
 
@@ -21,5 +22,17 @@ describe('tab snapshots', () => {
     renameInSnapshots('NEW-1', 'ONE-50');
     rerender(<Window shown="a" open={['a', 'b']} />);
     expect(readIssueCursor()).toEqual({ view: 'my-work', key: 'ONE-50' });
+  });
+
+  it('keeps an Inbox item it opened by itself unread through another tab', () => {
+    const { rerender } = render(<Window shown="c" open={['c']} />);
+    act(() => setInboxCursor({ current: 'item-1', openedBySelf: 'item-1' }));
+    rerender(<Window shown="d" open={['c', 'd']} />);
+    expect(readInboxCursor().current).toBeNull();
+    rerender(<Window shown="c" open={['c', 'd']} />);
+    expect(readInboxCursor()).toMatchObject({
+      current: 'item-1',
+      openedBySelf: 'item-1',
+    });
   });
 });

@@ -11,7 +11,7 @@ export interface IssueCursor {
 }
 
 /** The Timesheet's worklogs, as the cursor's `view`: the selected one's issue. */
-export const WEEK_CURSOR_VIEW = 'week';
+export { WEEK_CURSOR_VIEW } from '../../shared/pages';
 
 /** An epic page's list, as the cursor's `view` (in place or in its tab). */
 export const epicCursorView = (epicKey: string) => `epic:${epicKey}`;

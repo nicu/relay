@@ -291,3 +291,75 @@ export function laneDetail(
       : role;
   return `${role} · ${releaseDueText(lane, now, calendar)}`;
 }
+
+/**
+ * Where a release stands in time, for a list of the ones issues name (the
+ * Release filter's menu), by semantic version and day as the Releases page
+ * decides (`releaseLanes`): current (now, late when its day is gone), next
+ * (to come) or shipped (past: marked released, or under its line's Current,
+ * which came after it). Null until the releases are read, so nothing claims
+ * a place.
+ */
+export type ReleaseStanding = 'current' | 'next' | 'shipped';
+
+/**
+ * The order a menu shows them in: what's in play first (current, then
+ * next), then the past, which only grows as time goes on.
+ */
+export const RELEASE_STANDINGS: readonly ReleaseStanding[] = [
+  'current',
+  'next',
+  'shipped',
+];
+
+export const RELEASE_STANDING_LABEL: Record<ReleaseStanding, string> = {
+  current: 'Current',
+  next: 'Next',
+  shipped: 'Shipped',
+};
+
+/**
+ * A release name's standing, its place's mark and its day: a lane's role
+ * when the Releases page has it, else an unreleased one's (`upcomingRole`);
+ * neither, it shipped. One under its line's Current shipped before it,
+ * marked released or not, unless its day is still ahead (a hotfix to come).
+ */
+export function releaseStanding(
+  name: string,
+  releases: readonly UpcomingRelease[] | undefined,
+  lanes: readonly ReleaseLane[] | undefined,
+  now: number,
+): {
+  standing: ReleaseStanding;
+  place: ReleasePlace;
+  date: string | null;
+} | null {
+  if (!releases) return null;
+  const key = releaseKey(name);
+  const lane = lanes?.find((one) => one.key === key);
+  const upcoming = releases.find((one) => one.key === key);
+  const date = upcoming?.date ?? lane?.date ?? null;
+  if (
+    (lane && (lane.released || lane.role === 'recent')) ||
+    (!lane && !upcoming)
+  ) {
+    return {
+      standing: 'shipped',
+      place: { role: 'recent', late: false },
+      date,
+    };
+  }
+  const place =
+    lane && lane.role === 'current'
+      ? { role: 'current' as const, late: isLate(lane, now) }
+      : lane
+        ? { role: lane.role, late: false }
+        : upcomingRole(upcoming!, releases, now, lanes);
+  if (place.role === 'current') return { standing: 'current', place, date };
+  if (place.role === 'next') return { standing: 'next', place, date };
+  // Under its line's Current: shipped, unless its day is still to come.
+  if (date && date > isoDate(new Date(now))) {
+    return { standing: 'next', place: { role: 'next', late: false }, date };
+  }
+  return { standing: 'shipped', place: { role: 'recent', late: false }, date };
+}

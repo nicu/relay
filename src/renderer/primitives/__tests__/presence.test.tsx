@@ -110,6 +110,21 @@ describe('usePresence', () => {
     expect(result.current.state).toBe('shown');
   });
 
+  it('shows and goes at once when told the change is instant', () => {
+    reduceMotion(false);
+    Element.prototype.getAnimations = () => [pendingAnimation().animation];
+    const { result, rerender } = renderHook(
+      ({ open, instant }) => usePresence(open, instant),
+      { initialProps: { open: false, instant: true } },
+    );
+    result.current.ref.current = document.createElement('div');
+    rerender({ open: true, instant: true });
+    expect(result.current.state).toBe('shown');
+    rerender({ open: false, instant: true });
+    expect(result.current.state).toBe('gone');
+    expect(result.current.mounted).toBe(false);
+  });
+
   it('ignores endless animations (a spinner inside)', async () => {
     const spinner = {
       finished: new Promise(() => {}),

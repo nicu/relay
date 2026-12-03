@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MockWorklogDraft } from '../../test/mocks/models.mock';
+import { MockWorklog, MockWorklogDraft } from '../../test/mocks/models.mock';
 import { MockDraftEvidence } from '../../test/mocks/src/shared/timesheet.mock';
 import {
   draftKindLabel,
   draftKinds,
   draftsStale,
   draftSummary,
+  timeTotals,
 } from '../timesheet';
+import { dayStart, monthDays, WORK_WEEK } from '../calendar';
 
 const status = (at: number, label: string) =>
   MockDraftEvidence({ kind: 'status', at, label });
@@ -79,5 +81,61 @@ describe('draftsStale', () => {
     expect(
       draftsStale({ signals: [], logged: {} }, { signals: ['a'], logged: {} }),
     ).toBe('1 new signal since these drafts were made.');
+  });
+});
+
+describe('timeTotals', () => {
+  // December 2026: 23 weekdays; 24 and 25 off, and a Saturday in the range.
+  const calendar = {
+    workingDays: WORK_WEEK,
+    daysOff: [{ start: '2026-12-24', end: '2026-12-26' }],
+  };
+  const at = (day: string, hour = 9) => dayStart(day) + hour * 3_600_000;
+
+  it('takes days off out of the target, and adds drafts to what is logged', () => {
+    const totals = timeTotals({
+      days: monthDays('2026-12-01'),
+      calendar,
+      dayHours: 8,
+      logged: [
+        MockWorklog({
+          startedAt: at('2026-12-01'),
+          seconds: 6 * 3600,
+          epic: { key: 'NW-1', summary: 'Order tracking' },
+        }),
+        MockWorklog({ startedAt: at('2026-12-02'), seconds: 2 * 3600 }),
+        // Another month's: not counted.
+        MockWorklog({ startedAt: at('2026-11-30'), seconds: 8 * 3600 }),
+      ],
+      drafts: [
+        MockWorklogDraft({ startedAt: at('2026-12-02', 11), seconds: 5400 }),
+      ],
+    });
+    expect(totals).toEqual({
+      workdays: 23,
+      daysOff: 2,
+      target: 21 * 8 * 3600,
+      logged: 8 * 3600,
+      drafted: 5400,
+      drafts: 1,
+      total: 8 * 3600 + 5400,
+      // By epic, the most first; no epic as ''.
+      epics: [
+        { key: 'NW-1', name: 'Order tracking', logged: 6 * 3600, drafted: 0 },
+        { key: '', name: '', logged: 2 * 3600, drafted: 5400 },
+      ],
+    });
+  });
+
+  it('owes nothing on a day off', () => {
+    const totals = timeTotals({
+      days: ['2026-12-24'],
+      calendar,
+      dayHours: 8,
+      logged: [],
+      drafts: [],
+    });
+    expect(totals.target).toBe(0);
+    expect(totals.daysOff).toBe(1);
   });
 });

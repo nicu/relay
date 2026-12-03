@@ -57,19 +57,58 @@ test('stepping through time and back to today', async ({ page }) => {
   await expect(title).toHaveText(today);
 });
 
-test('picking a block shows its issue beside the calendar', async ({
+test('the side shows the week’s and the month’s time; Space peeks at a block’s issue', async ({
   page,
 }) => {
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-previous').click();
-  // Nothing picked: no right side, the calendar keeps the room.
+  // Nothing picked: the week's time, then its month's: what's logged, its
+  // bar by epic against the hours owed, the legend, where the time went.
   const side = page.getByTestId('window-frame-inspector');
-  await expect(side).toBeHidden();
+  const totals = (span: string) =>
+    side.locator(`[data-testid="time-totals"][data-span="${span}"]`);
+  await expect(totals('range')).toBeVisible();
+  const week = totals('range');
+  await expect(week.getByTestId('time-totals-logged')).not.toHaveText('0h');
+  await expect(week.getByTestId('time-totals-note')).toContainText(/of \d+h/);
+  await expect(week.getByTestId('time-totals-bar')).toBeVisible();
+  await expect(week.getByTestId('time-totals-legend-logged')).toContainText(
+    'Logged',
+  );
+  await expect(week.getByTestId('time-totals-epic').first()).toBeVisible();
+  await expect(
+    totals('month').getByTestId('time-totals-workdays'),
+  ).toContainText(/\d+/);
 
+  // A block picked: still the time. Space peeks at its issue, Esc goes back.
   await blocks(page).first().click();
-
+  await expect(totals('month')).toBeVisible();
+  await page.keyboard.press('Space');
   await expect(side.getByTestId('issue-title')).toBeVisible();
+  await expect(
+    page.getByTestId('window-frame-main').getByTestId('panel-toggle-right'),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(totals('month')).toBeVisible();
+});
+
+test('the month shows only its time beside it; a day’s header stays on the month', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'timesheet');
+  await page.getByTestId('week-header-range-month').click();
+  const side = page.getByTestId('window-frame-inspector');
+  await expect(
+    side.locator('[data-testid="time-totals"][data-span="month"]'),
+  ).toBeVisible();
+  await expect(
+    side.locator('[data-testid="time-totals"][data-span="range"]'),
+  ).toHaveCount(0);
+  // A day's header no longer opens the day: the month stays.
+  await page.getByTestId('month-day').getByTestId('day-header').first().click();
+  await expect(page.getByTestId('month-calendar')).toBeVisible();
 });
 
 test('log time on an issue, see the block, delete it, undo', async ({

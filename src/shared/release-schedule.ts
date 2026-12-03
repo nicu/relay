@@ -175,10 +175,27 @@ export const RELEASE_WHEN = {
   late: 'when:late',
 } as const;
 
+/**
+ * The Release filter's choices by when, each with the mark of the releases
+ * it lets through (`ReleasePlace`): upcoming ones still to come, the next
+ * to ship current, a late one late.
+ */
 export const RELEASE_WHEN_CHOICES = [
-  { id: RELEASE_WHEN.upcoming, label: 'Upcoming' },
-  { id: RELEASE_WHEN.next, label: 'Next release' },
-  { id: RELEASE_WHEN.late, label: 'Late' },
+  {
+    id: RELEASE_WHEN.upcoming,
+    label: 'Upcoming',
+    releaseMark: { role: 'next', late: false },
+  },
+  {
+    id: RELEASE_WHEN.next,
+    label: 'Next release',
+    releaseMark: { role: 'current', late: false },
+  },
+  {
+    id: RELEASE_WHEN.late,
+    label: 'Late',
+    releaseMark: { role: 'current', late: true },
+  },
 ] as const;
 
 /**

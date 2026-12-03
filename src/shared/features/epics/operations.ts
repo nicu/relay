@@ -5,6 +5,19 @@ import { z } from 'zod';
 import { command, noInput } from '../../operations';
 
 export const EPIC_COMMANDS = {
+  /**
+   * On a project's page: its epics projected past their target, as a menu
+   * from its toolbar's `At risk N`; one picked opens.
+   */
+  'epics.showAtRisk': command({
+    host: 'window',
+    title: 'Epics at risk…',
+    palette: {
+      section: 'view',
+      keywords: 'project epics late risk target projected roadmap',
+    },
+    input: noInput,
+  }),
   /** Opens the epic page's people list, to filter its issues by assignee. */
   'epics.choosePeople': command({
     // ⌥⌘F: the page's own search or filter (an epic's people, the chats).

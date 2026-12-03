@@ -7,15 +7,12 @@ import { useSelectedDraft } from './useSelectedDraft';
 import { useTimesheetSelection } from './useTimesheetSelection';
 
 /**
- * What's selected on the Timesheet, and what follows it: the right panel's
- * issue or draft, and the palette's selection.
+ * What's selected on the Timesheet, and what follows it: the peek's issue
+ * or draft, and the palette's selection.
  */
 export function useWeekSelection(all: Worklog[], drafts: WorklogDraft[]) {
   const [selection, setSelectionState] = useTimesheetSelection();
-  // One worklog selected: its issue shows in the right panel, as on an
-  // epic's page; none or several: the week's summary.
-  const [, setIssueCursor] = useIssueCursor();
-  // Exactly one draft selected: the side panel shows it, kept current.
+  // Exactly one draft selected: the peek shows its card, kept current.
   const [, setSelectedDraft] = useSelectedDraft();
   const selectedDraft =
     selection.size === 1 ? drafts.find((d) => selection.has(d.id)) : undefined;
@@ -37,6 +34,8 @@ export function useWeekSelection(all: Worklog[], drafts: WorklogDraft[]) {
     ),
   );
 
+  const [, setIssueCursor] = useIssueCursor();
+  // One worklog or draft selected: the cursor's issue, the one Space peeks at.
   const setSelection = (next: ReadonlySet<string>) => {
     setSelectionState(next);
     const only =

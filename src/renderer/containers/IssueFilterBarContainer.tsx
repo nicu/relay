@@ -16,13 +16,16 @@ import { filterChoiceLead } from '../view-models/menuLeads';
 import { iconLead } from '../view-models/menuLeads';
 import { nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
-import { useCommandHandler } from '../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { IssueFilterBarPresenter } from '../presenters/IssueFilterBarPresenter';
-import type { FilterPillView } from '../view-models/issueFilterBar';
+import {
+  filterValueRows,
+  type FilterPillView,
+} from '../view-models/issueFilterBar';
 import type { IssueViewControls } from '../view-models/issuesView';
 import { Avatar, type IconName } from '../primitives';
 
@@ -48,7 +51,11 @@ const ICONS: Record<FilterField, IconName> = {
 interface ValueRow {
   id: string;
   label: string;
-  count: number;
+  /** How many issues have it, or a release's `3/8`. */
+  meta: string;
+  metaMono?: boolean;
+  /** A heading over it, where its group starts (a release's Shipped). */
+  header?: string;
   lead?: ReturnType<typeof filterChoiceLead>;
 }
 
@@ -75,6 +82,7 @@ export function IssueFilterBarContainer({
   shown,
   controls,
   without = [],
+  pinned = [],
   subject,
 }: {
   issues: readonly Issue[];
@@ -96,6 +104,11 @@ export function IssueFilterBarContainer({
   controls?: IssueViewControls;
   /** Fields that say nothing here (an epic's page: Epic, all its issues being its). */
   without?: readonly FilterField[];
+  /**
+   * Fields whose pill always shows (`Release: any`), a click opening that
+   * field's values, as the assignee's does.
+   */
+  pinned?: readonly FilterField[];
   /** What it filters when not issues: its fields and choices, what it counts. */
   subject?: FilterSubject;
 }) {
@@ -133,14 +146,18 @@ export function IssueFilterBarContainer({
     clear: () => void,
     several = true,
   ): MenuEntry[] => [
-    ...rows.map((row) => ({
-      label: row.label,
-      lead: row.lead,
-      meta: String(row.count),
-      checked: chosen.includes(row.id),
-      ...(several ? { toggle: () => toggle(row.id) } : {}),
-      run: () => toggle(row.id),
-    })),
+    ...rows.flatMap((row): MenuEntry[] => [
+      ...(row.header ? [{ header: row.header }] : []),
+      {
+        label: row.label,
+        lead: row.lead,
+        meta: row.meta,
+        metaMono: row.metaMono,
+        checked: chosen.includes(row.id),
+        ...(several ? { toggle: () => toggle(row.id) } : {}),
+        run: () => toggle(row.id),
+      },
+    ]),
     { separator: true },
     {
       label: 'Any',
@@ -155,7 +172,7 @@ export function IssueFilterBarContainer({
           people.people.map((person) => ({
             id: person.id,
             label: personName(person),
-            count: person.count,
+            meta: String(person.count),
             lead: createElement(Avatar, {
               name: personName(person),
               src: person.avatarUrl,
@@ -171,7 +188,7 @@ export function IssueFilterBarContainer({
 
   const fieldRows = (field: FilterField): MenuEntry[] =>
     valueRows(
-      choicesOf(field).map((choice) => ({
+      filterValueRows(choicesOf(field)).map((choice) => ({
         ...choice,
         lead: filterChoiceLead(choice),
       })),
@@ -240,16 +257,19 @@ export function IssueFilterBarContainer({
       }),
     !!people,
   );
+  const showField = (field: FilterField) =>
+    void openMenu(fieldRows(field), menuOrigin(), {
+      label: FILTER_FIELDS.find((info) => info.field === field)?.label,
+      live: () => latest.current.fieldRows(field),
+    });
   useCommandHandler('issues.addFilter', (params) => {
     const field = params?.field;
     // None asked for, or one this bar doesn't offer: every one it does.
     if (!field || !fields.some((info) => info.field === field))
       return showMenu();
-    void openMenu(fieldRows(field), menuOrigin(), {
-      label: FILTER_FIELDS.find((info) => info.field === field)?.label,
-      live: () => latest.current.fieldRows(field),
-    });
+    showField(field);
   });
+  const pinnedFields = fields.filter(({ field }) => pinned.includes(field));
   useCommandHandler('issues.clearFiltersSelected', onClearAll);
 
   const pills: FilterPillView[] = [
@@ -277,8 +297,24 @@ export function IssueFilterBarContainer({
           },
         ]
       : []),
-    ...fields.flatMap(({ field, label }) => {
+    // Pinned: always, `Release: any` until one is picked.
+    ...pinnedFields.map(({ field, label }) => {
       const summary = summaryOf(field);
+      return {
+        id: field,
+        text: `${label}: ${summary ?? 'any'}`,
+        title: `Filter by ${label.toLowerCase()}`,
+        icon: ICONS[field],
+        ...(summary
+          ? {
+              onRemove: () => onClearField(field),
+              removeLabel: `Remove the ${label.toLowerCase()} filter`,
+            }
+          : {}),
+      };
+    }),
+    ...fields.flatMap(({ field, label }) => {
+      const summary = !pinned.includes(field) && summaryOf(field);
       return summary
         ? [
             {
@@ -299,7 +335,13 @@ export function IssueFilterBarContainer({
   return (
     <IssueFilterBarPresenter
       pills={pills}
-      onOpen={showMenu}
+      // A pinned field's pill opens its values (F the assignee's); any
+      // other, every field.
+      onOpen={(id) => {
+        const field = pinnedFields.find((info) => info.field === id);
+        if (field) void runCommand('issues.addFilter', { field: field.field });
+        else showMenu();
+      }}
       addShortcut={shortcutFor('issues.addFilter')}
       filtering={filtering}
       onClear={onClearAll}

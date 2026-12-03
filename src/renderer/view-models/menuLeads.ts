@@ -13,12 +13,15 @@ import {
   type IssueTypeKind,
   type StatusKind,
 } from '../../shared/workflow';
+import type { ReleasePlace } from '../../shared/release-lanes';
 import {
   Avatar,
+  Dot,
   Icon,
   IssueTypeIcon,
   PropDotMark,
   SourceIcon,
+  ReleaseIcon,
   StatusIcon,
   type IconName,
   type PropDot,
@@ -59,8 +62,16 @@ export const personLead = (
 export const sourceLead = (name: IconName, tone: SourceTone) =>
   createElement(SourceIcon, { name, tone });
 
+/** A release's place in time, as the Releases page's groups mark it. */
+export const releaseLead = (place: ReleasePlace) =>
+  createElement(ReleaseIcon, { place });
+
 /** A filter choice's mark: its status, type, priority, face or epic's colour. */
 export function filterChoiceLead(choice: FilterChoice) {
+  // Its standing's mark, as its group heading says: progress is its count.
+  if (choice.release) return releaseLead(choice.release.place);
+  if (choice.releaseMark) return releaseLead(choice.releaseMark);
+  if (choice.releaseMark === null) return createElement(Dot, { tone: 'muted' });
   if (choice.status) return statusLead(choice.status);
   if (choice.epic) return dotLead({ epic: choice.epic });
   if (choice.type) return typeLead(issueTypeKind(choice.type), choice.type);

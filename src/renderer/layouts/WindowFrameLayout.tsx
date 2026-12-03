@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Surface } from '../primitives';
 import { usePresence } from '../primitives/presence';
 import styles from './WindowFrameLayout.module.css';
@@ -9,6 +9,11 @@ export type SidebarMode = 'full' | 'rail' | 'hidden';
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
   inspectorOpen: boolean;
+  /**
+   * Where the window is (its tab and page): when it changes, the right
+   * panel shows or hides at once instead of sliding.
+   */
+  place?: string;
   /** The right panel's tone against the page (preference `panelTone`). */
   inspectorTone?: 'panel-darker' | 'area' | 'panel-lighter';
   titleBar: ReactNode;
@@ -48,6 +53,7 @@ interface WindowFrameLayoutProps {
 export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
+  place,
   inspectorTone = 'area',
   titleBar,
   sidebar,
@@ -65,10 +71,32 @@ export function WindowFrameLayout({
 }: WindowFrameLayoutProps) {
   // The right panel slides in and, closing, back out the way it came, still
   // showing what it last showed (the page no longer gives it anything).
-  const panel = usePresence<HTMLElement>(inspectorOpen);
+  // Only a toggle on the same page slides it: going to another page or tab
+  // shows or hides it at once, as does what the new place restores in the
+  // frames after (a tab's peek, from its snapshot).
+  const [lastPlace, setLastPlace] = useState(place);
+  const [settling, setSettling] = useState(false);
+  const moved = place !== lastPlace;
+  if (moved) {
+    setLastPlace(place);
+    setSettling(true);
+  }
+  useEffect(() => {
+    if (!settling) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setSettling(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [settling, place]);
+  const panel = usePresence<HTMLElement>(inspectorOpen, moved || settling);
   const [lastInspector, setLastInspector] = useState(inspector);
   if (inspectorOpen && inspector !== lastInspector) setLastInspector(inspector);
   const leaving = panel.state === 'leaving';
+  // Only a toggle on the same page moves it: arriving with another page or
+  // tab, it's mounted straight to shown, without the slide.
+  let motion = '';
+  if (leaving) motion = styles.leaving;
+  else if (panel.state === 'entering') motion = styles.entering;
   // On the frame, so the title bar's lead column follows the sidebar.
   const sizes: Record<string, string> = {};
   if (sidebarWidth !== undefined) sizes['--sidebar-size'] = `${sidebarWidth}px`;
@@ -146,11 +174,7 @@ export function WindowFrameLayout({
                 tone={inspectorTone}
                 edge="left"
                 label="Side panel"
-                className={
-                  leaving
-                    ? `${styles.inspector} ${styles.leaving}`
-                    : styles.inspector
-                }
+                className={`${styles.inspector} ${motion}`}
                 findable={!leaving}
                 inert={leaving}
                 ref={panel.ref}

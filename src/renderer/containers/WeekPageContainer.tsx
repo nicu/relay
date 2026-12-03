@@ -13,6 +13,7 @@ import { useWeekDisplayMenu } from '../hooks/useWeekDisplayMenu';
 import { useWeekDrafts } from '../hooks/useWeekDrafts';
 import { useWeekEntries } from '../hooks/useWeekEntries';
 import { useWeekNavigation } from '../hooks/useWeekNavigation';
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { useWeekSelection } from '../hooks/useWeekSelection';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -25,9 +26,9 @@ import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
 
 /**
- * The user's worklogs on a calendar, by day, week or month, under the
- * strip of what's logged against the target; the selected worklog's or
- * draft's issue is the right side.
+ * The user's worklogs on a calendar, by day, week or month; the month's
+ * time is the right side (`WeekPanelContainer`), and Space peeks at the
+ * selected worklog's or draft's issue.
  */
 export function WeekPageContainer() {
   const [cursor] = useWeekCursor();
@@ -57,9 +58,7 @@ export function WeekPageContainer() {
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
   const step = draftStepTool(draftsMenu.scope, title);
   const { shortcutFor } = usePlatform();
-  const openDay = (day: string) =>
-    void runCommand('timesheet.showDay', { date: day });
-  const openDayFromWeek = range === 'week' ? openDay : undefined;
+  const panelToggle = usePanelToggle();
   const plugins = usePluginSlot('timesheet.header', {
     range,
     date,
@@ -82,7 +81,7 @@ export function WeekPageContainer() {
         selection={selection}
         onSelectionChange={setSelection}
         onActivate={onActivate}
-        onOpenDay={openDay}
+        onOpenDay={(day) => void runCommand('timesheet.showDay', { date: day })}
       />
     ) : (
       <WeekCalendarContainer
@@ -94,7 +93,6 @@ export function WeekPageContainer() {
         selection={selection}
         onSelectionChange={setSelection}
         onActivate={onActivate}
-        onOpenDay={openDayFromWeek}
         stacked={display.stacked}
         rangeKey={gridKey(range, date, weekStartsOn, display.stacked)}
       />
@@ -121,6 +119,7 @@ export function WeekPageContainer() {
           range={range}
           {...stepper}
           showDisplay
+          panelToggle={panelToggle}
           displayOpen={displayMenu.open}
           displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>

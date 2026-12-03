@@ -1,3 +1,4 @@
+import type { Issue } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
 import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import { useIssueList } from '../data/useIssueList';
@@ -37,6 +38,8 @@ export function IssuesPageContainer({
   return <IssuesViewContainer {...props} read={useIssueList(list)} />;
 }
 
+const NO_ISSUES: readonly Issue[] = [];
+
 /**
  * A view of issues (any read of them: a stored list, Standup's, an epic's),
  * as a grouped list, a board, a Timeline or a calendar, under the view's
@@ -59,11 +62,15 @@ export function IssuesViewContainer(props: IssuesViewProps) {
   const { display } = view;
   const keys = useIssueViewKeys({ ...props, issues });
   const folds = useGroupFolds(storageKey, groups, !!props.foldedByDefault);
+  // The Releases page's calendar draws its releases only.
+  const calendarIssues = releaseCalendar ? NO_ISSUES : pipe.shown;
   const calendar = useIssueViewCalendar({
+    place: storageKey,
     enabled: mode === 'calendar',
+    releasesOnly: !!releaseCalendar,
     display,
     setDisplay: view.setDisplay,
-    issues: pipe.shown,
+    issues: calendarIssues,
     groups,
     now,
     dayReleases: releaseCalendar?.days,
@@ -98,7 +105,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
       flat={display.grouping === 'none'}
       columns={pipe.columns}
       calendar={calendar}
-      issues={pipe.shown}
+      issues={calendarIssues}
       now={now}
       dayNotes={props.dayNotes}
       underHead={!!head}
@@ -159,6 +166,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
     !!releaseBar) && (
     <IssueFilterBarContainer
       without={props.without}
+      pinned={releaseBar ? undefined : props.pinnedFilters}
       issues={pipe.yours}
       filters={barFilters.filters}
       onToggle={barFilters.toggle}
@@ -200,6 +208,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
               stepper: calendar.stepper,
               range: {
                 value: calendar.range,
+                options: calendar.ranges,
                 onChange: calendar.stepper.onRangeChange,
               },
             }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FoldButton, Skeleton, Text } from '../primitives';
+import { FoldButton, SkeletonLines, Text } from '../primitives';
 import styles from './IssueThreadPresenter.module.css';
 
 interface IssueThreadPresenterProps {
@@ -38,12 +38,7 @@ export function IssueThreadPresenter({
   composer,
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
-    return (
-      <div data-testid="issue-thread-loading" className={styles.skeleton}>
-        <Skeleton width={0.8} />
-        <Skeleton width={0.6} />
-      </div>
-    );
+    return <SkeletonLines testId="issue-thread-loading" widths={[0.8, 0.6]} />;
   }
   if (state === 'unavailable') {
     return (

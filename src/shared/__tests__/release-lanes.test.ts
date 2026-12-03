@@ -6,6 +6,7 @@ import {
   releaseLanes,
   releaseMarks,
   releasesByDay,
+  releaseStanding,
   standingReleases,
   upcomingRole,
   withReleaseDates,
@@ -507,5 +508,44 @@ describe('releaseTimeline', () => {
     expect(timeline.bars['NW-2'].to).toBeCloseTo(at('2026-11-25'));
     expect(timeline.bars['NW-3'].from).toBeCloseTo(at('2026-12-01'));
     expect(timeline.bars['NW-3'].to).toBeCloseTo(at('2026-12-11'));
+  });
+});
+
+describe('releaseStanding', () => {
+  const releases = LANES.filter((lane) => !lane.released);
+  const standing = (name: string) =>
+    releaseStanding(name, releases, LANES, NOW)?.standing;
+
+  it('places each release a filter offers: shipped, current, next', () => {
+    expect(standing('4.1')).toBe('shipped');
+    expect(standing('4.2')).toBe('current');
+    expect(standing('4.3')).toBe('next');
+    // Neither on the page nor unreleased: it shipped.
+    expect(standing('3.0')).toBe('shipped');
+  });
+
+  it('counts one under its line’s Current as shipped, marked released or not', () => {
+    // BE 3.9.0 is current (its day has come); 3.8.x came before it, never
+    // marked released. A hotfix whose day is still ahead is to come.
+    const open = {
+      A: [
+        version('BE - 3.8.0', '2026-11-06'),
+        version('BE - 3.8.6'),
+        version('BE - 3.8.7', '2026-11-30'),
+        version('BE - 3.9.0', '2026-11-16'),
+      ],
+    };
+    const lanes = releaseLanes(open, {}, TODAY);
+    const releases = standingReleases(open, {}, TODAY);
+    const of = (name: string) =>
+      releaseStanding(name, releases, lanes, NOW)?.standing;
+    expect(of('BE - 3.9.0')).toBe('current');
+    expect(of('BE - 3.8.0')).toBe('shipped');
+    expect(of('BE - 3.8.6')).toBe('shipped');
+    expect(of('BE - 3.8.7')).toBe('next');
+  });
+
+  it('knows nothing before the releases load', () => {
+    expect(releaseStanding('4.2', undefined, LANES, NOW)).toBeNull();
   });
 });

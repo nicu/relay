@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { commandEntry } from '../view-models/commandEntry';
-import { isoDate } from '../../shared/calendar';
+import { isoDate, type CalendarRange } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { IssueDisplay } from '../../shared/issue-display';
 import type { ReleaseMark } from '../../shared/release-lanes';
@@ -13,11 +13,31 @@ import {
 } from '../view-models/issueCalendar';
 import { CALENDAR_BY, issueSpan } from '../../shared/issue-calendar';
 import { useCalendarPrefs } from './useCalendarPrefs';
+import { createLocalStore, useLocalStore } from './localStore';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useCalendarNavigation } from './useWeekNavigation';
 import type { WeekCursor } from './useWeekCursor';
+
+const RELEASE_RANGES: readonly CalendarRange[] = ['week', 'month'];
+
+// The day each view's calendar shows, by the view's storage key: one per
+// window, like the Timesheet's (useWeekCursor), so coming back to a view
+// (Back from a release it opened) finds the month it left. Today at launch.
+const dates = createLocalStore<Readonly<Record<string, string>>>({});
+
+/** A view's calendar day, and a way to move it. */
+function useCalendarDate(place: string) {
+  const all = useLocalStore(dates);
+  const [today] = useState(() => isoDate(new Date()));
+  const date = all[place] ?? today;
+  const setDate = useCallback(
+    (next: string) => dates.set({ ...dates.get(), [place]: next }),
+    [place],
+  );
+  return [date, setDate] as const;
+}
 
 /**
  * An issue view's Calendar layout (My work, a project's page, an epic's
@@ -28,7 +48,9 @@ import type { WeekCursor } from './useWeekCursor';
  * `groups` the view's rows, for each chip's look and a day on its own.
  */
 export function useIssueCalendar({
+  place,
   enabled,
+  releasesOnly = false,
   display,
   setDisplay,
   issues,
@@ -36,7 +58,14 @@ export function useIssueCalendar({
   now,
   dayReleases,
 }: {
+  /** The view's storage key: its day in view is kept under it. */
+  place: string;
   enabled: boolean;
+  /**
+   * A calendar of releases (the Releases page's): no issues, so no day on
+   * its own (a week or a month) and no Calendar By.
+   */
+  releasesOnly?: boolean;
   display: Pick<
     IssueDisplay,
     'calendarRange' | 'calendarEvents' | 'calendarBy'
@@ -48,17 +77,21 @@ export function useIssueCalendar({
   /** The releases shipping on each day (the Releases page's): a day on its own groups its issues by them. */
   dayReleases?: Readonly<Record<string, readonly ReleaseMark[]>>;
 }) {
-  const [date, setDate] = useState(() => isoDate(new Date()));
+  const [date, setDate] = useCalendarDate(place);
   const { weekStartsOn } = useCalendarPrefs();
   const { acceleratorFor } = usePlatform();
   const menu = useMenuButton();
-  const range = display.calendarRange;
+  const range =
+    releasesOnly && display.calendarRange === 'day'
+      ? 'week'
+      : display.calendarRange;
   const by = display.calendarBy;
   const cursor: WeekCursor = { range, date };
   const stepper = useCalendarNavigation(
     cursor,
     (next) => {
       if (next.date) setDate(next.date);
+      if (releasesOnly && next.range === 'day') return;
       if (next.range && next.range !== range)
         setDisplay({ calendarRange: next.range });
     },
@@ -72,7 +105,7 @@ export function useIssueCalendar({
   useCommandHandler(
     'issues.calendarBy',
     (params) => setDisplay({ calendarBy: params.by }),
-    enabled,
+    enabled && !releasesOnly,
   );
   const items = useMemo(() => itemsByKey(groups), [groups]);
   const day = enabled && range === 'day';
@@ -86,6 +119,8 @@ export function useIssueCalendar({
     /** Moves the day in view (the keyboard's cursor). */
     setDate,
     range,
+    /** The ranges it offers: a calendar of releases has no day on its own. */
+    ranges: releasesOnly ? RELEASE_RANGES : undefined,
     events: display.calendarEvents,
     /** Which of their dates places the issues. */
     by,
@@ -138,21 +173,26 @@ export function useIssueCalendar({
           step(stepper.previousLabel, 'timesheet.previous'),
           step(stepper.nextLabel, 'timesheet.next'),
           { separator: true },
-          show('Day', 'day', 'timesheet.showDay'),
+          ...(releasesOnly ? [] : [show('Day', 'day', 'timesheet.showDay')]),
           show('Week', 'week', 'timesheet.showWeek'),
           show('Month', 'month', 'timesheet.showMonth'),
           { separator: true },
-          {
-            label: 'Calendar by',
-            meta: CALENDAR_BY.find((one) => one.value === by)?.label,
-            submenu: () =>
-              CALENDAR_BY.map(({ value, label }) => ({
-                label,
-                checked: by === value,
-                run: () => void runCommand('issues.calendarBy', { by: value }),
-              })),
-            run: () => {},
-          },
+          ...(releasesOnly
+            ? []
+            : [
+                {
+                  label: 'Calendar by',
+                  meta: CALENDAR_BY.find((one) => one.value === by)?.label,
+                  submenu: () =>
+                    CALENDAR_BY.map(({ value, label }) => ({
+                      label,
+                      checked: by === value,
+                      run: () =>
+                        void runCommand('issues.calendarBy', { by: value }),
+                    })),
+                  run: () => {},
+                },
+              ]),
           commandEntry(
             'issues.toggleCalendarEvents',
             () => void runCommand('issues.toggleCalendarEvents', undefined),

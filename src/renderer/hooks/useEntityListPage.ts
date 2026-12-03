@@ -1,6 +1,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -113,7 +114,8 @@ export function useEntityListPage<T, R = T>({
 
   // The cursor: the first shown row on arrival (and once the open one has
   // gone); a new item, once listed, brought into view; the one kept from
-  // the last launch brought into view once.
+  // the last launch brought into view once. In a layout effect, so the
+  // panel never draws "No … selected" while the list has rows.
   const follow = useEffectEvent(() => {
     const known = all.some((item) => idOf(item) === cursor.current);
     if (known && pendingNew.current === cursor.current) {
@@ -134,7 +136,7 @@ export function useEntityListPage<T, R = T>({
       if (index >= 0) requestAnimationFrame(reveal);
     }
   });
-  useEffect(() => follow(), [openId, all, shown, status]);
+  useLayoutEffect(() => follow(), [openId, all, shown, status]);
 
   // The selection: the open item is among it; several selected keep it
   // while it's one of them.

@@ -1,45 +1,83 @@
-import { useState } from 'react';
-import { useCommandHandler } from '../hooks/useCommands';
-import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
-import { useSelectedDraft } from '../hooks/useSelectedDraft';
 import {
-  IssueInspectorContainer,
-  type InspectorFocus,
-} from './IssueInspectorContainer';
-import { TimesheetDraftContainer } from './TimesheetDraftContainer';
+  addDays,
+  monthDays,
+  rangeDaysOn,
+  weekDaysOn,
+} from '../../shared/calendar';
+import { timeTotals } from '../../shared/timesheet';
+import { weekTitle } from '../../shared/week-view';
+import { useWorklogsInView } from '../data/useWorklogs';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
+import { useWeekCursor } from '../hooks/useWeekCursor';
+import { SummaryPanelLayout } from '../layouts/SummaryPanelLayout';
+import { TimeTotalsPresenter } from '../presenters/TimeTotalsPresenter';
+import { Icon } from '../primitives';
+import { timeTotalsView } from '../view-models/timeTotals';
+import { PagePanelContainer } from './PagePanelContainer';
 
 /**
- * The Timesheet's right side: the selected worklog's or draft's issue, else
- * the empty panel. A selected draft says what it proposes and why over the
- * issue, and opens it at one of its Jira signals (`panel.showEvent`).
+ * The Timesheet's right side, always: the time of the month it shows (its
+ * working days less the days off, logged and drafted by epic against the
+ * hours owed), the week's or day's first when it shows one. Space peeks at the selected entry's issue
+ * over it (`TimesheetPeekReasonContainer`).
  */
 export function WeekPanelContainer() {
-  const [cursor] = useIssueCursor();
-  const [draft] = useSelectedDraft();
-  const selected = cursor.view === WEEK_CURSOR_VIEW ? cursor.key : null;
-  // The signal shown, for the draft it belongs to.
-  const [focus, setFocus] = useState<
-    (InspectorFocus & { draft: string }) | null
-  >(null);
-  useCommandHandler(
-    'panel.showEvent',
-    ({ id, at, tab }) => {
-      if (!draft) return;
-      setFocus((last) => ({
-        ...(id ? { id } : {}),
-        ...(tab ? { tab } : {}),
-        at,
-        n: (last?.n ?? 0) + 1,
-        draft: draft.id,
-      }));
-    },
-    !!draft,
-  );
+  const [{ range, date }] = useWeekCursor();
+  const prefs = useCalendarPrefs();
+  const { weekStartsOn, workingDays, dayHours } = prefs;
+
+  // The month's grid (its weeks, as the month view reads them), and the
+  // range's, whichever is shown: the same reads the page makes.
+  const month = useWorklogsInView('month', date, weekStartsOn, workingDays);
+  const monthSpan = rangeDaysOn('month', date, weekStartsOn);
+  const monthDrafts =
+    useLiveWorklogDrafts(monthSpan[0], addDays(monthSpan.at(-1)!, 1)).data ??
+    [];
+  const shown = useWorklogsInView(range, date, weekStartsOn, workingDays);
+  const span = rangeDaysOn(range, date, weekStartsOn);
+  const shownDrafts =
+    useLiveWorklogDrafts(span[0], addDays(span.at(-1)!, 1)).data ?? [];
+
+  const totalsOf = (
+    days: readonly string[],
+    logged: typeof month.all,
+    drafts: typeof monthDrafts,
+  ) =>
+    timeTotals({
+      days,
+      calendar: prefs,
+      dayHours,
+      logged,
+      drafts,
+    });
+  const monthTotals = totalsOf(monthDays(date), month.all, monthDrafts);
+  const rangeDays = range === 'week' ? weekDaysOn(date, weekStartsOn) : [date];
+
   return (
-    <IssueInspectorContainer
-      issueKey={selected}
-      reason={draft && <TimesheetDraftContainer draft={draft} />}
-      focus={focus && focus.draft === draft?.id ? focus : null}
+    <PagePanelContainer
+      page={{
+        label: 'Time',
+        lead: <Icon name="clock" size="sm" />,
+        body: (
+          <SummaryPanelLayout>
+            {range !== 'month' && (
+              <TimeTotalsPresenter
+                span="range"
+                title={weekTitle(range, date, weekStartsOn)}
+                view={timeTotalsView(
+                  totalsOf(rangeDays, shown.all, shownDrafts),
+                )}
+              />
+            )}
+            <TimeTotalsPresenter
+              span="month"
+              title={weekTitle('month', date, weekStartsOn)}
+              view={timeTotalsView(monthTotals, { withDays: true })}
+            />
+          </SummaryPanelLayout>
+        ),
+      }}
     />
   );
 }

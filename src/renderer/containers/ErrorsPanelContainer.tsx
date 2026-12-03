@@ -16,7 +16,10 @@ export function ErrorsPanelContainer() {
   const cursor = useErrorsCursor();
   const { shortcutFor } = usePlatform();
   const id = cursor.current ? Number(cursor.current) : null;
-  const error = useError(id).data?.items[0] ?? null;
+  const read = useError(id);
+  const error = read.data?.items[0] ?? null;
+  // The open error still loading: nothing yet, not "No error selected".
+  if (!error && id !== null && read.status === 'loading') return null;
   if (!error) return <EmptyPanelPresenter kind="error" />;
   const page = {
     label: 'Error',

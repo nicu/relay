@@ -213,6 +213,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `epics.choosePeople` | window | no | `Mod+Alt+F` | Filter by person… |
 | `epics.clearPeople` | window | no |  | Clear filter |
 | `epics.onlyMine` | window | no | `Alt+M` | Only mine |
+| `epics.showAtRisk` | window | no |  | Epics at risk… |
 | `epics.togglePerson` | window | no |  | Filter by person |
 
 ## errors
@@ -506,6 +507,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `releases.reopen` | main | no |  | Reopen |
 | `releases.reopenSelected` | window | no | `Mod+Alt+Shift+O` | Reopen |
 | `releases.setNote` | main | no |  | Edit release note |
+| `releases.showNotes` | window | no |  | Release notes… |
 
 ## repos
 

@@ -36,6 +36,7 @@ test('signals, drafts, and why each is there', async ({ page, shot }) => {
 
   // Why a draft is there: the reason over its issue, then its signals.
   await drafts(page).filter({ hasText: 'NW-118' }).last().click();
+  await page.keyboard.press('Space');
   await expect(page.getByText(/Drafted because/)).toBeVisible();
   await shot('time-tracking/draft-why');
   await page.getByRole('button', { name: 'Signals' }).click();

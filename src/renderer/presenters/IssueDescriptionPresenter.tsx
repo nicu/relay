@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import {
   FieldSection,
   GhostButton,
-  Skeleton,
+  SkeletonLines,
   SyncMark,
   Text,
   type IssueLinkActions,
@@ -11,7 +11,6 @@ import {
 import type { ProseBlock, RenderAttachment } from '../view-models/prose';
 import { ProsePresenter } from './ProsePresenter';
 import { TextEditPresenter } from './TextEditPresenter';
-import styles from './IssueDescriptionPresenter.module.css';
 
 /** A text field edited in place: the editor, and Save / Cancel. */
 export interface FieldEditing {
@@ -75,11 +74,10 @@ export function IssueDescriptionPresenter({
     );
   } else if (state === 'loading') {
     body = (
-      <div data-testid="issue-description-loading" className={styles.skeleton}>
-        <Skeleton width={0.9} />
-        <Skeleton width={0.75} />
-        <Skeleton width={0.5} />
-      </div>
+      <SkeletonLines
+        testId="issue-description-loading"
+        widths={[0.9, 0.75, 0.5]}
+      />
     );
   } else if (state === 'unavailable') {
     body = (

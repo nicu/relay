@@ -72,32 +72,43 @@ describe('the right side', () => {
       expect(pageLayout(page(id)), id).toBe('split');
     for (const view of [
       page('issue:ONE-12', 'Story'),
+      page('activity'),
+      page('assistant'),
+    ])
+      expect(pageLayout(view), view.id).toBe('page');
+    // Their details are in the page: the right side is the peek's.
+    for (const view of [
+      page('my-work'),
+      page('search:diagram'),
+      page('search'),
+      page('gone-page'),
+      page('issue:ONE-5', 'Epic'),
       page('epic:ONE-5'),
       page('project:PAY'),
       page('release:#4.2'),
       page('releases'),
-      page('activity'),
       page('standup'),
-      page('assistant'),
     ])
-      expect(pageLayout(view), view.id).toBe('page');
-    for (const id of ['my-work', 'search:diagram', 'search', 'gone-page'])
-      expect(pageLayout(page(id)), id).toBe('list');
+      expect(pageLayout(view), view.id).toBe('list');
   });
 
   it('gives a rail to a page layout that has one, each kind its own', () => {
     expect(railKind(page('issue:ONE-12', 'Story'))).toBe('issue');
-    expect(railKind(page('issue:ONE-5', 'Epic'))).toBe('epic');
-    expect(railKind(page('epic:ONE-5'))).toBe('epic');
-    expect(railKind(page('project:PAY'))).toBe('project');
-    expect(railKind(page('release:#4.2'))).toBe('release');
-    expect(railKind(page('releases'))).toBe('releases');
     expect(railKind(page('activity'))).toBe('activity');
     expect(railKind(page('assistant'))).toBe('assistant');
-    // Standup's rail is its own, so hiding it leaves Activity's as it was.
-    expect(railKind(page('standup'))).toBe('standup');
-    // Split and list pages have no rail.
-    for (const id of ['inbox', 'timesheet', 'my-work', 'search'])
+    // Split and list pages have no rail: an epic's, a project's, a
+    // release's and Releases' details are in the page; Standup only peeks.
+    for (const id of [
+      'inbox',
+      'timesheet',
+      'my-work',
+      'search',
+      'epic:ONE-5',
+      'project:PAY',
+      'release:#4.2',
+      'releases',
+      'standup',
+    ])
       expect(railKind(page(id)), id).toBeNull();
   });
 
@@ -107,7 +118,11 @@ describe('the right side', () => {
     expect(peekListView(page('issue:ONE-5', 'Epic'))).toBe('epic:ONE-5');
     expect(peekListView(page('release:#4.2'))).toBe('release:#4.2');
     expect(peekListView(page('releases'))).toBe('releases');
+    // Its calendar draws releases only: nothing to peek at.
+    expect(peekListView(page('releases'), 'calendar')).toBeNull();
     expect(peekListView(page('standup'))).toBe('activity');
+    // The Timesheet's side is its month's time: the peek is its entry's issue.
+    expect(peekListView(page('timesheet'))).toBe('week');
     for (const view of [
       page('triage'),
       page('inbox'),
@@ -292,12 +307,13 @@ describe('Standup', () => {
 });
 
 describe('a release’s page', () => {
-  it('is one page however the release is spelled, a list with its own panel', () => {
+  it('is one page however the release is spelled, a list with its details in it', () => {
     expect(releasePage('v4.2.0')).toBe('release:#4.2');
     expect(releasePage('4.2')).toBe('release:#4.2');
     const view = page('release:#4.2');
     expect(view).toMatchObject({ releaseKey: '#4.2', issuesPage: true });
-    expect(railKind(view)).toBe('release');
+    expect(railKind(view)).toBeNull();
+    expect(pageLayout(view)).toBe('list');
     expect(currentPage('release:#4.2')).toBe('release:#4.2');
     expect(currentPage('release:')).toBe('inbox');
   });

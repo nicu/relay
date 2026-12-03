@@ -15,7 +15,9 @@ const openRelease = (name: string) =>
  * open with ↗, all unfolded at first (the page's folds are its list's).
  */
 export function useIssueViewCalendar({
+  place,
   enabled,
+  releasesOnly,
   display,
   setDisplay,
   issues,
@@ -23,7 +25,11 @@ export function useIssueViewCalendar({
   now,
   dayReleases,
 }: {
+  /** The view's storage key (`useIssueCalendar`). */
+  place: string;
   enabled: boolean;
+  /** A calendar of releases (`useIssueCalendar`). */
+  releasesOnly?: boolean;
   display: IssueDisplay;
   setDisplay: (change: Partial<IssueDisplay>) => void;
   /** What it places: drafts and what the filters let through. */
@@ -33,7 +39,9 @@ export function useIssueViewCalendar({
   dayReleases?: Readonly<Record<string, readonly ReleaseMark[]>>;
 }) {
   const calendar = useIssueCalendar({
+    place,
     enabled,
+    releasesOnly,
     display,
     setDisplay,
     issues,

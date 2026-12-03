@@ -159,31 +159,26 @@ test('a moved card is moved in the list too', async ({ page }) => {
   await expect(page.getByTestId('group-header-count').first()).toHaveText('3');
 });
 
-test('Space on a card peeks at it over the epic’s rail, and the crumb goes back', async ({
+test('Space on a card peeks at it beside the epic, nothing else on that side', async ({
   page,
 }) => {
   await ready(page);
   await openEpic(page, 'NW-100');
-  const rail = page
-    .getByTestId('window-frame-inspector')
-    .getByTestId('pane-header-title');
-  await expect(rail).toHaveText('Epic');
+  const side = page.getByTestId('window-frame-inspector');
+  await expect(side).toHaveCount(0);
   // The board by its keys: the floating chat lies over the layout switch.
   await press(page, 'Mod+Alt+B');
-  // Picking a card leaves the rail; Space peeks at it.
+  // Picking a card opens nothing; Space peeks at it.
   await issueCard(page, 'NW-112').click();
-  await expect(rail).toHaveText('Epic');
+  await expect(side).toHaveCount(0);
   await page.keyboard.press('Space');
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Supplier price list import',
   );
-  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Epic NW-100');
-  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-112');
-  // The way back: the epic's rail again.
-  await page.getByTestId('peek-crumb-back').click();
   await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
-  await expect(rail).toHaveText('Epic');
-  await expect(page.getByTestId('issue-rail')).toBeVisible();
+  // Space again closes it.
+  await page.keyboard.press('Space');
+  await expect(side).toHaveCount(0);
 });
 
 test('the other epic keeps its own issues', async ({ page }) => {
@@ -404,37 +399,29 @@ test('Worked on shows what you logged, moved, commented, edited or were given', 
   await expect(page.getByTestId('menu-item-last-month')).toBeVisible();
 });
 
-test('a release in the rail opens its page, from an epic’s page and a project’s', async ({
+test('the Release pill narrows an epic’s page and a project’s to one release', async ({
   page,
 }) => {
   await ready(page);
   await openEpic(page, 'NW-100');
-  const release = (name: string) =>
-    page.locator(`[data-testid="release-row"][data-release="${name}"]`);
-
-  // The epic's releases: 4.1 all done, 4.2 none yet.
-  await expect(release('4.1')).toContainText('1/1');
-  await expect(release('4.2')).toContainText('0/3');
-
-  // A click opens the release's page, across projects: Shipping's v4.2.0 too.
-  await release('4.2').click();
-  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
-  for (const key of ['NW-112', 'NW-118', 'SHIP-34'])
+  const pill = page.locator(
+    '[data-testid="issue-filter-bar-pill"][data-filter-id="release"]',
+  );
+  // Always there, any release until one is picked.
+  await expect(pill).toHaveText(/Release: any/);
+  await pill.click();
+  await expect(page.getByTestId('menu-item-no-release')).toContainText('2');
+  await pick(page, '4-2');
+  await expect(pill).toHaveText(/Release: 4\.2/);
+  for (const key of ['NW-112', 'NW-118'])
     await expect(issueRow(page, key)).toBeVisible();
   await expect(issueRow(page, 'NW-124')).toHaveCount(0);
 
-  // Narrowing a page to a release is the filter bar's Release field.
-  await openEpic(page, 'NW-100');
-  await page.getByTestId('issue-filter-bar-add').click();
-  await page.getByTestId('menu-item-release').hover();
-  await expect(page.getByTestId('menu-item-no-release')).toContainText('2');
-  await press(page, 'Escape');
-  await press(page, 'Escape');
-
-  // A project's rail opens its releases the same way.
+  // A project's page has the same pill.
   await northwind(page).click();
-  await release('4.1').click();
-  await expect(page.getByTestId('epic-title')).toHaveText('4.1');
+  await expect(pill).toHaveText(/Release: any/);
+  await pill.click();
+  await pick(page, '4-1');
   await expect(issueRow(page, 'NW-124')).toBeVisible();
   await expect(issueRow(page, 'NW-215')).toBeVisible();
 });

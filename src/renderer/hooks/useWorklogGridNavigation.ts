@@ -9,6 +9,7 @@ import {
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { viewCommandForKeyPress, WEEK_KEYS } from '../../shared/keymap';
 import { runCommand } from './useCommands';
+import { readPeek, setPeek } from './usePeek';
 import { isMenuKey } from '../primitives';
 import { useListNavigation } from './useListNavigation';
 import { usePlatform } from './usePlatform';
@@ -24,8 +25,9 @@ export interface WorklogGridEntry {
 
 /**
  * Keyboard and selection for the week and month grids: the list keys walk
- * `ordered`, ← → step to the nearest non-empty day, the cursor's worklog
- * stays in view, and focusing the grid puts the cursor on the selection.
+ * `ordered`, ← → step to the nearest non-empty day, Space peeks at the
+ * cursor's issue (Esc closes it), the cursor's worklog stays in view, and
+ * focusing the grid puts the cursor on the selection.
  */
 export function useWorklogGridNavigation({
   ordered,
@@ -115,6 +117,27 @@ export function useWorklogGridNavigation({
         void runCommand('worklogs.delete', { ids });
         return;
       }
+    }
+    // Space peeks at the cursor's entry's issue (selecting it), Space on it
+    // again closes it; Esc closes a peek before it clears the selection.
+    const listKey = viewCommandForKeyPress(
+      event,
+      platform,
+      ['issues.peek', 'list.clearSelection'],
+      keymap,
+    );
+    if (listKey === 'issues.peek' && focusedEntry) {
+      event.preventDefault();
+      event.stopPropagation();
+      navigation.moveTo(navigation.focusedIndex, 'select');
+      void runCommand('issues.peek', { key: focusedEntry.issueKey });
+      return;
+    }
+    if (listKey === 'list.clearSelection' && readPeek() !== null) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPeek(null);
+      return;
     }
     // The page's own keys: ⌥← ⌥→ step, T today, D W M the range.
     const pageKey = viewCommandForKeyPress(

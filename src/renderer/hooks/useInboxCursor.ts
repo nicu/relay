@@ -16,6 +16,11 @@ export interface InboxCursor {
   anchor: string | null;
   /** The snooze menu is open on the detail panel. */
   snoozeMenu: boolean;
+  /**
+   * The item Inbox opened by itself (its first row): shown, but not read
+   * until the user goes to it. Any other move of `current` clears it.
+   */
+  openedBySelf: string | null;
 }
 
 // One cursor per window, shared by the inbox list and its detail panel.
@@ -24,10 +29,14 @@ const cursor = createLocalStore<InboxCursor>({
   picked: new Set(),
   anchor: null,
   snoozeMenu: false,
+  openedBySelf: null,
 });
 
 function set(next: Partial<InboxCursor>) {
-  cursor.set({ ...cursor.get(), ...next });
+  // Whoever moves the open item (a click, a key, a command, even onto the
+  // same one) opens it themselves, unless they say otherwise.
+  const self = 'current' in next ? { openedBySelf: null } : {};
+  cursor.set({ ...cursor.get(), ...self, ...next });
 }
 
 /** Which inbox item is open and which are ticked, and a way to change it. */

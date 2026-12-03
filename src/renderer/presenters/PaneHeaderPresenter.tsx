@@ -18,7 +18,7 @@ import type {
  * A page pane's header (an epic's rail, the Timesheet's, an error, a
  * search result): its title (`■ Epic`) on its own row; under it the
  * toolbar row: the pane's tools (a draft's `🗑 [Publish] |` first) and,
- * after a divider, Open in tab and Open in browser.
+ * after a divider, Open in tab and Open in browser; none of them, no row.
  */
 export function PaneHeaderPresenter({
   label,
@@ -65,7 +65,13 @@ export function PaneHeaderPresenter({
         {/* The bar's title area is `pane-header-title`; its lead is an icon. */}
         <Text variant="windowTitle">{label}</Text>
       </HeaderBar>
-      <HeaderBar testId="pane-header-toolbar" toolbar actions={actions} />
+      {/* Nothing to put on it: no empty row under the title. */}
+      {(draft ||
+        tools.length > 0 ||
+        leave.onOpenInTab ||
+        leave.onOpenInJira) && (
+        <HeaderBar testId="pane-header-toolbar" toolbar actions={actions} />
+      )}
     </>
   );
 }

@@ -25,15 +25,6 @@ test('Releases: what shipped, what is current and next, and which issues make ea
   page,
 }) => {
   await releases(page);
-  // The rail names them, a section per role.
-  const lane = (role: string, name: string) =>
-    page
-      .locator(`[data-testid="release-lanes"][data-role="${role}"]`)
-      .locator(`[data-testid="release-lane-row"][data-release="${name}"]`);
-  await expect(lane('Shipped', '4.1')).toBeVisible();
-  await expect(lane('Current', '4.2')).toBeVisible();
-  await expect(lane('Next', '4.3')).toBeVisible();
-
   // A group per release, in date order, each saying what it is.
   const titles = page.getByTestId('group-header-title');
   await expect(titles).toHaveText(['4.1', '4.2', '4.3']);
@@ -53,12 +44,10 @@ test('Releases: what shipped, what is current and next, and which issues make ea
   for (const key of ['NW-124', 'NW-215', 'NW-118', 'SHIP-34', 'NW-210'])
     await expect(issueRow(page, key)).toBeVisible();
 
-  // Space peeks at an issue over the rail, as on every list, under the way
-  // back to Releases.
+  // Space peeks at an issue beside the list, as on every list.
   await issueRow(page, 'SHIP-34').click();
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Releases');
-  await expect(page.getByTestId('peek-crumb-key')).toHaveText('SHIP-34');
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
   await expect(page.getByTestId('issue-panel')).toBeVisible();
 
   // A release's ↗ opens its page.
@@ -116,31 +105,38 @@ test('Releases Timeline: each release a bar to its day, its issues under it', as
   ).toBeVisible();
 });
 
-test('Releases Calendar: every release on its day, each issue on its release’s day', async ({
+test('Releases Calendar: only releases, each on its day, a click opens it in a tab', async ({
   page,
 }) => {
   await releases(page);
   await page.getByTestId('view-mode-switch-calendar').click();
   await expect(page.getByTestId('issue-calendar')).toBeVisible();
+  // No issues to peek at: no side panel and no toggle for one.
+  await expect(
+    page.getByTestId('window-frame-main').getByTestId('panel-toggle-right'),
+  ).toHaveCount(0);
+  await expect(page.getByTestId('window-frame-inspector')).not.toBeVisible();
   // 4.2 ships in ten days (the demo): this month, or the next.
   const chip = page.locator(
     '[data-testid="release-chip"][data-release="4.2"][data-role="current"]',
   );
-  // The header steps it as the Timesheet's: Today ‹ ›, Day | Week | Month.
+  // The header steps it as the Timesheet's: Today ‹ ›, Week | Month (no
+  // day on its own: it has no issues to list).
   await expect(page.getByTestId('week-header-range')).toBeVisible();
   if ((await chip.count()) === 0)
     await page.getByTestId('week-header-next').click();
   await expect(chip).toBeVisible();
-  // The day has room for its first issue, then says how many more.
-  await expect(
-    page
-      .getByTestId('month-day')
-      .filter({ has: chip })
-      .locator('[data-testid="worklog-block"][data-issue-key="NW-112"]'),
-  ).toBeVisible();
-  // A release's chip opens its page.
+  const month = await page.getByTestId('issues-view-day').textContent();
+  // Releases only: no issue on any day.
+  await expect(page.getByTestId('worklog-block')).toHaveCount(0);
+  // A release's chip opens its page in a new tab.
+  const tabs = await page.getByTestId('strip-tab').count();
   await chip.click();
+  await expect(page.getByTestId('strip-tab')).toHaveCount(tabs + 1);
   await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  // The Releases tab kept its month.
+  await page.getByTestId('strip-tab').filter({ hasText: 'Releases' }).click();
+  await expect(page.getByTestId('issues-view-day')).toHaveText(month!);
 });
 
 test('Releases Calendar filter: releases by standing, the grid always there', async ({

@@ -12,6 +12,8 @@ import {
 } from '../../shared/projects';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
+import { runCommand } from '../hooks/useCommands';
+import { useEpicsAtRisk } from '../hooks/useEpicsAtRisk';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
 import { PageHeadPresenter } from '../presenters/PageHeadPresenter';
@@ -20,6 +22,9 @@ import { epicProgressView } from '../view-models/epicPage';
 import { quietGroup, unclaimedGroup } from '../view-models/issueRow';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { ProjectRoadmapContainer } from './ProjectRoadmapContainer';
+
+/** Its Release pill, always: one release's issues of the project. */
+const RELEASE_PINNED = ['release'] as const;
 
 /**
  * A project's page: everything in it, as Jira lists it, whoever has it
@@ -39,6 +44,7 @@ export function ProjectPageContainer({
   const { page: read, roadmap, now } = useProjectRoadmap(projectKey);
   const page = read.data;
   const atRisk = roadmap ? epicsAtRisk(roadmap).length : 0;
+  const atRiskCount = useEpicsAtRisk(projectKey);
   const linkFor = useIssueLinks();
   const progress = page?.progress;
   // Its open issues nobody has picked up, pinned over the list, then those
@@ -84,6 +90,19 @@ export function ProjectPageContainer({
       storageKey={`relay.${pageId}`}
       loading="Loading the project’s issues…"
       empty={PROJECT_EMPTY}
+      pinnedFilters={RELEASE_PINNED}
+      tools={
+        atRiskCount > 0
+          ? [
+              {
+                command: 'epics.showAtRisk',
+                run: () => void runCommand('epics.showAtRisk', undefined),
+                icon: 'warning',
+                label: `At risk ${atRiskCount}`,
+              },
+            ]
+          : undefined
+      }
       head={{
         head: (
           <PageHeadPresenter

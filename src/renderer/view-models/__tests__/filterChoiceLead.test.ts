@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MockFace } from '../../../test/mocks/models.mock';
 import { MockFilterChoice } from '../../../test/mocks/src/shared/issue-filters.mock';
+import { RELEASE_WHEN_CHOICES } from '../../../shared/release-schedule';
 import {
   Avatar,
+  Dot,
   IssueTypeIcon,
+  ReleaseIcon,
   PropDotMark,
   StatusIcon,
 } from '../../primitives';
@@ -38,5 +41,38 @@ describe('filterChoiceLead', () => {
 
   it('marks nothing on a plain value', () => {
     expect(filterChoiceLead(MockFilterChoice())).toBeUndefined();
+  });
+
+  it('marks a release by its standing, whatever its progress', () => {
+    const lead = (role: 'recent' | 'current' | null, late = false) =>
+      filterChoiceLead(
+        MockFilterChoice({
+          count: 2,
+          release: {
+            standing: 'current',
+            place: { role, late },
+            date: null,
+            done: 2,
+          },
+        }),
+      );
+    // All its issues done: still its standing's mark, not a ✓.
+    expect(lead('current')?.props).toEqual({
+      place: { role: 'current', late: false },
+    });
+    expect(lead('current', true)?.props).toEqual({
+      place: { role: 'current', late: true },
+    });
+    expect(lead(null)?.props).toEqual({ place: { role: null, late: false } });
+  });
+
+  it('marks Upcoming, Next release and Late, and No release with a dot', () => {
+    for (const choice of RELEASE_WHEN_CHOICES) {
+      const lead = filterChoiceLead(MockFilterChoice(choice));
+      expect(lead?.type, choice.label).toBe(ReleaseIcon);
+      expect(lead?.props).toEqual({ place: choice.releaseMark });
+    }
+    const none = filterChoiceLead(MockFilterChoice({ releaseMark: null }));
+    expect(none?.type).toBe(Dot);
   });
 });

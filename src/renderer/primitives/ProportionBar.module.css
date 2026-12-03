@@ -7,3 +7,12 @@
 }
 
 /* Segment colours come from tones.module.css. */
+
+/* A share proposed, not done: its colour in stripes. */
+.hatched {
+  mask-image: repeating-linear-gradient(
+    135deg,
+    black 0 var(--timeline-hatch-stripe),
+    transparent var(--timeline-hatch-stripe) var(--chart-hatch)
+  );
+}

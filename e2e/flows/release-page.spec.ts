@@ -3,12 +3,13 @@ import { expect, test } from '../app';
 import {
   group,
   issueRow,
-  northwind,
   openIssue,
   palette,
+  pick,
   press,
   ready,
   run,
+  show,
   toast,
   undo,
 } from '../helpers';
@@ -22,14 +23,16 @@ const pill = (page: Page, key: string) =>
   issueRow(page, key).getByTestId('issue-row-tag');
 const noteLine = (page: Page, key: string) =>
   page.locator(`[data-testid="release-note-line"][data-issue-key="${key}"]`);
-const projectRow = (page: Page, key: string) =>
-  page.locator(`[data-testid="release-project-row"][data-project="${key}"]`);
+const projectPill = (page: Page) =>
+  page.locator(
+    '[data-testid="issue-filter-bar-pill"][data-filter-id="project"]',
+  );
 
-/** Release 4.2's page, from Northwind's rail. */
+/** Release 4.2's page, from its group on Releases. */
 async function release42(page: Page) {
   await ready(page);
-  await northwind(page).click();
-  await page.locator('[data-testid="release-row"][data-release="4.2"]').click();
+  await show(page, 'releases');
+  await group(page, '4.2').getByTestId('group-header-open').click();
   await expect(page.getByTestId('epic-title')).toHaveText('4.2');
   await expect(group(page, 'Still open')).toBeVisible();
 }
@@ -64,20 +67,27 @@ test('a release across projects: its dates, what is still open, moved and reopen
   await expect(pill(page, 'NW-199')).toHaveText('open');
 });
 
-test('a release’s panel: its projects narrow the page, its notes across projects', async ({
+test('a release’s Project pill narrows the page, its Notes edit across projects', async ({
   page,
 }) => {
   await release42(page);
-  // Each project with its own spelling; a click shows only its issues.
-  await expect(projectRow(page, 'SHIP')).toContainText('v4.2.0');
-  await projectRow(page, 'SHIP').click();
+  // The Project pill is always there; a pick shows only that project's.
+  await expect(projectPill(page)).toHaveText(/Project: any/);
+  await projectPill(page).click();
+  await pick(page, 'shipping');
+  await expect(projectPill(page)).toHaveText(/Project: Shipping/);
   await expect(issueRow(page, 'SHIP-34')).toBeVisible();
   await expect(issueRow(page, 'NW-118')).toHaveCount(0);
-  await projectRow(page, 'SHIP').click();
+  await projectPill(page).click();
+  await pick(page, 'any');
   await expect(issueRow(page, 'NW-118')).toBeVisible();
 
-  // The notes, grouped by project and epic, edited here, undone.
-  const notes = page.getByTestId('release-notes');
+  // Notes, from the toolbar: grouped by project and epic, edited there,
+  // undone.
+  await page.getByTestId('button-releases-show-notes').click();
+  const notes = page
+    .getByTestId('release-notes-popover')
+    .getByTestId('release-notes');
   await expect(
     notes.locator(
       '[data-testid="release-notes-group"][data-group="SHIP · Other changes"]',
@@ -163,7 +173,8 @@ test('a release’s Timeline: a row per epic holding its issues, each folding ou
   await expect(row('NW-118')).toBeVisible();
 
   // A filter narrows the rows as it narrows the list: Shipping's, in no epic.
-  await projectRow(page, 'SHIP').click();
+  await projectPill(page).click();
+  await pick(page, 'shipping');
   await expect(epics).toHaveCount(0);
   await expect(row('SHIP-34')).toBeVisible();
   await expect(page.getByTestId('roadmap-filtered')).toHaveCount(0);

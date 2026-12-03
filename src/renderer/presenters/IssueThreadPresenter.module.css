@@ -3,13 +3,6 @@
   flex-direction: column;
 }
 
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-4) 0;
-}
-
 .summary {
   padding: var(--sp-4) 0 var(--sp-8);
 }

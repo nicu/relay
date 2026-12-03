@@ -33,9 +33,12 @@ import { IssuesViewContainer } from './IssuesPageContainer';
  * progress over its issues (all of them, from Jira), as a project's and a
  * release's page: an issue view under a head (`IssuesViewContainer`), its
  * Timeline the burn-up over the Gantt. Its view options, layout, folds and
- * filters are this epic's (`epic:KEY`). Its Releases, Decisions, Details,
- * Development and Links are the right panel (`EpicRailContainer`).
+ * filters are this epic's (`epic:KEY`). Its filter bar's Release pill is
+ * always there; the right side is for a peek.
  */
+/** Its Release pill, always: one release's issues of the epic. */
+const RELEASE_PINNED = ['release'] as const;
+
 export function EpicPageContainer({
   issueKey,
   details,
@@ -118,6 +121,7 @@ export function EpicPageContainer({
       pagePalette={pagePalette}
       dayNotes={dayNotes}
       burnupLine
+      pinnedFilters={RELEASE_PINNED}
       head={{
         head: (
           <PageHeadPresenter

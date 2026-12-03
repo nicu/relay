@@ -7,7 +7,13 @@ import { addDays, isoDate } from './calendar';
 import type { Issue } from './data/models';
 import type { ProjectRef } from './projects';
 import type { UpcomingRelease } from './release-readiness';
-import type { ReleaseLane } from './release-lanes';
+import {
+  RELEASE_STANDINGS,
+  releaseStanding,
+  type ReleaseLane,
+  type ReleasePlace,
+  type ReleaseStanding,
+} from './release-lanes';
 import { matchesReleaseWhen, RELEASE_WHEN_CHOICES } from './release-schedule';
 import type { WorkedOn, WorkedOnWindow } from './worked-on';
 import {
@@ -307,6 +313,21 @@ export interface FilterChoice {
   type?: string;
   priority?: string;
   person?: Face;
+  /**
+   * A release's standing (shipped, left behind, current, next), its mark
+   * and its day, and how many of its issues here are done.
+   */
+  release?: {
+    standing: ReleaseStanding;
+    place: ReleasePlace;
+    date: string | null;
+    done: number;
+  };
+  /**
+   * A release's mark on what isn't one release: Upcoming, Next release and
+   * Late have theirs; No release `null` (a muted dot).
+   */
+  releaseMark?: Readonly<ReleasePlace> | null;
 }
 
 /**
@@ -324,7 +345,7 @@ function issueChoices(
           id: name,
           label: name,
         }))
-      : [{ id: NONE, label: 'No release' }];
+      : [{ id: NONE, label: 'No release', releaseMark: null }];
   }
   return [issueChoice(issue, field, names)];
 }
@@ -392,7 +413,7 @@ export function filterChoices(
   projects: readonly ProjectRef[] = [],
   context?: FilterContext,
 ): FilterChoice[] {
-  const counted = (choice: { id: string; label: string }) => ({
+  const counted = <T extends { id: string; label: string }>(choice: T) => ({
     ...choice,
     count: issues.filter((issue) =>
       matchesField(issue, field, [choice.id], now, context),
@@ -409,7 +430,30 @@ export function filterChoices(
       else found.set(choice.id, { ...choice, count: 1, sample: issue });
     }
   }
-  const list = [...found.values()];
+  const list = [...found.values()].map((choice) => {
+    if (field !== 'release' || choice.id === NONE) return choice;
+    const stands = releaseStanding(
+      choice.id,
+      context?.releases,
+      context?.lanes,
+      now,
+    );
+    if (!stands) return choice;
+    const done = issues.filter(
+      (issue) =>
+        issue.status.category === 'done' &&
+        issue.fixVersions?.includes(choice.id),
+    ).length;
+    return { ...choice, release: { ...stands, done } };
+  });
+  // Releases by standing (now, to come, then the past), then by version:
+  // the past's newest first, the closest to now on top in each.
+  const standingOf = (choice: FilterChoice) =>
+    choice.release ? RELEASE_STANDINGS.indexOf(choice.release.standing) : -1;
+  const byVersion = (a: FilterChoice, b: FilterChoice) => {
+    const order = a.label.localeCompare(b.label, undefined, { numeric: true });
+    return a.release?.standing === 'shipped' ? -order : order;
+  };
   const when =
     field === 'release' && context?.releases
       ? RELEASE_WHEN_CHOICES.map(counted)
@@ -419,7 +463,7 @@ export function filterChoices(
       ? compareStatus(a.sample, b.sample)
       : Number(a.id === NONE) - Number(b.id === NONE) ||
         (field === 'release'
-          ? a.label.localeCompare(b.label, undefined, { numeric: true })
+          ? standingOf(a) - standingOf(b) || byVersion(a, b)
           : b.count - a.count || a.label.localeCompare(b.label)),
   );
   return [...when, ...list.map(({ sample: _sample, ...choice }) => choice)];

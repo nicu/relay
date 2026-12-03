@@ -3,7 +3,6 @@ import { expect, relaunch, test } from '../app';
 import {
   group,
   issueRow,
-  northwind,
   openIssue,
   palette,
   press,
@@ -15,8 +14,8 @@ import {
 
 // The window's right side has one rule (docs/ui-structure.md › Page
 // layouts): a peek while one is open, else what the page's layout gives it
-// (a split page's selected item, a page's rail), else closed. Never a
-// switch.
+// (a split page's selected item, an issue's Details), else closed. Never a
+// switch, and a page's own details never share it with a peek.
 
 const panel = (page: Page) => page.getByTestId('window-frame-inspector');
 /** ⌘K's row for the toggle (not "Look up … in Jira"). */
@@ -41,13 +40,12 @@ test('a split page always shows its item beside the list, with no toggle', async
   await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // The Timesheet's is its selected worklog's issue, shown only once one
-  // is selected: nothing selected, the calendar keeps the room.
+  // The Timesheet's is its month's time, always; its toggle is the peek's.
   await show(page, 'timesheet');
-  await expect(toggle(page)).toHaveCount(0);
-  await expect(panel(page)).toBeHidden();
+  await expect(panel(page)).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await press(page, 'Mod+I');
-  await expect(panel(page)).toBeHidden();
+  await expect(panel(page)).toBeVisible();
 });
 
 test('My work shows nothing beside it until a peek: its toggle, Space, Esc', async ({
@@ -130,47 +128,32 @@ test('an issue page’s rail toggles with ⌘I and its header’s toggle, throug
   }
 });
 
-test('a release’s page and Releases peek over their rail, with the way back', async ({
+test('a release’s page and Releases have nothing beside them but a peek', async ({
   page,
 }) => {
   await ready(page);
-  // Release 4.2's page, from Northwind's rail.
-  await northwind(page).click();
-  await page.locator('[data-testid="release-row"][data-release="4.2"]').click();
-  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
-  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
-    'Release',
-  );
-
-  // Space on a row: the issue covers the rail, under `‹ Release 4.2 › NW-118`.
-  await issueRow(page, 'NW-118').click();
-  await page.keyboard.press('Space');
-  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Release 4.2');
-  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-118');
-  await expect(panel(page).getByTestId('issue-panel')).toBeVisible();
-  await expect(panel(page).getByTestId('pane-header')).toHaveCount(0);
-  // The way back closes it: the rail again.
-  await page.getByTestId('peek-crumb-back').click();
-  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
-  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
-    'Release',
-  );
-
-  // Releases: the same, over its own rail.
+  // Releases: nothing beside the list; Space peeks at a row.
   await show(page, 'releases');
-  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
-    'Releases',
-  );
+  await expect(panel(page)).toHaveCount(0);
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await group(page, '4.2').getByTestId('group-header-title').click();
   await issueRow(page, 'SHIP-34').click();
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Releases');
-  await expect(page.getByTestId('peek-crumb-key')).toHaveText('SHIP-34');
-  await page.keyboard.press('Escape');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('SHIP-34');
   await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
-  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
-    'Releases',
-  );
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+
+  // Release 4.2's page, from its group: the same.
+  await group(page, '4.2').getByTestId('group-header-open').click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  await expect(panel(page)).toHaveCount(0);
+  await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-118');
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
 });
 
 test('a peek stays with its tab, through another tab and back', async ({

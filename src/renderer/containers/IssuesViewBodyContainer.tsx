@@ -97,7 +97,10 @@ export function IssuesViewBodyContainer({
         onOpenDay={(date) => void runCommand('timesheet.showDay', { date })}
         dayNotes={dayNotes}
         dayReleases={calendar.dayReleases}
-        onOpenRelease={(name) => void runCommand('releases.open', { name })}
+        // A release opens in a new tab: the calendar stays where it was.
+        onOpenRelease={(name) =>
+          void runCommand('releases.open', { name, tab: true })
+        }
       />
     );
   } else if (body.kind === 'board') {

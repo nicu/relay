@@ -1,0 +1,48 @@
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-8);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-12);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.epics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.epic {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+/* A flex box, so its text is a flex item that can shrink and truncate
+   (an inline span can't show its ellipsis). */
+.name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}

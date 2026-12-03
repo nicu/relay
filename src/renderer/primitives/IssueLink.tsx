@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
   type KeyboardEvent,
   type MouseEvent,
@@ -48,8 +49,18 @@ interface IssueLinkProps extends IssueLinkActions {
    * (`IssueKeyPresenter`) turns it on; a header's stays off.
    */
   previews?: boolean;
+  /**
+   * A row's key (`IssueKeyPresenter`): a plain click is the row's (it
+   * selects it), and only with ⌘/Ctrl held does it look and act as a link,
+   * opening its issue in a new tab (⇧ too: the browser).
+   */
+  inRow?: boolean;
   children?: ReactNode;
 }
+
+/** ⌘ or Ctrl held, as the event or a key press says. */
+const modHeld = (event: { metaKey: boolean; ctrlKey: boolean }) =>
+  event.metaKey || event.ctrlKey;
 
 /**
  * A Jira key as a link, with the same menu from the mouse and the keyboard.
@@ -65,6 +76,7 @@ export function IssueLink({
   lead,
   face = 'key',
   previews = false,
+  inRow = false,
   onOpen,
   onOpenInTab,
   onOpenExternal,
@@ -85,6 +97,20 @@ export function IssueLink({
     else onOpenInTab();
   };
   const [menuOpen, setMenuOpen] = useState(false);
+  // A row's key under the pointer: whether ⌘/Ctrl makes it a link now.
+  const [hovered, setHovered] = useState(false);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!inRow || !hovered) return;
+    const follow = (event: globalThis.KeyboardEvent) =>
+      setArmed(modHeld(event));
+    window.addEventListener('keydown', follow);
+    window.addEventListener('keyup', follow);
+    return () => {
+      window.removeEventListener('keydown', follow);
+      window.removeEventListener('keyup', follow);
+    };
+  }, [inRow, hovered]);
   const openMenu = (at?: { x: number; y: number }) => {
     const shown = onMenu(at);
     if (!shown) return;
@@ -97,6 +123,8 @@ export function IssueLink({
     face === 'text' && styles.ref,
     lead !== undefined && styles.withLead,
     menuOpen && styles.focus,
+    inRow && styles.inRow,
+    inRow && armed && styles.armed,
   ]
     .filter(Boolean)
     .join(' ');
@@ -110,18 +138,35 @@ export function IssueLink({
       aria-haspopup="menu"
       aria-expanded={menuOpen || undefined}
       draggable={false}
-      onMouseEnter={preview && ((event) => preview(event.currentTarget))}
-      onMouseLeave={preview && (() => preview(null))}
+      onMouseEnter={(event) => {
+        preview?.(event.currentTarget);
+        if (!inRow) return;
+        setHovered(true);
+        setArmed(modHeld(event));
+      }}
+      onMouseMove={inRow ? (event) => setArmed(modHeld(event)) : undefined}
+      onMouseLeave={() => {
+        preview?.(null);
+        setHovered(false);
+        setArmed(false);
+      }}
       onMouseDown={(event) => {
         preview?.(null);
-        if (event.button === 0 || event.button === 1) event.stopPropagation();
+        // A row's key leaves a plain press to the row.
+        const ours = event.button === 1 || !inRow || modHeld(event);
+        if (event.button <= 1 && ours) event.stopPropagation();
         // No autoscroll on a middle-click.
         if (event.button === 1) event.preventDefault();
       }}
       onClick={(event: MouseEvent) => {
+        if (event.button !== 0) return;
+        if (inRow && !modHeld(event)) return;
         event.preventDefault();
         event.stopPropagation();
-        if (event.button === 0) openAs(event);
+        if (inRow) {
+          if (event.shiftKey) onOpenExternal();
+          else onOpenInTab();
+        } else openAs(event);
       }}
       onAuxClick={(event: MouseEvent) => {
         if (event.button !== 1) return;

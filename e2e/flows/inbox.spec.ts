@@ -10,7 +10,8 @@ import {
   undo,
 } from '../helpers';
 
-// Inbox opens on six items, five unread: the first opens and so is read.
+// Inbox opens on six items, all unread: the first opens by itself and so
+// stays unread until it's gone to.
 const badge = (page: Parameters<typeof ready>[0]) =>
   page.getByTestId('sidebar-nav-badge');
 const unreadDot = (page: Parameters<typeof ready>[0], key: string) =>
@@ -19,7 +20,8 @@ const unreadDot = (page: Parameters<typeof ready>[0], key: string) =>
 test('opening an item shows it and reads it', async ({ page }) => {
   await ready(page);
   await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
-  await expect(badge(page)).toHaveText('5');
+  await expect(badge(page)).toHaveText('6');
+  await expect(unreadDot(page, 'NW-204')).toHaveCount(1);
   await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
 
   await inboxRow(page, 'NW-118').click();
@@ -42,23 +44,23 @@ test('opening an item shows it and reads it', async ({ page }) => {
   await expect(mention).toContainText('Priya Nair');
   await expect(mention.getByTestId('prose-mention')).toHaveText('@Alex Morgan');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(0);
-  await expect(badge(page)).toHaveText('4');
+  await expect(badge(page)).toHaveText('5');
 });
 
 test('read and unread, by button and by key', async ({ page }) => {
   await ready(page);
   await inboxRow(page, 'NW-118').click();
-  await expect(badge(page)).toHaveText('4');
+  await expect(badge(page)).toHaveText('5');
 
   await page.getByTestId('inbox-detail-toggle-read').click();
   await expect(toast(page)).toHaveText('Marked NW-118 as unread');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
-  await expect(badge(page)).toHaveText('5');
+  await expect(badge(page)).toHaveText('6');
 
   await inboxRow(page, 'NW-118').click();
   await press(page, 'Alt+U');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(0);
-  await expect(badge(page)).toHaveText('4');
+  await expect(badge(page)).toHaveText('5');
 
   await undo(page, 'NW-118');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
@@ -178,12 +180,14 @@ test('clearing the ticks puts the bar away', async ({ page }) => {
 
 test('the Unread switch shows only what is unread', async ({ page }) => {
   await ready(page);
+  await inboxRow(page, 'NW-204').click();
+  await expect(unreadDot(page, 'NW-204')).toHaveCount(0);
   await inboxRow(page, 'NW-118').click();
   await expect(page.getByTestId('inbox-item')).toHaveCount(6);
 
   await page.getByTestId('list-page-header-filter-unread').click();
 
-  // NW-204 opened by itself, NW-118 by hand; the one open stays.
+  // NW-204 and NW-118 read by hand; the one open stays.
   await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
   await expect(inboxRow(page, 'NW-215')).toBeVisible();
   await expect(inboxRow(page, 'NW-112')).toBeVisible();
@@ -196,6 +200,9 @@ test('the Unread switch shows only what is unread', async ({ page }) => {
 
 test('the switch stays when coming back to the page', async ({ page }) => {
   await ready(page);
+  // Opened by itself, so read only once clicked.
+  await inboxRow(page, 'NW-204').click();
+  await expect(unreadDot(page, 'NW-204')).toHaveCount(0);
   await page.getByTestId('list-page-header-filter-unread').click();
   await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
   await show(page, 'myWork');

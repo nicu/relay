@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { pageView, peekListView, RELEASE_PAGE } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
@@ -14,6 +14,7 @@ import { useWindowSelection } from '../hooks/useWindowSelection';
 import { useSearchShow } from '../hooks/useSearchShow';
 import { usePeekEvents } from '../hooks/usePeek';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
+import { SplitEmptyContainer } from './SplitEmptyContainer';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
 import { projectNavItems } from '../view-models/sidebar';
@@ -43,12 +44,27 @@ export function WindowFrameContainer() {
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
-  const panels = useWindowPanels(page, !!shownIssue());
+  // A split page with an empty list closes its right side (null: loading).
+  const [split, setSplit] = useState<{ page: string; empty: boolean | null }>({
+    page: page.id,
+    empty: null,
+  });
+  const reportSplit = useCallback(
+    (empty: boolean | null) => setSplit({ page: page.id, empty }),
+    [page.id],
+  );
+  const splitEmpty = split.page === page.id && split.empty === true;
+  // The page's view's layout: the Releases page's calendar has no peek.
+  const viewLayout = useStore('views')[page.id]?.layout;
+  const panels = useWindowPanels(page, splitEmpty, viewLayout);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
-  const { inspectorOpen, inspectorToggles } = panels;
+  const { inspectorOpen, inspectorToggles, peeking } = panels;
+  // A peek's toggle is pressed while it peeks: the Timesheet's side shows
+  // without one.
+  const toggleOpen = inspectorToggles === 'peek' ? peeking : inspectorOpen;
   const panelToggle = useMemo(
-    () => ({ toggles: inspectorToggles, open: inspectorOpen }),
-    [inspectorToggles, inspectorOpen],
+    () => ({ toggles: inspectorToggles, open: toggleOpen }),
+    [inspectorToggles, toggleOpen],
   );
 
   const assigned = useIssueList('assigned');
@@ -63,7 +79,7 @@ export function WindowFrameContainer() {
   });
   useSearchShow(navigation.activeId);
   // A signal opened on a page with a peek: its issue, peeked at it.
-  usePeekEvents(page.id, peekListView(page));
+  usePeekEvents(page.id, peekListView(page, viewLayout));
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
   // What the side panel shows (a release page: its release): the chat's
   // Chats menu lists the chats about it, and a new chat is about it.
@@ -108,9 +124,15 @@ export function WindowFrameContainer() {
     <ChatPanelKey.Provider value={panelKey}>
       <ChatPageKeys.Provider value={pageKeys}>
         <PanelToggle.Provider value={panelToggle}>
+          <SplitEmptyContainer
+            key={page.id}
+            pageId={page.id}
+            onChange={reportSplit}
+          />
           <WindowFrameLayout
             sidebarMode={sidebarMode}
             inspectorOpen={inspectorOpen}
+            place={`${navigation.activeTab?.id ?? ''}:${navigation.activeId}`}
             titleBar={
               <TitleBarContainer
                 sidebarMode={sidebarMode}

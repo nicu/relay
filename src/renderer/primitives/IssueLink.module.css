@@ -24,6 +24,22 @@
   color: var(--sel-ink);
 }
 
+/* A row's key: part of the row until ⌘/Ctrl is held over it. */
+.inRow {
+  cursor: inherit;
+}
+
+.inRow:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.inRow.armed:hover {
+  color: var(--text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Keyboard focus, and while the link's own menu is open. */
 .link:focus-visible,
 .focus {

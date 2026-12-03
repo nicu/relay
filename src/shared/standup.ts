@@ -447,28 +447,3 @@ export function standupMarkdown(standup: Standup): string {
     section('Blockers', standup.blockers),
   ].join('\n\n');
 }
-
-/**
- * What Standup's rail shows (docs/plans/screen-rework.md › Phase 1): the
- * signals of `issueKey`, the selected row, on the day its line is about
- * (the previous working day, or the day carried from, for a Yesterday
- * line; the standup's date for a Today one; a Blockers row's latest day
- * with signals, `latestDay`, none on or before the date: the date). With
- * no row selected, or one the standup doesn't hold, the whole day the
- * standup looks back at.
- */
-export function standupRailFocus(
-  standup: Standup,
-  issueKey: string | null,
-  latestDay: (issueKey: string, onOrBefore: string) => string | null,
-): { day: string; issueKey: string | null } {
-  const lookedBack = standup.carriedFrom ?? standup.previous ?? standup.date;
-  const place = issueKey ? standupPlaces(standup).get(issueKey) : undefined;
-  if (!issueKey || !place) return { day: lookedBack, issueKey: null };
-  if (place.section === 'yesterday') return { day: lookedBack, issueKey };
-  if (place.section === 'today') return { day: standup.date, issueKey };
-  return {
-    day: latestDay(issueKey, standup.date) ?? standup.date,
-    issueKey,
-  };
-}

@@ -6,6 +6,7 @@ import {
   choose,
   inboxRow,
   issueAssignee,
+  group,
   issueCard,
   issueRow,
   look,
@@ -83,10 +84,9 @@ test.describe('an issue', () => {
     await read('Gone quiet', issueRow(page, 'NW-150'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
-    // A release's page, across projects.
-    await page
-      .locator('[data-testid="release-row"][data-release="4.2"]')
-      .click();
+    // A release's page, across projects, from its group on Releases.
+    await show(page, 'releases');
+    await group(page, '4.2').getByTestId('group-header-open').click();
     await read('Release', issueRow(page, 'SHIP-34'));
     // The Releases page: shipped, current and next, across projects.
     await show(page, 'releases');
@@ -718,10 +718,9 @@ test.describe('the frame of a page', () => {
   test('a side panel’s header is one component on every page', async ({
     page,
   }) => {
-    // A page's own pane (an epic's rail, Activity's, an error) is its title's
-    // row over its toolbar's row (PaneHeaderPresenter); a peek over a page's
-    // rail is the same two rows, its way back over the issue's. An issue
-    // beside a list (Inbox's item, My work's peek) is its one row.
+    // A page's own pane (Activity's, an error) is its title's row over its
+    // toolbar's row (PaneHeaderPresenter). An issue beside a list (Inbox's
+    // item, My work's peek) is its one row.
     // The right side's, not a page header (an epic's page has its own).
     const side = () => page.getByTestId('window-frame-inspector');
     const rows = async (titleId: string, toolbarId: string) => ({
@@ -729,7 +728,6 @@ test.describe('the frame of a page', () => {
       toolbar: await look(side().getByTestId(toolbarId)),
     });
     const pane = ['pane-header', 'pane-header-toolbar'] as const;
-    const peekRows = ['issue-header-crumb', 'issue-header'] as const;
     const issueHeader = () => look(side().getByTestId('issue-header'));
     await ready(page);
     const inbox = await issueHeader();
@@ -740,24 +738,23 @@ test.describe('the frame of a page', () => {
     // The click shows the row's issue in My work's own panel first, and
     // Space swaps the peek in over it: measured once that has settled.
     await expect.poll(issueHeader).toEqual(inbox);
+    // A pane with nothing for its toolbar (Activity's, the Timesheet's
+    // time) has no empty row under its title.
     await show(page, 'activity');
-    const activity = await rows(...pane);
+    const activity = { title: await look(side().getByTestId(pane[0])) };
+    await expect(side().getByTestId(pane[1])).toHaveCount(0);
+    await show(page, 'timesheet');
+    const time = { title: await look(side().getByTestId(pane[0])) };
+    await expect(side().getByTestId(pane[1])).toHaveCount(0);
     await showErrors(page);
     await page.getByTestId('error-row').first().click();
     const errors = await rows(...pane);
-    await openEpic(page, 'NW-100');
-    const epic = await rows(...pane);
-    // Space on the epic's issue: the peek, under the way back to the epic.
-    await issueRow(page, 'NW-118').click();
-    await page.keyboard.press('Space');
-    await expect(page.getByTestId('peek-crumb')).toBeVisible();
-    const epicPeek = await rows(...peekRows);
     // The Rules page's editor: its title's row over its toolbar's.
     await show(page, 'rules');
     const rule = { title: await look(page.getByTestId('editor-header')) };
-    const panels = [activity, errors, epic, epicPeek];
-    expectSameLook([...panels.map((panel) => panel.title), rule.title]);
-    expectSameLook(panels.map((panel) => panel.toolbar));
+    expectSameLook(
+      [activity, time, errors].map((panel) => panel.title).concat(rule.title),
+    );
     expect(inbox.component).toBe(activity.title.component);
   });
 
@@ -789,6 +786,7 @@ test.describe('the frame of a page', () => {
     await show(page, 'timesheet');
     await page.getByTestId('week-header-previous').click();
     await page.getByTestId('worklog-block').first().click();
+    await page.keyboard.press('Space');
     const split = await header(side());
     await openIssue(page, 'NW-118');
     const main = page.getByTestId('window-frame-main');

@@ -4,14 +4,7 @@ import {
   MockActivityLane,
   MockActivitySignal,
 } from '../../test/mocks/src/shared/activity.mock';
-import {
-  bucketSignals,
-  inLane,
-  latestSignalDay,
-  rootsOf,
-  signalTone,
-} from '../activity';
-import { dayStart, HOUR_MS } from '../calendar';
+import { bucketSignals, inLane, rootsOf, signalTone } from '../activity';
 
 const signal = (id: string, issueKey?: string) =>
   MockActivitySignal({ id, ...(issueKey ? { issueKey } : {}) });
@@ -136,24 +129,5 @@ describe('signalTone', () => {
     expect(signalTone(undefined, ['web', 'api'])).toBe('jira');
     expect(signalTone('api', ['web', 'api'])).toBe('s2');
     expect(signalTone('gone', ['web', 'api'])).toBe('s1');
-  });
-});
-
-describe('latestSignalDay', () => {
-  const at = (day: string) => dayStart(day) + 10 * HOUR_MS;
-  const activity = MockActivity({
-    signals: [
-      MockActivitySignal({ id: 'a', issueKey: 'PAY-1', at: at('2026-11-02') }),
-      MockActivitySignal({ id: 'b', issueKey: 'PAY-1', at: at('2026-11-05') }),
-      MockActivitySignal({ id: 'c', issueKey: 'PAY-1', at: at('2026-11-10') }),
-      MockActivitySignal({ id: 'd', issueKey: 'PAY-2', at: at('2026-11-06') }),
-    ],
-  });
-
-  it('answers the issue’s latest day on or before the date', () => {
-    expect(latestSignalDay(activity, 'PAY-1', '2026-11-09')).toBe('2026-11-05');
-    expect(latestSignalDay(activity, 'PAY-1', '2026-11-05')).toBe('2026-11-05');
-    expect(latestSignalDay(activity, 'PAY-1', '2026-11-01')).toBeNull();
-    expect(latestSignalDay(activity, 'PAY-3', '2026-11-09')).toBeNull();
   });
 });

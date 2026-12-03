@@ -11,3 +11,12 @@
 .track {
   background: var(--inset);
 }
+
+/* A ProportionBar's hatched share. */
+.hatched {
+  mask-image: repeating-linear-gradient(
+    135deg,
+    black 0 var(--timeline-hatch-stripe),
+    transparent var(--timeline-hatch-stripe) var(--chart-hatch)
+  );
+}

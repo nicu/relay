@@ -245,6 +245,19 @@ export const RELEASE_COMMANDS = {
     },
     input: z.object({ key }),
   }),
+  /**
+   * On a release's page: its notes draft across projects, in a popover from
+   * its toolbar's Notes (each line edited in place, Copy).
+   */
+  'releases.showNotes': command({
+    host: 'window',
+    title: 'Release notes…',
+    palette: {
+      section: 'view',
+      keywords: 'release notes changelog draft edit readiness',
+    },
+    input: noInput,
+  }),
   /** Copies the shown release's notes (`releases.copyNotes`). */
   'releases.copyNotesSelected': command({
     keys: 'Mod+Alt+Shift+L',

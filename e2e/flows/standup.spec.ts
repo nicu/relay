@@ -34,28 +34,15 @@ test('the standup is a view of Activity, drawn as My work draws issues', async (
       .getByTestId('issue-row-blocking'),
   ).toHaveText('Blocks NW-212');
 
-  // Beside it, Activity's signals for the day it looks back at; a row
-  // picked, only that issue's, on its line's day (the first row is a
-  // Yesterday line: the same day).
-  const rail = page.getByTestId('window-frame-inspector');
-  await expect(rail.getByTestId('activity-bucket')).toBeVisible();
-  const day = await rail.getByTestId('activity-bucket-heading').textContent();
+  // Nothing beside it until a peek: picking a row opens nothing.
+  const side = page.getByTestId('window-frame-inspector');
   const key = (await row.getAttribute('data-issue-key'))!;
   await row.click();
-  await expect(rail.getByTestId('activity-bucket-heading')).toHaveText(day!);
-  await expect
-    .poll(async () => [
-      ...new Set(
-        (await rail.getByTestId('activity-issue-key').allTextContents()).map(
-          (text) => text.trim(),
-        ),
-      ),
-    ])
-    .toEqual([key]);
-  // A peek (Space) covers it: the issue, as on My work, why it's there in
-  // its reason bar, under the way back to Standup.
+  await expect(side).toHaveCount(0);
+  // Space peeks at it: the issue, as on My work, why it's there in its
+  // reason bar, with nothing under it to go back to.
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Standup');
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
   await expect(page.getByTestId('issue-reason')).toContainText(
     /Worked on:|In progress:|Blocked:|Finished:|Closed:|Raised:|Handed off:|Started:|Discussed:|Updated:/,
   );

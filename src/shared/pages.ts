@@ -83,8 +83,8 @@ export function pageView(
  * Page layouts). The right side has one rule: a peek while one is open,
  * else what the layout gives it, else closed. Never a switch.
  * - `split`: the selected item is the right side. It is the content: no
- *   toggle; nothing selected draws the empty panel, or closes it on a page
- *   that waits for a selection (`waitsForSelection`: the Timesheet).
+ *   toggle; nothing selected draws the empty panel. The Timesheet's is its
+ *   month's time, always, and a peek covers it (`peekListView`).
  * - `page`: the page's own details rail, toggled (⌘I); a peek covers it.
  * - `list`: nothing, until a peek.
  */
@@ -100,56 +100,54 @@ const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
   rules: 'split',
   skills: 'split',
   playbooks: 'split',
-  releases: 'page',
+  releases: 'list',
   activity: 'page',
-  // The Activity page on its Standup view: Activity's layout.
-  standup: 'page',
+  // The Activity page on its Standup view: its cards, and a peek.
+  standup: 'list',
   assistant: 'page',
   'my-work': 'list',
 };
 
-/**
- * A split page whose right side shows only while something is selected (a
- * worklog or a draft's issue): the calendar keeps the room otherwise.
- */
-export const waitsForSelection = (page: PageView) => page.id === 'timesheet';
+/** The Timesheet's issue cursor: its selected worklog's or draft's issue. */
+export const WEEK_CURSOR_VIEW = 'week';
 
 export function pageLayout(page: PageView): PageLayout {
-  if (page.pageIssue || page.projectKey || page.releaseKey) return 'page';
+  // An issue's page keeps its Details beside it; an epic's, a project's and
+  // a release's are lists (their filter bar's pinned pills and tools): the
+  // right side is for the issue picked from them.
+  if (page.pageIssue && !page.epicPage) return 'page';
+  if (page.pageIssue || page.projectKey || page.releaseKey) return 'list';
   // Search, and a page that's gone: nothing beside it.
   return PAGE_LAYOUTS[page.id] ?? 'list';
 }
 
 /**
- * A page layout's rail, by kind: each kind keeps whether it is open.
- * Standup's is Activity's signals, for the selected line's day
- * (`standupRailFocus`). A peek covers any of them while it is open.
+ * A page layout's rail, by kind: each kind keeps whether it is open. A peek
+ * covers Activity's (the picked dot's signals, drilled into).
  */
-export type RailKind =
-  | 'issue'
-  | 'epic'
-  | 'project'
-  | 'release'
-  | 'releases'
-  | 'activity'
-  | 'standup'
-  | 'assistant';
+export type RailKind = 'issue' | 'activity' | 'assistant';
 
 export function railKind(page: PageView): RailKind | null {
   if (pageLayout(page) !== 'page') return null;
-  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
-  if (page.projectKey) return 'project';
-  if (page.releaseKey) return 'release';
+  if (page.pageIssue) return 'issue';
   return page.id as RailKind;
 }
 
 /**
  * The list a peek follows on this page: the issue cursor's view its rows
  * set. Null: no list of issues to peek from here (a split page's item is
- * already shown; Search peeks its own cursor).
+ * already shown; Search peeks its own cursor; the Releases page's calendar
+ * draws releases only). `viewLayout`: the page's view's layout (store
+ * `views`), list, board, timeline or calendar.
  */
-export function peekListView(page: PageView): string | null {
+export function peekListView(
+  page: PageView,
+  viewLayout?: string,
+): string | null {
+  // The Timesheet's side is its month: Space peeks at the selected entry's issue.
+  if (page.id === 'timesheet') return WEEK_CURSOR_VIEW;
   if (pageLayout(page) === 'split' || page.searchQuery !== null) return null;
+  if (page.id === 'releases' && viewLayout === 'calendar') return null;
   if (page.pageIssue) return page.epicPage ? epicPage(page.pageIssue) : null;
   return page.issuesPage || activityViewOf(page.id)
     ? listViewOf(page.id)

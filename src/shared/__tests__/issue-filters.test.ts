@@ -6,6 +6,7 @@ import {
   filterPillNames,
   toggledValues,
 } from '../issue-filters';
+import { releaseLanes } from '../release-lanes';
 
 describe('filterPillNames', () => {
   it('spells out up to two names', () => {
@@ -79,6 +80,39 @@ describe('Release', () => {
       ['4.9', '4.9', 2],
       ['4.12', '4.12', 1],
       ['none', 'No release', 1],
+    ]);
+  });
+
+  it('lists what is in play first, then the past newest first', () => {
+    // Wed 18 Nov 2026: 4.2 current, 4.3 next, 4.1 and 4.0 shipped.
+    const at = new Date(2026, 10, 18, 12).getTime();
+    const lanes = releaseLanes(
+      {
+        NW: [
+          { name: '4.3', releaseDate: '2026-12-24' },
+          { name: '4.2', releaseDate: '2026-11-24' },
+        ],
+      },
+      {
+        NW: [
+          { name: '4.1', releaseDate: '2026-11-13' },
+          { name: '4.0', releaseDate: '2026-10-01' },
+        ],
+      },
+      '2026-11-18',
+    );
+    const releases = lanes.filter((lane) => !lane.released);
+    const named = ['4.0', '4.1', '4.2', '4.3'].map((name, index) =>
+      MockIssue({ key: `B-${index}`, fixVersions: [name] }),
+    );
+    const listed = filterChoices(named, 'release', at, [], { releases, lanes })
+      .filter((choice) => choice.release)
+      .map(({ label, release }) => [label, release?.standing]);
+    expect(listed).toEqual([
+      ['4.2', 'current'],
+      ['4.3', 'next'],
+      ['4.1', 'shipped'],
+      ['4.0', 'shipped'],
     ]);
   });
 });

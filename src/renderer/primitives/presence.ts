@@ -42,15 +42,21 @@ function animationsDone(
  * `entering` or `leaving`. Each lasts until the CSS animations on `ref`'s
  * element finish (so their length stays in the tokens), and ends at once
  * when there are none. Mounted open it's `shown` straight away: only a
- * change animates. With reduced motion nothing waits to leave.
+ * change animates. With reduced motion nothing waits to leave. `instant`:
+ * this change doesn't animate (the window's right side, when the page or
+ * tab changed under it), straight to shown or gone.
  */
-export function usePresence<T extends Element = HTMLDivElement>(open: boolean) {
+export function usePresence<T extends Element = HTMLDivElement>(
+  open: boolean,
+  instant = false,
+) {
   const ref = useRef<T>(null);
   const [state, setState] = useState<Presence>(open ? 'shown' : 'gone');
   const [wasOpen, setWasOpen] = useState(open);
   let current = state;
   if (open !== wasOpen) {
-    current = open ? 'entering' : state === 'gone' ? 'gone' : 'leaving';
+    const leave = instant || state === 'gone' ? 'gone' : 'leaving';
+    current = open ? (instant ? 'shown' : 'entering') : leave;
     setWasOpen(open);
     setState(current);
   }

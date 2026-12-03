@@ -17,8 +17,10 @@ import styles from './IssueKeyPresenter.module.css';
  * icons when given (an answer's keys too, `inText` in the sentence's own
  * face): a quiet link out of the tab order when `keyLink` is given (the row
  * has its own menu), previewing its issue on hover; plain text otherwise.
- * In a header (`header`) the key is focusable and doesn't preview: its issue
- * is the one shown. In prose (`inline`) it is the accent's, and focusable.
+ * A row's key (not a header's, prose's or text's) is the row's to a plain
+ * click, a link only with ⌘/Ctrl (`inRow`: a new tab). In a header
+ * (`header`) the key is focusable and doesn't preview: its issue is the
+ * one shown. In prose (`inline`) it is the accent's, and focusable.
  */
 export function IssueKeyPresenter({
   issueKey,
@@ -54,6 +56,7 @@ export function IssueKeyPresenter({
           variant={inline ? 'inline' : 'quiet'}
           face={inText ? 'text' : 'key'}
           previews={!header}
+          inRow={!header && !inline && !inText}
           {...keyLink}
         />
       ) : (

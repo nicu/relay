@@ -26,7 +26,7 @@
 
 /* Open: no header bar; the title leads straight into the content. */
 .open {
-  background: var(--area);
+  background: var(--area-solid);
 }
 
 .open .header {

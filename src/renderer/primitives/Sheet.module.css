@@ -7,7 +7,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-2xl);
-  background: var(--area);
+  background: var(--area-solid);
   box-shadow: var(--elev-4);
   color: var(--text);
   text-align: left;

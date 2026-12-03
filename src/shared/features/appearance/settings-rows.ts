@@ -143,6 +143,18 @@ export const APPEARANCE_ROWS = [
   settingRow({
     section: 'appearance',
     group: 'appearance.windowFrame',
+    order: 55,
+    id: 'appearance.glassPage',
+    label: 'Glass page',
+    paletteLabel: 'Theme glass page',
+    description:
+      'The page and the side panel turn to glass too, by the frame’s opacity; off, only the frame does.',
+    control: { type: 'toggle', pref: 'glassPage' },
+    shownWhen: 'glass',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.windowFrame',
     order: 60,
     id: 'appearance.windowFrame',
     label: 'Title bar',

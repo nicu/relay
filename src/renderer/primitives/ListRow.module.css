@@ -34,6 +34,11 @@
   background: var(--region);
 }
 
+/* Stuck over the rows: solid under see-through glass. */
+:global([data-virtual-sticky]) .group {
+  background: var(--region-seen);
+}
+
 .column {
   flex: none;
   gap: var(--sp-8);

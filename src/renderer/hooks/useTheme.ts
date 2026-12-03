@@ -98,6 +98,7 @@ export function useTheme() {
     frameAccent,
     frameContrast,
     frameOpacity,
+    glassPage,
     panelTone,
     clay,
   } = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
@@ -122,6 +123,8 @@ export function useTheme() {
       : null;
     root.dataset.glass = glass ? 'on' : 'off';
     root.style.setProperty('--frame-opacity', String(frameOpacity / 100));
+    // The page too, by the same opacity (tokens.css --page-alpha).
+    root.dataset.glassPage = glass && glassPage ? 'on' : 'off';
     root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
@@ -137,6 +140,7 @@ export function useTheme() {
     frameAccent,
     frameContrast,
     frameOpacity,
+    glassPage,
     panelTone,
     clay,
   ]);

@@ -31,7 +31,7 @@ body {
 }
 
 /* A main window under a glass frame is see-through (the page's card stays
-   solid). */
+   solid unless preference glassPage). */
 :root[data-glass='on'] body {
   background: transparent;
 }

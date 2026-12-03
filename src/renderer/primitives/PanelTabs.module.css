@@ -13,7 +13,7 @@
   /* The first tab's label lines up with the column's text. */
   padding: 0 calc(var(--panel-pad-x) - var(--sp-4));
   border-bottom: var(--hairline) solid var(--line);
-  background: var(--side);
+  background: var(--side-seen);
 }
 
 /* The tabs keep the bar's alignment and spacing; controls sit at its end.
@@ -43,7 +43,7 @@
   gap: var(--sp-20);
   height: var(--panel-tabs-line-h);
   padding: 0 var(--panel-pad-x);
-  background: var(--area);
+  background: var(--area-seen);
 }
 
 /* Flush: the box has no padding to bleed over. */

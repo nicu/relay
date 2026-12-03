@@ -3,7 +3,7 @@
   flex: 1;
   align-items: center;
   min-width: 0;
-  background: var(--area);
+  background: var(--area-seen);
   border-bottom: var(--hairline) solid var(--line);
 }
 

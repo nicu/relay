@@ -8,7 +8,8 @@
   height: var(--size-36);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
   border-bottom: var(--hairline) solid var(--line);
-  background: var(--area);
+  /* Sticks over the rows: solid under see-through glass. */
+  background: var(--area-seen);
   color: var(--muted);
   font-size: var(--text-small);
   white-space: nowrap;

@@ -659,6 +659,17 @@
      the system's frosted glass behind the window. */
   --frame-opacity: 1;
   --frame-fill: var(--frame);
+  /* The page's tones (--area, --region, and the panels from them)
+     see-through too under glass, by preference glassPage. */
+  --page-alpha: 1;
+  /* What stays put over scrolling rows (sticky headers, toolbars, tabs):
+     solid, so rows don't show through, in the tone the see-through page
+     reads as over the glass. Solid tones while there's no glass. */
+  --area-seen: var(--area);
+  /* What floats over the page (dialogs, sheets): never see-through. */
+  --area-solid: oklch(from var(--area) l c h / 1);
+  --region-seen: var(--region);
+  --side-seen: var(--side);
   /* The right panel a step from the page (preference panelTone): darker the
      old side panel's step (about the sidebar's tone), lighter a little more,
      so it reads; Contrast spreads both. */
@@ -783,7 +794,7 @@
         (l + 0.095 * var(--k)) * ((l + 0.095 * var(--k)) + 0.206) /
           (1.170874 * ((l + 0.095 * var(--k)) + 0.03))
       )
-      max(0, c + 0.0016 * min(1, c / 0.002)) h
+      max(0, c + 0.0016 * min(1, c / 0.002)) h / var(--page-alpha)
   );
   --region: oklch(
     from var(--bg-lr)
@@ -791,7 +802,7 @@
         (l + 0.1204 * var(--k)) * ((l + 0.1204 * var(--k)) + 0.206) /
           (1.170874 * ((l + 0.1204 * var(--k)) + 0.03))
       )
-      max(0, c + 0.0033 * min(1, c / 0.002)) h
+      max(0, c + 0.0033 * min(1, c / 0.002)) h / var(--page-alpha)
   );
   --card: oklch(
     from var(--bg-lr)
@@ -962,7 +973,8 @@
       max(0, c + 0.0014 * min(1, c / 0.0013)) h
   );
   --area: oklch(
-    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h /
+      var(--page-alpha)
   );
   --region: oklch(
     from var(--bg-lr)
@@ -970,7 +982,7 @@
         min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
           (1.170874 * (min(1, l + 0.016) + 0.03))
       )
-      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h / var(--page-alpha)
   );
   --card: oklch(
     from var(--bg-lr)
@@ -1231,7 +1243,7 @@
         (l - 0.0606 * var(--k)) * ((l - 0.0606 * var(--k)) + 0.206) /
           (1.170874 * ((l - 0.0606 * var(--k)) + 0.03))
       )
-      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h / var(--page-alpha)
   );
   --region: oklch(
     from var(--bg-lr)
@@ -1239,7 +1251,7 @@
         (l - 0.0501 * var(--k)) * ((l - 0.0501 * var(--k)) + 0.206) /
           (1.170874 * ((l - 0.0501 * var(--k)) + 0.03))
       )
-      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h / var(--page-alpha)
   );
   --card: oklch(
     from var(--bg-lr)
@@ -1423,7 +1435,7 @@
         (l + 0.0753 * var(--k)) * ((l + 0.0753 * var(--k)) + 0.206) /
           (1.170874 * ((l + 0.0753 * var(--k)) + 0.03))
       )
-      max(0, c + 0.004 * min(1, c / 0.002)) h
+      max(0, c + 0.004 * min(1, c / 0.002)) h / var(--page-alpha)
   );
   --region: oklch(
     from var(--bg-lr)
@@ -1431,7 +1443,7 @@
         (l + 0.0887 * var(--k)) * ((l + 0.0887 * var(--k)) + 0.206) /
           (1.170874 * ((l + 0.0887 * var(--k)) + 0.03))
       )
-      max(0, c + 0.004 * min(1, c / 0.002)) h
+      max(0, c + 0.004 * min(1, c / 0.002)) h / var(--page-alpha)
   );
   --card: oklch(
     from var(--bg-lr)
@@ -1652,6 +1664,27 @@
   --frame-fill: oklch(from var(--frame) l c h / var(--frame-opacity));
   /* The system's glass as it roughly reads (vibrancy follows the theme). */
   --glass-under: oklch(0.94 0 0);
+}
+
+/* Preference glassPage: the page's tones see-through too, by the frame's
+   opacity; what stays put over its rows mixed solid to match. */
+:root[data-glass='on'][data-glass-page='on'] {
+  --page-alpha: var(--frame-opacity);
+  --area-seen: color-mix(
+    in oklch,
+    oklch(from var(--area) l c h / 1) calc(var(--page-alpha) * 100%),
+    var(--glass-under)
+  );
+  --region-seen: color-mix(
+    in oklch,
+    oklch(from var(--region) l c h / 1) calc(var(--page-alpha) * 100%),
+    var(--glass-under)
+  );
+  --side-seen: color-mix(
+    in oklch,
+    var(--side) calc(var(--page-alpha) * 100%),
+    var(--glass-under)
+  );
 }
 
 :root[data-glass='on'][data-theme='dark'] {

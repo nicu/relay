@@ -104,13 +104,25 @@ export const APPEARANCE_PREFERENCES = {
   /**
    * How opaque the window's frame is (0 to 100; 100: solid). Below it, the
    * system's frosted glass shows through the frame's tint (macOS vibrancy,
-   * Windows 11 acrylic; `glassSupported`), the page's card staying solid.
+   * Windows 11 acrylic; `glassSupported`), the page's card staying solid
+   * unless `glassPage`.
    */
   frameOpacity: preference<number>({
     default: 100,
     scope: 'account',
     onceAppWide: true,
     read: (value, { fallback }) => level(value, fallback),
+  }),
+  /**
+   * The page (its list, the right panel) turns to glass too, by
+   * `frameOpacity`; off: only the frame does. What stays put over scrolling
+   * rows and what floats (dialogs) stays solid.
+   */
+  glassPage: preference<boolean>({
+    default: false,
+    scope: 'account',
+    onceAppWide: true,
+    read: (value, { fallback }) => bool(value, fallback),
   }),
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: preference<boolean>({

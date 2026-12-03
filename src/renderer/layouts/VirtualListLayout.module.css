@@ -71,3 +71,10 @@
   height: 100%;
   padding: var(--gutter);
 }
+
+/* The sidebar under glass: nothing sticks. Its rows are see-through, so a
+   stuck one would show the rows passing under it; a solid one reads as a
+   matte band over the glass. */
+:global(:root[data-glass='on'] [data-frame-surface]) .sticky {
+  position: static;
+}

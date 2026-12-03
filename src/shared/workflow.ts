@@ -662,20 +662,6 @@ export function groupIssues<T extends Issue>(
           },
         'No epic',
       );
-    case 'parent':
-      // The direct parent: a subtask's issue, or a story's epic.
-      return groupByRef(
-        issues,
-        'parent',
-        (issue) =>
-          issue.parent
-            ? { ...issue.parent, marker: NONE }
-            : issue.epic && {
-                ...issue.epic,
-                marker: { kind: 'swatch', tone: epicTone(issue.epic.key) },
-              },
-        'No parent',
-      );
     case 'project': {
       const names = new Map(
         projects.map((project) => [project.key, project.name]),

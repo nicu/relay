@@ -18,7 +18,6 @@ export type IssueGrouping =
   | 'status'
   | 'statusGroup'
   | 'epic'
-  | 'parent'
   | 'project'
   | 'release'
   | 'none'
@@ -78,7 +77,6 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'status', label: 'Status' },
   { value: 'statusGroup', label: 'Status group' },
   { value: 'epic', label: 'Epic' },
-  { value: 'parent', label: 'Parent' },
   { value: 'project', label: 'Project' },
   { value: 'release', label: 'Release' },
   { value: 'none', label: 'None' },
@@ -103,7 +101,7 @@ export const SHARED_GROUPINGS: readonly IssueGrouping[] = ISSUE_GROUPINGS.map(
   (g) => g.value,
 ).filter((g) => !OWN_GROUPINGS.includes(g));
 
-/** An epic's page: no Epic or Parent grouping, as every issue there shares both. */
+/** An epic's page: no Epic grouping, as every issue there shares it. */
 export const EPIC_GROUPINGS: readonly IssueGrouping[] = [
   'status',
   'statusGroup',

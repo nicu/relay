@@ -431,8 +431,6 @@ export function sidebarRowView(
     case 'project':
       return {
         label: row.name,
-        // Its count: the epics listed under it.
-        tooltip: `${row.name} · ${row.key} · ${plural(row.count, 'epic')}`,
         // Always, open or folded, but none for none.
         trailing: row.count > 0 ? String(row.count) : undefined,
         // No epics: nothing to fold.

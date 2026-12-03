@@ -62,7 +62,6 @@ describe('the right side', () => {
     for (const id of [
       'inbox',
       'triage',
-      'timesheet',
       'errors',
       'captures',
       'rules',
@@ -74,6 +73,8 @@ describe('the right side', () => {
       page('issue:ONE-12', 'Story'),
       page('activity'),
       page('assistant'),
+      page('timesheet'),
+      page('releases'),
     ])
       expect(pageLayout(view), view.id).toBe('page');
     // Their details are in the page: the right side is the peek's.
@@ -86,7 +87,6 @@ describe('the right side', () => {
       page('epic:ONE-5'),
       page('project:PAY'),
       page('release:#4.2'),
-      page('releases'),
       page('standup'),
     ])
       expect(pageLayout(view), view.id).toBe('list');
@@ -98,8 +98,10 @@ describe('the right side', () => {
     expect(railKind(page('assistant'))).toBe('assistant');
     // The Timesheet's time: hidden and shown as a rail is, a peek over it.
     expect(railKind(page('timesheet'))).toBe('timesheet');
-    // Split and list pages have no rail: an epic's, a project's, a
-    // release's and Releases' details are in the page; Standup only peeks.
+    // Releases' by role: a peek over it.
+    expect(railKind(page('releases'))).toBe('releases');
+    // Split and list pages have no rail: an epic's, a project's and a
+    // release's details are in the page; Standup only peeks.
     for (const id of [
       'inbox',
       'my-work',
@@ -107,7 +109,6 @@ describe('the right side', () => {
       'epic:ONE-5',
       'project:PAY',
       'release:#4.2',
-      'releases',
       'standup',
     ])
       expect(railKind(page(id)), id).toBeNull();
@@ -119,7 +120,7 @@ describe('the right side', () => {
     expect(peekListView(page('issue:ONE-5', 'Epic'))).toBe('epic:ONE-5');
     expect(peekListView(page('release:#4.2'))).toBe('release:#4.2');
     expect(peekListView(page('releases'))).toBe('releases');
-    // Its calendar draws releases only: nothing to peek at.
+    // Its calendar draws releases only: nothing to peek at (its rail stays).
     expect(peekListView(page('releases'), 'calendar')).toBeNull();
     expect(peekListView(page('standup'))).toBe('activity');
     // The Timesheet's side is its month's time: the peek is its entry's issue.

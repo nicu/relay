@@ -11,7 +11,8 @@ import { ReleasesTimelineContainer } from './ReleasesTimelineContainer';
  * order: a group per release in the list, a column per release on the
  * board, each header with its day, how soon and `done/total`, and ↗ to its
  * page; the groups start folded. Also a Timeline (a Gantt) and a Calendar
- * (Day, Week, Month, by release day). Space peeks at a row beside it.
+ * (Week, Month, by release day). Beside it its rail, the releases by role
+ * (`ReleasesRailContainer`, ⌘I hides it); Space peeks at a row over it.
  */
 export function ReleasesPageContainer() {
   const lanes = useReleaseLanes().data;

@@ -1,5 +1,6 @@
 import { CapturesPanelContainer } from './CapturesPanelContainer';
 import { peekListView, type PageView } from '../../shared/pages';
+import { ToneIcon } from '../primitives';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
@@ -15,6 +16,7 @@ import { RuleEditorContainer } from './RuleEditorContainer';
 import { SearchPanelContainer } from './SearchPanelContainer';
 import { TriageSuggestionsContainer } from './TriageSuggestionsContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
+import { ReleasesRailContainer } from './ReleasesRailContainer';
 
 /**
  * The window's right side (docs/ui-structure.md › Page layouts), by one
@@ -53,6 +55,17 @@ export function WindowInspectorContainer({
   if (id === 'activity') return <ActivityPanelContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'timesheet') return <WeekPanelContainer />;
+  if (id === 'releases') {
+    return (
+      <PagePanelContainer
+        page={{
+          label: 'Releases',
+          lead: <ToneIcon name="release" tone="sel" size="sm" />,
+          body: <ReleasesRailContainer />,
+        }}
+      />
+    );
+  }
   // A split page's selected item.
   if (id === 'inbox') return <InboxDetailContainer />;
   if (id === 'triage') {

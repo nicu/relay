@@ -100,7 +100,7 @@ const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
   rules: 'split',
   skills: 'split',
   playbooks: 'split',
-  releases: 'list',
+  releases: 'page',
   activity: 'page',
   // The Activity page on its Standup view: its cards, and a peek.
   standup: 'list',
@@ -123,10 +123,16 @@ export function pageLayout(page: PageView): PageLayout {
 
 /**
  * A page layout's rail, by kind: each kind keeps whether it is open. A peek
- * covers Activity's (the picked dot's signals, drilled into) and the
- * Timesheet's (its time, under the selected entry's issue).
+ * covers Activity's (the picked dot's signals, drilled into), the
+ * Timesheet's (its time, under the selected entry's issue) and the Releases
+ * page's (its releases by role, under the row's issue).
  */
-export type RailKind = 'issue' | 'activity' | 'assistant' | 'timesheet';
+export type RailKind =
+  | 'issue'
+  | 'activity'
+  | 'assistant'
+  | 'timesheet'
+  | 'releases';
 
 export function railKind(page: PageView): RailKind | null {
   if (pageLayout(page) !== 'page') return null;

@@ -136,23 +136,35 @@ test('an issue page’s rail toggles with ⌘I and its header’s toggle, throug
   }
 });
 
-test('a release’s page and Releases have nothing beside them but a peek', async ({
+test('Releases keeps its releases beside it, a peek over them; a release’s page only a peek', async ({
   page,
 }) => {
   await ready(page);
-  // Releases: nothing beside the list; Space peeks at a row.
+  // Releases: its rail, the releases by role, the toggle pressed.
   await show(page, 'releases');
-  await expect(panel(page)).toHaveCount(0);
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    panel(page).getByTestId('release-lane-row').first(),
+  ).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  // Space peeks at a row over it, under the way back; Esc goes back.
   await group(page, '4.2').getByTestId('group-header-title').click();
   await issueRow(page, 'SHIP-34').click();
   await page.keyboard.press('Space');
   await expect(panel(page).getByTestId('issue-panel')).toContainText('SHIP-34');
-  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Releases');
   await page.keyboard.press('Escape');
+  await expect(
+    panel(page).getByTestId('release-lane-row').first(),
+  ).toBeVisible();
+  // Its toggle hides it, and shows it again.
+  await toggle(page).click();
   await expect(panel(page)).toHaveCount(0);
+  await toggle(page).click();
+  await expect(
+    panel(page).getByTestId('release-lane-row').first(),
+  ).toBeVisible();
 
-  // Release 4.2's page, from its group: the same.
+  // Release 4.2's page, from its group: nothing beside it but a peek.
   await group(page, '4.2').getByTestId('group-header-open').click();
   await expect(page.getByTestId('epic-title')).toHaveText('4.2');
   await expect(panel(page)).toHaveCount(0);

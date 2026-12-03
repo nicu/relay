@@ -36,8 +36,8 @@ export function RailListContainer<T>({
   /** The list's accessible name (the section's title). */
   label: string;
   renderItem: (item: T, state: VirtualListItemState) => ReactNode;
-  /** Opens an item; none for items that only show (Releases). */
-  onOpen?: (item: T) => void;
+  /** Opens an item (`tab`: ⌘- or Ctrl-clicked, for a new tab); none for items that only show. */
+  onOpen?: (item: T, how?: { tab: boolean }) => void;
   onMenu?: (item: T, at: MenuPoint | undefined) => void;
   /** Rows the cursor stops on; others only show (a group's name). */
   isSelectable?: (item: T) => boolean;
@@ -74,7 +74,8 @@ export function RailListContainer<T>({
         }}
         onItemMouseDown={(item, _index, event: MouseEvent) => {
           if (isSelectable && !isSelectable(item)) return false;
-          if (event.button === 0 && !event.shiftKey) onOpen?.(item);
+          if (event.button === 0 && !event.shiftKey)
+            onOpen?.(item, { tab: event.metaKey || event.ctrlKey });
           return false;
         }}
         onItemContextMenu={

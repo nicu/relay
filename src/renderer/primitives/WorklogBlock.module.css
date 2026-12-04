@@ -19,6 +19,12 @@
   padding: var(--sp-2) var(--sp-8);
 }
 
+/* A month's chip: its one line in the middle, whatever the font size. */
+.centered {
+  justify-content: center;
+  padding-block: 0;
+}
+
 .plain {
   background: var(--widget);
 }

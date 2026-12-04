@@ -221,6 +221,7 @@ export function IssueCalendarContainer({
                 title={title}
                 epicTone={item?.epic?.tone}
                 compact
+                centered
                 selected={selection.has(issue.key)}
                 focused={isCursor}
               />

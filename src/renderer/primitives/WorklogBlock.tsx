@@ -9,6 +9,8 @@ interface WorklogBlockProps {
   tone?: EpicTone;
   /** One line, tighter padding (short blocks). */
   compact?: boolean;
+  /** Its one line centred in the block's height (a month's fixed-height chip). */
+  centered?: boolean;
   selected?: boolean;
   focused?: boolean;
   /** Proposed, not logged: a timesheet draft, drawn dashed and fainter. */
@@ -23,6 +25,7 @@ export function WorklogBlock({
   testId,
   tone,
   compact,
+  centered,
   selected,
   focused,
   draft,
@@ -33,6 +36,7 @@ export function WorklogBlock({
     styles.block,
     tone ? styles[`epic${tone}`] : styles.plain,
     compact && styles.compact,
+    centered && styles.centered,
     selected && styles.selected,
     focused && styles.focused,
     draft && styles.draft,

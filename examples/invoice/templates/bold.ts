@@ -51,6 +51,8 @@ export const BOLD_TEMPLATE = `<!DOCTYPE html>
   }
   .lines { white-space: pre-line; }
   .num { text-align: right; white-space: nowrap; }
+  /* A number's heading sits over it, on the right. */
+  .items th.num { text-align: right; }
 
   /* The band: who issues it, which invoice, and when */
   /* Full bleed: out through the page's side padding. */

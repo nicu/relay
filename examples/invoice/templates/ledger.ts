@@ -50,6 +50,8 @@ export const LEDGER_TEMPLATE = `<!DOCTYPE html>
   .soft { color: var(--soft); }
   .mono { font-family: var(--mono); font-size: 8pt; }
   .num { text-align: right; white-space: nowrap; }
+  /* A number's heading sits over it, on the right. */
+  .items th.num { text-align: right; }
 
   /* Boxes: an outer rule, cells split by finer ones */
   .box { border: 0.75pt solid var(--box); }

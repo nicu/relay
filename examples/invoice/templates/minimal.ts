@@ -46,6 +46,8 @@ export const MINIMAL_TEMPLATE = `<!DOCTYPE html>
   .lines { white-space: pre-line; }
   .soft { color: var(--soft); }
   .num { text-align: right; white-space: nowrap; }
+  /* A number's heading sits over it, on the right. */
+  .items th.num { text-align: right; }
 
   /* Who issues it, and which invoice */
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12mm; }

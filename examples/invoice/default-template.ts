@@ -92,6 +92,8 @@ export const DEFAULT_TEMPLATE = `<!DOCTYPE html>
   .items .what { font-weight: 600; font-size: 10.5pt; }
   .items .when { margin-top: 0.5mm; color: var(--soft); }
   .num { text-align: right; white-space: nowrap; }
+  /* A number's heading sits over it, on the right. */
+  .items th.num { text-align: right; }
   .items th.num, .items td.num { padding-left: 6mm; }
 
   /* The totals */

@@ -5,9 +5,9 @@ import {
   GhostButton,
   HeaderBar,
   HeaderItem,
+  HeaderMenu,
   Segmented,
   Text,
-  ToolButton,
   type IconName,
 } from '../primitives';
 import {
@@ -39,8 +39,10 @@ interface WeekHeaderPresenterProps {
   draftsButtonRef?: Ref<HTMLButtonElement>;
   /** The page's views, right-most (Activity's `Signals | Standup`). */
   views?: HeaderViews;
-  /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
+  /** What plugins add here (slot `timesheet.header`): Export's items. */
   pluginActions?: PluginActionView[];
+  /** Export's `HeaderItem` priority: it folds first. */
+  pluginMenuPriority?: number;
   onPluginAction?: (command: string) => void;
   /** The page's own buttons, before View (Activity's Link Repositories…). */
   tools?: readonly {
@@ -79,6 +81,7 @@ export function WeekHeaderPresenter({
   draftsOpen,
   draftsButtonRef,
   pluginActions = [],
+  pluginMenuPriority = 0,
   onPluginAction,
   views,
   tools = [],
@@ -90,17 +93,25 @@ export function WeekHeaderPresenter({
       controls
       actions={
         <>
-          {pluginActions.map((action) => (
-            <HeaderItem key={action.command} priority={action.priority}>
-              <ToolButton
-                testId={{ id: 'plugin-action', 'data-command': action.command }}
-                icon={action.icon}
-                label={action.title}
-                disabled={action.disabled}
-                onClick={() => onPluginAction?.(action.command)}
+          {pluginActions.length > 0 && (
+            <HeaderItem priority={pluginMenuPriority}>
+              <HeaderMenu
+                testId="week-header-export"
+                icon="lucide:share"
+                label="Export"
+                items={pluginActions.map((action) => ({
+                  testId: {
+                    id: 'plugin-action',
+                    'data-command': action.command,
+                  },
+                  icon: action.icon,
+                  label: action.title,
+                  disabled: action.disabled,
+                  onClick: () => onPluginAction?.(action.command),
+                }))}
               />
             </HeaderItem>
-          ))}
+          )}
           {tools.map((tool) => (
             <GhostButton
               key={tool.id}

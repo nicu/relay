@@ -34,7 +34,11 @@ interface ViewerProps {
   /** Absent: no previous (or next) item. */
   onPrevious?: () => void;
   onNext?: () => void;
-  onOpenInJira: () => void;
+  /**
+   * The bar's button before Close: an attachment's Open in Jira (also what
+   * a video that can't play offers), a template's Use this one.
+   */
+  action: { part: string; icon: IconName; label: string; onClick: () => void };
   onClose: () => void;
 }
 
@@ -90,7 +94,7 @@ export function Viewer({
   position,
   onPrevious,
   onNext,
-  onOpenInJira,
+  action,
   onClose,
 }: ViewerProps) {
   const target = testId ?? 'viewer';
@@ -170,10 +174,10 @@ export function Viewer({
           </span>
         )}
         <ViewerButton
-          testId={testPart(target, 'open-in-jira')}
-          icon="external"
-          label="Open in Jira"
-          onClick={onOpenInJira}
+          testId={testPart(target, action.part)}
+          icon={action.icon}
+          label={action.label}
+          onClick={action.onClick}
         />
         <ViewerButton
           testId={testPart(target, 'close')}
@@ -201,12 +205,12 @@ export function Viewer({
               </span>
               {kind === 'video' && (
                 <button
-                  {...testAttrs(testPart(target, 'failure-open-in-jira'))}
+                  {...testAttrs(testPart(target, `failure-${action.part}`))}
                   type="button"
                   className={styles.action}
-                  onClick={onOpenInJira}
+                  onClick={action.onClick}
                 >
-                  Open in Jira
+                  {action.label}
                 </button>
               )}
             </span>

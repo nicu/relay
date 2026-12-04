@@ -7,15 +7,8 @@
 // and save files, nothing more.
 
 import { definePlugin } from '../../src/shared/plugins/api';
-import {
-  buildCsv,
-  duration,
-  fileName,
-  mondaysOf,
-  monthDays,
-  monthTitle,
-  totalsByIssue,
-} from './csv';
+import { readMonth, monthTitle } from '../common/month';
+import { buildCsv, duration, fileName, totalsByIssue } from './csv';
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -27,11 +20,8 @@ export default definePlugin({
       const date = ((context ?? params) as { date?: unknown } | null)?.date;
       if (typeof date !== 'string')
         throw new Error('Export CSV needs a date in the month to export.');
-      const days = monthDays(date);
-      const weeks = await Promise.all(
-        mondaysOf(days).map((week) => relay.query('worklogs', { week })),
-      );
-      const totals = totalsByIssue(weeks.flat(), days);
+      const { days, worklogs } = await readMonth(relay, date);
+      const totals = totalsByIssue(worklogs, days);
       const outcome = await relay.files.open({
         name: fileName(date),
         contents: buildCsv(totals),

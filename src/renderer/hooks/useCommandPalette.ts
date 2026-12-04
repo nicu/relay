@@ -17,7 +17,10 @@ import {
   type PaletteAction,
 } from '../view-models/commandPaletteRows';
 import { SEARCH_NOTE } from '../view-models/issueSearchMatch';
-import { pluginPaletteEntries } from '../view-models/plugins';
+import {
+  pluginPaletteEntries,
+  pluginSettingsEntries,
+} from '../view-models/plugins';
 import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
 import { hasWaitingSuggestion } from './useFieldTabRequest';
@@ -81,6 +84,7 @@ export function useCommandPalette() {
         skills: skills ?? [],
         playbooks,
         plugins: pluginPaletteEntries(plugins, slots),
+        pluginSettings: pluginSettingsEntries(plugins),
         accounts,
         releases: releases ?? [],
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,

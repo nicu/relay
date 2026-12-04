@@ -1,4 +1,5 @@
 import type { Playbook } from '../../shared/playbooks';
+import type { PluginSettingValues } from '../../shared/plugins/settings';
 import type { OffScreen } from '../../shared/off-screen';
 import type { BranchSnapshot } from '../../shared/git-branches';
 import type { FeedDayOff, WeekDisplay } from '../../shared/calendar';
@@ -116,6 +117,13 @@ export interface SettingsMap {
   'git.branches': Record<string, BranchSnapshot[]>;
   /** The account's playbooks; none: the starters (docs/plans/playbooks.md › Playbooks). */
   playbooks: Playbook[];
+  /**
+   * Each plugin's settings, by plugin id: app.db's, or an account's own for
+   * a plugin whose `settingsScope` is `workspace` (docs/plugins.md › Settings).
+   */
+  'plugins.settings': Record<string, PluginSettingValues>;
+  /** What each plugin keeps of its own (`relay.data`), by plugin id, then key: where its settings are. */
+  'plugins.data': Record<string, Record<string, unknown>>;
 }
 
 export type SettingKey = keyof SettingsMap;

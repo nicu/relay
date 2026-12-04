@@ -2,6 +2,7 @@ import type { ElectronApplication, Page } from '@playwright/test';
 import { relaunch } from '../app';
 import { API, expect, failedSync, type FakeJira, test } from '../fake-jira';
 import {
+  pick,
   pluginOn,
   press,
   ready,
@@ -35,11 +36,8 @@ async function crashedPlugin(app: ElectronApplication, page: Page) {
   // Export CSV ships with Relay, off until turned on.
   await pluginOn(page, app, 'worklogs-csv');
   await show(page, 'timesheet');
-  await page
-    .locator(
-      '[data-testid="plugin-action"][data-command="worklogs-csv.export"]',
-    )
-    .click();
+  await page.getByTestId('week-header-export').click();
+  await pick(page, 'export-month-as-csv');
   // Its process stays a while after a command: find it and end it.
   await expect
     .poll(() =>

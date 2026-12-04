@@ -5,6 +5,7 @@ import { EditDialogPresenter } from '../presenters/EditDialogPresenter';
 import { DecisionDialogContainer } from './DecisionDialogContainer';
 import { LogTimeContainer } from './LogTimeContainer';
 import { PlaybookRunContainer } from './PlaybookRunContainer';
+import { PluginSettingsContainer } from './PluginSettingsContainer';
 import { MoveIssueContainer } from './MoveIssueContainer';
 import { NewIssueContainer } from './NewIssueContainer';
 import { QuickActionsContainer } from './QuickActionsContainer';
@@ -22,6 +23,7 @@ export function WindowDialogsContainer({
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
   const { settings, changeReview, decision, playbook, editing } = dialogs;
+  const { pluginSettings } = dialogs;
   const closeEditing = () => dialogs.setEditing(null);
   return (
     <>
@@ -107,6 +109,14 @@ export function WindowDialogsContainer({
         <SettingsContainer
           request={settings}
           onClose={() => dialogs.setSettings(null)}
+        />
+      )}
+      {/* Over Settings, whose Plugins list opens it. */}
+      {pluginSettings && (
+        <PluginSettingsContainer
+          key={pluginSettings.plugin}
+          request={pluginSettings}
+          onClose={() => dialogs.setPluginSettings(null)}
         />
       )}
     </>

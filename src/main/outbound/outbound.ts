@@ -92,7 +92,8 @@ export interface OutboundSystem {
 /** A file for another app, with its mode. */
 export interface OutboundFile {
   path: string;
-  content: string;
+  /** Text as UTF-8, or bytes (a PDF). */
+  content: string | Uint8Array;
   mode: number;
 }
 

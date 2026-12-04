@@ -17,6 +17,7 @@ const manifest = (over: Partial<PluginManifest> = {}): PluginManifest => ({
   files: ['open', 'save'],
   commands: [{ name: 'export', title: 'Export', effect: 'read' }],
   contributions: [],
+  settings: [],
   ...over,
 });
 
@@ -36,6 +37,8 @@ function bridgeWith(
     allowJiraSearch: vi.fn(() => false),
     askBeforeChanges: vi.fn(() => askFirst),
     ask: vi.fn(() => 'req-1'),
+    settings: vi.fn(async () => ({ 'issuer.name': 'Ana SRL', rate: 52 })),
+    data: { get: vi.fn((): unknown => undefined), set: vi.fn() },
   };
   const bridge = createPluginBridge({
     manifest: manifest(over),
@@ -86,6 +89,34 @@ describe('the plugin bridge', () => {
       bridge('query', ['worklogs', { week: '2026-11-02' }]),
     ).resolves.toEqual([{ id: 'w1' }]);
     expect(query).toHaveBeenCalledWith('worklogs', { week: '2026-11-02' });
+  });
+
+  it('lets a read plugin read its settings and keep what’s its own', async () => {
+    const { bridge, settings, data } = bridgeWith('read');
+    await expect(bridge('settings', [])).resolves.toEqual({
+      'issuer.name': 'Ana SRL',
+      rate: 52,
+    });
+    expect(settings).toHaveBeenCalled();
+    await expect(bridge('data.get', ['counter'])).resolves.toBeNull();
+    await bridge('data.set', ['counter', { last: 3 }]);
+    expect(data.set).toHaveBeenCalledWith('counter', { last: 3 });
+    // Left out, a value deletes it.
+    await bridge('data.set', ['counter']);
+    expect(data.set).toHaveBeenLastCalledWith('counter', null);
+    await expect(bridge('data.get', [''])).rejects.toThrow(/key of relay.data/);
+    await expect(bridge('data.set', [{ key: 1 }, 1])).rejects.toThrow(
+      /key of relay.data/,
+    );
+  });
+
+  it('refuses its settings and what it keeps while it’s off', async () => {
+    const { bridge, settings, data } = bridgeWith('off');
+    await expect(bridge('settings', [])).rejects.toThrow(/off/);
+    await expect(bridge('data.get', ['counter'])).rejects.toThrow(/off/);
+    await expect(bridge('data.set', ['counter', 1])).rejects.toThrow(/off/);
+    expect(settings).not.toHaveBeenCalled();
+    expect(data.set).not.toHaveBeenCalled();
   });
 
   it('refuses everything while the plugin is off', async () => {
@@ -282,6 +313,21 @@ describe('the plugin bridge', () => {
     await expect(
       without.bridge('files.open', [{ name: 'a.csv', contents: '' }]),
     ).rejects.toThrow(/doesn’t ask to/);
+  });
+
+  it('prints a page to a PDF named as one, and nothing else as anything', async () => {
+    const { bridge, openFile } = bridgeWith('read');
+    await bridge('files.open', [
+      { name: 'invoice-2026-11.html', contents: '<p>x</p>', as: 'pdf' },
+    ]);
+    expect(openFile).toHaveBeenCalledWith({
+      name: 'invoice-2026-11.pdf',
+      contents: '<p>x</p>',
+      as: 'pdf',
+    });
+    await expect(
+      bridge('files.open', [{ name: 'a.exe', contents: '', as: 'exe' }]),
+    ).rejects.toThrow(/`pdf` or none/);
   });
 
   it('offers to save a file nothing here opens', async () => {

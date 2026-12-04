@@ -14,6 +14,7 @@ import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { McpStatus } from './mcp';
 import type { PluginInfo } from './plugins/manifest';
+import type { PluginSettingValues } from './plugins/settings';
 import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
 import type { TopicSyncStatus } from './data/sync';
@@ -58,6 +59,11 @@ export interface StoreMap {
   'mcp.status': McpStatus;
   /** Every plugin: its manifest, what it may do, its last failure (docs/plugins.md). */
   'plugins.list': PluginInfo[];
+  /**
+   * Each plugin's settings as the user kept them (docs/plugins.md ›
+   * Settings), by plugin id; a `file`'s is its path. App-wide.
+   */
+  'plugins.settings': Record<string, PluginSettingValues>;
   /** The calendar feed's out-of-office days and how its last read went. */
   'calendar.feed': CalendarFeed;
   'jira.connection': JiraConnection;
@@ -187,6 +193,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   'app.preferences': true,
   'mcp.status': true,
   'plugins.list': true,
+  'plugins.settings': true,
   'calendar.feed': true,
   'jira.connection': true,
   'jira.projects': true,

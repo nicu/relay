@@ -476,10 +476,13 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
 | `plugins.openFolder` | main | no |  | Open plugins folder |
+| `plugins.previews` | main | no |  | Preview plugin setting choices |
 | `plugins.refresh` | main | no |  | Refresh plugins |
 | `plugins.restart` | main | no |  | Restart plugin |
 | `plugins.run` | main | no |  | Run plugin command |
+| `plugins.saveSettings` | main | no |  | Save plugin settings |
 | `plugins.setAccess` | main | no |  | Set plugin access |
+| `plugins.settings` | window | no |  | Plugin settings… |
 
 ## quickActions
 

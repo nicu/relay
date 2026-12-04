@@ -6,6 +6,7 @@ import { command, noInput, oneOf, typed } from '../../operations';
 import type { AccessLevel } from '../../access';
 import type { McpClientKind } from '../../mcp';
 import type { PluginOrigin } from '../../plugins/api';
+import type { FollowUp } from '../../commands';
 
 const CLIENT_KINDS: Record<McpClientKind, true> = {
   'claude-code': true,
@@ -113,7 +114,8 @@ export const ACCESS_COMMANDS = {
     host: 'main',
     title: 'Open plugins folder',
     palette: { section: 'app', keywords: 'install add extension import' },
-    input: noInput,
+    /** With a plugin: its own folder there, where its files go (a template). */
+    input: z.object({ plugin: z.string().optional() }).optional(),
   }),
   /**
    * Reads the plugins folder again: plugins copied in, changed or deleted
@@ -126,6 +128,40 @@ export const ACCESS_COMMANDS = {
     palette: { section: 'app', keywords: 'reload plugins folder' },
     input: noInput,
     output: typed<{ plugins: string[] }>(),
+  }),
+  /**
+   * A plugin's settings dialog (docs/plugins.md › Settings), drawn from its
+   * manifest's `settings`. `then`: what runs once they're saved (the
+   * command that asked for them first).
+   */
+  'plugins.settings': command({
+    host: 'window',
+    title: 'Plugin settings…',
+    input: z.object({
+      plugin: z.string(),
+      then: typed<FollowUp>().optional(),
+    }),
+  }),
+  /** Keeps a plugin's settings: only its manifest's fields, each as its kind takes. */
+  'plugins.saveSettings': command({
+    host: 'main',
+    title: 'Save plugin settings',
+    input: z.object({
+      plugin: z.string(),
+      values: z.record(z.string(), z.unknown()),
+    }),
+  }),
+  /**
+   * A `choice` setting's previews (its dialog's Preview): each choice the
+   * plugin draws, as a picture of its page with sample data (a PNG, as a
+   * data: URL), in the choices' order. Drawn once and kept until the page
+   * changes.
+   */
+  'plugins.previews': command({
+    host: 'main',
+    title: 'Preview plugin setting choices',
+    input: z.object({ plugin: z.string(), key: z.string() }),
+    output: typed<{ previews: { choice: string; image: string }[] }>(),
   }),
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': command({

@@ -27,7 +27,7 @@ import { issueSkills, type Skill } from '../../shared/skills';
 import type { UndoState } from '../../shared/undo';
 import type { UpcomingRelease } from '../../shared/release-readiness';
 import { skillIcon } from './conversationEntries';
-import type { PluginPaletteEntry } from './plugins';
+import type { PluginPaletteEntry, PluginSettingsEntry } from './plugins';
 import type { AccountView } from '../../shared/stores';
 import { commandIcon } from './commandIcons';
 import { AGENT_TARGETS } from '../../shared/agents';
@@ -72,6 +72,8 @@ export interface CommandPaletteInput {
   playbooks: readonly Playbook[];
   /** Plugin commands a shown slot offers (`pluginPaletteEntries`). */
   plugins?: readonly PluginPaletteEntry[];
+  /** Plugins' settings dialogs (`pluginSettingsEntries`). */
+  pluginSettings?: readonly PluginSettingsEntry[];
   /** Every account the app knows (the `accounts` store). */
   accounts?: readonly AccountView[];
   /** The projects' upcoming releases (query `releases`): Go to each one's page. */
@@ -307,6 +309,24 @@ function pluginRows({
   }));
 }
 
+/** Each plugin's settings dialog, while it's on. */
+function pluginSettingsRows({
+  pluginSettings = [],
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  if (!canRun('plugins.settings')) return [];
+  return pluginSettings.map((entry) => ({
+    id: `palette:plugin-settings:${entry.plugin}`,
+    section: 'app',
+    context: `${PALETTE_SECTIONS.app} plugin`,
+    icon: commandIcon('plugins.settings'),
+    label: entry.title,
+    keys: [],
+    global: true,
+    action: run('plugins.settings', { plugin: entry.plugin }),
+  }));
+}
+
 /** Go to each upcoming release's page, across the projects it's in. */
 export function releaseRows({
   releases = [],
@@ -486,6 +506,7 @@ export function commandPaletteRows(
           ...skillRows(input),
           ...playbookRows(input),
           ...pluginRows(input),
+          ...pluginSettingsRows(input),
           ...accountRows(input),
           ...releaseRows(input),
         ]),

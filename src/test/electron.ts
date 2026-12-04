@@ -77,7 +77,16 @@ export const protocol = {
   registerSchemesAsPrivileged: () => undefined,
 };
 
+/** A session apart (printing's): nothing to fetch in a test app either. */
+const partition = () => ({
+  on: () => undefined,
+  setPermissionRequestHandler: () => undefined,
+  setPermissionCheckHandler: () => undefined,
+  webRequest: { onBeforeRequest: () => undefined },
+});
+
 export const session = {
+  fromPartition: partition,
   defaultSession: {
     fetch: net.fetch,
     protocol,
@@ -237,8 +246,37 @@ export const webContents = {
   getFocusedWebContents: () => null,
 };
 
+/**
+ * A hidden window printing a page (`printPdf`), the one window a test app
+ * makes: its "PDF" is a PDF's header and the page as loaded, so a test reads
+ * what was printed.
+ */
+function printWindow() {
+  let page = '';
+  return {
+    webContents: {
+      loadURL: async (url: string) => {
+        page = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64').toString(
+          'utf8',
+        );
+      },
+      printToPDF: async () => Buffer.from(`%PDF-1.7 (test)\n${page}`, 'utf8'),
+      setZoomFactor: () => undefined,
+      capturePage: async () => ({
+        toPNG: () => Buffer.from(`PNG (test)\n${page}`, 'utf8'),
+      }),
+    },
+    destroy: () => undefined,
+  };
+}
+
 export const BrowserWindow = Object.assign(
-  function BrowserWindow() {
+  function BrowserWindow(options?: {
+    show?: boolean;
+    webPreferences?: { javascript?: boolean };
+  }) {
+    if (options?.show === false && options.webPreferences?.javascript === false)
+      return printWindow();
     throw new Error('No windows in a test app.');
   },
   {

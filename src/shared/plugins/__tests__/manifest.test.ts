@@ -209,6 +209,105 @@ describe('a command as a tool', () => {
     expect(csv.about).toMatch(/CSV/);
     expect(csv.commands[0].input?.required).toEqual(['date']);
   });
+
+  it('reads its settings dialog’s fields, and Export CSV has none', () => {
+    expect(parseManifest(worklogsCsv).settings).toEqual([]);
+    const manifest = parseManifest({
+      ...base,
+      settings: [
+        { key: 'issuer.name', label: 'Name', group: 'From', required: true },
+        { key: 'rate', label: 'Rate', kind: 'number', default: 50 },
+        {
+          key: 'dates',
+          label: 'Dates',
+          kind: 'choice',
+          choices: ['ISO', 'EU'],
+          default: 'EU',
+        },
+        {
+          key: 'template',
+          label: 'Template',
+          kind: 'file',
+          file: 'template.html',
+          names: { total: 'What’s to pay' },
+        },
+      ],
+    });
+    expect(manifest.settings).toEqual([
+      {
+        key: 'issuer.name',
+        label: 'Name',
+        kind: 'text',
+        group: 'From',
+        required: true,
+      },
+      { key: 'rate', label: 'Rate', kind: 'number', default: 50 },
+      {
+        key: 'dates',
+        label: 'Dates',
+        kind: 'choice',
+        choices: ['ISO', 'EU'],
+        default: 'EU',
+      },
+      {
+        key: 'template',
+        label: 'Template',
+        kind: 'file',
+        file: 'template.html',
+        names: { total: 'What’s to pay' },
+      },
+    ]);
+  });
+
+  it('keeps its settings app-wide unless it says each workspace', () => {
+    expect(parseManifest(worklogsCsv).settingsScope).toBeUndefined();
+    expect(
+      parseManifest({ ...base, settingsScope: 'workspace' }).settingsScope,
+    ).toBe('workspace');
+    expect(parseManifest({ ...base, settingsScope: 'app' })).not.toHaveProperty(
+      'settingsScope',
+    );
+    expect(() => parseManifest({ ...base, settingsScope: 'issue' })).toThrow(
+      /app or workspace/,
+    );
+  });
+
+  it('says what’s wrong with a setting', () => {
+    const wrong = (setting: Record<string, unknown>) => () =>
+      parseManifest({
+        ...base,
+        settings: [{ key: 'a', label: 'A', ...setting }],
+      });
+    expect(wrong({ key: 'a b' })).toThrow(/words joined by dots/);
+    expect(wrong({ kind: 'colour' })).toThrow(/kind must be one of/);
+    expect(wrong({ kind: 'choice' })).toThrow(/choice with no choices/);
+    expect(wrong({ kind: 'choice', choices: ['x'], default: 'y' })).toThrow(
+      /none of its choices/,
+    );
+    expect(wrong({ kind: 'number', default: '5' })).toThrow(
+      /doesn’t suit a number/,
+    );
+    expect(
+      wrong({ kind: 'file', file: 'a.html', default: '/etc/hosts' }),
+    ).toThrow(/doesn’t suit a file/);
+    expect(wrong({ kind: 'file' })).toThrow(/no file name/);
+    expect(wrong({ kind: 'text', preview: true })).toThrow(
+      /only a choice has previews/,
+    );
+    expect(wrong({ kind: 'file', file: '../../.ssh/id_rsa' })).toThrow(
+      /a file's name/,
+    );
+    expect(wrong({ kind: 'file', file: '.env' })).toThrow(/a file's name/);
+    expect(() =>
+      parseManifest({
+        ...base,
+        settings: [
+          { key: 'a', label: 'A' },
+          { key: 'a', label: 'Again' },
+        ],
+      }),
+    ).toThrow(/Two settings are keyed a/);
+  });
 });
 
 describe('a plugin’s toast', () => {

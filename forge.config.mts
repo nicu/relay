@@ -309,6 +309,7 @@ const config: ForgeConfig = {
         ...Object.entries({
           'worklogs-csv': 'examples/worklogs-csv/index.ts',
           'status-walk': 'examples/status-walk/index.ts',
+          invoice: 'examples/invoice/index.ts',
         }).map(([id, source]) => ({
           entry: { [`plugins/${id}`]: source },
           config: 'vite.process.config.mts',

@@ -11,7 +11,8 @@ import { formatAge, formatBytes } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { useNow } from '../hooks/useNow';
-import { floatingLayerOf, Viewer, type ViewerZoom } from '../primitives';
+import { useViewerKeys } from '../hooks/useViewerKeys';
+import { Viewer, type ViewerZoom } from '../primitives';
 
 /**
  * An issue's images and videos, one at a time over the window: ← and → step
@@ -88,40 +89,7 @@ export function AttachmentViewerContainer({
     if (element.paused) void element.play().catch(() => undefined);
     else element.pause();
   };
-  const keys = useRef({ step, togglePlay, copy, onClose });
-  keys.current = { step, togglePlay, copy, onClose };
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      // A menu or popover over it has the keys.
-      if (floatingLayerOf(event.target)) return;
-      const { key } = event;
-      // ⌘C copies the image; other ⌘ / Ctrl shortcuts (quit, close window)
-      // still work.
-      if (event.metaKey || event.ctrlKey) {
-        if (key.toLowerCase() !== 'c' || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        event.stopPropagation();
-        keys.current.copy();
-        return;
-      }
-      if (key === 'Tab' || key === 'Enter') return;
-      // Space presses a focused button; anywhere else it plays and pauses.
-      if (key === ' ' && event.target instanceof HTMLButtonElement) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (key === 'Escape') keys.current.onClose();
-      else if (key === 'ArrowLeft') keys.current.step(-1);
-      else if (key === 'ArrowRight') keys.current.step(1);
-      else if (key === ' ') keys.current.togglePlay();
-      else if (key === '+' || key === '=') zoom.current?.zoomIn();
-      else if (key === '-') zoom.current?.zoomOut();
-      else if (key === '0') zoom.current?.fit();
-      else if (key === '1') zoom.current?.actualSize();
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, []);
+  useViewerKeys({ step, onClose, zoom, togglePlay, copy });
 
   // The item went away (a refresh removed it): nothing to show.
   useEffect(() => {
@@ -149,9 +117,13 @@ export function AttachmentViewerContainer({
       }
       onPrevious={index > 0 ? () => step(-1) : undefined}
       onNext={index < items.length - 1 ? () => step(1) : undefined}
-      onOpenInJira={() =>
-        void runCommand('attachments.openInJira', { id: item.id })
-      }
+      action={{
+        part: 'open-in-jira',
+        icon: 'external',
+        label: 'Open in Jira',
+        onClick: () =>
+          void runCommand('attachments.openInJira', { id: item.id }),
+      }}
       onClose={onClose}
     />
   );

@@ -13,6 +13,7 @@ import type {
   DecisionRequest,
   MoveRequest,
   NewIssueRequest,
+  PluginSettingsRequest,
   RuleDraftRequest,
   PlaybookRunRequest,
 } from '../view-models/dialogRequests';
@@ -47,6 +48,8 @@ export function useWindowDialogs({
     useState<ChangeSetReviewRequest | null>(null);
   const [decision, setDecision] = useState<DecisionRequest | null>(null);
   const [playbook, setPlaybook] = useState<PlaybookRunRequest | null>(null);
+  const [pluginSettings, setPluginSettings] =
+    useState<PluginSettingsRequest | null>(null);
   // Controls of a page's own, in a dialog that saves as they change.
   const [editing, setEditing] = useState<
     'quickActions' | 'testingInstructions' | null
@@ -115,6 +118,9 @@ export function useWindowDialogs({
       { label: `Run a playbook on ${key}` },
     );
   });
+  // A plugin's settings (docs/plugins.md › Settings): its dialog, and
+  // what asked for them once saved.
+  useCommandHandler('plugins.settings', (params) => setPluginSettings(params));
   // A move whose screen wants something: its dialog.
   useCommandHandler('issues.moveWithFields', (params) => setMove(params));
   // Attach files from disk to the issue asked for, else the one shown.
@@ -194,6 +200,7 @@ export function useWindowDialogs({
     changeReview,
     decision,
     playbook,
+    pluginSettings,
     editing,
     setSettings,
     setRuleDraft,
@@ -204,6 +211,7 @@ export function useWindowDialogs({
     setChangeReview,
     setDecision,
     setPlaybook,
+    setPluginSettings,
     setEditing,
   };
 }

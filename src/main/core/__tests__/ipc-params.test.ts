@@ -70,6 +70,7 @@ describe('a window widening access asks the user first', () => {
         files: [],
         commands: [],
         contributions: [],
+        settings: [],
       },
       access: 'off',
       error: null,

@@ -4,7 +4,8 @@
 // `relay` and opening the CSV it wrote. With no window: e2e/flows/
 // plugins.spec.ts keeps its button and the save dialog.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../../../test/app';
 
@@ -56,6 +57,138 @@ describe('a plugin', { timeout: 30_000 }, () => {
     expect(opened(app)).toHaveLength(2);
     expect(readFileSync(opened(app)[1], 'utf8')).toBe(
       readFileSync(file, 'utf8'),
+    );
+  });
+
+  it('Invoice waits for its settings, then numbers each month once', async () => {
+    app = await createTestApp({ plugins: true });
+    app.approveNextDialog();
+    await app.run('plugins.setAccess', { plugin: 'invoice', access: 'read' });
+
+    // Not set up: from a window, it asks for what's missing (its dialog)…
+    await expect(
+      app.run('plugins.run', {
+        command: 'invoice.make',
+        params: { date: lastWeek() },
+      }),
+    ).resolves.toEqual({
+      needsSetup: ['From: Name', 'Bill to: Name', 'Billing: Hourly rate'],
+    });
+    // …and without one to ask in, it says so and makes nothing.
+    await expect(
+      app.runInMain('plugins.run', {
+        command: 'invoice.make',
+        params: { date: lastWeek() },
+      }),
+    ).rejects.toThrow(/isn’t set up yet/);
+    const tool = await app.mcp('invoice_make', { date: lastWeek() }, 'read');
+    expect(tool.ok).toBe(false);
+    expect(opened(app)).toHaveLength(0);
+
+    await app.run('plugins.saveSettings', {
+      plugin: 'invoice',
+      values: {
+        'issuer.name': 'Ana <Consulting> SRL',
+        'client.name': 'Client Inc.',
+        rate: '30',
+        vatNote: 'Reverse charge',
+        nextNumber: '7',
+        stray: 'dropped',
+      },
+    });
+    expect(app.store('plugins.settings').invoice).toMatchObject({
+      'issuer.name': 'Ana <Consulting> SRL',
+      rate: 30,
+      nextNumber: 7,
+    });
+    expect(app.store('plugins.settings').invoice).not.toHaveProperty('stray');
+
+    const year = lastWeek().slice(0, 4);
+    await app.run('plugins.run', {
+      command: 'invoice.make',
+      params: { date: lastWeek() },
+    });
+    await app.settle();
+    // A PDF of the filled page (the test app's "PDF" is the page it printed).
+    const [file] = opened(app);
+    expect(file.endsWith(`INV-${year}-007.pdf`)).toBe(true);
+    const html = readFileSync(file, 'utf8');
+    expect(html.startsWith('%PDF-')).toBe(true);
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toContain(`INV-${year}-007`);
+    expect(html).toContain('Ana &lt;Consulting&gt; SRL');
+    expect(html).toContain('Reverse charge');
+    expect(html).not.toMatch(/\{\{/);
+
+    // The same month again keeps its number; as HTML, it's the page itself.
+    await app.run('plugins.saveSettings', {
+      plugin: 'invoice',
+      values: { ...app.store('plugins.settings').invoice, format: 'HTML' },
+    });
+    await app.run('plugins.run', {
+      command: 'invoice.make',
+      params: { date: lastWeek() },
+    });
+    await app.settle();
+    expect(opened(app)[1].endsWith(`INV-${year}-007.html`)).toBe(true);
+    const page = readFileSync(opened(app)[1], 'utf8');
+    expect(page).toMatch(/^<!doctype html>/i);
+    expect(page).toContain(`INV-${year}-007`);
+
+    // The Template setting's Preview: each of Relay's, drawn as a picture
+    // once (the test app's "picture" is the page it drew), then kept.
+    const drawn = await app.run('plugins.previews', {
+      plugin: 'invoice',
+      key: 'template',
+    });
+    expect(drawn?.previews.map((one) => one.choice)).toEqual([
+      'Modern',
+      'Classic',
+      'Bold',
+      'Minimal',
+      'Ledger',
+    ]);
+    const [modern] = drawn!.previews;
+    expect(modern.image).toMatch(/^data:image\/png;base64,/);
+    expect(
+      Buffer.from(modern.image.split(',')[1], 'base64').toString('utf8'),
+    ).toContain('Northwind Software GmbH');
+    const written = (shown: TestApp) =>
+      shown.outbound().filter((record) => record.kind === 'writeFile').length;
+    const before = written(app);
+    await app.run('plugins.previews', { plugin: 'invoice', key: 'template' });
+    expect(written(app)).toBe(before);
+
+    // A template of the user's: template.html in the plugin's own folder,
+    // which its settings' Open folder opens (made when missing), picked as
+    // the Template.
+    await app.run('plugins.saveSettings', {
+      plugin: 'invoice',
+      values: {
+        ...app.store('plugins.settings').invoice,
+        template: 'Your own (template.html)',
+      },
+    });
+    await expect(
+      app.runInMain('plugins.run', {
+        command: 'invoice.make',
+        params: { date: lastWeek() },
+      }),
+    ).rejects.toThrow(/no template\.html/);
+    await app.run('plugins.openFolder', { plugin: 'invoice' });
+    const folder = path.join(app.folder, 'plugins', 'invoice');
+    expect(opened(app).at(-1)).toBe(folder);
+    writeFileSync(
+      path.join(folder, 'template.html'),
+      '<html><head></head><body>Mine: {{invoice.number}}</body></html>',
+    );
+    await app.run('plugins.run', {
+      command: 'invoice.make',
+      params: { date: lastWeek() },
+    });
+    await app.settle();
+    expect(readFileSync(opened(app).at(-1)!, 'utf8')).toContain(
+      `Mine: INV-${year}-007`,
     );
   });
 });

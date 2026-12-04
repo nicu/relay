@@ -13,7 +13,7 @@
 // Each app loads main's modules fresh (the demo's folder and Jira are read
 // once, at import), so open one per test and close it after.
 
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { vi } from 'vitest';
@@ -45,11 +45,17 @@ import { settle } from './settle';
 import type { FakeWorker } from './assistant-worker';
 import { builtPlugins } from './plugins';
 
-/** The plugins that ship with Relay, by their folders in examples/. */
-const PLUGIN_IDS = readdirSync(path.resolve(__dirname, '../../examples'), {
-  withFileTypes: true,
-})
-  .filter((entry) => entry.isDirectory())
+/**
+ * The plugins that ship with Relay, by their folders in examples/: those
+ * with a manifest (examples/common/ is code they share).
+ */
+const EXAMPLES = path.resolve(__dirname, '../../examples');
+const PLUGIN_IDS = readdirSync(EXAMPLES, { withFileTypes: true })
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      existsSync(path.join(EXAMPLES, entry.name, 'plugin.json')),
+  )
   .map((entry) => entry.name);
 
 export interface TestAppOptions {

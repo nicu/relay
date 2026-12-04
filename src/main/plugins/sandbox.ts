@@ -65,6 +65,11 @@ const BOOTSTRAP = `(function (host) {
     mutate: (name, params) => call('mutate', [name, params]),
     run: (id, params) => call('run', [id, params]),
     toast: (message) => call('toast', [message]),
+    settings: () => call('settings', []),
+    data: freeze({
+      get: (key) => call('data.get', [key]),
+      set: (key, value) => call('data.set', [key, value]),
+    }),
     files: freeze({
       open: (file) => call('files.open', [file]),
       save: (file) => call('files.save', [file]),
@@ -105,6 +110,13 @@ const BOOTSTRAP = `(function (host) {
       Promise.resolve()
         .then(() => {
           const exported = module.exports.default || module.exports;
+          // \`preview:<key>\`: a choice setting's pages (no command's name has a colon).
+          if (command.startsWith('preview:')) {
+            const key = command.slice('preview:'.length);
+            const draw = exported && exported.previews && exported.previews[key];
+            if (typeof draw !== 'function') throw new Error('The plugin has no previews for ' + key + '.');
+            return draw();
+          }
           const handler = exported && exported.commands && exported.commands[command];
           if (typeof handler !== 'function') throw new Error('The plugin has no command ' + command + '.');
           return handler(parse(input), relay);

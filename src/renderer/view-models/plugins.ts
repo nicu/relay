@@ -26,6 +26,12 @@ export interface PluginActionView {
   disabled: boolean;
 }
 
+/**
+ * A header's plugin actions all sit under one menu (the Timesheet's
+ * Export), which folds into the ⋯ before anything else.
+ */
+export const PLUGIN_MENU_PRIORITY = HEADER_PRIORITY.low;
+
 /** The contributions to this slot of every plugin that's on, in plugin order. */
 export function pluginActions(
   plugins: readonly PluginInfo[],
@@ -138,6 +144,25 @@ export function pluginPaletteEntries(
         ];
       }),
     );
+}
+
+/** ⌘K's row for a plugin's settings dialog: one per plugin that's on and has settings. */
+export interface PluginSettingsEntry {
+  plugin: string;
+  title: string;
+}
+
+export function pluginSettingsEntries(
+  plugins: readonly PluginInfo[],
+): PluginSettingsEntry[] {
+  return plugins
+    .filter(
+      (plugin) => plugin.access !== 'off' && plugin.manifest.settings.length,
+    )
+    .map(({ manifest }) => ({
+      plugin: manifest.id,
+      title: `${manifest.name} settings…`,
+    }));
 }
 
 const FILE_WORDS: Record<PluginFileGrant, string> = {

@@ -13,7 +13,10 @@ export type PluginMethod =
   | 'run'
   | 'toast'
   | 'files.open'
-  | 'files.save';
+  | 'files.save'
+  | 'settings'
+  | 'data.get'
+  | 'data.set';
 
 export const PLUGIN_METHODS: readonly PluginMethod[] = [
   'query',
@@ -22,12 +25,15 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
   'toast',
   'files.open',
   'files.save',
+  'settings',
+  'data.get',
+  'data.set',
 ];
 
 export const PLUGIN_CHANNEL = defineChannel<
   {
     requests: {
-      /** A `relay` call the command made: `query`, `mutate`, `run`, `toast`, `files.open`, `files.save`. */
+      /** A `relay` call the command made: `query`, `mutate`, `run`, `toast`, `files.open`, `files.save`, `settings`, `data.get`, `data.set`. */
       call(input: { method: PluginMethod; args: unknown[] }): unknown;
     };
     events: {

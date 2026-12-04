@@ -61,6 +61,56 @@ export interface PluginContribution {
   statuses?: string[];
 }
 
+/** How a setting is drawn in the plugin's settings dialog. */
+export type PluginSettingKind =
+  | 'text'
+  | 'multiline'
+  | 'number'
+  | 'choice'
+  | 'file';
+
+/**
+ * One field of a plugin's settings dialog, which Relay draws from the
+ * manifest (docs/plugins.md › Settings). A `file` is one the user puts in
+ * the plugin's folder by its name (`file`): the dialog opens the folder, and
+ * Relay hands the plugin the file's text ('' while it isn't there).
+ */
+export interface PluginSettingField {
+  /** Unique within the plugin: `issuer.name`. */
+  key: string;
+  label: string;
+  kind: PluginSettingKind;
+  /** The heading it's under in the dialog; fields of a group stay together. */
+  group?: string;
+  /**
+   * The dialog's tab it's on (`Template`); a field without one is on the
+   * first tab. One tab, or none named: no tabs.
+   */
+  tab?: string;
+  /** A line under it. */
+  description?: string;
+  placeholder?: string;
+  /** A `choice`'s options. */
+  choices?: string[];
+  /**
+   * A `choice` whose choices have pictures (templates): the dialog's Preview
+   * shows them in Relay's viewer. The plugin's module draws each as a page
+   * (`previews[key]`), Relay renders and keeps the pictures.
+   */
+  preview?: boolean;
+  /** A `file`'s name in the plugin's folder: `template.html`. */
+  file?: string;
+  /** The value before the user sets one. */
+  default?: string | number;
+  /** The plugin's commands wait until it's set: the dialog asks first. */
+  required?: boolean;
+  /**
+   * A `file` template's names, each with what it holds: the dialog lists
+   * them under the field (`{{issuer.name}}`).
+   */
+  names?: Record<string, string>;
+}
+
 export interface PluginManifest {
   /** Lowercase words joined by `-`: `worklogs-csv`. */
   id: string;
@@ -72,6 +122,15 @@ export interface PluginManifest {
   files: PluginFileGrant[];
   commands: PluginCommandSpec[];
   contributions: PluginContribution[];
+  /** Its settings dialog's fields, in order; none: it has no settings. */
+  settings: PluginSettingField[];
+  /**
+   * Where its settings and what it keeps (`relay.data`) are: `app` (none
+   * said) once for the app, whichever account shows; `workspace` in each
+   * account's own database, so each Jira workspace has its own and a new
+   * one starts empty.
+   */
+  settingsScope?: 'app' | 'workspace';
   /**
    * What its data means and how to use its commands well, for an agent:
    * the plugin is one toolset (docs/assistant.md › Toolsets). Its
@@ -102,6 +161,14 @@ const listOf = (value: unknown, field: string): unknown[] => {
 };
 
 const EFFECTS = Object.keys(EFFECT_LEVEL) as Effect[];
+const SETTING_KEY = /^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)*$/;
+const SETTING_KINDS: PluginSettingKind[] = [
+  'text',
+  'multiline',
+  'number',
+  'choice',
+  'file',
+];
 const PROPERTY_TYPES = ['string', 'number', 'integer', 'boolean', 'array'];
 
 /** A command's input schema, checked: an object of plain values. */
@@ -134,6 +201,84 @@ function inputOf(raw: unknown, where: string): PluginInputSchema | undefined {
     type: 'object',
     properties,
     ...(required.length ? { required } : {}),
+  };
+}
+
+const optionalText = (value: unknown, field: string) =>
+  value === undefined ? undefined : text(value, field);
+
+/** A file's name alone: no folder, not hidden. */
+const FILE_NAME = /^[\w][\w .()-]*$/;
+
+/** One field of the settings dialog, checked. */
+function settingOf(raw: unknown, index: number): PluginSettingField {
+  const where = `settings[${index}]`;
+  if (!isRecord(raw)) throw new Error(`${where} must be an object.`);
+  const key = text(raw.key, `${where}.key`);
+  if (!SETTING_KEY.test(key))
+    throw new Error(`${where}.key must be words joined by dots: ${key}`);
+  const kind = raw.kind ?? 'text';
+  if (!SETTING_KINDS.includes(kind as PluginSettingKind))
+    throw new Error(
+      `${where}.kind must be one of ${SETTING_KINDS.join(', ')}.`,
+    );
+  const choices =
+    raw.choices === undefined
+      ? undefined
+      : listOf(raw.choices, `${where}.choices`).map((choice, at) =>
+          text(choice, `${where}.choices[${at}]`),
+        );
+  if (kind === 'choice' && !choices?.length)
+    throw new Error(`${where} is a choice with no choices.`);
+  if (raw.preview === true && kind !== 'choice')
+    throw new Error(`${where}: only a choice has previews.`);
+  const file = optionalText(raw.file, `${where}.file`);
+  if (kind === 'file' && !file)
+    throw new Error(`${where} is a file with no file name.`);
+  if (file !== undefined && !FILE_NAME.test(file))
+    throw new Error(`${where}.file must be a file's name: ${file}`);
+  const fallback = raw.default;
+  if (
+    fallback !== undefined &&
+    !(kind === 'number'
+      ? typeof fallback === 'number' && Number.isFinite(fallback)
+      : typeof fallback === 'string' && kind !== 'file')
+  )
+    throw new Error(`${where}.default doesn’t suit a ${String(kind)}.`);
+  if (
+    kind === 'choice' &&
+    fallback !== undefined &&
+    !choices!.includes(String(fallback))
+  )
+    throw new Error(`${where}.default is none of its choices.`);
+  if (raw.names !== undefined && !isRecord(raw.names))
+    throw new Error(`${where}.names must name each with what it holds.`);
+  const names = raw.names
+    ? Object.fromEntries(
+        Object.entries(raw.names).map(([name, about]) => [
+          name,
+          text(about, `${where}.names.${name}`),
+        ]),
+      )
+    : undefined;
+  const group = optionalText(raw.group, `${where}.group`);
+  const tab = optionalText(raw.tab, `${where}.tab`);
+  const description = optionalText(raw.description, `${where}.description`);
+  const placeholder = optionalText(raw.placeholder, `${where}.placeholder`);
+  return {
+    key,
+    label: text(raw.label, `${where}.label`),
+    kind: kind as PluginSettingKind,
+    ...(group ? { group } : {}),
+    ...(tab ? { tab } : {}),
+    ...(description ? { description } : {}),
+    ...(placeholder ? { placeholder } : {}),
+    ...(choices ? { choices } : {}),
+    ...(raw.preview === true ? { preview: true } : {}),
+    ...(kind === 'file' ? { file } : {}),
+    ...(fallback === undefined ? {} : { default: fallback as string | number }),
+    ...(raw.required === true ? { required: true } : {}),
+    ...(names ? { names } : {}),
   };
 }
 
@@ -228,6 +373,15 @@ export function parseManifest(raw: unknown): PluginManifest {
     if (names.has(name)) throw new Error(`Two commands are named ${name}.`);
     names.add(name);
   }
+  const settings = listOf(raw.settings, 'settings').map(settingOf);
+  const keys = new Set<string>();
+  for (const { key } of settings) {
+    if (keys.has(key)) throw new Error(`Two settings are keyed ${key}.`);
+    keys.add(key);
+  }
+  const scope = raw.settingsScope;
+  if (scope !== undefined && scope !== 'app' && scope !== 'workspace')
+    throw new Error('settingsScope is app or workspace.');
   return {
     id,
     name: text(raw.name, 'name'),
@@ -239,6 +393,8 @@ export function parseManifest(raw: unknown): PluginManifest {
     contributions: listOf(raw.contributions, 'contributions').map(
       (contribution, index) => contributionOf(contribution, index, commands),
     ),
+    settings,
+    ...(scope === 'workspace' ? { settingsScope: scope } : {}),
     ...(typeof raw.about === 'string' && raw.about.trim()
       ? { about: raw.about.trim() }
       : {}),

@@ -5,6 +5,7 @@
 import type { CommandId, CommandParams, CommandResult } from '../commands';
 import type { MutationName, MutationParams } from '../data/mutations';
 import type { QueryName, QueryParams, QueryResult } from '../data/queries';
+import type { PluginSettingValues } from './settings';
 import type { PluginSlotContexts, PluginSlotId } from './slots';
 
 /** A file the plugin made, to hand the system. Never a path: the app picks one. */
@@ -12,6 +13,12 @@ export interface PluginFile {
   /** The file's name (`worklogs-2026-11.csv`); cleaned of anything but a name. */
   name: string;
   contents: string;
+  /**
+   * `pdf`: `contents` is an HTML page, and the file is the PDF it prints to
+   * (A4 unless its CSS `@page` says otherwise), named `.pdf`. Drawn with no
+   * script and no network: everything it shows is in the page.
+   */
+  as?: 'pdf';
 }
 
 /** A toast with a title, its detail and how it reads. */
@@ -89,6 +96,23 @@ export interface RelayApi {
    * its detail; a `warning` or an `error` stays until it's closed.
    */
   toast(message: string | PluginToast): Promise<void>;
+  /**
+   * Its settings as the user kept them in its settings dialog (Settings ›
+   * Plugins), every field of its manifest's `settings` (a default where
+   * unset); a `file`'s is the picked file's text, '' when none is picked.
+   */
+  settings(): Promise<PluginSettingValues>;
+  /**
+   * What it keeps of its own, by key, over restarts (a counter, the last
+   * run): JSON values, up to 64 KB in all, kept where its settings are
+   * (`settingsScope`). Not the user's data: never shown, gone when the
+   * app's data is.
+   */
+  data: {
+    get(key: string): Promise<unknown>;
+    /** `null` deletes it. */
+    set(key: string, value: unknown): Promise<void>;
+  };
   files: {
     /**
      * Writes it to the app's exports folder and opens it in the system's
@@ -136,9 +160,21 @@ export type PluginCommandHandler = (
   relay: RelayApi,
 ) => Promise<unknown> | unknown;
 
+/**
+ * A `choice` setting's pages to show in its Preview, by choice: an HTML page
+ * each, drawn with sample data (never the user's). Relay renders them as
+ * pictures with no script and no network, and keeps them until a page
+ * changes. Choices without one aren't shown.
+ */
+export type PluginPreviews = () =>
+  | Record<string, string>
+  | Promise<Record<string, string>>;
+
 /** What a plugin's code exports: a handler per command its manifest names. */
 export interface PluginModule {
   commands: Record<string, PluginCommandHandler>;
+  /** By the key of a `choice` setting with `preview` (docs/plugins.md › Settings). */
+  previews?: Record<string, PluginPreviews>;
 }
 
 /** A plugin's module, typed: `export default definePlugin({ commands: … })`. */

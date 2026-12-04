@@ -33,6 +33,7 @@ import type {
   PluginFileOutcome,
 } from '../../shared/plugins/api';
 import type { PluginManifest } from '../../shared/plugins/manifest';
+import type { PluginSettingValues } from '../../shared/plugins/settings';
 import type { McpWriteCall } from '../db/mcp-requests';
 import { isParams } from '../core/ipc-params';
 import { shouldAsk } from '../../shared/asking';
@@ -73,6 +74,14 @@ export interface PluginBridgeDeps {
   openFile(file: PluginFile): Promise<string>;
   /** Asks where to save it; the path, or null when cancelled. */
   saveFile(file: PluginFile): Promise<string | null>;
+  /** Its settings as `relay.settings()` answers them: a `file`'s as its text. */
+  settings(): Promise<PluginSettingValues>;
+  /** What it keeps of its own, by key (`relay.data`). */
+  data: {
+    get(key: string): unknown;
+    /** Throws when it's past `PLUGIN_DATA_LIMIT` in all. */
+    set(key: string, value: unknown): void;
+  };
 }
 
 /** How the user decided a plugin's asked write. */
@@ -99,10 +108,24 @@ export function cleanFileName(name: unknown): string {
 
 function fileOf(raw: unknown): PluginFile {
   if (!isParams(raw)) throw new Error('A file is { name, contents }.');
-  const { name, contents } = raw as { name?: unknown; contents?: unknown };
+  const { name, contents, as } = raw as {
+    name?: unknown;
+    contents?: unknown;
+    as?: unknown;
+  };
   if (typeof contents !== 'string')
     throw new Error('A file’s contents must be text.');
-  return { name: cleanFileName(name), contents };
+  if (as === undefined) return { name: cleanFileName(name), contents };
+  if (as !== 'pdf') throw new Error('A file’s `as` is `pdf` or none.');
+  const cleaned = cleanFileName(name).replace(/\.[^.]*$/, '');
+  return { name: `${cleaned || 'export'}.pdf`, contents, as };
+}
+
+/** A key of what a plugin keeps: text, up to 200 characters. */
+function dataKey(key: unknown): string {
+  if (typeof key !== 'string' || !key.trim() || key.length > 200)
+    throw new Error('A key of relay.data is text, up to 200 characters.');
+  return key;
 }
 
 /** An asked write as its review names it: "move issue now (PAY-1)". */
@@ -253,6 +276,20 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
       case 'files.save': {
         needsFile('save');
         return save(fileOf(args[0]));
+      }
+      case 'settings': {
+        needs('read', 'read its settings');
+        return deps.settings();
+      }
+      case 'data.get': {
+        needs('read', 'read what it keeps');
+        return deps.data.get(dataKey(args[0])) ?? null;
+      }
+      case 'data.set': {
+        needs('read', 'keep anything');
+        const [key, value = null] = args;
+        deps.data.set(dataKey(key), value);
+        return undefined;
       }
       default:
         throw new Error(`Unknown call: ${String(method)}`);

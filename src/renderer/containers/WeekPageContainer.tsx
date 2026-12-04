@@ -22,6 +22,7 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
 import { draftStepTool } from '../view-models/timesheetDraft';
+import { PLUGIN_MENU_PRIORITY } from '../view-models/plugins';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
 
@@ -131,6 +132,7 @@ export function WeekPageContainer() {
           draftsOpen={draftsMenu.open}
           draftsButtonRef={draftsMenu.buttonRef}
           pluginActions={plugins.actions}
+          pluginMenuPriority={PLUGIN_MENU_PRIORITY}
           onPluginAction={plugins.run}
           // The step you're on: Create drafts, else Accept N (draftStepTool).
           tools={[

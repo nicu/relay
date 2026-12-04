@@ -31,6 +31,7 @@ Every store (docs/commands.md › Stores): main owns each value, windows read it
 - `outbox`
 - `playbooks`
 - `plugins.list`
+- `plugins.settings`
 - `setup.flow`
 - `sync.status`
 - `tabs`

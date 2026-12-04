@@ -1,0 +1,307 @@
+{
+  "id": "invoice",
+  "name": "Invoice",
+  "version": "1.0.0",
+  "description": "Bills the whole month of the day, week or month the Timesheet shows: the hours logged at your hourly rate, with VAT, as a printable invoice.",
+  "access": "read",
+  "files": ["open", "save"],
+  "commands": [
+    {
+      "name": "make",
+      "title": "Make invoice for Timesheet month",
+      "palette": "calendar",
+      "effect": "read",
+      "input": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A day in the month to bill, as YYYY-MM-DD (2026-11-27)."
+          }
+        },
+        "required": ["date"]
+      }
+    }
+  ],
+  "contributions": [
+    {
+      "slot": "timesheet.header",
+      "command": "make",
+      "title": "Make invoice",
+      "icon": "receipt",
+      "priority": "low"
+    }
+  ],
+  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count.",
+  "settings": [
+    {
+      "key": "issuer.name",
+      "label": "Name",
+      "group": "From",
+      "kind": "text",
+      "required": true,
+      "placeholder": "Your Company SRL",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.address",
+      "label": "Address",
+      "group": "From",
+      "kind": "multiline",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.vatId",
+      "label": "VAT or tax id",
+      "group": "From",
+      "kind": "text",
+      "placeholder": "RO12345678",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.registrationNo",
+      "label": "Trade register number",
+      "group": "From",
+      "kind": "text",
+      "placeholder": "J40/1234/2020",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.email",
+      "label": "Email",
+      "group": "From",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.bank",
+      "label": "Bank",
+      "group": "From",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.iban",
+      "label": "IBAN",
+      "group": "From",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "issuer.swift",
+      "label": "SWIFT / BIC",
+      "group": "From",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "client.name",
+      "label": "Name",
+      "group": "Bill to",
+      "kind": "text",
+      "required": true,
+      "tab": "Details"
+    },
+    {
+      "key": "client.address",
+      "label": "Address",
+      "group": "Bill to",
+      "kind": "multiline",
+      "tab": "Details"
+    },
+    {
+      "key": "client.vatId",
+      "label": "VAT or tax id",
+      "group": "Bill to",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "client.registrationNo",
+      "label": "Trade register number",
+      "group": "Bill to",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "client.email",
+      "label": "Email",
+      "group": "Bill to",
+      "kind": "text",
+      "tab": "Details"
+    },
+    {
+      "key": "currency",
+      "label": "Currency",
+      "group": "Billing",
+      "kind": "text",
+      "required": true,
+      "default": "USD",
+      "placeholder": "USD",
+      "tab": "Details"
+    },
+    {
+      "key": "rate",
+      "label": "Hourly rate",
+      "group": "Billing",
+      "kind": "number",
+      "required": true,
+      "description": "Per hour, in the currency, before VAT.",
+      "tab": "Details"
+    },
+    {
+      "key": "description",
+      "label": "Line",
+      "group": "Billing",
+      "kind": "text",
+      "default": "Services per contract",
+      "tab": "Details"
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "group": "Billing",
+      "kind": "text",
+      "default": "hours",
+      "tab": "Details"
+    },
+    {
+      "key": "vatRate",
+      "label": "VAT rate (%)",
+      "group": "Billing",
+      "kind": "number",
+      "default": 0,
+      "tab": "Details"
+    },
+    {
+      "key": "vatNote",
+      "label": "When there’s no VAT",
+      "group": "Billing",
+      "kind": "text",
+      "placeholder": "Reverse charge, Art. 331(2)(c)",
+      "description": "Shown in the VAT column when the VAT rate is 0.",
+      "tab": "Details"
+    },
+    {
+      "key": "numberPattern",
+      "label": "Number",
+      "group": "Invoice",
+      "kind": "text",
+      "required": true,
+      "default": "INV-{YYYY}-{seq:3}",
+      "description": "{YYYY} and {MM} of the month billed, {seq} the invoice’s place in the sequence, {seq:3} padded to 3 digits.",
+      "tab": "Details"
+    },
+    {
+      "key": "nextNumber",
+      "label": "Next number",
+      "group": "Invoice",
+      "kind": "number",
+      "default": 1,
+      "description": "The {seq} of the next month invoiced: Relay counts on from the last one, or from here when this is higher. A month made again keeps its number.",
+      "tab": "Details"
+    },
+    {
+      "key": "dueDays",
+      "label": "Due after (days)",
+      "group": "Invoice",
+      "kind": "number",
+      "default": 30,
+      "tab": "Details"
+    },
+    {
+      "key": "dateFormat",
+      "label": "Dates",
+      "group": "Invoice",
+      "kind": "choice",
+      "choices": ["YYYY-MM-DD", "DD.MM.YYYY", "MM/DD/YYYY"],
+      "default": "YYYY-MM-DD",
+      "tab": "Details"
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "group": "Notes",
+      "kind": "multiline",
+      "tab": "Details"
+    },
+    {
+      "key": "paymentTerms",
+      "label": "Payment terms",
+      "group": "Notes",
+      "kind": "multiline",
+      "placeholder": "Payment within 30 days by bank transfer.",
+      "tab": "Details"
+    },
+    {
+      "key": "format",
+      "label": "Format",
+      "group": "Template",
+      "kind": "choice",
+      "choices": ["PDF", "HTML"],
+      "default": "PDF",
+      "description": "HTML opens the filled page in your browser: handy while you edit a template.",
+      "tab": "Template"
+    },
+    {
+      "key": "template",
+      "label": "Template",
+      "group": "Template",
+      "kind": "choice",
+      "choices": [
+        "Modern",
+        "Classic",
+        "Bold",
+        "Minimal",
+        "Ledger",
+        "Your own (template.html)"
+      ],
+      "default": "Modern",
+      "preview": true,
+      "tab": "Template"
+    },
+    {
+      "key": "templateFile",
+      "label": "Your own template",
+      "group": "Template",
+      "kind": "file",
+      "description": "Pick “Your own (template.html)” above and put your HTML page in this plugin’s folder as template.html (Open folder). Filled by name: {{name}} is its value, {{#name}}…{{/name}} shows only when it has one. Scripts and links to the web don’t run. To start from one of Relay’s, make an invoice with it and Format on HTML, and copy that.",
+      "names": {
+        "issuer.name": "Your name or company",
+        "issuer.address": "Your address",
+        "issuer.vatId": "Your VAT or tax id",
+        "issuer.registrationNo": "Your trade register number",
+        "issuer.email": "Your email",
+        "issuer.bank": "Your bank",
+        "issuer.iban": "Your IBAN",
+        "issuer.swift": "Your bank’s SWIFT / BIC",
+        "client.name": "Who you bill",
+        "client.address": "Their address",
+        "client.vatId": "Their VAT or tax id",
+        "client.registrationNo": "Their trade register number",
+        "client.email": "Their email",
+        "invoice.number": "The invoice number (INV-2026-007)",
+        "invoice.issueDate": "The day it’s issued",
+        "invoice.dueDate": "The day it’s due",
+        "invoice.month": "The month billed (November 2026)",
+        "invoice.currency": "The currency (USD)",
+        "line.description": "The line’s text",
+        "line.unit": "The line’s unit (hours)",
+        "line.quantity": "The hours logged in the month (120.5)",
+        "line.unitPrice": "The hourly rate (30.00)",
+        "line.value": "Hours × rate (3615.00)",
+        "line.vat": "The line’s VAT, or the VAT note when there’s none",
+        "vat.rate": "The VAT rate (19%)",
+        "vat.note": "The VAT note (Reverse charge…)",
+        "subtotal": "The value before VAT",
+        "vatTotal": "The VAT",
+        "total": "What’s to pay",
+        "notes": "Your notes",
+        "paymentTerms": "Your payment terms"
+      },
+      "file": "template.html",
+      "tab": "Template"
+    }
+  ],
+  "settingsScope": "workspace"
+}

@@ -109,6 +109,16 @@ describe('installedPlugins', () => {
     expect(installedCode(walk)).toBe(CODE);
   });
 
+  it('passes over a built-in plugin’s folder of files (its template)', () => {
+    const dir = temp();
+    folder(dir, 'invoice', {});
+    writeFileSync(path.join(dir, 'invoice', 'template.html'), '<p>x</p>');
+    expect(installedPlugins(dir, new Set(['invoice']))).toEqual({
+      plugins: [],
+      problems: [],
+    });
+  });
+
   it('has none while the folder is missing', () => {
     expect(installedPlugins(path.join(temp(), 'plugins'), none)).toEqual({
       plugins: [],

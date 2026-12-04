@@ -3,7 +3,7 @@
 // folder (Settings › Plugins › Open folder); Relay reads each from there.
 // Electron-free: reading and checking only.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { errorMessage } from '../../shared/errors';
 import {
@@ -54,7 +54,8 @@ export function readPluginFolder(
 /**
  * The plugins in `dir`, one folder each, by any name. A folder that doesn't
  * read as a plugin, or holds an id another folder already has, is left out
- * and said in `problems`.
+ * and said in `problems`; one named for a built-in plugin, with no manifest,
+ * holds that plugin's files, and is passed over.
  */
 export function installedPlugins(
   dir: string,
@@ -73,6 +74,9 @@ export function installedPlugins(
   const problems: string[] = [];
   for (const name of names) {
     const folder = path.join(dir, name);
+    // Relay's own plugin's folder, its files (a template): not one to load.
+    if (builtInIds.has(name) && !existsSync(path.join(folder, MANIFEST_FILE)))
+      continue;
     try {
       const manifest = readPluginFolder(folder, builtInIds);
       const other = plugins.find((one) => one.manifest.id === manifest.id);

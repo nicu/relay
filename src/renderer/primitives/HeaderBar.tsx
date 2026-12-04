@@ -15,6 +15,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { GhostButton } from './GhostButton';
 import { Icon, type IconName } from './Icon';
 import { ToolButton } from './ToolButton';
 import { testAttrs, testPart, type TestId } from './testId';
@@ -225,7 +226,10 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
       },
     ];
   }
-  const buttons = [...item.querySelectorAll<HTMLButtonElement>('button')];
+  // A HeaderMenu's own button stays out: its items are rows of their own.
+  const buttons = [
+    ...item.querySelectorAll<HTMLButtonElement>('button'),
+  ].filter((button) => !button.closest('[data-fold-trigger]'));
   if (buttons.length === 0) {
     return item.querySelector('[role="separator"]')
       ? [{ separator: true }]
@@ -252,6 +256,87 @@ function tidy(entries: HeaderMenuEntry[]): HeaderMenuEntry[] {
       (index > 0 &&
         index < entries.length - 1 &&
         !('separator' in entries[index + 1])),
+  );
+}
+
+/** One of a `HeaderMenu`'s rows. */
+export interface HeaderMenuItem {
+  testId?: TestId;
+  icon?: IconName;
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/**
+ * A header button that drops a menu of `items` under itself (the
+ * Timesheet's Export). Folded into the ⋯, its items are rows of the ⋯'s own
+ * menu, not a submenu. Each item is a real button too, out of sight, so the
+ * ⋯ and tests press the same thing the menu does.
+ */
+export function HeaderMenu({
+  testId,
+  icon,
+  label,
+  items,
+}: {
+  testId?: TestId;
+  icon?: IconName;
+  label: string;
+  items: HeaderMenuItem[];
+}) {
+  const headerMenu = useContext(HeaderMenuContext);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // A second press closes it, as the ⋯ does.
+  const press = () => {
+    if (open) {
+      headerMenu.close();
+      return;
+    }
+    const button = buttonRef.current;
+    if (!button) return;
+    setOpen(true);
+    void headerMenu
+      .open(
+        items.map((item) => ({
+          label: item.label,
+          lead: item.icon ? <Icon name={item.icon} size="sm" /> : undefined,
+          enabled: !item.disabled,
+          run: item.onClick,
+        })),
+        button,
+      )
+      .finally(() => setOpen(false));
+  };
+  return (
+    <span>
+      <span data-fold-trigger>
+        <GhostButton
+          testId={testId}
+          icon={icon}
+          label={label}
+          popup="menu"
+          pressed={open}
+          buttonRef={buttonRef}
+          onClick={press}
+        />
+      </span>
+      <span hidden>
+        {items.map((item) => (
+          <button
+            key={item.label}
+            {...testAttrs(item.testId, 'button', item.label)}
+            type="button"
+            data-icon={item.icon}
+            disabled={item.disabled}
+            onClick={item.onClick}
+          >
+            {item.label}
+          </button>
+        ))}
+      </span>
+    </span>
   );
 }
 

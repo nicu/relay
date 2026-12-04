@@ -12,7 +12,8 @@ import { ON_OFF } from '../view-models/settingsPage';
  * Settings › Plugins' list (docs/plugins.md › Installed plugins): those
  * Relay ships, then each in the plugins folder, with what it does and asks
  * for, On or Off (On grants what its manifest asks; docs/security.md ›
- * Access), and Restart once it stopped. Every one is off until turned on.
+ * Access), Settings… when it has settings (its dialog), and Restart once
+ * it stopped. Every one is off until turned on.
  * Widening a level asks in main's own dialog first (`askFromWindow`).
  */
 export function SettingsPluginListContainer() {
@@ -37,15 +38,26 @@ export function SettingsPluginListContainer() {
           }
         />
       ),
-      actions: view.stopped
-        ? [
-            {
-              label: 'Restart',
-              onClick: () =>
-                void runCommand('plugins.restart', { plugin: view.id }),
-            },
-          ]
-        : [],
+      actions: [
+        ...(plugin.manifest.settings.length
+          ? [
+              {
+                label: 'Settings…',
+                onClick: () =>
+                  void runCommand('plugins.settings', { plugin: view.id }),
+              },
+            ]
+          : []),
+        ...(view.stopped
+          ? [
+              {
+                label: 'Restart',
+                onClick: () =>
+                  void runCommand('plugins.restart', { plugin: view.id }),
+              },
+            ]
+          : []),
+      ],
     };
   });
   return <SettingsListPresenter empty="No plugins yet." items={items} />;

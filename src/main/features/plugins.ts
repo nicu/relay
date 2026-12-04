@@ -4,8 +4,9 @@
 // commands, each plugin in its own utility process (plugins/host.ts) behind
 // the bridge that checks its every call (plugins/bridge.ts).
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { app, BrowserWindow, utilityProcess } from 'electron';
 import { pickToSave } from '../outbound/dialogs';
@@ -17,9 +18,18 @@ import {
   type PluginManifest,
 } from '../../shared/plugins/manifest';
 import type { PluginFile, PluginMoveAsks } from '../../shared/plugins/api';
+import {
+  cleanPluginSettings,
+  missingSettings,
+  PLUGIN_DATA_LIMIT,
+  pluginSettings,
+  settingName,
+  type PluginSettingValues,
+} from '../../shared/plugins/settings';
 import { isEqual } from '../../shared/equal';
 import worklogsCsv from '../../../examples/worklogs-csv/plugin.json';
 import statusWalk from '../../../examples/status-walk/plugin.json';
+import invoice from '../../../examples/invoice/plugin.json';
 import type { AppContext } from '../core/context';
 import { errorRefs } from '../errors/log';
 import type { Write } from '../data/mutations';
@@ -35,6 +45,7 @@ import {
 } from '../plugins/host';
 import { errorMessage } from '../../shared/errors';
 import { builtPluginCode } from '../plugins/built';
+import { pagePicture, printPdf } from '../windows/print-pdf';
 import {
   installedCode,
   installedPlugins,
@@ -60,11 +71,23 @@ const moveAsksOf = (result: unknown) => {
     : null;
 };
 
+/** The biggest file a `file` setting hands a plugin. */
+const MAX_SETTING_FILE = 1024 * 1024;
+
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
-const BUILT_IN: unknown[] = [worklogsCsv, statusWalk];
+const BUILT_IN: unknown[] = [worklogsCsv, statusWalk, invoice];
 
 export function registerPlugins(
-  { commands, stores, outbound, errors: errorLog, scope, db }: AppContext,
+  {
+    commands,
+    stores,
+    outbound,
+    errors: errorLog,
+    scope,
+    db,
+    settings,
+    appSettings,
+  }: AppContext,
   deps: {
     queries: Queries;
     write: Write;
@@ -110,6 +133,12 @@ export function registerPlugins(
     if (!dir) throw new Error(`${id} is no longer in the plugins folder.`);
     return dir;
   };
+  /**
+   * Where a plugin's `file` settings are: an installed one's own folder; a
+   * built-in's, its id's folder in the plugins folder.
+   */
+  const filesOf = (id: string) =>
+    builtInIds.has(id) ? path.join(installedDir, id) : folderOf(id);
   /** Commands running now, each with the issue it runs on (the status button's spinner). */
   const running: { plugin: string; command: string; key: string | null }[] = [];
   const errors = new Map<string, string>();
@@ -134,10 +163,85 @@ export function registerPlugins(
   stores.define('plugins.list', list());
   const publish = () => stores.set('plugins.list', list());
 
+  // Each plugin's settings (its dialog, Settings › Plugins) and what it
+  // keeps of its own (`relay.data`), both where its manifest says
+  // (`settingsScope`): app.db, or the open account's database (this runs
+  // again for each account opened).
+  const keptIn = (manifest: PluginManifest) =>
+    manifest.settingsScope === 'workspace' ? settings : appSettings;
+  const kept = () =>
+    Object.fromEntries(
+      manifests.flatMap((manifest) => {
+        const values = keptIn(manifest).get('plugins.settings')?.[manifest.id];
+        return values ? [[manifest.id, values]] : [];
+      }),
+    );
+  stores.define('plugins.settings', kept());
+  const storedSettings = (plugin: string) =>
+    stores.get('plugins.settings')[plugin];
+  /**
+   * Its settings as the plugin gets them: a `file`'s as the text of that
+   * file in its folder, '' while it isn't there.
+   */
+  const settingsFor = async (
+    manifest: PluginManifest,
+  ): Promise<PluginSettingValues> => {
+    const values = pluginSettings(manifest, storedSettings(manifest.id));
+    for (const field of manifest.settings) {
+      if (field.kind !== 'file' || !field.file) continue;
+      const file = path.join(filesOf(manifest.id), field.file);
+      values[field.key] = '';
+      try {
+        if ((await stat(file)).size > MAX_SETTING_FILE)
+          throw new Error('it’s over 1 MB');
+        values[field.key] = await readFile(file, 'utf8');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw new Error(
+          `${manifest.name} can’t read ${field.file} in its folder: ${errorMessage(error)}.`,
+        );
+      }
+    }
+    return values;
+  };
+  const dataOf = (manifest: PluginManifest) =>
+    keptIn(manifest).get('plugins.data')?.[manifest.id] ?? {};
+  const keepData = (manifest: PluginManifest, key: string, value: unknown) => {
+    const kept = { ...dataOf(manifest) };
+    if (value === null) delete kept[key];
+    else kept[key] = value;
+    if (JSON.stringify(kept).length > PLUGIN_DATA_LIMIT)
+      throw new Error(
+        `What a plugin keeps is at most ${PLUGIN_DATA_LIMIT / 1024} KB.`,
+      );
+    const where = keptIn(manifest);
+    where.set('plugins.data', {
+      ...where.get('plugins.data'),
+      [manifest.id]: kept,
+    });
+  };
+  const manifestOf = (plugin: string) => {
+    const manifest = manifests.find((one) => one.id === plugin);
+    if (!manifest) throw new Error(`No plugin ${plugin}.`);
+    return manifest;
+  };
+
+  commands.handle('plugins.saveSettings', ({ plugin, values }) => {
+    const manifest = manifestOf(plugin);
+    const where = keptIn(manifest);
+    where.set('plugins.settings', {
+      ...where.get('plugins.settings'),
+      [plugin]: cleanPluginSettings(manifest, values),
+    });
+    stores.set('plugins.settings', kept());
+  });
   const exportsDir = (plugin: string) =>
     path.join(app.getPath('userData'), 'exports', plugin);
   // A plugin has no window: the dialog is the focused one's sheet. The
   // file goes through outbound, so demo mode records it instead.
+  /** What's written: its text, or the PDF its page prints to. */
+  const contentOf = (file: PluginFile) =>
+    file.as === 'pdf' ? printPdf(file.contents) : file.contents;
   const saveFile = async (file: PluginFile) => {
     const filePath = await pickToSave(
       { defaultPath: file.name },
@@ -145,7 +249,7 @@ export function registerPlugins(
     );
     if (!filePath) return null;
     await outbound.writeFiles([
-      { path: filePath, content: file.contents, mode: 0o644 },
+      { path: filePath, content: await contentOf(file), mode: 0o644 },
     ]);
     return filePath;
   };
@@ -241,11 +345,16 @@ export function registerPlugins(
       openFile: async (file) => {
         const target = path.join(exportsDir(manifest.id), file.name);
         await outbound.writeFiles([
-          { path: target, content: file.contents, mode: 0o644 },
+          { path: target, content: await contentOf(file), mode: 0o644 },
         ]);
         return outbound.openPath(target);
       },
       saveFile,
+      settings: () => settingsFor(manifest),
+      data: {
+        get: (key) => dataOf(manifest)[key],
+        set: (key, value) => keepData(manifest, key, value),
+      },
     });
     const host = createPluginHost({
       plugin: manifest.id,
@@ -274,6 +383,46 @@ export function registerPlugins(
     return host;
   };
 
+  // A choice setting's previews (its dialog's Preview): the plugin draws
+  // each choice's page with sample data; each page is drawn as a picture
+  // once and kept by what's on it, so a changed template draws again.
+  const previewsDir = (plugin: string) =>
+    path.join(app.getPath('userData'), 'previews', plugin);
+  commands.handle('plugins.previews', async ({ plugin, key }) => {
+    const manifest = manifestOf(plugin);
+    const field = manifest.settings.find(
+      (one) => one.key === key && one.preview,
+    );
+    if (!field) throw new Error(`${manifest.name} has no previews of ${key}.`);
+    if (accessOf(manifest) === 'off')
+      throw new Error(
+        `${manifest.name} is off: turn it on in Settings › Plugins.`,
+      );
+    const pages = (await hostOf(manifest).run(`preview:${key}`, {
+      params: null,
+      origin: 'window',
+    })) as Record<string, unknown> | null;
+    const previews: { choice: string; image: string }[] = [];
+    for (const choice of field.choices ?? []) {
+      const html = pages?.[choice];
+      if (typeof html !== 'string' || !html.trim()) continue;
+      const name = createHash('sha256').update(html).digest('hex').slice(0, 32);
+      const file = path.join(previewsDir(manifest.id), `${name}.png`);
+      let png: Uint8Array;
+      try {
+        png = await readFile(file);
+      } catch {
+        png = await pagePicture(html);
+        await outbound.writeFiles([{ path: file, content: png, mode: 0o644 }]);
+      }
+      previews.push({
+        choice,
+        image: `data:image/png;base64,${Buffer.from(png).toString('base64')}`,
+      });
+    }
+    return { previews };
+  });
+
   commands.handle(
     'plugins.run',
     async ({ command, params, context, origin, resume }, from) => {
@@ -290,6 +439,29 @@ export function registerPlugins(
           `${manifest.name} stopped: restart it in Settings › Plugins.`,
         );
       const byWindow = !!from.window && origin !== 'tool';
+      // Not set up yet: from a window, its settings dialog, and once saved
+      // this same run; from anywhere else, it says so.
+      const missing = missingSettings(manifest, storedSettings(manifest.id));
+      if (missing.length) {
+        if (!byWindow)
+          throw new Error(
+            `${manifest.name} isn’t set up yet: open its settings in Relay (Settings › Plugins).`,
+          );
+        void commands.run(
+          'plugins.settings',
+          {
+            plugin: manifest.id,
+            then: {
+              call: {
+                id: 'plugins.run',
+                params: { command, params, context, origin },
+              },
+            },
+          },
+          from.window,
+        );
+        return { needsSetup: missing.map(settingName) };
+      }
       if (byWindow) {
         windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
         const title =
@@ -423,9 +595,12 @@ export function registerPlugins(
   });
 
   // Settings › Plugins › Open folder: where plugins are copied to add them.
-  commands.handle('plugins.openFolder', async () => {
-    mkdirSync(installedDir, { recursive: true });
-    const failed = await outbound.openPath(installedDir);
+  // The plugins folder, or one plugin's there (its `file` settings).
+  commands.handle('plugins.openFolder', async (params) => {
+    const plugin = params?.plugin;
+    const dir = plugin ? filesOf(manifestOf(plugin).id) : installedDir;
+    mkdirSync(dir, { recursive: true });
+    const failed = await outbound.openPath(dir);
     if (failed) throw new Error(failed);
   });
 

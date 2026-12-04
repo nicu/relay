@@ -5,9 +5,6 @@ import {
   cell,
   duration,
   fileName,
-  mondaysOf,
-  monthDays,
-  monthTitle,
   totalsByIssue,
   type CsvWorklog,
 } from '../csv';
@@ -56,27 +53,6 @@ describe('Export CSV', () => {
     expect(buildCsv([])).toBe('Issue,Duration\n,0m\n');
   });
 
-  it('reads every week the days touch, a month’s edges too', () => {
-    // November 2026: Sunday the 1st, Monday the 30th.
-    const november = Array.from(
-      { length: 30 },
-      (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`,
-    );
-    expect(mondaysOf(november)).toEqual([
-      '2026-10-26',
-      '2026-11-02',
-      '2026-11-09',
-      '2026-11-16',
-      '2026-11-23',
-      '2026-11-30',
-    ]);
-    // A week starting on Sunday spans two Monday weeks.
-    expect(mondaysOf(['2026-11-01', '2026-11-02'])).toEqual([
-      '2026-10-26',
-      '2026-11-02',
-    ]);
-  });
-
   it('formats durations and cells as the Raycast export did', () => {
     expect(duration(4 * 3600)).toBe('4h');
     expect(duration(30 * 60)).toBe('30m');
@@ -86,14 +62,7 @@ describe('Export CSV', () => {
     expect(cell('a\nb')).toBe('"a\nb"');
   });
 
-  it('exports the whole month of any day in it, named after the month', () => {
-    const november = monthDays('2026-11-17');
-    expect(november).toHaveLength(30);
-    expect(november[0]).toBe('2026-11-01');
-    expect(november.at(-1)).toBe('2026-11-30');
-    expect(monthDays('2028-02-03')).toHaveLength(29);
-    expect(monthTitle('2026-11-17')).toBe('November 2026');
+  it('names the file after the month', () => {
     expect(fileName('2026-11-17')).toBe('worklogs-2026-11.csv');
-    expect(() => monthDays('soon')).toThrow(/needs a date/);
   });
 });

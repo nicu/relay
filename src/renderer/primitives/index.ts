@@ -35,7 +35,9 @@ export { GridHeaderCell } from './GridHeaderCell';
 export {
   HeaderBar,
   HeaderItem,
+  HeaderMenu,
   HeaderMenuContext,
+  type HeaderMenuItem,
   type HeaderMenuEntry,
 } from './HeaderBar';
 export { Icon, type IconName } from './Icon';

@@ -29,6 +29,9 @@ export type DecisionRequest =
   | { mode: 'add'; draft: DecisionDraft }
   | { mode: 'edit'; decision: Decision };
 
+/** A plugin's settings dialog (`plugins.settings`): which, and what runs once saved. */
+export type PluginSettingsRequest = CommandParams<'plugins.settings'>;
+
 /** A move the dialog makes (`issues.moveWithFields`). */
 export type MoveRequest = CommandParams<'issues.moveWithFields'>;
 

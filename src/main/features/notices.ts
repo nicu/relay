@@ -22,11 +22,15 @@ import { runInMainWindow } from '../windows/open-main';
 
 /**
  * Why the system didn't show a notification, in words: macOS's "not allowed"
- * (`UNErrorDomain` 1) says where to allow it; anything else as it said it.
+ * (`UNErrorDomain` 1) says where to allow it, or, for a development build
+ * (`npm start`, Electron signed ad hoc, which macOS never asks about), how to
+ * sign it; anything else as it said it.
  */
-export function refusal(title: string, error: string) {
+export function refusal(title: string, error: string, packaged = true) {
   if (/UNErrorDomain error 1\b/.test(error))
-    return `macOS doesn’t allow notifications from this app, so “${title}” didn’t show. Allow them in System Settings › Notifications (a development build, npm start, is listed as Electron).`;
+    return packaged
+      ? `macOS doesn’t allow notifications from Relay, so “${title}” didn’t show. Allow them in System Settings › Notifications.`
+      : `macOS doesn’t allow notifications from this development build, so “${title}” didn’t show: it refuses ad-hoc-signed Electron without asking. Sign it with an Apple Development certificate (docs/plans/notifications.md › Development build on macOS).`;
   return `The system didn’t show the notification “${title}”: ${error}`;
 }
 
@@ -45,6 +49,8 @@ export function registerNotices(
       on(event: 'lock-screen' | 'unlock-screen', listener: () => void): void;
     };
     now?: () => number;
+    /** A packaged build, not `npm start` (how a refusal says to fix it). */
+    packaged?: boolean;
   },
 ) {
   const { commands, stores, outbound } = context;
@@ -138,7 +144,7 @@ export function registerNotices(
           source: 'notification',
           key: notice.issueKey ?? null,
           command: 'notify.post',
-          message: refusal(notice.title, error),
+          message: refusal(notice.title, error, deps.packaged),
           ref: errorRefs.notification,
         }),
       onAction: (index) => {

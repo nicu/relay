@@ -181,12 +181,15 @@ describe('notify.post', () => {
 
 describe('a notification the system refused', () => {
   it('says where to allow it when macOS doesn’t, else as the system said', () => {
-    expect(
-      refusal(
-        'Start work on INS-7?',
-        'The operation couldn’t be completed. (UNErrorDomain error 1.)',
-      ),
-    ).toContain('Allow them in System Settings › Notifications');
+    const notAllowed =
+      'The operation couldn’t be completed. (UNErrorDomain error 1.)';
+    expect(refusal('Start work on INS-7?', notAllowed)).toContain(
+      'Allow them in System Settings › Notifications',
+    );
+    // `npm start`: macOS never asks an ad-hoc-signed Electron, so it says how to sign it.
+    expect(refusal('Start work on INS-7?', notAllowed, false)).toContain(
+      'Development build on macOS',
+    );
     expect(refusal('X', 'Something else.')).toBe(
       'The system didn’t show the notification “X”: Something else.',
     );

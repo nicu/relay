@@ -86,7 +86,26 @@ Whatever asks for the user's decision shows the moment it arrives, never left to
 
 Construction's steps are walked by status routes as they are; nothing here is specific to one workflow.
 
-**A notification the system refused** (Electron's `failed`, macOS and Windows) is on the Errors page (source Notification): macOS's "not allowed" (`UNErrorDomain` 1) says where to allow it, and that `npm start` posts as Electron. macOS keeps a notification on screen only with Relay's Alert Style set to Persistent; the app can't ask for it per notification.
+**A notification the system refused** (Electron's `failed`, macOS and Windows) is on the Errors page (source Notification): macOS's "not allowed" (`UNErrorDomain` 1) says where to allow it, or, from `npm start`, how to sign the development build (below). macOS keeps a notification on screen only with Relay's Alert Style set to Persistent; the app can't ask for it per notification.
+
+### Development build on macOS
+
+`npm start` runs `node_modules/electron/dist/Electron.app`, which ships signed ad hoc. macOS refuses notifications to an ad-hoc-signed app without asking (`UNErrorDomain` 1), and never lists it in System Settings › Notifications, so there is nothing to allow. Sign it once with an Apple Development certificate:
+
+1. Xcode › Settings › Accounts: add your Apple ID (a free one does), pick its team, **Manage Certificates…** › **+** › **Apple Development**.
+2. The certificate is issued by Apple's **WWDR G3** intermediate; without it in the keychain the certificate isn't a valid identity. Install it if `security find-identity -v -p codesigning` shows none: open https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer.
+3. Quit any running dev build (closing its window keeps it running), then sign:
+
+   ```sh
+   codesign --force --deep --sign "Apple Development" node_modules/electron/dist/Electron.app
+   codesign -dvv node_modules/electron/dist/Electron.app 2>&1 | grep Authority
+   ```
+
+   The second line shows the chain: your certificate, Apple Worldwide Developer Relations, Apple Root CA.
+
+4. `npm start`. The first notification shows, and the app is listed as **Electron** (`com.github.Electron`) in System Settings › Notifications.
+
+An `npm install` that replaces Electron undoes the signature; sign it again.
 
 ## Phases
 

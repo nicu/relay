@@ -161,6 +161,7 @@ export function openAccount(base: AppBase): AccountContext {
     registerNotices(context, {
       window: windowFocus,
       history: repositoriesOf(db).notifications,
+      packaged: app.isPackaged,
       power: {
         on: (event, listener) =>
           context.scope.on(powerMonitor, event, listener),

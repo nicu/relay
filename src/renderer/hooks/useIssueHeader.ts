@@ -14,7 +14,6 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import type { IssueHeaderView, IssueSize } from '../view-models/issueHeader';
 import { pinTool } from '../view-models/issuePanel';
 import { runCommand } from './useCommands';
-import { useIssueLabels } from './useIssueLabels';
 import { useIssueLinks } from './useIssueLinks';
 import { draftActions, useTimerToggle } from './useIssueActions';
 import { usePanelToggle } from './usePanelToggle';
@@ -45,7 +44,6 @@ export function useIssueHeader(
 ): IssueHeaderView {
   const details = useIssueDetails(issueKey).data;
   const issue = details?.issue ?? known;
-  const labels = useIssueLabels(issueKey, issue, details);
   const { shortcutFor } = usePlatform();
   const linkFor = useIssueLinks();
   const timer = useTimerToggle(issueKey, from);
@@ -91,9 +89,6 @@ export function useIssueHeader(
       },
       parent: parent && { key: parent.key, link: linkFor(parent.key) },
     }),
-    // Its page has room for them; beside a list they're the chips' row.
-    // An epic's page heads itself with them (its top), so not twice.
-    labels: full && !isEpic ? labels : undefined,
     draft: draftActions(issueKey),
     pin: {
       pinned,

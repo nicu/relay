@@ -14,10 +14,6 @@ import {
 import { DECIDE, LEAVE, TOOL } from '../lib/headerPriority';
 import type { IssueHeaderView } from '../view-models/issueHeader';
 import type { IssueViewControls } from '../view-models/issuesView';
-import {
-  AssigneeChipPresenter,
-  StatusChipPresenter,
-} from './IssueLabelsPresenter';
 import { DraftActionsPresenter } from './DraftActionsPresenter';
 import { IssueViewControlsPresenter } from './IssueViewControlsPresenter';
 import { headerPanelToggle } from './PanelTogglePresenter';
@@ -49,7 +45,7 @@ export function IssueHeaderPresenter({
   controls?: IssueViewControls;
 }) {
   if (!view) return <HeaderBar testId="issue-header" dense actions={triage} />;
-  const { type, labels } = view;
+  const { type } = view;
   const keyType = (
     <IssueTypeIcon
       testId="issue-header-type"
@@ -247,14 +243,6 @@ export function IssueHeaderPresenter({
             </span>
           </Crumb>
         </nav>
-        {labels && (
-          <span className={styles.chips}>
-            <StatusChipPresenter status={labels.status} />
-            {labels.assignee && (
-              <AssigneeChipPresenter assignee={labels.assignee} />
-            )}
-          </span>
-        )}
       </span>
     </HeaderBar>
   );

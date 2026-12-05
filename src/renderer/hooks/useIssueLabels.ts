@@ -15,8 +15,8 @@ import { useStatusActions } from './useStatusActions';
 
 /**
  * An issue's chips, shaped once (`issueLabelsView`) for every place that
- * draws them: the issue header's status and assignee, a peek's row under
- * the title, the hover preview. Each opens its field's menu once the
+ * draws them: the row under an issue's title (at both sizes), the
+ * hover preview, an epic's page. Each opens its field's menu once the
  * details are in, by the rail's rule (`fieldChanges`: not a field the
  * issue's edit screen turns down); none before the issue is known.
  */

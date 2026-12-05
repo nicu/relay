@@ -138,23 +138,16 @@ export const issueCard = (page: Page, key: string) =>
   ofIssue(page, 'issue-card', key);
 
 /**
- * What the issue shown says about itself: its title and, beside a list,
- * its chips under it; on its page its status and assignee are its
- * header's (`issue-header`).
+ * What the issue shown says about itself: its title and its chips under
+ * it, at both sizes.
  */
 export const issueHead = (page: Page) => page.getByTestId('issue-panel-header');
-const headChip = (page: Page, id: string) =>
-  issueHead(page)
-    .getByTestId(id)
-    .or(page.getByTestId('issue-header').getByTestId(id));
-export const issueStatus = (page: Page) => headChip(page, 'issue-status');
-export const issueAssignee = (page: Page) => headChip(page, 'issue-assignee');
-/** Its priority: a peek's chip, or the rail's row on its page. */
+export const issueStatus = (page: Page) =>
+  issueHead(page).getByTestId('issue-status');
+export const issueAssignee = (page: Page) =>
+  issueHead(page).getByTestId('issue-assignee');
 export const issuePriority = (page: Page) =>
-  issueHead(page)
-    .getByTestId('issue-priority')
-    // The rail's field: its value, without its label.
-    .or(page.getByTestId('issue-details').getByTestId('issue-priority-value'));
+  issueHead(page).getByTestId('issue-priority');
 
 export const toast = (page: Page) => page.getByTestId('toast-message');
 

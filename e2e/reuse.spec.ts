@@ -299,11 +299,14 @@ test.describe('an issue', () => {
     await page.getByTestId('worklog-block').first().click();
     await read();
     for (const panel of panels) expect(panel).toEqual(panels[0]);
-    // Its own page heads it with the same chips, in its header.
+    // Its own page has the same chips under its title, never in its header.
     await openIssue(page, 'NW-118');
-    const header = page.getByTestId('issue-header');
-    await expect(header.getByTestId('issue-status')).toBeVisible();
-    await expect(header.getByTestId('issue-assignee')).toBeVisible();
+    const head = page.getByTestId('issue-panel-header');
+    await expect(head.getByTestId('issue-status')).toBeVisible();
+    await expect(head.getByTestId('issue-assignee')).toBeVisible();
+    await expect(
+      page.getByTestId('issue-header').getByTestId('issue-status'),
+    ).toHaveCount(0);
   });
 
   test('an issue’s sections and whom it blocks are the same at both sizes', async ({
@@ -382,7 +385,10 @@ test.describe('an issue', () => {
     await ready(page);
     await openIssue(page, 'NW-118');
 
-    await page.getByTestId('issue-header').getByTestId('issue-status').click();
+    await page
+      .getByTestId('issue-panel-header')
+      .getByTestId('issue-status')
+      .click();
     const fromChip = await menuRows(page);
     expect(fromChip).toContain('menu-item-in-review');
     await press(page, 'Escape');
@@ -762,8 +768,7 @@ test.describe('the frame of a page', () => {
     page,
   }) => {
     // The same header (`IssueHeaderPresenter`), its key first, wherever the
-    // issue shows; on its page, where there's room, its status and assignee
-    // too, else the first chips under the title.
+    // issue shows; its chips are under the title, never in it.
     const header = async (root: Locator) => {
       const bar = root.getByTestId('issue-header');
       await expect(bar.getByTestId('issue-header-key')).toBeVisible();
@@ -792,11 +797,12 @@ test.describe('the frame of a page', () => {
     const main = page.getByTestId('window-frame-main');
     const full = await header(main);
     await expect(
-      main.getByTestId('issue-header').getByTestId('issue-status'),
+      main.getByTestId('issue-panel-header').getByTestId('issue-status'),
     ).toBeVisible();
     for (const place of [peek, split, full])
       expect(place.component).toBe(inbox.component);
-    expect(peek.ids).not.toContain('issue-status');
+    for (const place of [peek, full])
+      expect(place.ids).not.toContain('issue-status');
     // Inbox's triage only on Inbox.
     expect(inbox.ids.some((id) => id.startsWith('inbox-detail-'))).toBe(true);
     expect(peek.ids.some((id) => id.startsWith('inbox-detail-'))).toBe(false);

@@ -6,7 +6,7 @@ import type { StatusKind } from '../../shared/workflow';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import type { IssueLinkActions } from '../primitives';
 import type { DraftActions } from './draftActions';
-import type { IssueLabelsView, PinToolView } from './issuePanel';
+import type { PinToolView } from './issuePanel';
 import type { PanelToggleView } from './panelToggle';
 
 /** An issue at the size it shows: beside a list, or as its own page. */
@@ -39,11 +39,6 @@ export interface IssueHeaderView {
     link?: IssueLinkActions & { href: string };
   };
   parent?: { key: string; link: IssueLinkActions & { href: string } };
-  /**
-   * Its page: the status and assignee chips (each opens its menu); beside a
-   * list they lead the chips under the title instead. None until it's known.
-   */
-  labels?: IssueLabelsView;
   draft?: DraftActions;
   pin: { pinned: boolean; look: PinToolView } & IssueHeaderAction;
   /** Start or Stop timer; an epic has none. */

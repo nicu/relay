@@ -187,9 +187,8 @@ function IssueWithDetails({
           page={page}
         />
       }
-      // Its page has the rail (and the header its status and assignee);
-      // beside a list, every chip under the title.
-      labels={!page && labels && <IssueLabelsPresenter view={labels} />}
+      // Every chip under the title, at both sizes.
+      labels={labels && <IssueLabelsPresenter view={labels} />}
       // The place's own reason, then whom it blocks, wherever it's shown.
       reason={
         <>

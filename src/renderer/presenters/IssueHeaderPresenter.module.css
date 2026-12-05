@@ -31,9 +31,8 @@
   flex: none;
 }
 
-/* The trail, then the chips (its page). The trail's names give way down to
-   their least, never past it (the key never does); then the chips are cut,
-   so nothing is ever drawn over the key. */
+/* The trail. Its names give way down to their least, never past it (the
+   key never does), so nothing is ever drawn over the key. */
 .title {
   display: flex;
   align-items: center;
@@ -44,13 +43,4 @@
 .title > .crumbs {
   flex: 0 1 auto;
   min-width: min-content;
-}
-
-.chips {
-  display: inline-flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: var(--sp-4);
-  min-width: 0;
-  overflow: hidden;
 }

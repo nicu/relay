@@ -50,7 +50,9 @@ test('accept a draft to log it, and undo to have the draft back', async ({
 
   await drafts(page).last().click();
   await page.keyboard.press('Space');
-  await page.getByRole('button', { name: 'Accept' }).click();
+  await page
+    .locator('[data-testid="issue-reason-action"][data-action="Accept"]')
+    .click();
 
   await expect(drafts(page)).toHaveCount(count - 1);
   await expect(waiting(page)).toHaveText('1');
@@ -108,7 +110,9 @@ test('the sidebar counts this week’s drafts, and stops when they’re gone', a
   // Accepting one counts one fewer; undo counts it again.
   await drafts(page).last().click();
   await page.keyboard.press('Space');
-  await page.getByRole('button', { name: 'Accept' }).click();
+  await page
+    .locator('[data-testid="issue-reason-action"][data-action="Accept"]')
+    .click();
   const left = shown - 1;
   if (left > 0)
     await expect(count).toHaveText(

@@ -12,8 +12,11 @@ import {
 
 // Inbox opens on six items, all unread: the first opens by itself and so
 // stays unread until it's gone to.
+// Inbox's own (My work has one too: what's new on it).
 const badge = (page: Parameters<typeof ready>[0]) =>
-  page.getByTestId('sidebar-nav-badge');
+  page
+    .locator('[data-testid="sidebar-nav"][data-nav-id="inbox"]')
+    .getByTestId('sidebar-nav-badge');
 const unreadDot = (page: Parameters<typeof ready>[0], key: string) =>
   inboxRow(page, key).getByTestId('inbox-item-unread');
 
@@ -75,9 +78,9 @@ test('done goes away, and undo brings it back open', async ({ page }) => {
   await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
   await expect(page.getByTestId('list-page-header-count')).toHaveText('5');
   await expect(toast(page)).toHaveText('Marked NW-118 as done');
-  // The next item takes its place.
+  // The next item takes its place: NW-204, the row under it.
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Supplier price list import',
+    'Shipment ETA on the order page',
   );
 
   await undo(page, 'Mark NW-118 as done');

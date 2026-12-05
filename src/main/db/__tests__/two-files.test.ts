@@ -11,6 +11,7 @@ import {
   cacheRebuilt,
   LEGACY_MIGRATIONS,
   migrate,
+  MIGRATIONS,
   openDatabase,
   openReadConnection,
 } from '../database';
@@ -101,6 +102,11 @@ describe('an account’s two files', () => {
     const split = openDatabase(':memory:');
     const legacy = new DatabaseSync(':memory:');
     migrate(legacy, LEGACY_MIGRATIONS);
+    // And the steps since, which a moved account runs after its baseline.
+    migrate(
+      legacy,
+      MIGRATIONS.filter((step) => !step.name.startsWith('0001_')),
+    );
     const before = shape(legacy, ['main']);
     const issues = before['table issues'] as string[];
     before['table issues'] = issues.filter((column) => column !== 'seen_at');

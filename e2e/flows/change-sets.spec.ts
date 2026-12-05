@@ -4,7 +4,8 @@ import { propose, ready, sidebarStatus, undo } from '../helpers';
 
 // Proposed changes are reviewed in a dialog of their own, never in Inbox
 // (docs/plans/change-sets.md). Proposed from elsewhere (an MCP client),
-// nothing pops up: the title bar says `1 to review` and opens it.
+// its review opens the moment it arrives (docs/plans/notifications.md ›
+// Asks); closed undecided, the title bar says `1 to review` and opens it.
 
 const status = (page: Page) => sidebarStatus(page).getByTestId('review-status');
 const dialog = (page: Page) => page.getByTestId('change-set-dialog');
@@ -17,12 +18,9 @@ test('changes proposed from elsewhere wait in the title bar, out of Inbox; ↵ a
 
   await propose(page);
   await expect(status(page)).toHaveText(/1 to review/);
-  // Nothing pops up, and Inbox holds Jira issues only.
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
-
-  await status(page).click();
+  // Its review opens by itself, and Inbox holds Jira issues only.
   await expect(dialog(page)).toBeVisible();
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
   await expect(page.getByTestId('change-set-dialog-title')).toHaveText(
     'Claude Code proposes 1 change',
   );

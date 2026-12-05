@@ -41,9 +41,9 @@ Every query and mutation (docs/data-layer.md): what an outside caller may do wit
 | `ruleAsks` | left out: review | `rule_asks`, `rules` | yes |
 | `ruleRuns` | read | `rule_runs`, `sync_state` | yes |
 | `rules` | read | `rule_runs`, `rules`, `sync_state` | yes |
-| `searchComments` | read | `issue_comments`, `issue_details`, `issue_people`, `issue_search`, `issues`, `settings`, `worklogs` | yes |
+| `searchComments` | read | `issue_comments`, `issue_details`, `issue_people`, `issue_search`, `issue_worked_on`, `issues`, `settings`, `worklogs` | yes |
 | `searchDecisions` | read | `decisions` | yes |
-| `searchIssues` | read | `issue_comments`, `issue_people`, `issue_search`, `issues`, `settings`, `sync_state`, `worklogs` | yes |
+| `searchIssues` | read | `issue_comments`, `issue_people`, `issue_search`, `issue_worked_on`, `issues`, `settings`, `sync_state`, `worklogs` | yes |
 | `settingsInfo` | left out: window | `files`, `issue_lists`, `issues`, `rules`, `settings`, `sync_state` |  |
 | `skills` | read | `skill_defaults_removed`, `skills` | yes |
 | `standup` | read | `activity_events`, `calendar`, `git_commits`, `inbox_events`, `issue_lists`, `issues`, `settings`, `sync_state`, `worklogs` |  |

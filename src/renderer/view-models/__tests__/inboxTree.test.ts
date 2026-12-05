@@ -40,8 +40,9 @@ describe('inboxTree', () => {
           : undefined,
       });
     // Newest first, as the list orders them.
+    // An issue's event item is `issue:` and its key: its group's id isn't.
     const items = [
-      about('a', 'PAY-1'),
+      about('issue:PAY-1', 'PAY-1'),
       about('b', null),
       about('c', 'PAY-2'),
       about('d', 'PAY-1', 'status'),
@@ -49,10 +50,10 @@ describe('inboxTree', () => {
     ];
     const nodes = inboxTree(items, groupItems(items, 'issue'), 'issue', []);
     expect(nodes.map((node) => node.key)).toEqual([
-      'issue:PAY-3',
-      'issue:PAY-1',
-      'issue:PAY-2',
-      'issue:none',
+      'about:PAY-3',
+      'about:PAY-1',
+      'about:PAY-2',
+      'about:none',
     ]);
     expect(nodes[1].item).toMatchObject({
       kind: 'group',
@@ -60,7 +61,10 @@ describe('inboxTree', () => {
       issueKey: 'PAY-1',
       count: 2,
     });
-    expect(nodes[1].children?.map((node) => node.key)).toEqual(['a', 'd']);
+    expect(nodes[1].children?.map((node) => node.key)).toEqual([
+      'issue:PAY-1',
+      'd',
+    ]);
     expect(nodes[3].item).toMatchObject({ title: 'Not about an issue' });
     expect(nodes[3].item).not.toHaveProperty('issueKey', expect.anything());
   });

@@ -235,7 +235,8 @@ test('deselecting leaves the window’s chat as it was', async ({
     .getByTestId('board-column')
     .filter({ has: issueCard(page, 'NW-112') });
   const card = (await column.getByTestId('issue-card').last().boundingBox())!;
-  await page.mouse.click(card.x + card.width / 2, card.y + card.height + 40);
+  // Near its left edge: the floating chat covers the column's right side.
+  await page.mouse.click(card.x + 40, card.y + card.height + 40);
   await expect(selected).toHaveCount(0);
   await press(page, 'Escape');
   await expect(chat).toBeVisible();
@@ -417,8 +418,9 @@ test('the Release pill narrows an epic’s page and a project’s to one release
     await expect(issueRow(page, key)).toBeVisible();
   await expect(issueRow(page, 'NW-124')).toHaveCount(0);
 
-  // A project's page has the same pill.
+  // A project's page has the same pill (it opens on its Roadmap: the list).
   await northwind(page).click();
+  await page.getByTestId('view-mode-switch-list').click();
   await expect(pill).toHaveText(/Release: any/);
   await pill.click();
   await pick(page, '4-1');

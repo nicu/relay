@@ -127,7 +127,7 @@ test('a project’s page lists everything in it, whoever has it', async ({
   ).toBeVisible();
 });
 
-test('a project’s page heads its issues with its progress and its panel', async ({
+test('a project’s page heads its issues with its progress', async ({
   page,
 }) => {
   await ready(page);
@@ -142,18 +142,15 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   );
   await expect(page.getByTestId('epic-progress-label')).toContainText(/\d/);
 
-  // Its own pane: Details, its key.
-  const details = page.getByTestId('issue-details');
-  const key = details.getByTestId('issue-key-value');
-  await expect(key).toHaveText('NW');
-
-  // A peeked issue (Space) covers it, under the way back to the project.
+  // No pane of its own (its details are the filter bar's): Space peeks at
+  // an issue.
+  await expect(page.getByTestId('issue-details')).toHaveCount(0);
   await issueRow(page, 'NW-127').click();
-  await expect(key).toHaveText('NW');
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('peek-crumb-page')).toContainText('Northwind');
-  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-127');
-  await expect(key.filter({ hasText: /^NW$/ })).toHaveCount(0);
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-127');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Supplier portal audit events',
+  );
 });
 
 test('a project’s Roadmap has a row per epic, and a row opens it', async ({

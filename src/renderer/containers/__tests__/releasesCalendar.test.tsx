@@ -28,13 +28,6 @@ const releaseChips = () =>
     .queryAllByTestId('release-chip')
     .map((chip) => chip.getAttribute('data-release'))
     .sort();
-const issueChips = () =>
-  screen
-    .queryAllByTestId('worklog-block')
-    .map((chip) => chip.getAttribute('data-issue-key'))
-    .filter(Boolean)
-    .sort();
-
 async function calendar(views: Record<string, IssueFilters> = {}) {
   const bridge = globalThis.fakeBridge;
   const issues = [
@@ -87,7 +80,7 @@ describe('the Releases calendar’s filter', () => {
     expect(screen.queryByText('Assignee: anyone')).toBeNull();
   });
 
-  it('narrows the chips and their issues by project', async () => {
+  it('narrows the chips by project', async () => {
     const { bridge } = await calendar();
     await waitFor(() => expect(releaseChips()).toHaveLength(4));
     act(() =>
@@ -98,7 +91,6 @@ describe('the Releases calendar’s filter', () => {
     await waitFor(() =>
       expect(releaseChips()).toEqual(['BE - 3.8.0', 'BE - 3.8.3']),
     );
-    expect(issueChips()).toEqual(['DATA-310']);
     expect(count()).toHaveTextContent('2 of 4 releases');
   });
 
@@ -107,7 +99,6 @@ describe('the Releases calendar’s filter', () => {
       'releases:calendar': { release: ['is:current', 'line:FE'] },
     });
     await waitFor(() => expect(releaseChips()).toEqual(['FE - 3.8.3']));
-    expect(issueChips()).toEqual(['PAY-12']);
   });
 
   it('is late only for an overdue Current', async () => {
@@ -126,10 +117,10 @@ describe('the Releases calendar’s filter', () => {
 
   it('leaves the list’s issue filters out', async () => {
     await calendar({ releases: { assignee: ['nobody-here'] } });
+    // The list's assignee narrows no release (the calendar draws releases
+    // only, docs/plans/releases-page.md › Calendar).
     await waitFor(() => expect(releaseChips()).toHaveLength(4));
-    // Both issues still there: unmeasured, a day's folded into +N.
-    await waitFor(() =>
-      expect(screen.getByTestId('more-link')).toHaveTextContent('+2 more'),
-    );
+    expect(count()).toHaveTextContent('4 releases');
+    expect(screen.queryAllByTestId('worklog-block')).toEqual([]);
   });
 });

@@ -68,7 +68,8 @@ test('Releases: what shipped, what is current and next, and which issues make ea
   await expect(page.getByTestId('epic-title')).toHaveText('4.3');
 
   // So does its row in the rail; ⌘-click, in a new tab.
-  await releases(page);
+  await show(page, 'releases');
+  await expect(page.getByTestId('issues-view-title')).toHaveText('Releases');
   const tabs = await page.getByTestId('strip-tab').count();
   await lane('Next', '4.3').click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByTestId('strip-tab')).toHaveCount(tabs + 1);

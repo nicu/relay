@@ -76,6 +76,9 @@ test('the errors badge opens Errors, the review count the review', async ({
   await expect(errors(page)).toHaveCount(0);
 
   await propose(page);
+  // Its review opens by itself; closed, the count opens it again.
+  await expect(page.getByTestId('change-set-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(review(page)).toContainText('1');
   await review(page).click();
   await expect(page.getByTestId('change-set-dialog')).toBeVisible();

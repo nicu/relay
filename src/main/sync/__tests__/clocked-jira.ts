@@ -146,7 +146,9 @@ export function clockedJira({
     const updatedBy = /updatedBy\("([^"]+)", "([^"]+)"\)/.exec(jql);
     if (updatedBy && !/^\d{4}\/\d\d\/\d\d$/.test(updatedBy[2]))
       throw refused(400, 'updatedBy takes a day');
-    if (jql.includes('worklog')) return [];
+    // The weeks' worklog search (worklogs.ts) finds none here; the involved
+    // set's `worklogAuthor = currentUser()` is one of its clauses.
+    if (jql.includes('worklogDate')) return [];
     const floor = floorIn(jql);
     // A quoted floor widens what isn't done: none here is.
     const open = jql.includes('statusCategory != Done OR updated >= "');

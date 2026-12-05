@@ -15,8 +15,9 @@ import {
 } from '../helpers';
 
 const review = (page: Page) => sidebarStatus(page).getByTestId('review-status');
+// The ask's review opens by itself as it arrives.
 const approve = async (page: Page) => {
-  await review(page).click();
+  await expect(page.getByTestId('rule-ask-dialog')).toBeVisible();
   await page.getByTestId('rule-ask-approve').click();
 };
 

@@ -35,6 +35,8 @@ const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
     'e2e specs seed demo data through it (registered in demo mode only)',
   'actions.run':
     'the one executor by name (docs/actions.md); the write tools and a rule running a playbook call it next',
+  'issues.moveNow':
+    'a plugin moves an issue with it through `relay.run` (examples/status-walk), outside src/',
 };
 
 const SRC = path.resolve(__dirname, '../..');

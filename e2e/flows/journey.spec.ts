@@ -116,7 +116,11 @@ test('a morning: inbox zero, log the time, and it all stays offline', async ({
   // The rest is done in one go.
   await inboxRow(page, 'NW-112').click();
   await press(page, 'Alt+Shift+U');
-  await expect(page.getByTestId('sidebar-nav-badge')).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-testid="sidebar-nav"][data-nav-id="inbox"]')
+      .getByTestId('sidebar-nav-badge'),
+  ).toHaveCount(0);
 
   // Log it against the issue, from Ctrl+K.
   await palette(page, 'NW-204');

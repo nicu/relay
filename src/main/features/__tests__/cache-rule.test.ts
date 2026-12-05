@@ -37,7 +37,8 @@ const system = vi.hoisted(() => {
 });
 vi.mock('electron', () => ({
   app: system.emitter,
-  powerMonitor: system.emitter,
+  // The user is at the machine: the sync's idle check reads none.
+  powerMonitor: { ...system.emitter, getSystemIdleTime: () => 0 },
   net: { isOnline: () => true },
   webContents: { getAllWebContents: () => [] },
   BrowserWindow: { getFocusedWindow: () => null },
@@ -68,6 +69,9 @@ function boot() {
     throw new Error('not expected');
   });
   Object.assign(jira.client, { issueComments: { addComment } });
+  // A change Jira refuses is noticed (notify.post, registered by the app's
+  // notifications): nothing to show here.
+  context.commands.handle('notify.post', () => undefined);
   const service = { client: () => jira.client } as never;
   const data = registerIssues(context, service);
   return { context, db, data, jira, addComment, service };

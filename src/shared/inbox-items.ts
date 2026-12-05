@@ -21,8 +21,11 @@ export interface InboxItemGroup {
   items: InboxItem[];
 }
 
-/** The key of the group of items about no issue (the Assistant's, a summary's). */
-const NO_ISSUE = 'issue:none';
+/**
+ * Group ids by issue: `about:` and the key, never `issue:` and the key, which
+ * is the id of the issue's own item (one row each in the same tree).
+ */
+const NO_ISSUE = 'about:none';
 
 /**
  * One group per issue, its items in the list's order (newest first): those
@@ -33,7 +36,7 @@ function groupByIssue(items: readonly InboxItem[]): InboxItemGroup[] {
   const byIssue = new Map<string, InboxItemGroup & { asks: boolean }>();
   for (const item of items) {
     const key = item.issue?.key;
-    const id = key ? `issue:${key}` : NO_ISSUE;
+    const id = key ? `about:${key}` : NO_ISSUE;
     const group = byIssue.get(id) ?? {
       id,
       title: key ? item.issue?.summary || key : 'Not about an issue',

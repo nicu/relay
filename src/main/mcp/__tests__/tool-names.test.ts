@@ -51,6 +51,7 @@ const TOOLS = [
   'add_worklog',
   'edit_worklog',
   'delete_worklog',
+  'set_days_off',
   'get_activity',
   'get_standup',
   'get_timesheet_drafts',

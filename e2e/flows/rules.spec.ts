@@ -25,7 +25,7 @@ const enabled = (row: ReturnType<typeof rule>) =>
 test('open a rule and read it', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('13');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('9');
 
   await rule(page, 'Mentioned me').click();
 
@@ -86,7 +86,7 @@ test('create a rule, and see it in the list', async ({ page }) => {
   await page.getByTestId('list-page-header-new').click();
 
   await expect(toast(page)).toHaveText('Added “New rule”');
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('14');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('10');
   await expect(editor(page)).toHaveValue('New rule');
 
   await editor(page).fill('Comments on my work');
@@ -113,12 +113,12 @@ test('delete a rule, and undo', async ({ page }) => {
   if (await confirm.isVisible()) await confirm.click();
 
   await expect(rule(page, 'New rule')).toHaveCount(0);
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('13');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('9');
 
   await undo(page, 'New rule');
 
   await expect(rule(page, 'New rule')).toBeVisible();
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('14');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('10');
 });
 
 test('built-in rules cannot be deleted', async ({ page }) => {
@@ -133,12 +133,12 @@ test('built-in rules cannot be deleted', async ({ page }) => {
 test('the list filters by what rules do', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
-  await expect(page.getByTestId('rule-row')).toHaveCount(13);
+  await expect(page.getByTestId('rule-row')).toHaveCount(9);
   await page.getByTestId('list-page-header-filter-hide').click();
   await expect(rule(page, 'Mentioned me')).toHaveCount(0);
   await expect(rule(page, 'My own change clears the item')).toBeVisible();
   await page.getByTestId('list-page-header-filter-all').click();
-  await expect(page.getByTestId('rule-row')).toHaveCount(13);
+  await expect(page.getByTestId('rule-row')).toHaveCount(9);
 });
 
 // A rule's Jira action that asks first waits in the review with MCP
@@ -159,7 +159,7 @@ test('approving a rule’s move makes the move, from the review', async ({
   // Nothing in Inbox: it waits in the review.
   await expect(inboxRow(page, 'NW-220')).toHaveCount(0);
   await expect(reviewStatus(page)).toHaveText(/1 to review/);
-  await reviewStatus(page).click();
+  // Its review opens by itself.
   await expect(page.getByTestId('rule-ask-dialog-title')).toHaveText(
     'Move to Done · NW-220',
   );
@@ -178,6 +178,9 @@ test('approving a rule’s move makes the move, from the review', async ({
   await page.getByTestId('toast-action').click();
   await expect(toast(page)).toContainText('Undone:');
   await expect(waiting(page)).toHaveCount(0);
+  // Back, its review opens again; closed, it waits in the count.
+  await expect(askDialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(reviewStatus(page)).toHaveText(/1 to review/);
 
   await openIssue(page, 'NW-220');
@@ -190,7 +193,7 @@ test('approving a rule’s comment posts the comment', async ({ page }) => {
     do: 'comment',
     text: 'Blocked until the stock feed survives a restart',
   });
-  await reviewStatus(page).click();
+  await expect(askDialog(page)).toBeVisible();
   await expect(page.getByTestId('rule-ask-row')).toContainText(
     'Blocked until the stock feed survives a restart',
   );
@@ -213,7 +216,7 @@ test('dismissing a rule’s change writes nothing, and undo brings it back', asy
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
-  await reviewStatus(page).click();
+  await expect(askDialog(page)).toBeVisible();
   await page.getByTestId('rule-ask-dismiss').click();
 
   await expect(askDialog(page)).toHaveCount(0);

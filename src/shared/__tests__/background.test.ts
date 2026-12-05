@@ -206,7 +206,7 @@ describe('the background ramp', () => {
   });
 });
 
-/** Each surface's declaration in tokens.css, as the ramp's numbers make it. */
+/** Each surface's declaration in tokens.css, as the ramp's numbers make it, up to its alpha. */
 function declaration(mode: BackgroundMode, name: string, l: number, c: number) {
   const n = (v: number) => Number(v.toFixed(4)).toString();
   const plus = (v: number) =>
@@ -222,8 +222,11 @@ function declaration(mode: BackgroundMode, name: string, l: number, c: number) {
       : `calc(${y}*(${y}+0.206)/(1.170874*(${y}+0.03)))`;
   const chroma =
     Math.abs(dc) < 5e-5 ? 'c' : `max(0,c${plus(dc)}*min(1,c/${n(anchor.c)}))`;
-  return `--${name}:oklch(fromvar(--bg-lr)${lightness}${chroma}h);`;
+  return `--${name}:oklch(fromvar(--bg-lr)${lightness}${chroma}h`;
 }
+
+/** A page's surface may see through it (Glass page: `/ var(--page-alpha)`). */
+const ENDS = [');', '/var(--page-alpha));'];
 
 describe('tokens.css', () => {
   const css = readFileSync(
@@ -234,9 +237,11 @@ describe('tokens.css', () => {
   it('derives each surface with the ramp’s steps', () => {
     for (const mode of MODES) {
       for (const [name, step] of Object.entries(SURFACES[mode])) {
-        expect(css, `${mode} --${name}`).toContain(
-          declaration(mode, name, step.l, step.c),
-        );
+        const made = declaration(mode, name, step.l, step.c);
+        expect(
+          ENDS.some((end) => css.includes(made + end)),
+          `${mode} --${name}: ${made}…`,
+        ).toBe(true);
       }
     }
   });

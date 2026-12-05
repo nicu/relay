@@ -140,17 +140,6 @@ export function IssueHeaderPresenter({
               />
             </>
           </HeaderItem>
-          {view.ask && (
-            <HeaderItem priority={TOOL}>
-              <ToolButton
-                size="header"
-                testId="issue-header-ask"
-                icon="sparkle"
-                label="Ask the Assistant"
-                {...view.ask}
-              />
-            </HeaderItem>
-          )}
           {controls && (
             <>
               <Divider vertical />

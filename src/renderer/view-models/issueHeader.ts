@@ -50,8 +50,6 @@ export interface IssueHeaderView {
   /** A peek: its issue in a tab. */
   openInTab?: IssueHeaderAction;
   openInBrowser: IssueHeaderAction;
-  /** The Assistant about it, once a model is set up. */
-  ask?: IssueHeaderAction;
   /** Its own page: the rail's toggle, last. */
   panelToggle?: PanelToggleView;
 }

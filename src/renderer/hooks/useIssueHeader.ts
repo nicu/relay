@@ -1,4 +1,3 @@
-import { assistantSetUp } from '../../shared/assistant';
 import type { InboxIssue } from '../../shared/data/inbox';
 import { issueKeyProject } from '../../shared/issue-key';
 import { shownKey } from '../../shared/new-issue';
@@ -18,7 +17,6 @@ import { useIssueLinks } from './useIssueLinks';
 import { draftActions, useTimerToggle } from './useIssueActions';
 import { usePanelToggle } from './usePanelToggle';
 import { usePlatform } from './usePlatform';
-import { useStore } from './useStore';
 import { useTabsView } from './useTabs';
 
 /**
@@ -48,7 +46,6 @@ export function useIssueHeader(
   const linkFor = useIssueLinks();
   const timer = useTimerToggle(issueKey, from);
   const panelToggle = usePanelToggle();
-  const assistantOn = assistantSetUp(useStore('app.preferences').assistant);
   const pinned = issueTabs(useTabsView()).some(
     (tab) => tab.key === issueKey && tab.pinned,
   );
@@ -125,13 +122,6 @@ export function useIssueHeader(
       'issues.openInBrowser',
       () => void runCommand('issues.openInBrowser', { key: issueKey }),
     ),
-    // ⌘J opens the window's chat on what's shown: this issue.
-    ask: assistantOn
-      ? run(
-          'assistant.open',
-          () => void runCommand('assistant.open', { subject: issueKey }),
-        )
-      : undefined,
     panelToggle: full ? panelToggle : undefined,
   };
 }

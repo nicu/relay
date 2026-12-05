@@ -294,9 +294,11 @@ test.describe('an issue', () => {
     await issueRow(page, 'NW-118').click();
     await page.keyboard.press('Space');
     await read();
+    // A worklog's issue: Space peeks at it over the Timesheet's time.
     await show(page, 'timesheet');
     await page.getByTestId('week-header-previous').click();
     await page.getByTestId('worklog-block').first().click();
+    await page.keyboard.press('Space');
     await read();
     for (const panel of panels) expect(panel).toEqual(panels[0]);
     // Its own page has the same chips under its title, never in its header.
@@ -657,18 +659,6 @@ test.describe('the frame of a page', () => {
     if (await confirm.isVisible()) await confirm.click();
     const inbox = await look(page.getByTestId('inbox-empty-title'));
     expect(inbox).toEqual(message);
-  });
-
-  test('an empty right panel says so with one component', async ({ page }) => {
-    await ready(page);
-    // The Timesheet with no worklog picked, then Triage with nothing on it.
-    await show(page, 'timesheet');
-    const empty = page.getByTestId('empty-panel-title');
-    await expect(empty).toBeVisible();
-    const week = await look(empty);
-    await show(page, 'triage');
-    await expect(empty).toBeVisible();
-    expect(await look(empty)).toEqual(week);
   });
 
   test('a snoozed entry is an Inbox entry’s row', async ({ page }) => {

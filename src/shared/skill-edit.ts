@@ -4,7 +4,6 @@
 import type { RichTextField } from './rich-fields';
 import {
   READ_LABELS,
-  SKILL_READS,
   fieldNamed,
   type Skill,
   type SkillRead,
@@ -22,27 +21,6 @@ export const scopeEdit = (scope: SkillScope): Partial<Skill> =>
   scope === 'general'
     ? { scope, target: { kind: 'note' }, needsCode: undefined }
     : { scope };
-
-/** The reads with `read` taken out or put in, in their fixed order. */
-export const toggledRead = (
-  reads: readonly SkillRead[],
-  read: SkillRead,
-): SkillRead[] =>
-  reads.includes(read)
-    ? reads.filter((r) => r !== read)
-    : SKILL_READS.filter((r) => r === read || reads.includes(r));
-
-/** Needs code: needing it reads it too. */
-export const needsCodeEdit = (
-  reads: readonly SkillRead[],
-  checked: boolean,
-): Partial<Skill> =>
-  checked
-    ? {
-        needsCode: true,
-        reads: reads.includes('code') ? [...reads] : [...reads, 'code'],
-      }
-    : { needsCode: undefined };
 
 /** What the form says under Result. */
 export function targetNote(skill: Pick<Skill, 'scope' | 'target'>) {

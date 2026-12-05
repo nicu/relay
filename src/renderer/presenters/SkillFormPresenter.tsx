@@ -1,7 +1,6 @@
 import type { KeyboardEvent, Ref } from 'react';
 import {
   Button,
-  Checkbox,
   InlineInput,
   Segmented,
   Text,
@@ -9,14 +8,9 @@ import {
   type SegmentedOption,
 } from '../primitives';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
-import type { SkillReadView } from '../view-models/skillsPage';
 import styles from './SkillFormPresenter.module.css';
 
-interface SkillFormPresenterProps<
-  I extends string,
-  R extends string,
-  S extends string,
-> {
+interface SkillFormPresenterProps<I extends string, S extends string> {
   name: string;
   nameRef?: Ref<HTMLInputElement>;
   onNameChange: (name: string) => void;
@@ -28,13 +22,6 @@ interface SkillFormPresenterProps<
   onScopeChange: (scope: S) => void;
   prompt: string;
   onPromptChange: (prompt: string) => void;
-  reads: SkillReadView<R>[];
-  onReadToggle: (read: R) => void;
-  /**
-   * Needs code: hidden from quick actions while no repository is linked,
-   * marked in Edit quick actions… Only for a skill on one issue.
-   */
-  needsCode?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Where the result goes, as the picker shows it. */
   target: string;
   /** A line under the picker (what a general skill can do). */
@@ -45,14 +32,11 @@ interface SkillFormPresenterProps<
 }
 
 /**
- * A skill's editor: its name, then Icon, Runs on, Instructions, Reads and
- * Result, each a section like the rule editor's.
+ * A skill's editor: its name, then Icon, Runs on, Instructions and Result,
+ * each a section like the rule editor's. What it reads is Relay's to
+ * decide (docs/assistant.md › Skills), never a choice here.
  */
-export function SkillFormPresenter<
-  I extends string,
-  R extends string,
-  S extends string,
->({
+export function SkillFormPresenter<I extends string, S extends string>({
   name,
   nameRef,
   onNameChange,
@@ -64,15 +48,12 @@ export function SkillFormPresenter<
   onScopeChange,
   prompt,
   onPromptChange,
-  reads,
-  onReadToggle,
-  needsCode,
   target,
   targetNote,
   targetOpen,
   targetButtonRef,
   onOpenTarget,
-}: SkillFormPresenterProps<I, R, S>) {
+}: SkillFormPresenterProps<I, S>) {
   return (
     <>
       <InlineInput
@@ -119,36 +100,6 @@ export function SkillFormPresenter<
           rows={8}
           onChange={onPromptChange}
         />
-      </RuleEditorSectionPresenter>
-      <RuleEditorSectionPresenter title="Reads">
-        <span className={styles.reads}>
-          {reads.map((read) => (
-            <Checkbox
-              testId={{ id: 'skill-form-read', 'data-read': read.value }}
-              key={read.value}
-              checked={read.checked}
-              onChange={() => onReadToggle(read.value)}
-            >
-              {read.label}
-            </Checkbox>
-          ))}
-        </span>
-        {needsCode && (
-          <>
-            <span className={styles.start}>
-              <Checkbox
-                testId="skill-form-needs-code"
-                checked={needsCode.checked}
-                onChange={needsCode.onChange}
-              >
-                Needs code
-              </Checkbox>
-            </span>
-            <Text testId="skill-form-needs-code-note" variant="detailMuted">
-              Only offered as a quick action while a repository is linked.
-            </Text>
-          </>
-        )}
       </RuleEditorSectionPresenter>
       <RuleEditorSectionPresenter title="Result">
         <span className={styles.start}>

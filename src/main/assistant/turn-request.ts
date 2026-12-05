@@ -335,7 +335,9 @@ export function createTurnPreparer(deps: {
         prefs.projectRepos[project],
       );
     }
-    if (skill && skillReadsCode(skill)) {
+    // Only a skill that's about code (What's left in code?) can't go on
+    // without it; any other reads it when there is some, and skips it here.
+    if (skill?.needsCode) {
       // The user is asked; a rule's turn can't be, so it fails.
       if (origin.kind === 'app') throw new RepoMissing(project);
       throw new TurnError(
@@ -504,7 +506,9 @@ export function createTurnPreparer(deps: {
       askOnlyIfNeeded: !skill,
       // A skill that reads code never runs on a guess: no change found,
       // the user is asked (`notFound`) or a rule's turn fails.
-      requireChange: !!key && !!skill && skillReadsCode(skill) && !!code,
+      // Only a skill about code stops when no change mentions the key; one
+      // that just reads code answers from Jira instead.
+      requireChange: !!key && !!skill?.needsCode && !!code,
       dataTools: tools.map(toolSpec),
       startToolsets: start,
       maxSteps: stepLimit(!!skill, code !== null, browserTurn),

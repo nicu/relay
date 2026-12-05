@@ -8,7 +8,9 @@ import {
   type ChatHarness,
 } from './harness';
 
-const CODE_SKILL = MockSkill({ reads: ['issue', 'code'] });
+const CODE_SKILL = MockSkill({ reads: ['issue', 'code'], needsCode: true });
+/** Reads code when there is some (a skill of the user's), not about it. */
+const READS_CODE = MockSkill({ reads: ['issue', 'comments', 'code'] });
 
 /** An issue's skill that reads code, with `repositories` linked and started. */
 async function askSkill(h: ChatHarness, key = 'NW-1') {
@@ -152,6 +154,22 @@ describe('repository questions', () => {
     await h.questions.linkAndRead(question.id);
     await flush();
     expect(h.worker().turn.code).toMatchObject({ choice: ['web'] });
+  });
+
+  it('runs a skill that only reads code without it when none is linked', async () => {
+    const h = chatHarness();
+    h.issue('NW-1');
+    h.skills.push(READS_CODE);
+    const { conversationId, turnId } = h.asks.runSkill({
+      skillId: READS_CODE.id,
+      issueKey: 'NW-1',
+    });
+    await flush();
+    expect(h.turn(turnId).state).not.toBe('waiting');
+    expect(h.worker().turn.code).toBeNull();
+    expect(h.repo.messages(conversationId).some((m) => m.repoQuestion)).toBe(
+      false,
+    );
   });
 
   it('runs nothing when linking a folder is cancelled', async () => {

@@ -226,7 +226,9 @@ export function blankSkill(now = Date.now()): Skill {
     name: 'New skill',
     icon: SKILL_ICONS[0],
     prompt: '',
-    reads: ['issue', 'comments'],
+    // Everything an issue can offer: the form doesn't choose (what's
+    // missing, code without a repository or no selection, is left out).
+    reads: [...SKILL_READS],
     target: { kind: 'comment' },
     scope: 'issue',
     updatedAt: now,

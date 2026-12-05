@@ -3,12 +3,10 @@ import { MockSkill } from '../../test/mocks/src/shared/skills.mock';
 import { MockRichTextField } from '../../test/mocks/src/shared/rich-fields.mock';
 import {
   matchesSkillsFilter,
-  needsCodeEdit,
   readsText,
   scopeEdit,
   targetNote,
   targetsField,
-  toggledRead,
 } from '../skill-edit';
 
 const field = MockRichTextField({ id: 'customfield_1', name: 'Test notes' });
@@ -33,27 +31,6 @@ describe('scopeEdit', () => {
 
   it('leaves the rest of a skill on one issue alone', () => {
     expect(scopeEdit('issue')).toEqual({ scope: 'issue' });
-  });
-});
-
-describe('toggledRead', () => {
-  it('keeps reads in their fixed order', () => {
-    expect(toggledRead(['code'], 'issue')).toEqual(['issue', 'code']);
-  });
-
-  it('takes one out', () => {
-    expect(toggledRead(['issue', 'code'], 'code')).toEqual(['issue']);
-  });
-});
-
-describe('needsCodeEdit', () => {
-  it('reads code once it needs it', () => {
-    expect(needsCodeEdit(['issue'], true).reads).toEqual(['issue', 'code']);
-    expect(needsCodeEdit(['code'], true).reads).toEqual(['code']);
-  });
-
-  it('keeps the reads when it stops needing code', () => {
-    expect(needsCodeEdit(['code'], false)).toEqual({ needsCode: undefined });
   });
 });
 

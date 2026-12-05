@@ -1,9 +1,4 @@
-import {
-  needsCodeEdit,
-  scopeEdit,
-  targetNote,
-  toggledRead,
-} from '../../shared/skill-edit';
+import { scopeEdit, targetNote } from '../../shared/skill-edit';
 import { targetLabel, type Skill } from '../../shared/skills';
 import { runCommand } from '../hooks/useCommands';
 import { keepDeleteInTextFields } from '../lib/textFieldKeys';
@@ -16,7 +11,6 @@ import { skillIcon } from '../view-models/conversationEntries';
 import {
   SKILL_ICON_OPTIONS,
   SKILL_SCOPE_OPTIONS,
-  skillReadViews,
 } from '../view-models/skillsPage';
 
 /** One skill's editor: the form over its draft, Save, Restore and Delete on its toolbar. */
@@ -73,19 +67,6 @@ export function SkillEditorPanelContainer({
           onScopeChange={(scope) => update(scopeEdit(scope))}
           prompt={draft.prompt}
           onPromptChange={(prompt) => update({ prompt }, true)}
-          reads={skillReadViews(draft.reads)}
-          onReadToggle={(read) =>
-            update({ reads: toggledRead(draft.reads, read) })
-          }
-          needsCode={
-            draft.scope === 'issue'
-              ? {
-                  checked: draft.needsCode === true,
-                  onChange: (checked) =>
-                    update(needsCodeEdit(draft.reads, checked)),
-                }
-              : undefined
-          }
           target={targetLabel(draft.target)}
           targetNote={targetNote(draft)}
           targetOpen={editor.targetOpen}

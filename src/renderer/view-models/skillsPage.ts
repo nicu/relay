@@ -9,13 +9,10 @@ import {
   type SkillsFilter,
 } from '../../shared/skill-edit';
 import {
-  READ_LABELS,
   SKILL_ICONS,
-  SKILL_READS,
   SCOPE_LABELS,
   targetLabel,
   type Skill,
-  type SkillRead,
   type SkillScope,
   type SkillTarget,
   type SkillsImportPreview,
@@ -57,16 +54,6 @@ export const skillImportRows = (
     name: entry.skill.name,
     state: entry.state,
     checked: chosen.has(entry.skill.id),
-  }));
-
-/** Every read as a checkbox, those the skill has checked. */
-export const skillReadViews = (
-  reads: readonly SkillRead[],
-): SkillReadView<SkillRead>[] =>
-  SKILL_READS.map((read) => ({
-    value: read,
-    label: READ_LABELS[read],
-    checked: reads.includes(read),
   }));
 
 /**
@@ -166,11 +153,5 @@ export interface ImportChecklistRowView {
   state: 'new' | 'replaces' | 'unchanged';
   /** A line under it ("Unknown here: QA. It arrives turned off."). */
   detail?: string;
-  checked: boolean;
-}
-
-export interface SkillReadView<R extends string> {
-  value: R;
-  label: string;
   checked: boolean;
 }

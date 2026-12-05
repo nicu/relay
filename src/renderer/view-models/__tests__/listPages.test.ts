@@ -5,7 +5,6 @@ import { MockRichTextField } from '../../../test/mocks/src/shared/rich-fields.mo
 import { MockRule } from '../../../test/mocks/src/shared/rules/model.mock';
 import {
   skillImportRows,
-  skillReadViews,
   skillRowView,
   skillTargetEntries,
 } from '../skillsPage';
@@ -74,16 +73,6 @@ describe('skillRowView', () => {
     expect(view.reads).toBe('Its instructions only');
     expect(view.target.startsWith('→ ')).toBe(true);
     expect(view.builtIn).toBe(false);
-  });
-});
-
-describe('skillReadViews', () => {
-  it('lists every read, those it has checked', () => {
-    const reads = skillReadViews(['code']);
-    expect(reads.length).toBeGreaterThan(1);
-    expect(reads.filter((r) => r.checked).map((r) => r.value)).toEqual([
-      'code',
-    ]);
   });
 });
 

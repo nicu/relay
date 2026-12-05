@@ -34,6 +34,11 @@
   animation: rise-in var(--dur) var(--ease-out);
 }
 
+/* A submenu: there at once (and gone at once, no leaving copy). */
+.instant {
+  animation: none;
+}
+
 /* Near the top of the window, centred by auto margins (a translate's
    half pixel blurs text): the palette's place. */
 .sheet {

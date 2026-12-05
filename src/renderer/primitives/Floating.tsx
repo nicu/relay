@@ -64,7 +64,8 @@ const SIDE_LIFT = 5;
  * places itself again whenever the anchor moves or the panel or window
  * change size. A press outside it, or the window losing focus,
  * dismisses it; the keyboard is its content's (Esc included). It fades in
- * rising a little, and fades out faster once its caller removes it.
+ * rising a little, and fades out faster once its caller removes it; a
+ * submenu does neither.
  */
 export function Floating({
   testId,
@@ -96,6 +97,11 @@ export function Floating({
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   const sheet = anchor === 'sheet';
+  // A submenu (beside its row) comes and goes at once, as a native one:
+  // sweeping across rows never waits for one to fade.
+  const submenu = !sheet && 'element' in anchor && !!anchor.side;
+  const instant = useRef(submenu);
+  instant.current = submenu;
   const anchorRef = useRef(anchor);
   anchorRef.current = anchor;
 
@@ -105,6 +111,7 @@ export function Floating({
   useLayoutEffect(() => {
     const element = layer.current;
     if (!element) return;
+    const leaves = !instant.current;
     floating += 1;
     document.documentElement.dataset.floating = '';
     element.showPopover();
@@ -117,8 +124,8 @@ export function Floating({
       .querySelector<HTMLElement>('[data-autofocus]')
       ?.focus({ preventScroll: true });
     return () => {
-      // It fades out as a copy: the real one goes now.
-      leaveCopy([element], styles.leaving, { topLayer: true });
+      // It fades out as a copy: the real one goes now. A submenu just goes.
+      if (leaves) leaveCopy([element], styles.leaving, { topLayer: true });
       if (element.matches(':popover-open')) element.hidePopover();
       floating -= 1;
       if (floating === 0) delete document.documentElement.dataset.floating;
@@ -324,7 +331,12 @@ export function Floating({
         data-float-panel
         role="dialog"
         aria-label={label}
-        className={[styles.panel, sheet && styles.sheet, className]
+        className={[
+          styles.panel,
+          sheet && styles.sheet,
+          submenu && styles.instant,
+          className,
+        ]
           .filter(Boolean)
           .join(' ')}
       >

@@ -1,9 +1,3 @@
-.icons {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
 .start {
   display: flex;
   align-self: flex-start;

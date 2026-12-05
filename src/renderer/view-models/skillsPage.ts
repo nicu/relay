@@ -3,11 +3,8 @@
 // and the Result menu.
 
 import type { RichTextField } from '../../shared/rich-fields';
-import {
-  readsText,
-  targetsField,
-  type SkillsFilter,
-} from '../../shared/skill-edit';
+import { plainMarkdown } from '../../shared/markdown';
+import { targetsField } from '../../shared/skill-edit';
 import {
   SKILL_ICONS,
   SCOPE_LABELS,
@@ -20,29 +17,38 @@ import {
 import type { MenuEntry } from '../hooks/useContextMenu';
 import type { IconName, SegmentedOption } from '../primitives';
 import { skillIcon } from './conversationEntries';
+import { iconLead } from './menuLeads';
 
-export const SKILL_FILTERS: SegmentedOption<SkillsFilter>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'issue', label: 'Issue' },
-  { value: 'general', label: 'General' },
-];
+/** An icon's name in the Icon menu: `branch` → Branch. */
+export const skillIconLabel = (name: string) =>
+  name.charAt(0).toUpperCase() + name.slice(1);
 
-export const SKILL_ICON_OPTIONS: SegmentedOption<IconName>[] = SKILL_ICONS.map(
-  (name) => ({ value: name, icon: name, label: name }),
-);
+/** The Icon menu: every skill icon, the skill's checked. */
+export const skillIconEntries = (
+  current: IconName,
+  onPick: (icon: IconName) => void,
+): MenuEntry[] =>
+  SKILL_ICONS.map((name) => ({
+    label: skillIconLabel(name),
+    lead: iconLead(name),
+    checked: name === current,
+    run: () => onPick(name),
+  }));
 
 export const SKILL_SCOPE_OPTIONS: SegmentedOption<SkillScope>[] = (
   ['issue', 'general'] as const
 ).map((value) => ({ value, label: SCOPE_LABELS[value] }));
 
-/** A skill's row, as `SkillRowPresenter` draws it. */
+/**
+ * A skill's row, as `SkillRowPresenter` draws it: what it's asked, and
+ * where its answer goes only when that's somewhere (a note is the default).
+ */
 export const skillRowView = (skill: Skill) => ({
   name: skill.name,
   icon: skillIcon(skill.icon),
-  reads: readsText(skill.reads),
-  target: `→ ${targetLabel(skill.target)}`,
-  scope: SCOPE_LABELS[skill.scope],
-  builtIn: !!skill.builtIn,
+  detail: plainMarkdown(skill.prompt) || 'No instructions yet',
+  target:
+    skill.target.kind === 'note' ? undefined : `→ ${targetLabel(skill.target)}`,
 });
 
 export const skillImportRows = (

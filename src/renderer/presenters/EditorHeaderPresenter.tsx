@@ -19,8 +19,7 @@ export interface EditorAction {
 /**
  * An editor panel's header (the Rules page's, Skills', Playbooks'), two
  * rows: `≡ Rule` and `Saved`; under it the toolbar row: the leading
- * action (Delete, Reset to default), the secondary one (Duplicate) and,
- * while edited, Restore and `Save ⌘S`. `question` (the stored-changes
+ * action (Delete, Reset to default) and, while edited, Restore and `Save ⌘S`. `question` (the stored-changes
  * question) sits under the toolbar while edited.
  */
 export function EditorHeaderPresenter({
@@ -28,7 +27,6 @@ export function EditorHeaderPresenter({
   title,
   saved,
   lead,
-  secondary,
   unsaved,
   saveShortcut,
   onSave,
@@ -39,7 +37,6 @@ export function EditorHeaderPresenter({
   title: string;
   saved: boolean;
   lead: EditorAction;
-  secondary?: EditorAction;
   /** Edits not saved yet: Save (and Restore) show. */
   unsaved: boolean;
   saveShortcut?: string;
@@ -80,15 +77,6 @@ export function EditorHeaderPresenter({
               shortcut={lead.shortcut}
               onClick={lead.onClick}
             />
-            {secondary && (
-              <GhostButton
-                testId="editor-toolbar-secondary"
-                icon={secondary.icon}
-                label={secondary.label}
-                shortcut={secondary.shortcut}
-                onClick={secondary.onClick}
-              />
-            )}
             {unsaved && onRestore && (
               <GhostButton
                 testId="editor-toolbar-restore"

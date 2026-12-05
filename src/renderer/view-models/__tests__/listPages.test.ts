@@ -66,13 +66,17 @@ describe('import rows', () => {
 });
 
 describe('skillRowView', () => {
-  it('says where the result goes and what it reads', () => {
-    const view = skillRowView(
-      MockSkill({ reads: [], target: { kind: 'note' }, scope: 'general' }),
+  it('says what it’s asked, and where the result goes unless a note', () => {
+    const note = skillRowView(
+      MockSkill({ prompt: '## Rules\n- Be *short*', target: { kind: 'note' } }),
     );
-    expect(view.reads).toBe('Its instructions only');
-    expect(view.target.startsWith('→ ')).toBe(true);
-    expect(view.builtIn).toBe(false);
+    expect(note.detail).toBe('Rules Be short');
+    expect(note.target).toBeUndefined();
+    const reply = skillRowView(
+      MockSkill({ prompt: '', target: { kind: 'comment' } }),
+    );
+    expect(reply.detail).toBe('No instructions yet');
+    expect(reply.target?.startsWith('→ ')).toBe(true);
   });
 });
 

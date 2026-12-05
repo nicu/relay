@@ -8,10 +8,7 @@ import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { SkillFormPresenter } from '../presenters/SkillFormPresenter';
 import { skillIcon } from '../view-models/conversationEntries';
-import {
-  SKILL_ICON_OPTIONS,
-  SKILL_SCOPE_OPTIONS,
-} from '../view-models/skillsPage';
+import { SKILL_SCOPE_OPTIONS, skillIconLabel } from '../view-models/skillsPage';
 
 /** One skill's editor: the form over its draft, Save, Restore and Delete on its toolbar. */
 export function SkillEditorPanelContainer({
@@ -41,13 +38,6 @@ export function SkillEditorPanelContainer({
             onClick: () =>
               void runCommand('automation.delete', { kind: 'skill' }),
           }}
-          secondary={{
-            label: 'Duplicate',
-            icon: 'copy',
-            shortcut: shortcutFor('automation.duplicate'),
-            onClick: () =>
-              void runCommand('automation.duplicate', { kind: 'skill' }),
-          }}
           unsaved={editor.unsaved}
           saveShortcut={shortcutFor('automation.save')}
           onSave={editor.saveDraft}
@@ -60,8 +50,10 @@ export function SkillEditorPanelContainer({
           nameRef={editor.nameRef}
           onNameChange={(name) => update({ name }, true)}
           icon={skillIcon(draft.icon)}
-          icons={SKILL_ICON_OPTIONS}
-          onIconChange={(icon) => update({ icon })}
+          iconLabel={skillIconLabel(skillIcon(draft.icon))}
+          iconOpen={editor.iconOpen}
+          iconButtonRef={editor.iconButtonRef}
+          onOpenIcon={editor.openIcon}
           scope={draft.scope}
           scopes={SKILL_SCOPE_OPTIONS}
           onScopeChange={(scope) => update(scopeEdit(scope))}

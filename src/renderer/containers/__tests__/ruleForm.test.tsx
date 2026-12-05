@@ -118,13 +118,21 @@ it('lists rules, and turns one off from its switch', async () => {
   );
 });
 
-it('lists skills with where each one’s result goes', async () => {
+it('lists skills by what they’re asked, a tag only where the answer goes somewhere', async () => {
   globalThis.fakeBridge.answer('skills', [
-    MockSkill({ name: 'Notes', target: { kind: 'note' }, reads: [] }),
+    MockSkill({
+      name: 'Notes',
+      target: { kind: 'note' },
+      prompt: '**Summarise** the issue',
+    }),
+    MockSkill({ name: 'Reply', target: { kind: 'comment' }, prompt: '' }),
   ]);
   renderApp(<SkillsPageContainer />);
-  expect(await screen.findByTestId('skill-row-reads')).toHaveTextContent(
-    'Its instructions only',
-  );
+  const details = await screen.findAllByTestId('skill-row-detail');
+  expect(details.map((d) => d.textContent)).toEqual([
+    'Summarise the issue',
+    'No instructions yet',
+  ]);
+  expect(screen.getAllByTestId('skill-row-target')).toHaveLength(1);
   expect(screen.getByTestId('skill-row-target').textContent).toMatch(/^→ /);
 });

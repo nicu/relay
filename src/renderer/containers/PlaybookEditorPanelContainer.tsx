@@ -44,13 +44,6 @@ export function PlaybookEditorPanelContainer({
             onClick: () =>
               void runCommand('automation.delete', { kind: 'playbook' }),
           }}
-          secondary={{
-            label: 'Duplicate',
-            icon: 'copy',
-            shortcut: shortcutFor('automation.duplicate'),
-            onClick: () =>
-              void runCommand('automation.duplicate', { kind: 'playbook' }),
-          }}
           unsaved={editor.unsaved}
           saveShortcut={shortcutFor('automation.save')}
           onSave={editor.saveDraft}

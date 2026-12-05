@@ -9,15 +9,14 @@ import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { startCleanText } from '../../shared/skills';
 import {
-  SKILL_FILTERS,
   skillImportRows,
   importChecklistView,
 } from '../view-models/skillsPage';
 import { SkillsListContainer } from './SkillsListContainer';
 
 /**
- * Assistant › Skills (page `skills`): the ordered skill list with its
- * filter, ⋯ import, export, Restore defaults and Start clean, drag to
+ * Assistant › Skills (page `skills`): the ordered skill list, General
+ * apart, ⋯ import, export, Restore defaults and Start clean, drag to
  * reorder, and the skill commands (⌘N, ⌘D, ⌘⌫), like the Rules page. The
  * editor is in the right panel (`SkillEditorContainer`).
  */
@@ -41,12 +40,6 @@ export function SkillsPageContainer() {
           menuButtonRef={page.skillsMenu.buttonRef}
           onOpenMenu={page.openSkillsMenu}
           views={views}
-          filter={{
-            label: 'Show skills',
-            options: SKILL_FILTERS,
-            value: page.filter,
-            onChange: page.setFilter,
-          }}
         />
       }
       body={<KeyedListLayout list={<SkillsListContainer page={page} />} />}

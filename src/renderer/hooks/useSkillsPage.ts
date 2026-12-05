@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  matchesSkillsFilter,
-  type SkillsFilter,
-} from '../../shared/skill-edit';
+import { skillListRows, type SkillListRow } from '../../shared/skill-edit';
 import { blankSkill, newSkillId, type Skill } from '../../shared/skills';
 import { useMutation } from '../data/useMutation';
 import { useSkills } from '../data/useSkills';
@@ -12,13 +9,12 @@ import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
 import { useEntityListPage } from './useEntityListPage';
 import { useImportChecklist } from './useImportChecklist';
-import { useListFilter } from './useListFilter';
 
 const idOf = (skill: Skill) => skill.id;
 
 /**
  * The Skills page's state and handlers, on the list pages' hook
- * (`useEntityListPage`) as the Rules page's: the filtered list, the skill
+ * (`useEntityListPage`) as the Rules page's: the list (General apart), the skill
  * commands (⌘N, ⌘D, ⌘⌫), import, export, Restore defaults and Start clean,
  * drag to reorder. Deleting is an undo step; Start clean still asks, since
  * it takes every default at once.
@@ -26,7 +22,6 @@ const idOf = (skill: Skill) => skill.id;
 export function useSkillsPage() {
   const entry = useCommandEntry();
   const skills = useSkills();
-  const [filter, setFilter] = useListFilter<SkillsFilter>('skills');
   const add = useMutation('skillCreate');
   const reorder = useMutation('skillReorder');
   const duplicate = useMutation('skillDuplicate');
@@ -39,15 +34,14 @@ export function useSkillsPage() {
   const skillsMenu = useMenuButton();
 
   const all = useMemo(() => skills.data ?? [], [skills.data]);
-  const shown = useMemo(
-    () => all.filter((skill) => matchesSkillsFilter(skill, filter)),
-    [all, filter],
-  );
+  const { shown, rows } = useMemo(() => skillListRows(all), [all]);
 
-  const page = useEntityListPage<Skill>({
+  const page = useEntityListPage<Skill, SkillListRow>({
     page: 'skills',
     all,
     shown,
+    rows,
+    itemOf: (row) => (row.kind === 'skill' ? row.skill : undefined),
     idOf,
     status: skills.status,
     palette: (current) => ({
@@ -76,7 +70,6 @@ export function useSkillsPage() {
   // ── Commands ─────────────────────────────────────────────────────────
   const create = (skill: Skill) => {
     void add.run({ skill });
-    if (!matchesSkillsFilter(skill, filter)) setFilter('all');
     markNew(skill.id);
     select(skill.id, true);
   };
@@ -179,8 +172,7 @@ export function useSkillsPage() {
     skills,
     all,
     shown,
-    filter,
-    setFilter,
+    rows,
     skillsMenu,
     openSkillsMenu,
     rowProps: reorderable.rowProps,

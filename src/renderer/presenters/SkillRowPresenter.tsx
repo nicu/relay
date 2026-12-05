@@ -5,13 +5,10 @@ import styles from './SkillRowPresenter.module.css';
 interface SkillRowPresenterProps {
   name: string;
   icon: IconName;
-  /** What it reads: "The issue, Comments, Code". */
-  reads: string;
-  /** Where its result goes: "→ Comment draft", "→ Testing instructions". */
-  target: string;
-  /** "One issue" or "General". */
-  scope: string;
-  builtIn: boolean;
+  /** What it's asked, as plain text: its instructions' start. */
+  detail: string;
+  /** Where its result goes ("→ Comment draft"); none for a note. */
+  target?: string;
   selected: boolean;
   focused: boolean;
   dragging: boolean;
@@ -24,16 +21,14 @@ interface SkillRowPresenterProps {
 }
 
 /**
- * Icon · name over what it reads · where it goes · scope · `default`, in
- * The Rules page's rule row. On a narrow list the tags wrap under the name.
+ * Icon · name over what it's asked · where it goes, in the Rules page's
+ * rule row. On a narrow list the tag wraps under the name.
  */
 export function SkillRowPresenter({
   name,
   icon,
-  reads,
+  detail,
   target,
-  scope,
-  builtIn,
   ...row
 }: SkillRowPresenterProps) {
   return (
@@ -46,18 +41,12 @@ export function SkillRowPresenter({
           <Text testId="skill-row-name" variant="rowTitle" truncate>
             {name}
           </Text>
-          <Text testId="skill-row-reads" variant="detailMuted" truncate>
-            {reads}
+          <Text testId="skill-row-detail" variant="detailMuted" truncate>
+            {detail}
           </Text>
         </span>
       }
-      tags={
-        <>
-          {builtIn && <Tag testId="skill-row-default">default</Tag>}
-          <Tag testId="skill-row-scope">{scope}</Tag>
-          <Tag testId="skill-row-target">{target}</Tag>
-        </>
-      }
+      tags={target && <Tag testId="skill-row-target">{target}</Tag>}
     />
   );
 }

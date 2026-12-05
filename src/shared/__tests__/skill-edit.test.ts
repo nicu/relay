@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockSkill } from '../../test/mocks/src/shared/skills.mock';
 import { MockRichTextField } from '../../test/mocks/src/shared/rich-fields.mock';
 import {
-  matchesSkillsFilter,
-  readsText,
+  skillListRows,
   scopeEdit,
   targetNote,
   targetsField,
@@ -11,12 +10,21 @@ import {
 
 const field = MockRichTextField({ id: 'customfield_1', name: 'Test notes' });
 
-describe('matchesSkillsFilter', () => {
-  it('matches by scope, and everything under All', () => {
-    const skill = MockSkill({ scope: 'issue' });
-    expect(matchesSkillsFilter(skill, 'all')).toBe(true);
-    expect(matchesSkillsFilter(skill, 'issue')).toBe(true);
-    expect(matchesSkillsFilter(skill, 'general')).toBe(false);
+describe('skillListRows', () => {
+  it('lists skills on one issue, then the general ones under General', () => {
+    const a = MockSkill({ id: 'a', scope: 'general' });
+    const b = MockSkill({ id: 'b', scope: 'issue' });
+    const c = MockSkill({ id: 'c', scope: 'issue' });
+    const { shown, rows } = skillListRows([a, b, c]);
+    expect(shown.map((skill) => skill.id)).toEqual(['b', 'c', 'a']);
+    expect(
+      rows.map((row) => (row.kind === 'skill' ? row.skill.id : row.title)),
+    ).toEqual(['b', 'c', 'General', 'a']);
+  });
+
+  it('has no General heading with no general skill', () => {
+    const { rows } = skillListRows([MockSkill({ scope: 'issue' })]);
+    expect(rows.every((row) => row.kind === 'skill')).toBe(true);
   });
 });
 
@@ -63,12 +71,5 @@ describe('targetsField', () => {
       targetsField({ kind: 'namedField', fieldName: 'test NOTES' }, field),
     ).toBe(true);
     expect(targetsField({ kind: 'comment' }, field)).toBe(false);
-  });
-});
-
-describe('sentences', () => {
-  it('says what a row reads', () => {
-    expect(readsText(['issue', 'comments'])).toBe('The issue, Comments');
-    expect(readsText([])).toBe('Its instructions only');
   });
 });

@@ -1,6 +1,8 @@
 import type { Skill } from '../../shared/skills';
+import type { SkillListRow } from '../../shared/skill-edit';
 import { runCommand } from '../hooks/useCommands';
 import type { SkillsPage } from '../hooks/useSkillsPage';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SkillRowPresenter } from '../presenters/SkillRowPresenter';
 import { skillRowView } from '../view-models/skillsPage';
@@ -8,9 +10,9 @@ import { EntityListContainer } from './EntityListContainer';
 
 /** The Skills page's list, on the list pages' container. */
 export function SkillsListContainer({ page }: { page: SkillsPage }) {
-  const { skills, all } = page;
+  const { skills } = page;
   return (
-    <EntityListContainer<Skill>
+    <EntityListContainer<Skill, SkillListRow>
       page={page}
       read={{
         status: skills.status,
@@ -21,35 +23,36 @@ export function SkillsListContainer({ page }: { page: SkillsPage }) {
       label="Skills"
       rowToken="--entry-row-min-h"
       measure
-      getKey={(skill) => skill.id}
-      getLabel={(skill) => skill.name}
+      getKey={(row) =>
+        row.kind === 'skill' ? row.skill.id : 'section:general'
+      }
+      getLabel={(row) => (row.kind === 'skill' ? row.skill.name : '')}
       empty={
         <MessagePresenter
-          title={all.length === 0 ? 'No skills yet' : 'No skills here'}
-          detail={
-            all.length === 0
-              ? 'Create a skill with New skill, import some, or put the defaults back.'
-              : 'Pick another filter to see the rest.'
-          }
-          action={
-            all.length === 0
-              ? {
-                  label: 'Restore defaults',
-                  onClick: () =>
-                    void runCommand('skills.restoreDefaults', undefined),
-                }
-              : undefined
-          }
+          title="No skills yet"
+          detail="Create a skill with New skill, import some, or put the defaults back."
+          action={{
+            label: 'Restore defaults',
+            onClick: () => void runCommand('skills.restoreDefaults', undefined),
+          }}
         />
       }
-      renderItem={(skill, state) => (
-        <SkillRowPresenter
-          {...skillRowView(skill)}
-          selected={state.selected}
-          focused={state.focused}
-          {...page.rowProps(skill.id)}
-        />
-      )}
+      renderItem={(row, state) =>
+        row.kind === 'section' ? (
+          <GroupHeaderPresenter
+            title={row.title}
+            count={row.count}
+            focused={state.focused}
+          />
+        ) : (
+          <SkillRowPresenter
+            {...skillRowView(row.skill)}
+            selected={state.selected}
+            focused={state.focused}
+            {...page.rowProps(row.skill.id)}
+          />
+        )
+      }
     />
   );
 }

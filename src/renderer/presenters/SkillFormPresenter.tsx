@@ -5,18 +5,22 @@ import {
   Segmented,
   Text,
   TextField,
+  type IconName,
   type SegmentedOption,
 } from '../primitives';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
 import styles from './SkillFormPresenter.module.css';
 
-interface SkillFormPresenterProps<I extends string, S extends string> {
+interface SkillFormPresenterProps<S extends string> {
   name: string;
   nameRef?: Ref<HTMLInputElement>;
   onNameChange: (name: string) => void;
-  icon: I;
-  icons: readonly SegmentedOption<I>[];
-  onIconChange: (icon: I) => void;
+  icon: IconName;
+  /** The icon's name, on its pick button. */
+  iconLabel: string;
+  iconOpen: boolean;
+  iconButtonRef: Ref<HTMLButtonElement>;
+  onOpenIcon: () => void;
   scope: S;
   scopes: readonly SegmentedOption<S>[];
   onScopeChange: (scope: S) => void;
@@ -36,13 +40,15 @@ interface SkillFormPresenterProps<I extends string, S extends string> {
  * each a section like the rule editor's. What it reads is Relay's to
  * decide (docs/assistant.md › Skills), never a choice here.
  */
-export function SkillFormPresenter<I extends string, S extends string>({
+export function SkillFormPresenter<S extends string>({
   name,
   nameRef,
   onNameChange,
   icon,
-  icons,
-  onIconChange,
+  iconLabel,
+  iconOpen,
+  iconButtonRef,
+  onOpenIcon,
   scope,
   scopes,
   onScopeChange,
@@ -53,7 +59,7 @@ export function SkillFormPresenter<I extends string, S extends string>({
   targetOpen,
   targetButtonRef,
   onOpenTarget,
-}: SkillFormPresenterProps<I, S>) {
+}: SkillFormPresenterProps<S>) {
   return (
     <>
       <InlineInput
@@ -69,14 +75,19 @@ export function SkillFormPresenter<I extends string, S extends string>({
         }}
       />
       <RuleEditorSectionPresenter title="Icon">
-        <span className={styles.icons}>
-          <Segmented
+        <span className={styles.start}>
+          <Button
             testId="skill-form-icon"
-            label="Icon"
-            options={icons}
-            value={icon}
-            onChange={onIconChange}
-          />
+            variant="pick"
+            size="control"
+            lead={icon}
+            label={`Icon: ${iconLabel}`}
+            expanded={iconOpen}
+            buttonRef={iconButtonRef}
+            onClick={onOpenIcon}
+          >
+            {iconLabel}
+          </Button>
         </span>
       </RuleEditorSectionPresenter>
       <RuleEditorSectionPresenter title="Runs on">

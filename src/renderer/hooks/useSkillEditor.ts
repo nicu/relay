@@ -15,7 +15,11 @@ import {
   useSkillDrafts,
 } from './useSkillDrafts';
 import { useSavedFlash } from './useSavedFlash';
-import { skillTargetEntries } from '../view-models/skillsPage';
+import {
+  skillIconEntries,
+  skillTargetEntries,
+} from '../view-models/skillsPage';
+import { skillIcon } from '../view-models/conversationEntries';
 
 /**
  * The open skill's draft, like `useRuleEditor`: edits stay unsaved until
@@ -26,6 +30,7 @@ export function useSkillEditor(skill: Skill, focusEditor: number) {
   const save = useMutation('skillSave');
   const fields = useRichTextFields();
   const targetMenu = useMenuButton();
+  const iconMenu = useMenuButton();
   const { saved, flash } = useSavedFlash();
 
   useSkillDrafts();
@@ -63,6 +68,15 @@ export function useSkillEditor(skill: Skill, focusEditor: number) {
     saveDraft,
     restore,
     nameRef,
+    iconOpen: iconMenu.open,
+    iconButtonRef: iconMenu.buttonRef,
+    // Icon: one pick, its menu every icon.
+    openIcon: () =>
+      void iconMenu.show(
+        skillIconEntries(skillIcon(draftRef.current.icon), (icon) =>
+          update({ icon }),
+        ),
+      ),
     targetOpen: targetMenu.open,
     targetButtonRef: targetMenu.buttonRef,
     // Result: where the answer goes.

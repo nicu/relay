@@ -1,20 +1,37 @@
-// What the Skills page does to a skill, without the page: its filter, the
+// What the Skills page does to a skill, without the page: its rows, the
 // edits its form makes, and the sentences it says about one.
 
 import type { RichTextField } from './rich-fields';
 import {
-  READ_LABELS,
   fieldNamed,
   type Skill,
-  type SkillRead,
   type SkillScope,
   type SkillTarget,
 } from './skills';
 
-export type SkillsFilter = 'all' | 'issue' | 'general';
+/** A row of the list: a skill, or the General heading. */
+export type SkillListRow =
+  | { kind: 'skill'; skill: Skill }
+  | { kind: 'section'; title: string; count: number };
 
-export const matchesSkillsFilter = (skill: Skill, filter: SkillsFilter) =>
-  filter === 'all' || skill.scope === filter;
+/**
+ * The list: skills on one issue, then the general ones under their own
+ * heading, as the Rules page sets rules for specific issues apart.
+ * `shown` is the skills alone, in that order; `rows` the list's rows.
+ */
+export function skillListRows(skills: readonly Skill[]) {
+  const issue = skills.filter((skill) => skill.scope === 'issue');
+  const general = skills.filter((skill) => skill.scope === 'general');
+  const row = (skill: Skill): SkillListRow => ({ kind: 'skill', skill });
+  const rows: SkillListRow[] = [
+    ...issue.map(row),
+    ...(general.length > 0
+      ? [{ kind: 'section' as const, title: 'General', count: general.length }]
+      : []),
+    ...general.map(row),
+  ];
+  return { shown: [...issue, ...general], rows };
+}
 
 /** A general skill has no issue to post to: its result is a note. */
 export const scopeEdit = (scope: SkillScope): Partial<Skill> =>
@@ -40,7 +57,3 @@ export const targetsField = (target: SkillTarget, field: RichTextField) =>
   (target.kind === 'field' && target.fieldId === field.id) ||
   (target.kind === 'namedField' &&
     fieldNamed([field], target.fieldName) !== null);
-
-/** What a row says it reads. */
-export const readsText = (reads: readonly SkillRead[]) =>
-  reads.map((read) => READ_LABELS[read]).join(', ') || 'Its instructions only';

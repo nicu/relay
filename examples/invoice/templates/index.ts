@@ -60,26 +60,15 @@ const SAMPLE: InvoiceSettings = {
 /** Each template filled with the sample invoice (November 2026, 120 hours at 30), as it prints. */
 export function templatePreviews(): Record<string, string> {
   const day = (date: number) => new Date(2026, 10, date, 10).getTime();
-  const issues = [
-    ['NW-118', 'Price list error states'],
-    ['NW-112', 'Supplier price list import'],
-    ['NW-204', 'Shipment ETA on the order page'],
-    ['NW-220', 'Release checklist for 4.2'],
-  ];
-  const worklogs: InvoiceWorklog[] = Array.from({ length: 20 }, (_, at) => {
-    const [issueKey, issueSummary] = issues[at % issues.length];
-    return {
-      issueKey,
-      issueSummary,
-      startedAt: day(at + 2),
-      seconds: 6 * 3600,
-    };
-  });
+  const worklogs: InvoiceWorklog[] = Array.from({ length: 20 }, (_, at) => ({
+    startedAt: day(at + 2),
+    seconds: 6 * 3600,
+  }));
   const days = Array.from(
     { length: 30 },
     (_, at) => `2026-11-${String(at + 1).padStart(2, '0')}`,
   );
-  const { values, lists } = makeInvoice({
+  const { values } = makeInvoice({
     worklogs,
     days,
     settings: SAMPLE,
@@ -89,7 +78,7 @@ export function templatePreviews(): Record<string, string> {
   return Object.fromEntries(
     Object.entries(TEMPLATES).map(([name, template]) => [
       name,
-      lockDown(fillTemplate(template, values, lists).html),
+      lockDown(fillTemplate(template, values).html),
     ]),
   );
 }

@@ -1,14 +1,16 @@
 // The invoice itself: plain functions of the worklogs, the month and the
 // settings, no `relay`. One line, as a contractor bills a month: the hours
-// logged, the hourly rate, their value, the VAT and the total; then the
-// month's worklog, each issue's hours, adding up to the line's. Money is
+// logged, the hourly rate, their value, the VAT and the total. Money is
 // counted in cents and hours in hundredths, so nothing drifts.
 
 import { localDay, monthTitle } from '../common/month';
-import { totalsByIssue, type CsvWorklog, type IssueTotal } from './csv';
 
 /** What the invoice needs of a worklog (the `worklogs` query's rows have more). */
-export type InvoiceWorklog = CsvWorklog;
+export interface InvoiceWorklog {
+  /** Epoch milliseconds. */
+  startedAt: number;
+  seconds: number;
+}
 
 export interface InvoiceParty {
   name: string;
@@ -95,28 +97,6 @@ export function hundredthsOn(
     .filter((worklog) => shown.has(localDay(worklog.startedAt)))
     .reduce((sum, worklog) => sum + worklog.seconds, 0);
   return Math.round(seconds / 36);
-}
-
-/**
- * Each issue's hours in hundredths, adding up to `total` exactly: each
- * rounded down, then the hundredths left go to the largest remainders.
- */
-export function issueHundredths(
-  totals: readonly IssueTotal[],
-  total: number,
-): number[] {
-  const exact = totals.map((one) => one.seconds / 36);
-  const shares = exact.map(Math.floor);
-  let left = total - shares.reduce((sum, one) => sum + one, 0);
-  const byRemainder = exact
-    .map((value, index) => ({ index, rest: value - shares[index] }))
-    .sort((a, b) => b.rest - a.rest || a.index - b.index);
-  for (const { index } of byRemainder) {
-    if (left <= 0) break;
-    shares[index] += 1;
-    left -= 1;
-  }
-  return shares;
 }
 
 /** A price as cents, to the nearest. */
@@ -226,23 +206,6 @@ export const PLACEHOLDERS = {
 
 export type Placeholder = keyof typeof PLACEHOLDERS;
 
-/**
- * The worklog's rows: `{{#worklog}}…{{/worklog}}` repeats once per issue,
- * the most hours first, with these names.
- */
-export const WORKLOG_PLACEHOLDERS = {
-  '#worklog':
-    'The month’s worklog: what’s up to {{/worklog}} repeats once per issue, the most hours first',
-  'worklog.key': 'The issue’s key (NW-118)',
-  'worklog.summary': 'The issue’s summary',
-  'worklog.hours': 'Its hours in the month (12.5); together, the line’s',
-} as const;
-
-export type WorklogRow = Record<
-  Exclude<keyof typeof WORKLOG_PLACEHOLDERS, '#worklog'>,
-  string
->;
-
 export interface InvoiceInput {
   worklogs: readonly InvoiceWorklog[];
   /** Every day of the month billed. */
@@ -257,8 +220,6 @@ export interface InvoiceInput {
 export interface Invoice {
   totals: InvoiceTotals;
   values: Record<Placeholder, string>;
-  /** The worklog's rows, by issue. */
-  lists: { worklog: WorklogRow[] };
 }
 
 /** The month's invoice: its sums and every placeholder's text. */
@@ -277,13 +238,6 @@ export function makeInvoice({
   );
   const date = (day: string) => formatDay(day, settings.dateFormat);
   const { issuer, client } = settings;
-  const issues = totalsByIssue(worklogs, days);
-  const shares = issueHundredths(issues, totals.hundredths);
-  const worklog = issues.map((issue, index) => ({
-    'worklog.key': issue.key,
-    'worklog.summary': issue.summary.trim() || 'Unknown issue',
-    'worklog.hours': hours(shares[index]),
-  }));
   const noVat = settings.vatRate === 0 && settings.vatNote.trim() !== '';
   return {
     totals,
@@ -320,7 +274,6 @@ export function makeInvoice({
       notes: settings.notes,
       paymentTerms: settings.paymentTerms,
     },
-    lists: { worklog },
   };
 }
 

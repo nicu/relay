@@ -1,8 +1,7 @@
 // Invoice (docs/plugins.md › Built-in plugins): the Timesheet header's
 // buttons, for the whole month of the day, week or month it shows. Make
 // invoice bills the hours logged (never drafts) at the hourly rate, filled
-// into the invoice's template, its second page the month's worklog, and
-// opens it as a PDF (or the HTML page, to check a template); Relay asks for
+// into the invoice's template, and opens it as a PDF (or the HTML page, to check a template); Relay asks for
 // its settings first (who issues it, who's billed, the rate) until they're
 // set. Export CSV writes the same month's worklog as a CSV (Numbers, Excel:
 // whatever opens a CSV here), with no settings.
@@ -83,11 +82,7 @@ export default definePlugin({
         return { hours: 0 };
       }
       const template = templateOf(values.template, values.templateFile);
-      const { html, unknown } = fillTemplate(
-        template,
-        invoice.values,
-        invoice.lists,
-      );
+      const { html, unknown } = fillTemplate(template, invoice.values);
       const outcome = await relay.files.open({
         name: invoiceFileName(
           invoice.values['invoice.number'],

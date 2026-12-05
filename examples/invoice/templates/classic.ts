@@ -1,5 +1,4 @@
-// Classic: a traditional, serif invoice on an A4 page,
-// then the month's worklog on a second. The issuer centred
+// Classic: a traditional, serif invoice on one A4 page. The issuer centred
 // at the top, a double rule, INVOICE in spaced capitals and its number, the
 // facts in a ruled row, who's billed and who bills, the one line between
 // fine rules, the totals closed by a double rule, notes and terms, and the
@@ -137,12 +136,6 @@ export const CLASSIC_TEMPLATE = `<!DOCTYPE html>
   .sign { margin-top: 4mm; text-align: center; color: var(--faint); font-size: 8.5pt; font-style: italic; }
 
   .facts, .parties, .items tr, .totals, .notes, .foot { break-inside: avoid; }
-  /* The worklog, its own page: each issue's hours, adding up to the line's */
-  .page.worklog { break-before: page; }
-  .worklog .worklog-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12mm; }
-  .worklog .worklog-head .what-for { margin-top: 1mm; color: var(--soft); }
-  .worklog .items { margin-top: 8mm; }
-  .worklog .items .sum td { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -224,37 +217,6 @@ export const CLASSIC_TEMPLATE = `<!DOCTYPE html>
     </div>{{/issuer.iban}}
     <div class="sign">{{issuer.name}} · {{invoice.number}} · {{invoice.issueDate}}</div>
   </footer>
-</div>
-<div class="page worklog">
-  <header class="worklog-head">
-    <div>
-      <div class="label">Worklog</div>
-      <div class="what-for">{{invoice.month}} · {{client.name}}</div>
-    </div>
-    <div class="label">Invoice {{invoice.number}}</div>
-  </header>
-
-  <table class="items">
-    <thead>
-      <tr>
-        <th>Issue</th>
-        <th class="num">Hours</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{#worklog}}<tr>
-        <td>
-          <div class="what">{{worklog.key}}</div>
-          <div class="when">{{worklog.summary}}</div>
-        </td>
-        <td class="num">{{worklog.hours}} {{line.unit}}</td>
-      </tr>{{/worklog}}
-      <tr class="sum">
-        <td>Total</td>
-        <td class="num">{{line.quantity}} {{line.unit}}</td>
-      </tr>
-    </tbody>
-  </table>
 </div>
 </body>
 </html>

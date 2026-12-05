@@ -2,7 +2,7 @@
   "id": "invoice",
   "name": "Invoice",
   "version": "1.0.0",
-  "description": "Bills the whole month of the day, week or month the Timesheet shows: the hours logged at your hourly rate, with VAT, as a printable invoice with the month's worklog on its second page. Also exports that month's worklog as a CSV.",
+  "description": "Bills the whole month of the day, week or month the Timesheet shows: the hours logged at your hourly rate, with VAT, as a printable invoice. Also exports that month's worklog as a CSV.",
   "access": "read",
   "files": ["open", "save"],
   "commands": [
@@ -56,7 +56,7 @@
       "priority": "low"
     }
   ],
-  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, then a second page with the month's worklog (each issue's hours, adding up to the line's), filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Export CSV writes the same month's worklog as a CSV (one row per issue with its time, then the total) and needs no settings.",
+  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Export CSV writes the same month's worklog as a CSV (one row per issue with its time, then the total) and needs no settings.",
   "settings": [
     {
       "key": "issuer.name",
@@ -289,7 +289,7 @@
       "label": "Your own template",
       "group": "Template",
       "kind": "file",
-      "description": "Pick “Your own (template.html)” above and put your HTML page in this plugin’s folder as template.html (Open folder). Filled by name: {{name}} is its value, {{#name}}…{{/name}} shows only when it has one, and {{#worklog}}…{{/worklog}} repeats once per issue of the month’s worklog. Scripts and links to the web don’t run. To start from one of Relay’s, make an invoice with it and Format on HTML, and copy that.",
+      "description": "Pick “Your own (template.html)” above and put your HTML page in this plugin’s folder as template.html (Open folder). Filled by name: {{name}} is its value, {{#name}}…{{/name}} shows only when it has one. Scripts and links to the web don’t run. To start from one of Relay’s, make an invoice with it and Format on HTML, and copy that.",
       "names": {
         "issuer.name": "Your name or company",
         "issuer.address": "Your address",
@@ -321,11 +321,7 @@
         "vatTotal": "The VAT",
         "total": "What’s to pay",
         "notes": "Your notes",
-        "paymentTerms": "Your payment terms",
-        "#worklog": "The month’s worklog: what’s up to {{/worklog}} repeats once per issue, the most hours first",
-        "worklog.key": "The issue’s key (NW-118)",
-        "worklog.summary": "The issue’s summary",
-        "worklog.hours": "Its hours in the month (12.5); together, the line’s"
+        "paymentTerms": "Your payment terms"
       },
       "file": "template.html",
       "tab": "Template"

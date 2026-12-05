@@ -1,5 +1,4 @@
-// Ledger: compact and boxed, an accountant's document on an A4 page,
-// then the month's worklog on a second. Who
+// Ledger: compact and boxed, an accountant's document on one A4 page. Who
 // issues it beside INVOICE and its number, the facts in a ruled grid, both
 // parties in bordered cells, the one line in a fully ruled table, notes and
 // terms beside a totals grid, and the payment details in a grid at the
@@ -125,15 +124,6 @@ export const LEDGER_TEMPLATE = `<!DOCTYPE html>
   .sign { display: flex; justify-content: space-between; margin-top: 2.5mm; color: var(--faint); font-size: 7pt; font-family: var(--mono); }
 
   .head, .facts, .parties, .items tr, .close, .foot { break-inside: avoid; }
-  /* The worklog, its own page: each issue's hours, adding up to the line's */
-  .page.worklog { break-before: page; }
-  .worklog .worklog-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12mm; }
-  .worklog .worklog-head .what-for { margin-top: 1mm; color: var(--soft); }
-  .worklog .items { margin-top: 8mm; }
-  .worklog .items .sum td { font-weight: 600; }
-  .worklog tbody { counter-reset: row; }
-  .worklog tbody tr:not(.sum) { counter-increment: row; }
-  .worklog .count::before { content: counter(row); }
 </style>
 </head>
 <body>
@@ -226,39 +216,6 @@ export const LEDGER_TEMPLATE = `<!DOCTYPE html>
       <span>{{invoice.number}} · {{invoice.issueDate}}</span>
     </div>
   </footer>
-</div>
-<div class="page worklog">
-  <header class="worklog-head">
-    <div>
-      <div class="label">Worklog</div>
-      <div class="what-for">{{invoice.month}} · {{client.name}}</div>
-    </div>
-    <div class="label">Invoice {{invoice.number}}</div>
-  </header>
-
-  <table class="items">
-    <thead>
-      <tr>
-        <th class="idx">#</th>
-        <th>Issue</th>
-        <th>Summary</th>
-        <th class="num">Hours</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{#worklog}}<tr>
-        <td class="idx mono count"></td>
-        <td class="what mono">{{worklog.key}}</td>
-        <td>{{worklog.summary}}</td>
-        <td class="num">{{worklog.hours}} {{line.unit}}</td>
-      </tr>{{/worklog}}
-      <tr class="sum">
-        <td class="idx"></td>
-        <td colspan="2">Total</td>
-        <td class="num">{{line.quantity}} {{line.unit}}</td>
-      </tr>
-    </tbody>
-  </table>
 </div>
 </body>
 </html>

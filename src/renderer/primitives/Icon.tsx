@@ -9,8 +9,10 @@ import {
 import {
   AlarmClock,
   ArrowDownLeft,
+  ArrowLeft,
   ArrowDownWideNarrow,
   ArrowLeftRight,
+  ArrowRight,
   ArrowUpFromLine,
   ArrowUpNarrowWide,
   ArrowUpRight,
@@ -227,6 +229,9 @@ const LUCIDE_GLYPHS = {
   'sidebar-right': { node: PanelRight },
   back: { node: ChevronLeft },
   forward: { node: ChevronRight },
+  // The window's history, arrows: chevrons step a page's dates and items.
+  'history-back': { node: ArrowLeft },
+  'history-forward': { node: ArrowRight },
   search: { node: Search },
   inbox: { node: Inbox },
   board: { node: SquareKanban },

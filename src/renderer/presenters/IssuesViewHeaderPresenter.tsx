@@ -87,10 +87,11 @@ export function IssuesViewHeaderPresenter({
       )}
       {day && (
         <>
-          <CalendarStepperPresenter {...day.stepper} />
-          <Text testId="issues-view-day" variant="meta">
-            {day.label}
-          </Text>
+          <CalendarStepperPresenter {...day.stepper}>
+            <Text testId="issues-view-day" variant="meta">
+              {day.label}
+            </Text>
+          </CalendarStepperPresenter>
           {day.range && (
             <CalendarRangePresenter
               range={day.range.value}

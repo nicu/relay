@@ -42,7 +42,7 @@ export function HistoryNavPresenter({
       )}
       <ToolButton
         testId="history-nav-back"
-        icon="back"
+        icon="history-back"
         size="bar"
         label="Back"
         shortcut={shortcuts.back}
@@ -51,7 +51,7 @@ export function HistoryNavPresenter({
       />
       <ToolButton
         testId="history-nav-forward"
-        icon="forward"
+        icon="history-forward"
         size="bar"
         label="Forward"
         shortcut={shortcuts.forward}

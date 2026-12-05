@@ -167,10 +167,11 @@ export function WeekHeaderPresenter({
         onPrevious={onPrevious}
         onToday={onToday}
         onNext={onNext}
-      />
-      <Text testId="week-title" variant="viewTitle" as="h1">
-        {title}
-      </Text>
+      >
+        <Text testId="week-title" variant="viewTitle" as="h1">
+          {title}
+        </Text>
+      </CalendarStepperPresenter>
     </HeaderBar>
   );
 }

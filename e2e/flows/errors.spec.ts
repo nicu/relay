@@ -31,10 +31,10 @@ async function refusedCreate(page: Page, jira: FakeJira) {
   expect(refused.status).toBe(400);
 }
 
-/** The Worklogs CSV plugin runs once, then its process dies. */
+/** Invoice's Export CSV runs once, then the plugin's process dies. */
 async function crashedPlugin(app: ElectronApplication, page: Page) {
-  // Export CSV ships with Relay, off until turned on.
-  await pluginOn(page, app, 'worklogs-csv');
+  // Invoice ships with Relay, off until turned on.
+  await pluginOn(page, app, 'invoice');
   await show(page, 'timesheet');
   await page.getByTestId('week-header-export').click();
   await pick(page, 'export-month-as-csv');
@@ -87,9 +87,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
 
   // The plugin's: Restart is offered.
   await errorRow(page, 'stopped unexpectedly').click();
-  await expect(page.getByTestId('error-detail-facts')).toContainText(
-    'worklogs-csv',
-  );
+  await expect(page.getByTestId('error-detail-facts')).toContainText('invoice');
   // What can be done is on the panel's toolbar.
   await expect(tool(page, 'errors.restartPlugin')).toBeVisible();
 

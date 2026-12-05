@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import worklogsCsv from '../../../../examples/worklogs-csv/plugin.json';
+import invoice from '../../../../examples/invoice/plugin.json';
 import {
   grantedAccess,
   parseManifest,
@@ -19,13 +19,14 @@ const base = {
 };
 
 describe('parseManifest', () => {
-  it('reads the built-in Export CSV plugin', () => {
-    const manifest = parseManifest(worklogsCsv);
+  it('reads the built-in Invoice plugin: its invoice, and its CSV with no setup', () => {
+    const manifest = parseManifest(invoice);
     expect(manifest).toMatchObject({
-      id: 'worklogs-csv',
+      id: 'invoice',
       access: 'read',
       files: ['open', 'save'],
       contributions: [
+        { slot: 'timesheet.header', command: 'make', icon: 'receipt' },
         {
           slot: 'timesheet.header',
           command: 'export',
@@ -34,6 +35,9 @@ describe('parseManifest', () => {
         },
       ],
     });
+    const [make, csv] = manifest.commands;
+    expect(make.withoutSetup).toBeUndefined();
+    expect(csv).toMatchObject({ name: 'export', withoutSetup: true });
   });
 
   it('defaults files and contributions to none and priority to normal', () => {
@@ -201,17 +205,18 @@ describe('a command as a tool', () => {
     ).toThrow(/names no property: x/);
   });
 
-  it('names its tool <plugin>_<command>, and Export CSV says what it is for', () => {
+  it('names its tool <plugin>_<command>, and Invoice says what it is for', () => {
     expect(pluginToolName('worklogs-csv', 'exportMonth')).toBe(
       'worklogs_csv_export_month',
     );
-    const csv = parseManifest(worklogsCsv);
-    expect(csv.about).toMatch(/CSV/);
-    expect(csv.commands[0].input?.required).toEqual(['date']);
+    const read = parseManifest(invoice);
+    expect(read.about).toMatch(/CSV/);
+    for (const command of read.commands)
+      expect(command.input?.required).toEqual(['date']);
   });
 
-  it('reads its settings dialog’s fields, and Export CSV has none', () => {
-    expect(parseManifest(worklogsCsv).settings).toEqual([]);
+  it('reads its settings dialog’s fields, and a plugin may have none', () => {
+    expect(parseManifest(base).settings).toEqual([]);
     const manifest = parseManifest({
       ...base,
       settings: [
@@ -260,7 +265,7 @@ describe('a command as a tool', () => {
   });
 
   it('keeps its settings app-wide unless it says each workspace', () => {
-    expect(parseManifest(worklogsCsv).settingsScope).toBeUndefined();
+    expect(parseManifest(base).settingsScope).toBeUndefined();
     expect(
       parseManifest({ ...base, settingsScope: 'workspace' }).settingsScope,
     ).toBe('workspace');

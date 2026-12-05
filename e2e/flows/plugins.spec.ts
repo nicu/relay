@@ -34,7 +34,7 @@ async function lastCsv(app: ElectronApplication, count: number) {
   return { path, lines: readFileSync(path, 'utf8').trimEnd().split('\n') };
 }
 
-test('Export CSV: a plugin’s button on the Timesheet exports the month it shows', async ({
+test('Invoice’s Export CSV: a plugin’s button on the Timesheet exports the month it shows, with no setup', async ({
   app,
   page,
 }) => {
@@ -44,7 +44,7 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   await expect(page.getByTestId('week-header')).toBeVisible();
   // No plugin there on: no Export.
   await expect(exportMenu(page)).toHaveCount(0);
-  await pluginOn(page, app, 'worklogs-csv');
+  await pluginOn(page, app, 'invoice');
   await expect(exportMenu(page)).toBeVisible();
 
   // Last week is always logged in the seed.
@@ -85,7 +85,6 @@ test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
   page,
 }) => {
   await ready(page);
-  await pluginOn(page, app, 'worklogs-csv');
   await pluginOn(page, app, 'invoice');
   await show(page, 'timesheet');
   await expect(exportMenu(page)).toBeVisible();
@@ -103,7 +102,7 @@ test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
   await expect(stashed.getByTestId('week-header-export')).toHaveCount(1);
   // The ⋯ takes room as it comes, so Drafts may go with it; View stays.
   await expect(stashed.getByTestId('week-header-view')).toHaveCount(0);
-  // Both plugins' actions are rows of the ⋯ menu itself.
+  // Both of Invoice's actions are rows of the ⋯ menu itself.
   await more.click();
   await expect(page.getByTestId('menu-item-make-invoice')).toBeVisible();
   await pick(page, 'export-month-as-csv');

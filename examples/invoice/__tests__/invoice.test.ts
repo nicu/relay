@@ -9,6 +9,7 @@ import {
   hours,
   hundredthsOn,
   invoiceFileName,
+  issueHundredths,
   invoiceNumber,
   invoiceSeq,
   invoiceSettingsOf,
@@ -16,15 +17,22 @@ import {
   makeInvoice,
   money,
   PLACEHOLDERS,
+  WORKLOG_PLACEHOLDERS,
   type InvoiceSettings,
   type InvoiceWorklog,
 } from '../invoice';
 import manifest from '../plugin.json';
 import { escapeHtml, fillTemplate, LOCKED_DOWN, lockDown } from '../template';
 
-const log = (day: string, minutes: number): InvoiceWorklog => {
+const log = (
+  day: string,
+  minutes: number,
+  issueKey = 'NW-1',
+): InvoiceWorklog => {
   const [year, month, date] = day.split('-').map(Number);
   return {
+    issueKey,
+    issueSummary: `${issueKey} summary`,
     startedAt: new Date(year, month - 1, date, 10).getTime(),
     seconds: minutes * 60,
   };
@@ -133,6 +141,52 @@ describe('Invoice math', () => {
     });
   });
 
+  it('lists the month’s worklog by issue, its hours adding up to the line’s', () => {
+    const days = monthDays('2026-11-01');
+    // Thirds of an hour: each rounds, the rows still add up.
+    const invoice = makeInvoice({
+      worklogs: [
+        log('2026-11-02', 20, 'NW-2'),
+        log('2026-11-03', 20, 'NW-3'),
+        log('2026-11-04', 20, 'NW-4'),
+        log('2026-11-05', 120, 'NW-4'),
+        log('2026-10-31', 600, 'NW-9'),
+      ],
+      days,
+      settings: settings(),
+      seq: 1,
+      today: '2026-12-03',
+    });
+    expect(invoice.values['line.quantity']).toBe('3');
+    expect(invoice.lists.worklog).toEqual([
+      {
+        'worklog.key': 'NW-4',
+        'worklog.summary': 'NW-4 summary',
+        'worklog.hours': '2.34',
+      },
+      {
+        'worklog.key': 'NW-2',
+        'worklog.summary': 'NW-2 summary',
+        'worklog.hours': '0.33',
+      },
+      {
+        'worklog.key': 'NW-3',
+        'worklog.summary': 'NW-3 summary',
+        'worklog.hours': '0.33',
+      },
+    ]);
+    expect(
+      issueHundredths(
+        [
+          { key: 'A', summary: '', seconds: 1200 },
+          { key: 'B', summary: '', seconds: 1200 },
+          { key: 'C', summary: '', seconds: 1200 },
+        ],
+        100,
+      ),
+    ).toEqual([34, 33, 33]);
+  });
+
   it('names the file after its number, as what it is', () => {
     expect(invoiceFileName('INV-2026-007')).toBe('INV-2026-007.pdf');
     expect(invoiceFileName('7/2026', 'HTML')).toBe('7-2026.html');
@@ -162,6 +216,20 @@ describe('Invoice template', () => {
     ).toBe('|');
   });
 
+  it('repeats a list’s section once per row, even inside another section', () => {
+    const template =
+      '{{#shown}}<ul>{{#rows}}<li>{{row.key}} {{unit}}</li>{{/rows}}</ul>{{/shown}}';
+    const rows = [{ 'row.key': 'A-1' }, { 'row.key': '{{unit}}<b>' }];
+    expect(
+      fillTemplate(template, { shown: 'y', unit: 'h' }, { rows }).html,
+    ).toBe(
+      '<ul><li>A-1 h</li><li>&#123;&#123;unit&#125;&#125;&lt;b&gt; h</li></ul>',
+    );
+    expect(
+      fillTemplate(template, { shown: 'y', unit: 'h' }, { rows: [] }).html,
+    ).toBe('<ul></ul>');
+  });
+
   it('fills a name it does not know as empty and reports it once', () => {
     expect(
       fillTemplate('{{totl}} {{totl}} {{total}}', { total: '1.00' }),
@@ -175,9 +243,18 @@ describe('Invoice template', () => {
     const values = Object.fromEntries(
       Object.keys(PLACEHOLDERS).map((name) => [name, 'x']),
     );
+    const row = {
+      'worklog.key': 'NW-118',
+      'worklog.summary': 'x',
+      'worklog.hours': '1',
+    };
     for (const [name, template] of Object.entries(TEMPLATES)) {
-      const { html, unknown } = fillTemplate(template, values);
+      const { html, unknown } = fillTemplate(template, values, {
+        worklog: [row],
+      });
       expect(unknown, name).toEqual([]);
+      // The worklog, a page of its own after the invoice's.
+      expect(html, name).toMatch(/class="page worklog"[\s\S]*NW-118/);
       expect(html, name).not.toMatch(/\{\{|\}\}|<script|https?:|url\(/i);
       expect(html, name).toMatch(/@page\s*\{\s*size:\s*A4/);
     }
@@ -189,6 +266,7 @@ describe('Invoice template', () => {
     for (const page of Object.values(pages)) {
       expect(page).toContain('Content-Security-Policy');
       expect(page).toContain('Northwind Software GmbH');
+      expect(page).toContain('Price list error states');
       expect(page).not.toMatch(/\{\{/);
     }
   });
@@ -235,7 +313,7 @@ describe('Invoice settings', () => {
     expect(read.vatNote).toBe('vatNote');
     expect(read.paymentTerms).toBe('paymentTerms');
     const own = manifest.settings.find((field) => field.key === 'templateFile');
-    expect(own?.names).toEqual(PLACEHOLDERS);
+    expect(own?.names).toEqual({ ...PLACEHOLDERS, ...WORKLOG_PLACEHOLDERS });
     // The Template setting offers each of Relay's, then the user's own.
     const template = manifest.settings.find(
       (field) => field.key === 'template',

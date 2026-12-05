@@ -105,7 +105,7 @@ export function ConversationHeaderPresenter({
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} header />
       )}
       <SwitcherButton
-        testId="chat-header-title"
+        testId="chat-header-chats"
         label={title}
         title="Chats"
         fit

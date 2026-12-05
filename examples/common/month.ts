@@ -1,6 +1,6 @@
-// A Timesheet month as the plugins Relay ships read it (Export CSV, Invoice):
-// its days, its title, and the user's worklogs in it. Bundled into each
-// plugin that imports it; nothing here but `relay`.
+// A Timesheet month as the plugins Relay ships read it (Invoice: its
+// invoice and its CSV): its days, its title, and the user's worklogs in it.
+// Bundled into each plugin that imports it; nothing here but `relay`.
 
 import type { RelayApi } from '../../src/shared/plugins/api';
 

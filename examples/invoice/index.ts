@@ -1,8 +1,11 @@
-// Invoice (docs/plugins.md › Built-in plugins): the Timesheet header's button
-// bills the whole month of the day, week or month it shows: the hours logged
-// (never drafts) at the hourly rate, filled into the invoice's template and
-// opened as a PDF (or the HTML page, to check a template). Relay asks for its settings first (who issues it, who's billed,
-// the rate) until they're set.
+// Invoice (docs/plugins.md › Built-in plugins): the Timesheet header's
+// buttons, for the whole month of the day, week or month it shows. Make
+// invoice bills the hours logged (never drafts) at the hourly rate, filled
+// into the invoice's template, its second page the month's worklog, and
+// opens it as a PDF (or the HTML page, to check a template); Relay asks for
+// its settings first (who issues it, who's billed, the rate) until they're
+// set. Export CSV writes the same month's worklog as a CSV (Numbers, Excel:
+// whatever opens a CSV here), with no settings.
 //
 // It reads only through `relay`, so its manifest asks for `read` and to open
 // and save files, nothing more. Its settings and its invoice count
@@ -19,10 +22,21 @@ import {
   invoiceSettingsOf,
   makeInvoice,
 } from './invoice';
+import { buildCsv, duration, fileName, totalsByIssue } from './csv';
 import { fillTemplate, lockDown } from './template';
 import { OWN_TEMPLATE, templatePreviews, TEMPLATES } from './templates';
 
 const COUNTER = 'counter';
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** The date a command runs for: the header's, else the one it's given. */
+function dateOf(context: unknown, params: unknown, missing: string) {
+  const date = ((context ?? params) as { date?: unknown } | null)?.date;
+  if (typeof date !== 'string') throw new Error(missing);
+  return date;
+}
 
 /** The template picked: one of Relay's, or the user's template.html. */
 function templateOf(picked: unknown, own: unknown) {
@@ -39,10 +53,11 @@ export default definePlugin({
   previews: { template: templatePreviews },
   commands: {
     async make({ context, params }, relay) {
-      // From the header: the date it shows. From elsewhere: the date given.
-      const date = ((context ?? params) as { date?: unknown } | null)?.date;
-      if (typeof date !== 'string')
-        throw new Error('Invoice needs a date in the month to bill.');
+      const date = dateOf(
+        context,
+        params,
+        'Invoice needs a date in the month to bill.',
+      );
       const [{ days, worklogs }, values, kept] = await Promise.all([
         readMonth(relay, date),
         relay.settings(),
@@ -68,7 +83,11 @@ export default definePlugin({
         return { hours: 0 };
       }
       const template = templateOf(values.template, values.templateFile);
-      const { html, unknown } = fillTemplate(template, invoice.values);
+      const { html, unknown } = fillTemplate(
+        template,
+        invoice.values,
+        invoice.lists,
+      );
       const outcome = await relay.files.open({
         name: invoiceFileName(
           invoice.values['invoice.number'],
@@ -100,6 +119,30 @@ export default definePlugin({
         total: invoice.values.total,
         currency: settings.currency,
       };
+    },
+    // The month's worklog alone, as a CSV: one row per issue, then the total.
+    async export({ context, params }, relay) {
+      const date = dateOf(
+        context,
+        params,
+        'Export CSV needs a date in the month to export.',
+      );
+      const { days, worklogs } = await readMonth(relay, date);
+      const totals = totalsByIssue(worklogs, days);
+      const outcome = await relay.files.open({
+        name: fileName(date),
+        contents: buildCsv(totals),
+      });
+      if ('cancelled' in outcome) return outcome;
+      const saved = 'saved' in outcome ? ` · saved to ${outcome.saved}` : '';
+      await relay.toast(
+        totals.length === 0
+          ? `No worklogs in ${monthTitle(date)}${saved}`
+          : `Exported ${monthTitle(date)} · ${plural(totals.length, 'issue')} · ${duration(
+              totals.reduce((sum, total) => sum + total.seconds, 0),
+            )}${saved}`,
+      );
+      return { ...outcome, issues: totals.length };
     },
   },
 });

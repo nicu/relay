@@ -307,7 +307,6 @@ const config: ForgeConfig = {
         // read by features/plugins.ts and run in their own process: one build
         // each, since each is one file.
         ...Object.entries({
-          'worklogs-csv': 'examples/worklogs-csv/index.ts',
           'status-walk': 'examples/status-walk/index.ts',
           invoice: 'examples/invoice/index.ts',
         }).map(([id, source]) => ({

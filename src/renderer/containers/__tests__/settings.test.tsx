@@ -101,6 +101,7 @@ describe('Settings', () => {
           files: [],
           commands: [],
           contributions: [],
+          settings: [],
         },
         access: 'read',
         builtIn: true,
@@ -141,6 +142,8 @@ describe('Settings', () => {
   });
 
   it('lists every plugin in Plugins, those Relay ships too, each On or Off, and says when there are none', async () => {
+    // None yet (an earlier test's list stays in the store).
+    globalThis.fakeBridge.setStore('plugins.list', []);
     const { user, bridge } = renderApp(
       <SettingsContainer
         request={{ section: 'plugins' }}
@@ -160,6 +163,7 @@ describe('Settings', () => {
           files: [],
           commands: [],
           contributions: [],
+          settings: [],
         },
         access: 'off',
         builtIn: true,

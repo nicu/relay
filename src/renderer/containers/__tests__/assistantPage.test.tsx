@@ -25,7 +25,12 @@ import { usePaletteContext } from '../../hooks/usePaletteContext';
 import { useWindowChatControl } from '../../hooks/useWindowChatControl';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantFloatContainer } from '../AssistantFloatContainer';
+import { MenuHostContainer } from '../MenuHostContainer';
 import { StatusBarContainer } from '../StatusBarContainer';
+
+// The menus' popover, which jsdom doesn't have.
+HTMLElement.prototype.showPopover ??= () => undefined;
+HTMLElement.prototype.hidePopover ??= () => undefined;
 
 const assistant: Preferences['assistant'] = {
   ...DEFAULT_PREFERENCES.assistant,
@@ -57,7 +62,13 @@ function answerChats(
       more: !!limit && listed.length > limit,
     };
   }) as never);
-  bridge.answer('conversation', detail as never);
+  // The chat asked for, by its id, with the detail's thread.
+  bridge.answer('conversation', (({ id }: QueryParams<'conversation'>) => {
+    const asked = chats.find((chat) => chat.conversation.id === id);
+    return detail && asked
+      ? { ...detail, conversation: asked.conversation }
+      : detail;
+  }) as never);
   bridge.answer('skills', []);
   bridge.answer('rules', { rules: [] } as never);
   bridge.answer('ruleRuns', { items: [], more: false });
@@ -81,15 +92,21 @@ describe('the Assistant page', () => {
       MockChatSummary({ conversation: { id: 'c2', title: 'Older chat' } }),
     ];
     answerChats(chats, MockDetail([MockMessage()]));
-    renderApp(<AssistantPageContainer />);
-    const title = await screen.findByTestId('chat-header-title');
+    // The page, and the window's menus (Chats opens there).
+    renderApp(
+      <>
+        <AssistantPageContainer />
+        <MenuHostContainer />
+      </>,
+    );
+    const title = await screen.findByTestId('chat-header-chats');
     await waitFor(() => expect(title).toHaveTextContent('First chat'));
     // Chats: every chat under its date, the open one ticked; a pick
     // opens it here.
     fireEvent.click(title);
     fireEvent.click(await screen.findByTestId('menu-item-older-chat'));
     await waitFor(() =>
-      expect(screen.getByTestId('chat-header-title')).toHaveTextContent(
+      expect(screen.getByTestId('chat-header-chats')).toHaveTextContent(
         'Older chat',
       ),
     );
@@ -102,14 +119,20 @@ describe('the Assistant page', () => {
       }),
     );
     answerChats(chats, MockDetail());
-    renderApp(<AssistantPageContainer />);
-    const title = await screen.findByTestId('chat-header-title');
+    // The page, and the window's menus (Chats opens there).
+    renderApp(
+      <>
+        <AssistantPageContainer />
+        <MenuHostContainer />
+      </>,
+    );
+    const title = await screen.findByTestId('chat-header-chats');
     await waitFor(() => expect(title).toHaveTextContent('Chat 0'));
     fireEvent.click(title);
     await screen.findByTestId('menu-item-new-chat');
     // The last chat is past the first page; typing finds it.
     expect(screen.queryByTestId('menu-item-chat-119')).toBeNull();
-    fireEvent.change(await screen.findByRole('combobox'), {
+    fireEvent.change(await screen.findByPlaceholderText('Search chats…'), {
       target: { value: 'Chat 119' },
     });
     expect(await screen.findByTestId('menu-item-chat-119')).toBeInTheDocument();
@@ -118,7 +141,7 @@ describe('the Assistant page', () => {
   it('starts a new chat when there are none yet', async () => {
     answerChats([]);
     renderApp(<AssistantPageContainer />);
-    const title = await screen.findByTestId('chat-header-title');
+    const title = await screen.findByTestId('chat-header-chats');
     expect(title).toHaveTextContent('New chat');
     expect(screen.getByTestId('chat-start')).toBeInTheDocument();
   });
@@ -131,7 +154,7 @@ describe('the Assistant page', () => {
     answerChats(chats, MockDetail());
     const { bridge } = renderApp(<AssistantPageContainer />);
     await waitFor(() =>
-      expect(screen.getByTestId('chat-header-title')).toHaveTextContent('One'),
+      expect(screen.getByTestId('chat-header-chats')).toHaveTextContent('One'),
     );
     await act(async () => {
       await runCommand('assistant.deleteChat', undefined);

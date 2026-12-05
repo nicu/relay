@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import worklogsCsv from '../../../../examples/worklogs-csv/plugin.json';
+import invoice from '../../../../examples/invoice/plugin.json';
 import type { AccessLevel } from '../../../shared/access';
 import {
   parseManifest,
@@ -12,14 +12,14 @@ import {
   statusActions,
 } from '../plugins';
 
-const exportCsv = (
+const invoicePlugin = (
   access: AccessLevel,
   error: string | null = null,
   stopped: string | null = null,
 ) =>
   [
     {
-      manifest: parseManifest(worklogsCsv),
+      manifest: parseManifest(invoice),
       access,
       error,
       stopped,
@@ -35,9 +35,16 @@ const week = {
 
 describe('plugin slots', () => {
   it('draws a plugin that’s on, folding before the header’s own buttons', () => {
-    expect(pluginActions(exportCsv('read'), 'timesheet.header')).toEqual([
+    expect(pluginActions(invoicePlugin('read'), 'timesheet.header')).toEqual([
       {
-        command: 'worklogs-csv.export',
+        command: 'invoice.make',
+        title: 'Make invoice',
+        icon: 'lucide:receipt',
+        priority: -10,
+        disabled: false,
+      },
+      {
+        command: 'invoice.export',
         title: 'Export month as CSV',
         icon: 'lucide:file-down',
         priority: -10,
@@ -47,9 +54,10 @@ describe('plugin slots', () => {
   });
 
   it('keeps a stopped plugin’s button, disabled, and leaves it out of ⌘K until restarted', () => {
-    const stopped = exportCsv('read', null, 'worklogs-csv stopped (exit 1)');
+    const stopped = invoicePlugin('read', null, 'invoice stopped (exit 1)');
     expect(pluginActions(stopped, 'timesheet.header')).toMatchObject([
-      { command: 'worklogs-csv.export', disabled: true },
+      { command: 'invoice.make', disabled: true },
+      { command: 'invoice.export', disabled: true },
     ]);
     expect(pluginPaletteEntries(stopped, { 'timesheet.header': week })).toEqual(
       [],
@@ -57,24 +65,31 @@ describe('plugin slots', () => {
     const view = pluginRowView(stopped[0]);
     expect(view.stopped).toBe(true);
     expect(view.description).toContain(
-      'Stopped: worklogs-csv stopped (exit 1). Restart it to run it again.',
+      'Stopped: invoice stopped (exit 1). Restart it to run it again.',
     );
   });
 
   it('draws nothing of a plugin that’s off', () => {
-    expect(pluginActions(exportCsv('off'), 'timesheet.header')).toEqual([]);
+    expect(pluginActions(invoicePlugin('off'), 'timesheet.header')).toEqual([]);
     expect(
-      pluginPaletteEntries(exportCsv('off'), { 'timesheet.header': week }),
+      pluginPaletteEntries(invoicePlugin('off'), { 'timesheet.header': week }),
     ).toEqual([]);
   });
 
   it('offers its command in ⌘K only while its slot is shown, with its context', () => {
-    expect(pluginPaletteEntries(exportCsv('read'), {})).toEqual([]);
+    expect(pluginPaletteEntries(invoicePlugin('read'), {})).toEqual([]);
     expect(
-      pluginPaletteEntries(exportCsv('read'), { 'timesheet.header': week }),
+      pluginPaletteEntries(invoicePlugin('read'), { 'timesheet.header': week }),
     ).toEqual([
       {
-        command: 'worklogs-csv.export',
+        command: 'invoice.make',
+        title: 'Make invoice for Timesheet month',
+        icon: 'lucide:receipt',
+        section: 'calendar',
+        context: week,
+      },
+      {
+        command: 'invoice.export',
         title: 'Export Timesheet month as CSV',
         icon: 'lucide:file-down',
         section: 'calendar',
@@ -84,10 +99,10 @@ describe('plugin slots', () => {
   });
 
   it('is On or Off, On granting what it asks, and says what it asks', () => {
-    const view = pluginRowView(exportCsv('read', 'No app opens .csv')[0]);
+    const view = pluginRowView(invoicePlugin('read', 'No app opens .csv')[0]);
     expect(view.on).toBe(true);
     expect(view.grant).toBe('read');
-    expect(pluginRowView(exportCsv('off')[0]).on).toBe(false);
+    expect(pluginRowView(invoicePlugin('off')[0]).on).toBe(false);
     expect(view.description).toContain(
       'Asks to read, and to open and save files.',
     );

@@ -26,17 +26,15 @@ const opened = (app: TestApp) =>
     .map((record) => record.target);
 
 describe('a plugin', { timeout: 30_000 }, () => {
-  it('Export CSV writes the month and opens it, from a click and from MCP', async () => {
+  it('Invoice’s Export CSV writes the month and opens it, from a click and from MCP, with no setup', async () => {
     app = await createTestApp({ plugins: true });
     // It ships with Relay, off until turned on (which asks first).
     app.approveNextDialog();
-    await app.run('plugins.setAccess', {
-      plugin: 'worklogs-csv',
-      access: 'read',
-    });
+    await app.run('plugins.setAccess', { plugin: 'invoice', access: 'read' });
 
+    // The invoice's settings aren't set: the CSV needs none of them.
     await app.run('plugins.run', {
-      command: 'worklogs-csv.export',
+      command: 'invoice.export',
       params: { date: lastWeek() },
     });
     await app.settle();
@@ -47,11 +45,7 @@ describe('a plugin', { timeout: 30_000 }, () => {
     expect(lines.at(-1)).toMatch(/^,\d+h( \d+m)?$/);
 
     // The same command as a tool: its effect is `read`, so Read reaches it.
-    const tool = await app.mcp(
-      'worklogs_csv_export',
-      { date: lastWeek() },
-      'read',
-    );
+    const tool = await app.mcp('invoice_export', { date: lastWeek() }, 'read');
     expect(tool.ok).toBe(true);
     await app.settle();
     expect(opened(app)).toHaveLength(2);
@@ -134,6 +128,8 @@ describe('a plugin', { timeout: 30_000 }, () => {
     const page = readFileSync(opened(app)[1], 'utf8');
     expect(page).toMatch(/^<!doctype html>/i);
     expect(page).toContain(`INV-${year}-007`);
+    // Its second page: the month's worklog, an issue a row.
+    expect(page).toMatch(/class="page worklog"[\s\S]*NW-\d+/);
 
     // The Template setting's Preview: each of Relay's, drawn as a picture
     // once (the test app's "picture" is the page it drew), then kept.

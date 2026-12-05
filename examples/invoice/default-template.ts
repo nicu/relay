@@ -1,5 +1,5 @@
 // The invoice's own template, used until the user puts one of theirs in the
-// plugin's folder: one A4 page. Who issues it at the top, then the facts at
+// plugin's folder: an A4 page, then the month's worklog on a second. Who issues it at the top, then the facts at
 // a glance (issued, due, period, amount due), who's billed, the one line,
 // the totals, notes and terms, and the payment details at the page's foot.
 // System fonts, no script and nothing fetched: it prints as is. Every name
@@ -131,6 +131,12 @@ export const DEFAULT_TEMPLATE = `<!DOCTYPE html>
   .sign { display: flex; justify-content: space-between; margin-top: 5mm; color: var(--faint); font-size: 8pt; }
 
   .facts, .parties, .items tr, .totals, .notes, .foot { break-inside: avoid; }
+  /* The worklog, its own page: each issue's hours, adding up to the line's */
+  .page.worklog { break-before: page; }
+  .worklog .worklog-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12mm; }
+  .worklog .worklog-head .what-for { margin-top: 1mm; color: var(--soft); }
+  .worklog .items { margin-top: 8mm; }
+  .worklog .items .sum td { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -216,6 +222,37 @@ export const DEFAULT_TEMPLATE = `<!DOCTYPE html>
       <span>{{invoice.number}} · {{invoice.issueDate}}</span>
     </div>
   </footer>
+</div>
+<div class="page worklog">
+  <header class="worklog-head">
+    <div>
+      <div class="label">Worklog</div>
+      <div class="what-for">{{invoice.month}} · {{client.name}}</div>
+    </div>
+    <div class="label">Invoice {{invoice.number}}</div>
+  </header>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th>Issue</th>
+        <th class="num">Hours</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#worklog}}<tr>
+        <td>
+          <div class="what">{{worklog.key}}</div>
+          <div class="when">{{worklog.summary}}</div>
+        </td>
+        <td class="num">{{worklog.hours}} {{line.unit}}</td>
+      </tr>{{/worklog}}
+      <tr class="sum">
+        <td>Total</td>
+        <td class="num">{{line.quantity}} {{line.unit}}</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 </body>
 </html>

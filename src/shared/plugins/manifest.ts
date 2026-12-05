@@ -29,6 +29,11 @@ export interface PluginCommandSpec {
    * an MCP client's and the Assistant's tool takes it. None: no input.
    */
   input?: PluginInputSchema;
+  /**
+   * It runs before the plugin's settings are set up (`"setup": false`):
+   * it reads none of them. Default: it asks for them first.
+   */
+  withoutSetup?: true;
 }
 
 /** A command's input: an object of plain values (text, numbers, true/false, lists of text). */
@@ -304,6 +309,7 @@ function commandOf(raw: unknown, index: number): PluginCommandSpec {
     ...(palette === undefined ? {} : { palette: palette as PaletteSection }),
     effect: effect as Effect,
     ...(input ? { input } : {}),
+    ...(raw.setup === false ? { withoutSetup: true as const } : {}),
   };
 }
 

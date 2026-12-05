@@ -27,7 +27,6 @@ import {
   type PluginSettingValues,
 } from '../../shared/plugins/settings';
 import { isEqual } from '../../shared/equal';
-import worklogsCsv from '../../../examples/worklogs-csv/plugin.json';
 import statusWalk from '../../../examples/status-walk/plugin.json';
 import invoice from '../../../examples/invoice/plugin.json';
 import type { AppContext } from '../core/context';
@@ -75,7 +74,7 @@ const moveAsksOf = (result: unknown) => {
 const MAX_SETTING_FILE = 1024 * 1024;
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
-const BUILT_IN: unknown[] = [worklogsCsv, statusWalk, invoice];
+const BUILT_IN: unknown[] = [statusWalk, invoice];
 
 export function registerPlugins(
   {
@@ -440,8 +439,12 @@ export function registerPlugins(
         );
       const byWindow = !!from.window && origin !== 'tool';
       // Not set up yet: from a window, its settings dialog, and once saved
-      // this same run; from anywhere else, it says so.
-      const missing = missingSettings(manifest, storedSettings(manifest.id));
+      // this same run; from anywhere else, it says so. A command that reads
+      // no settings (`"setup": false`) runs anyway.
+      const spec = manifest.commands.find((c) => c.name === named.name);
+      const missing = spec?.withoutSetup
+        ? []
+        : missingSettings(manifest, storedSettings(manifest.id));
       if (missing.length) {
         if (!byWindow)
           throw new Error(
@@ -464,9 +467,7 @@ export function registerPlugins(
       }
       if (byWindow) {
         windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
-        const title =
-          manifest.commands.find((c) => c.name === named.name)?.title ??
-          named.name;
+        const title = spec?.title ?? named.name;
         const key = keyOf(context, params);
         const what = `${title.charAt(0).toLowerCase()}${title.slice(1)}`;
         // Back from the Move dialog: approved then, approved still.

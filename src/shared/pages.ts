@@ -104,7 +104,8 @@ const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
   activity: 'page',
   // The Activity page on its Standup view: its cards, and a peek.
   standup: 'list',
-  assistant: 'page',
+  // The chat alone, full page: nothing beside it.
+  assistant: 'list',
   'my-work': 'list',
 };
 
@@ -127,12 +128,7 @@ export function pageLayout(page: PageView): PageLayout {
  * Timesheet's (its time, under the selected entry's issue) and the Releases
  * page's (its releases by role, under the row's issue).
  */
-export type RailKind =
-  | 'issue'
-  | 'activity'
-  | 'assistant'
-  | 'timesheet'
-  | 'releases';
+export type RailKind = 'issue' | 'activity' | 'timesheet' | 'releases';
 
 export function railKind(page: PageView): RailKind | null {
   if (pageLayout(page) !== 'page') return null;
@@ -163,12 +159,10 @@ export function peekListView(
 
 /**
  * Which remembered width the right panel uses: an issue page's rail is
- * narrower than a detail panel, and the Assistant page's context column has
- * its own.
+ * narrower than a detail panel.
  */
 export function panelWidthKind(page: PageView) {
-  if (page.pageIssue && !page.epicPage) return 'issue';
-  return page.id === 'assistant' ? 'assistant' : 'detail';
+  return page.pageIssue && !page.epicPage ? 'issue' : 'detail';
 }
 
 /** The Assistant's own pages: they close when the model goes. */

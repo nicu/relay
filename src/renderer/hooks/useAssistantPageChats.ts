@@ -1,48 +1,35 @@
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
-import { neighbourOf } from '../../shared/conversation-place';
-import {
-  newestChatId,
-  orderedChats,
-  type ConversationFilter,
-  type ConversationSummary,
-} from '../../shared/conversations';
-import {
-  useConversationHistory,
-  useConversations,
-} from '../data/useConversations';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import type { ConversationSummary } from '../../shared/conversations';
+import { useConversations } from '../data/useConversations';
 import { useMutation } from '../data/useMutation';
 import { chatPaletteSelection } from '../view-models/assistantHistory';
+import { useChatMenu } from './useChatMenu';
 import { useCommandHandler } from './useCommands';
 import { useConversationCursor } from './useConversationCursor';
 import { usePaletteContext } from './usePaletteContext';
 
 /**
- * The Assistant page's chats and which one is open: the list (filtered by
- * `query`), the cursor, starting and deleting (`assistant.new`,
- * `assistant.deleteChat`). A chat started here stays open while the
- * list catches up.
+ * The Assistant page's chat and which one is open: the cursor's (read by
+ * its id alone), else the newest; the title's menu of every chat (Chats,
+ * `assistant.history`, `useChatMenu`: the pick opens here), starting and
+ * deleting (`assistant.new`, `assistant.deleteChat`). A chat started here
+ * stays open while the reads catch up. Never reads every chat.
  */
-export function useAssistantPageChats(query: string) {
+export function useAssistantPageChats() {
   const [cursor, setCursor] = useConversationCursor();
-  const text = query.trim();
-  const params = useMemo<ConversationFilter | undefined>(
-    () => (text ? { text } : undefined),
-    [text],
-  );
-  const conversations = useConversationHistory(params);
-  const everything = useConversations();
-  const all = useMemo(() => everything.data ?? [], [everything.data]);
-  const roots = useMemo(() => conversations.data ?? [], [conversations.data]);
-  const ordered = useMemo(() => orderedChats(roots), [roots]);
-
-  const current = all.find((s) => s.conversation.id === cursor.current);
+  const { current: cursorId, composing } = cursor;
+  const opened = useConversations({ ids: cursorId ? [cursorId] : [] });
+  // The newest two: where to start, and where to go after deleting one.
+  const newest = useConversations(undefined, 2);
+  // Its row, once read; the chat itself draws from the id meanwhile.
+  const current = cursorId
+    ? opened.data?.find((c) => c.conversation.id === cursorId)
+    : undefined;
   const open = (id: string | null) =>
     setCursor({ current: id, composing: false });
 
   // A chat opened from elsewhere (Open in main area, an Inbox item) ends
   // the new chat.
-  // (`cursor` is state; its `current` is the open chat's id, not a ref's.)
-  const { current: cursorId, composing } = cursor;
   const shownId = useRef(cursorId);
   useEffect(() => {
     if (shownId.current === cursorId) return;
@@ -50,59 +37,77 @@ export function useAssistantPageChats(query: string) {
     if (cursorId && composing) setCursor({ composing: false });
   }, [cursorId, composing, setCursor]);
 
-  // A chat just started here, until the list has it.
+  // A chat just started here: open at once, its box focused, and kept open
+  // until its read has it.
   const started = useRef<string | null>(null);
   const openStarted = (id: string) => {
     started.current = id;
     open(id);
   };
-  // Reached: its chat mounts with the box focused, to type the next.
-  const justStarted =
-    !!started.current && current?.conversation.id === started.current;
-  if (justStarted) started.current = null;
+  const justStarted = !!cursorId && cursorId === started.current;
+  useEffect(() => {
+    if (current && current.conversation.id === started.current)
+      started.current = null;
+  }, [current]);
 
-  // Start on the newest chat, and move on when the open one is gone
-  // (deleted): not when the search hides it, nor while a chat just started
-  // here hasn't reached the list yet.
+  // No chat open: the newest. The open one gone (deleted elsewhere): the
+  // newest other; not while one just started here hasn't reached its read.
   const moveOn = useEffectEvent(() => {
-    if (everything.status !== 'ready' || composing) return;
-    if (cursorId && cursorId === started.current) return;
-    if (!current) setCursor({ current: newestChatId(all) });
+    if (composing || newest.status !== 'ready') return;
+    if (cursorId) {
+      if (opened.status !== 'ready' || current) return;
+      if (cursorId === started.current) return;
+    }
+    const next = newest.data?.find((c) => c.conversation.id !== cursorId);
+    if (next || cursorId) setCursor({ current: next?.conversation.id ?? null });
   });
-  useEffect(() => moveOn(), [current, all, everything.status, composing]);
+  useEffect(
+    () => moveOn(),
+    [cursorId, current, opened.status, newest.status, newest.data, composing],
+  );
 
   usePaletteContext(chatPaletteSelection(current));
 
-  // ── Delete (`assistant.deleteChat`, ⌘⌫) ─────────────────────
+  // ── Delete (`assistant.deleteChat`, ⌘⌫): on to the newest other ──
   const remove = useMutation('conversationDelete');
   const deleteConversation = (summary: ConversationSummary | undefined) => {
     if (!summary) return;
-    const next = neighbourOf(ordered, ordered.indexOf(summary));
-    void remove.run({
-      ids: [summary.conversation.id],
-      reopen: summary.conversation.id,
-    });
+    const { id } = summary.conversation;
+    const next = newest.data?.find((c) => c.conversation.id !== id);
+    void remove.run({ ids: [id], reopen: id });
     open(next ? next.conversation.id : null);
   };
   useCommandHandler(
     'assistant.deleteChat',
     () => deleteConversation(current),
-    !!current && !cursor.composing,
+    !!current && !composing,
   );
 
   // ── New chat (`assistant.new`, ⌘N here) ─────────────────────
   useCommandHandler('assistant.new', () => setCursor({ composing: true }));
 
+  const composingNow =
+    composing ||
+    (!cursorId && newest.status === 'ready' && !newest.data?.length);
+
+  // ── Chats (`assistant.history`): the title's menu ─────────────
+  const history = useChatMenu();
+  useCommandHandler(
+    'assistant.history',
+    () =>
+      void history.show({
+        shownId: composingNow ? undefined : (cursorId ?? undefined),
+        onPick: (picked) => open(picked.conversation.id),
+      }),
+  );
+
   return {
-    cursor,
-    conversations,
-    /** Any chats at all, whatever the search. */
-    anyChats: all.length > 0,
-    roots,
+    /** The chat open, by id: drawn at once, before its row is read. */
+    shownId: composingNow ? null : cursorId,
     current,
-    open,
     openStarted,
     justStarted,
-    composing: cursor.composing || (everything.status === 'ready' && !current),
+    history,
+    composing: composingNow,
   };
 }

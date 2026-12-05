@@ -17,13 +17,25 @@ import { useStore } from './useStore';
 export function useChatRuns(shown: boolean) {
   const chat = useAssistantChat();
   const turns = useStore('assistant.turns');
-  const chats = useConversations().data;
   const shownId = shown ? chat.conversationId : null;
 
   const [answered, setAnswered] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
   const answering = useMemo(() => answeringIds(turns), [turns]);
+  // Only the chats that can be runs: those with a turn or an unseen
+  // answer, and any with a draft waiting (never every chat).
+  const candidates = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...Object.values(turns ?? {}).map((turn) => turn.conversationId),
+          ...answered,
+        ]),
+      ].sort(),
+    [turns, answered],
+  );
+  const chats = useConversations({ runs: candidates }).data;
   const before = useRef(answering);
   useEffect(() => {
     setAnswered((now) => nextAnswered(now, before.current, answering, shownId));

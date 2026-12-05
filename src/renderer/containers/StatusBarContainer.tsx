@@ -1,16 +1,12 @@
-import { chatState } from '../../shared/assistant';
 import { commandEntry } from '../view-models/commandEntry';
-import type { ConversationSummary } from '../../shared/conversations';
 import { useChatCommands } from '../hooks/useChatCommands';
 import { useChatPanelKey } from '../hooks/useChatPanelKey';
 import { useChatRuns } from '../hooks/useChatRuns';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
-import { useStore } from '../hooks/useStore';
 import { useWindowChat } from '../hooks/useWindowChat';
 import { StatusBarLayout } from '../layouts/StatusBarLayout';
-import { AssistantChatMarkPresenter } from '../presenters/AssistantChatMarkPresenter';
 import { ChatRunsPresenter } from '../presenters/ChatRunsPresenter';
 
 /**
@@ -43,15 +39,7 @@ function AssistantRunsContainer({ shown }: { shown: boolean }) {
   const runs = useChatRuns(shown);
   const openMenu = useContextMenu();
 
-  // Chats: each with its state, as the Assistant page's rows.
-  const turns = useStore('assistant.turns');
-  const markOf = (row: ConversationSummary) => {
-    const state = chatState(turns, row.conversation.id, row.hasDraft);
-    return state || row.handoff ? (
-      <AssistantChatMarkPresenter state={state} />
-    ) : undefined;
-  };
-  const history = useChatCommands(chat, panelKey, markOf);
+  const history = useChatCommands(chat, panelKey);
 
   // Pressed while its chat shows, the chat folds away.
   const show = (id: string) =>

@@ -72,7 +72,6 @@ describe('the right side', () => {
     for (const view of [
       page('issue:ONE-12', 'Story'),
       page('activity'),
-      page('assistant'),
       page('timesheet'),
       page('releases'),
     ])
@@ -80,6 +79,8 @@ describe('the right side', () => {
     // Their details are in the page: the right side is the peek's.
     for (const view of [
       page('my-work'),
+      // The Assistant: the chat alone, full page.
+      page('assistant'),
       page('search:diagram'),
       page('search'),
       page('gone-page'),
@@ -95,7 +96,7 @@ describe('the right side', () => {
   it('gives a rail to a page layout that has one, each kind its own', () => {
     expect(railKind(page('issue:ONE-12', 'Story'))).toBe('issue');
     expect(railKind(page('activity'))).toBe('activity');
-    expect(railKind(page('assistant'))).toBe('assistant');
+    expect(railKind(page('assistant'))).toBeNull();
     // The Timesheet's time: hidden and shown as a rail is, a peek over it.
     expect(railKind(page('timesheet'))).toBe('timesheet');
     // Releases' by role: a peek over it.
@@ -134,10 +135,9 @@ describe('the right side', () => {
       expect(peekListView(view), view.id).toBeNull();
   });
 
-  it('keeps a width per kind: an issue’s rail, the Assistant’s context', () => {
+  it('keeps a width per kind: an issue’s rail, a detail panel', () => {
     expect(panelWidthKind(page('issue:ONE-1', 'Story'))).toBe('issue');
     expect(panelWidthKind(page('issue:ONE-5', 'Epic'))).toBe('detail');
-    expect(panelWidthKind(page('assistant'))).toBe('assistant');
     expect(panelWidthKind(page('inbox'))).toBe('detail');
   });
 });

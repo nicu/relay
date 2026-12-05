@@ -6,6 +6,7 @@ import { windowOnly } from '../../access';
 import { mutation, oneOf, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import { repoChoice } from '../assistant/operations';
+import type { Page } from '../../data/params';
 import type {
   ContextPart,
   ConversationDetail,
@@ -30,6 +31,10 @@ const filter = z.object({
   mentions: z.string().optional(),
   /** Words in the title, a tag or its summary, or the messages. */
   text: z.string().optional(),
+  /** Only these conversations (the open one, by its id). */
+  ids: z.array(z.string()).optional(),
+  /** These conversations, and every one with a draft waiting (runs). */
+  runs: z.array(z.string()).optional(),
 });
 
 export const CONVERSATION_MUTATIONS = {
@@ -85,8 +90,15 @@ export const CONVERSATION_QUERIES = {
   conversations: query({
     worker: true,
     access: 'read',
-    input: z.object({ filter: filter.optional() }),
-    output: typed<ConversationSummary[]>(),
+    input: z.object({
+      filter: filter.optional(),
+      /**
+       * The newest this many, and whether more follow: a menu of chats
+       * reads more as it scrolls. None: all of them.
+       */
+      limit: z.number().int().positive().optional(),
+    }),
+    output: typed<Page<ConversationSummary>>(),
     reads: ['conversation_messages', 'conversations', 'error_log', 'rules'],
     topic: () => topics.conversations(),
   }),

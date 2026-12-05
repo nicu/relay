@@ -20,7 +20,6 @@ import { issueKeysIn } from './issue-key';
 import type { DraftTarget, SkillRead } from './skills';
 import type { RuleCheck } from './rules/check';
 import type { Rule } from './rules/model';
-import { groupKey, type TreeNode } from './tree';
 
 /** A repository the question offers, with why ("project MKT", "label web"). */
 export interface RepoQuestionCandidate {
@@ -406,15 +405,10 @@ export interface ConversationMessage {
 }
 
 /**
- * The Assistant page's history groups, in its order: the user's chats, and
- * those a rule or a schedule started (origin other than the app).
+ * A chat's kind: the user's, or one a rule or a schedule started (origin
+ * other than the app).
  */
 export type ConversationGroup = 'chats' | 'scheduled';
-
-export const CONVERSATION_GROUPS: Record<ConversationGroup, string> = {
-  chats: 'Chats',
-  scheduled: 'Scheduled',
-};
 
 /** A conversation's history group. */
 export function conversationGroup(
@@ -450,6 +444,13 @@ export interface ConversationFilter {
   mentions?: string;
   /** Words in the title, a tag or its summary, or the messages. */
   text?: string;
+  /** Only these conversations (the open one, by its id). */
+  ids?: string[];
+  /**
+   * These conversations, and every one with a draft waiting: the status
+   * bar's runs (answering, needs you, answered).
+   */
+  runs?: string[];
 }
 
 /**
@@ -574,56 +575,6 @@ export function mentionedKeys(
     for (const key of issueKeysIn(message.text)) keys.add(key);
   }
   return [...keys];
-}
-
-// ── The history ─────────────────────────────────────────────────────────
-
-/** A row of the history: a group, or a chat in it. */
-export type HistoryNode =
-  | { kind: 'group'; group: ConversationGroup; title: string; count: number }
-  | { kind: 'chat'; summary: ConversationSummary };
-
-/**
- * The history as a two-level tree: each group with its chats newest first,
- * and the groups in the order of their newest chat (`summaries` come newest
- * first), so a chat just started or answered is at the top.
- */
-export function historyTree(
-  summaries: readonly ConversationSummary[],
-): TreeNode<HistoryNode>[] {
-  const byGroup = new Map<ConversationGroup, ConversationSummary[]>();
-  for (const summary of summaries) {
-    const list = byGroup.get(summary.group) ?? [];
-    list.push(summary);
-    byGroup.set(summary.group, list);
-  }
-  return [...byGroup].map(([group, list]) => ({
-    // Conversation ids are UUIDs: a group's key never meets one.
-    key: groupKey(group),
-    item: {
-      kind: 'group',
-      group,
-      title: CONVERSATION_GROUPS[group],
-      count: list.length,
-    },
-    children: list.map((summary) => ({
-      key: summary.conversation.id,
-      item: { kind: 'chat', summary },
-    })),
-  }));
-}
-
-/** The list's chats in its order, for moving on from a deleted one. */
-export const orderedChats = (roots: readonly TreeNode<HistoryNode>[]) =>
-  roots.flatMap((root) =>
-    (root.children ?? []).flatMap((node) =>
-      node.item.kind === 'chat' ? [node.item.summary] : [],
-    ),
-  );
-
-/** The newest chat, as the list orders it. */
-export function newestChatId(summaries: readonly ConversationSummary[]) {
-  return orderedChats(historyTree(summaries))[0]?.conversation.id ?? null;
 }
 
 // ── A new chat: what it's about ─────────────────────────────────────────

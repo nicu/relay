@@ -167,8 +167,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'assistant.regenerateSelected': 'back',
   'assistant.stopSelected': 'stop',
   'assistant.deleteChat': 'close',
-  'assistant.find': 'search',
-  'assistant.toggleHistory': 'sidebar-left',
   'assistant.addRepository': 'branch',
   'assistant.open': 'sparkle',
   'assistant.new': 'plus',

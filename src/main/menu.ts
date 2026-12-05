@@ -279,9 +279,6 @@ export function installAppMenu(
           item('view.toggleSidebarClosed', undefined),
           item('view.toggleSidePanel', undefined),
           item('assistant.open', undefined),
-          item('assistant.toggleHistory', undefined, {
-            enabled: stores.get('app.page') === 'assistant',
-          }),
           item('view.focusSearch', undefined),
           { type: 'separator' },
           item('issues.showList', undefined),

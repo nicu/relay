@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MockMessage } from '../../test/conversations';
 import { MockDraftBasis } from '../../test/mocks/src/shared/assistant.mock';
 import {
   answerSources,
   basisSentence,
   basisSummary,
   timingText,
-  usedInChat,
 } from '../assistant';
 
 const basis = MockDraftBasis({ files: [], model: 'm', ms: 1000 });
@@ -80,32 +78,5 @@ describe('timingText', () => {
       }),
     ).toBe('12s · first words after 3.1s · 4 model calls · tools 0.8s · m');
     expect(timingText(basis)).toBeNull();
-  });
-});
-
-describe('usedInChat', () => {
-  it('lists branches, commits, then the files by their folder', () => {
-    const rows = usedInChat([
-      MockMessage({
-        basis: {
-          ...basis,
-          repos: [{ name: 'web', branch: 'feature/A-1' }],
-          commits: ['a1'],
-          changed: ['web/x/a.ts', 'web/x/b.ts'],
-        },
-      }),
-      MockMessage({ basis: { ...basis, commits: ['a1', 'b2'] } }),
-    ]);
-    expect(rows.map((row) => [row.kind, row.label])).toEqual([
-      ['branch', 'feature/A-1'],
-      ['commits', 'a1'],
-      ['commits', 'b2'],
-      ['file', '2 files in web/x'],
-    ]);
-    expect(rows[0].meta).toBe('web');
-  });
-
-  it('is empty when no answer read code', () => {
-    expect(usedInChat([MockMessage()])).toEqual([]);
   });
 });

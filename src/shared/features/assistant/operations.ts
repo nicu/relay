@@ -383,36 +383,13 @@ export const ASSISTANT_COMMANDS = {
   /** Assistant page: deletes the selected conversation (`conversationDelete`). */
   'assistant.deleteChat': command({
     // Assistant › Skills: handled by the Skills page while it is open.
-    // The Assistant page: the open conversation; its list of chats, beside
-    // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
+    // The Assistant page: the open conversation.
     keys: 'Mod+Backspace',
     host: 'window',
     title: 'Delete chat',
     palette: {
       section: 'assistant',
       keywords: 'remove assistant conversation',
-    },
-    input: noInput,
-  }),
-  /** Assistant page: puts the cursor in the conversations' search. */
-  'assistant.find': command({
-    keys: 'Mod+Alt+F',
-    host: 'window',
-    title: 'Search chats',
-    palette: {
-      section: 'assistant',
-      keywords: 'assistant find filter conversations',
-    },
-    input: noInput,
-  }),
-  /** Assistant page: shows or hides its list of chats (the history column). */
-  'assistant.toggleHistory': command({
-    keys: 'Mod+Shift+\\',
-    host: 'window',
-    title: 'Show/hide chat list',
-    palette: {
-      section: 'view',
-      keywords: 'assistant history chats conversations list column hide show',
     },
     input: noInput,
   }),
@@ -501,8 +478,10 @@ export const ASSISTANT_COMMANDS = {
     input: noInput,
   }),
   /**
-   * The chats as a menu (Chats): All chats, the ones about what the side
-   * panel shows, then Recent, searchable; the pick shows in the chat.
+   * The chats as a menu (Chats, `useChatMenu`): All chats, New chat, the
+   * ones about what the side panel shows, then every chat by date, read in
+   * pages as it scrolls and searched in main; the pick shows in the chat. On
+   * the Assistant page it drops from the page's title; the pick opens there.
    */
   'assistant.history': command({
     host: 'window',

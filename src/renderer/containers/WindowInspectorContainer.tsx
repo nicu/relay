@@ -4,7 +4,6 @@ import { ToneIcon } from '../primitives';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
-import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuePeekContainer } from './IssuePeekContainer';
@@ -21,7 +20,7 @@ import { ReleasesRailContainer } from './ReleasesRailContainer';
 /**
  * The window's right side (docs/ui-structure.md › Page layouts), by one
  * rule: a peek while one is open; else a split page's selected item, or an
- * issue's Details, Activity's dot or the Assistant's context; else nothing
+ * issue's Details or Activity's dot; else nothing
  * (the frame keeps it closed). Other pages' details are in the page.
  */
 export function WindowInspectorContainer({
@@ -53,7 +52,6 @@ export function WindowInspectorContainer({
     );
   }
   if (id === 'activity') return <ActivityPanelContainer />;
-  if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'timesheet') return <WeekPanelContainer />;
   if (id === 'releases') {
     return (

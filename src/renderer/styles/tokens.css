@@ -444,13 +444,10 @@
   --viewer-bar-h: 46px;
 
   /* The Assistant (reference/assistant): the floating chat window, and the
-     Assistant page's history and context columns and the chat's measure. */
+     Assistant page's chat measure. */
   --chat-float-w: 420px;
   --chat-float-h: 620px;
-  --assistant-history-w: 300px;
-  --assistant-context-w: 330px;
   --assistant-chat-max-w: 640px;
-  --assistant-chat-min-w: 320px;
   /* Field suggestions: the block reaches a little past the body's text, as
      a quote does. */
   --suggestion-bleed: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-4)) 0;

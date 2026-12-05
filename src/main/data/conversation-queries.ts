@@ -9,6 +9,7 @@ import {
   type ConversationFilter,
   type ConversationSummary,
 } from '../../shared/conversations';
+import type { Page } from '../../shared/data/params';
 import type { ConversationsRepository } from '../db/conversations';
 import type { RulesRepository } from '../db/rules';
 import type { Queries } from './queries';
@@ -27,19 +28,26 @@ const shorten = (text: string) => {
 };
 
 /**
- * The list the Assistant page shows: filtered, most recently updated
- * first, each with its history group (`conversationGroup`).
+ * The chats as their menus list them: filtered, most recently updated
+ * first, each with its history group (`conversationGroup`); the newest
+ * `limit` and whether more follow, when given. Only the page's rows read
+ * their newest message, handoff and drafts.
  */
 export function listConversations(
   repo: ConversationsRepository,
   filter: ConversationFilter = {},
   ruleNames: ReadonlyMap<string, string> = new Map(),
-): ConversationSummary[] {
-  let list = repo.filtered(filter);
+  limit?: number,
+): Page<ConversationSummary> {
+  const text = filter.text?.trim().toLowerCase();
+  // Without words to match, SQL stops at the page (one more: is there more?).
+  let list = repo.filtered(
+    filter,
+    limit !== undefined && !text ? limit + 1 : undefined,
+  );
   // A rule chat's rule, by name (gone: none).
   const ruleName = (c: Conversation) =>
     c.scope?.kind === 'rule' ? ruleNames.get(c.scope.id) : undefined;
-  const text = filter.text?.trim().toLowerCase();
   if (text) {
     const inMessages = repo.matchingMessages(
       text,
@@ -59,11 +67,13 @@ export function listConversations(
         ),
     );
   }
+  const more = limit !== undefined && list.length > limit;
+  if (more) list = list.slice(0, limit);
   const ids = list.map((c) => c.id);
   const last = repo.lastMessages(ids);
   const handoffs = repo.lastHandoffs(ids);
   const drafts = repo.withWaitingDrafts(ids);
-  return list.map((conversation) => {
+  const items = list.map((conversation): ConversationSummary => {
     const newest = last.get(conversation.id);
     const handoff = handoffs.get(conversation.id);
     const rule = ruleName(conversation);
@@ -84,6 +94,7 @@ export function listConversations(
       hasDraft: drafts.has(conversation.id),
     };
   });
+  return { items, more };
 }
 
 /** One conversation with its messages; null when it's gone. */
@@ -104,11 +115,12 @@ export function createConversationQueries(deps: {
 }): ConversationQueries {
   const { conversations: repo, rules } = deps;
   return {
-    conversations: ({ filter }) => ({
+    conversations: ({ filter, limit }) => ({
       data: listConversations(
         repo,
         filter,
         new Map(rules.list().map((rule) => [rule.id, rule.name])),
+        limit,
       ),
       syncedAt: null,
     }),

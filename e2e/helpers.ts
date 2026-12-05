@@ -45,7 +45,7 @@ export const PAGES = {
   activity: ['Mod+5', 'activity-page'],
   releases: ['Mod+6', 'issues-view-title'],
   // Only once a model is set up (`assistantOn`).
-  assistant: ['Mod+7', 'assistant-header'],
+  assistant: ['Mod+7', 'chat-header'],
   rules: ['nav.rules', 'rules-page'],
   // Only once a model is set up (`assistantOn`).
   skills: ['nav.skills', 'skills-page'],

@@ -1,7 +1,10 @@
 import type { KeyboardEventHandler, ReactNode, Ref } from 'react';
 import {
   MenuEmpty,
+  MenuMore,
+  MenuRows,
   MenuSurface,
+  MenuVirtualRow,
   PaletteHeading,
   PaletteItem,
   PaletteSeparator,
@@ -25,6 +28,7 @@ export function MenuLevelPresenter({
   wide,
   empty,
   rows,
+  virtual,
   onRowPointerMove,
   onRowSelect,
   onRowToggle,
@@ -49,12 +53,68 @@ export function MenuLevelPresenter({
   /** Shown when it has no rows at all. */
   empty?: string;
   rows: MenuRowView[];
+  /**
+   * Its rows read in pages (`MenuOptions.pages`): only those in view drawn,
+   * each at its place, and a spinner while the next page comes.
+   */
+  virtual?: {
+    items: { index: number; key: string }[];
+    totalSize: number;
+    offsetOf: (index: number) => number;
+    measureRef: (element: HTMLElement | null) => void;
+    loading: boolean;
+  };
   onRowPointerMove: (index: number) => void;
   onRowSelect: (index: number) => void;
   onRowToggle: (index: number) => void;
 }) {
+  const draw = (row: MenuRowView) => {
+    if (row.kind === 'separator') {
+      return <PaletteSeparator key={row.index} />;
+    }
+    if (row.kind === 'heading') {
+      return (
+        <PaletteHeading key={row.index} menu>
+          {row.text}
+        </PaletteHeading>
+      );
+    }
+    return (
+      <PaletteItem
+        key={row.index}
+        id={row.id}
+        testId={row.testId}
+        menu
+        submenu={row.submenu}
+        checked={row.checked}
+        disabled={row.disabled}
+        lead={row.lead}
+        issueKey={row.issueKey}
+        keyMark={
+          row.issueKey && (
+            <IssueKeyPresenter
+              testId="menu-item-issue-key"
+              issueKey={row.issueKey}
+            />
+          )
+        }
+        label={row.label}
+        match={row.match}
+        path={row.path}
+        meta={row.meta}
+        metaMono={row.metaMono}
+        status={row.status}
+        keys={row.keys}
+        active={row.active}
+        onPointerMove={() => onRowPointerMove(row.index)}
+        onSelect={() => onRowSelect(row.index)}
+        onToggle={row.toggle ? () => onRowToggle(row.index) : undefined}
+      />
+    );
+  };
   return (
     <MenuSurface
+      virtual={!!virtual}
       anchor={anchor}
       follow={follow}
       label={label}
@@ -68,50 +128,25 @@ export function MenuLevelPresenter({
       wide={wide}
     >
       {empty && <MenuEmpty>{empty}</MenuEmpty>}
-      {rows.map((row) => {
-        if (row.kind === 'separator') {
-          return <PaletteSeparator key={row.index} />;
-        }
-        if (row.kind === 'heading') {
-          return (
-            <PaletteHeading key={row.index} menu>
-              {row.text}
-            </PaletteHeading>
-          );
-        }
-        return (
-          <PaletteItem
-            key={row.index}
-            id={row.id}
-            testId={row.testId}
-            menu
-            submenu={row.submenu}
-            checked={row.checked}
-            disabled={row.disabled}
-            lead={row.lead}
-            issueKey={row.issueKey}
-            keyMark={
-              row.issueKey && (
-                <IssueKeyPresenter
-                  testId="menu-item-issue-key"
-                  issueKey={row.issueKey}
-                />
-              )
-            }
-            label={row.label}
-            match={row.match}
-            path={row.path}
-            meta={row.meta}
-            metaMono={row.metaMono}
-            status={row.status}
-            keys={row.keys}
-            active={row.active}
-            onPointerMove={() => onRowPointerMove(row.index)}
-            onSelect={() => onRowSelect(row.index)}
-            onToggle={row.toggle ? () => onRowToggle(row.index) : undefined}
-          />
-        );
-      })}
+      {virtual ? (
+        <>
+          <MenuRows size={virtual.totalSize}>
+            {virtual.items.map((item) => (
+              <MenuVirtualRow
+                key={item.key}
+                rowKey={item.key}
+                start={virtual.offsetOf(item.index)}
+                measureRef={virtual.measureRef}
+              >
+                {draw(rows[item.index])}
+              </MenuVirtualRow>
+            ))}
+          </MenuRows>
+          {virtual.loading && <MenuMore />}
+        </>
+      ) : (
+        rows.map(draw)
+      )}
     </MenuSurface>
   );
 }

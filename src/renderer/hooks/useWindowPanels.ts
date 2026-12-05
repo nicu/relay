@@ -71,7 +71,6 @@ export function useWindowPanels(
     // An issue's page: room for its details.
     issue: useTokenPx('--inspector-w-wide'),
     detail: useTokenPx('--inspector-w-wide'),
-    assistant: useTokenPx('--assistant-context-w'),
   };
   const widthKind = panelWidthKind(page);
   const inspectorWidth = useResizableSize({

@@ -124,7 +124,6 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['issues.create', 'automation.new', 'assistant.new'],
-  ['epics.choosePeople', 'assistant.find'],
   [
     'automation.delete',
     'assistant.deleteChat',

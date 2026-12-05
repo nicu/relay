@@ -216,7 +216,13 @@ export {
   SHEET_OPENS,
   type FloatingAnchor,
 } from './Floating';
-export { MenuEmpty, MenuSurface } from './Menu';
+export {
+  MenuEmpty,
+  MenuMore,
+  MenuRows,
+  MenuSurface,
+  MenuVirtualRow,
+} from './Menu';
 
 // The Assistant redesign (reference/assistant): each part adds its new
 // primitives under its own heading.

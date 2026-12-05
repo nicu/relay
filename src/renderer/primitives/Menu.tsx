@@ -23,9 +23,12 @@ export function MenuSurface({
   onDismiss,
   banner,
   wide,
+  virtual,
   children,
 }: {
   testId?: TestId;
+  /** Its rows are placed (`MenuRows`): their padding is in the layout. */
+  virtual?: boolean;
   anchor: FloatingAnchor;
   /** Follows its anchor as it moves; else stays where it opened. */
   follow?: boolean;
@@ -99,7 +102,7 @@ export function MenuSurface({
         aria-label={label}
         aria-activedescendant={search ? undefined : activeId}
         tabIndex={search ? undefined : -1}
-        className={styles.list}
+        className={virtual ? `${styles.list} ${styles.virtual}` : styles.list}
         onKeyDown={search ? undefined : onKeyDown}
       >
         {children}
@@ -119,6 +122,57 @@ export function MenuEmpty({
   return (
     <div {...testAttrs(testId, 'menu-empty')} className={styles.empty}>
       {children}
+    </div>
+  );
+}
+
+/**
+ * A long menu's rows as a block their full height (`size`), each drawn at
+ * its place (`MenuVirtualRow`) only while near the view.
+ */
+export function MenuRows({
+  size,
+  children,
+}: {
+  size: number;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.rows} style={{ height: size }}>
+      {children}
+    </div>
+  );
+}
+
+/** One of `MenuRows`' rows, at `start`, measured once drawn. */
+export function MenuVirtualRow({
+  rowKey,
+  start,
+  measureRef,
+  children,
+}: {
+  rowKey: string;
+  start: number;
+  measureRef: (element: HTMLElement | null) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      ref={measureRef}
+      data-virtual-key={rowKey}
+      className={styles.placed}
+      style={{ transform: `translateY(${start}px)` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Under a long menu's rows while its next page comes. */
+export function MenuMore() {
+  return (
+    <div className={styles.more}>
+      <Spinner label="Loading more…" quiet />
     </div>
   );
 }

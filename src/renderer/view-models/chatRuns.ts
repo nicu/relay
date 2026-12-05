@@ -30,7 +30,7 @@ export function chatRunsView({
   turns,
   answered,
 }: {
-  /** Every chat, newest first; undefined while loading. */
+  /** The chats that can be runs (`ConversationFilter.runs`), newest first; undefined while loading. */
   chats: readonly ConversationSummary[] | undefined;
   turns: Record<string, AssistantTurn> | undefined;
   /** Chats with an answer that came while they weren't shown. */

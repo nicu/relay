@@ -5,7 +5,6 @@ import {
   MockIssueStatus,
   MockRelatedIssue,
 } from '../../../test/mocks/models.mock';
-import { relatedOf } from '../assistantContext';
 import {
   releaseGroupOpen,
   blockingView,
@@ -80,7 +79,6 @@ describe('each place’s row, from the same base', () => {
       type: base.type,
       status: base.status,
     });
-    expect(relatedOf(issue)).toEqual({ ...relatedView(issue), relation: '' });
   });
 });
 

@@ -1,15 +1,15 @@
+import type { Ref } from 'react';
 import {
   HeaderBar,
   Icon,
   IssueTypeIcon,
-  Text,
+  SwitcherButton,
   ToolButton,
   type IconName,
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-import { PanelTogglePresenter } from './PanelTogglePresenter';
 
 interface ConversationHeaderPresenterProps {
   /** The chat's title ("What moved in my epics this week?", "New chat"). */
@@ -26,19 +26,19 @@ interface ConversationHeaderPresenterProps {
   /** Delete chat (`assistant.deleteChat`); none for a new chat. */
   onDelete?: () => void;
   deleteShortcut?: string;
-  /** The page's list of chats shows (`assistant.toggleHistory`). */
+  /** The title drops every chat (`assistant.history`): its menu is open. */
   historyOpen: boolean;
-  onToggleHistory: () => void;
-  historyShortcut?: string;
+  historyRef: Ref<HTMLButtonElement>;
+  onHistory: () => void;
   /** Back to the floating chat (`assistant.open { size: 'float' }`). */
   onFloat: () => void;
   floatShortcut?: string;
 }
 
 /**
- * Over the Assistant page's chat: the list of chats' toggle (pressed while
- * it shows), `☑ PAY-12 Title` (or `✦ Title`) … 🗑 (Delete chat) `+` (New
- * chat), then Float (back to the floating chat).
+ * Over the Assistant page's chat: `☑ PAY-12 Title ▾` (or `✦ Title ▾`), the
+ * title dropping every chat (Chats), … 🗑 (Delete chat) `+` (New chat), then
+ * Float (back to the floating chat).
  */
 export function ConversationHeaderPresenter({
   title,
@@ -51,8 +51,8 @@ export function ConversationHeaderPresenter({
   onDelete,
   deleteShortcut,
   historyOpen,
-  onToggleHistory,
-  historyShortcut,
+  historyRef,
+  onHistory,
   onFloat,
   floatShortcut,
 }: ConversationHeaderPresenterProps) {
@@ -91,14 +91,6 @@ export function ConversationHeaderPresenter({
         </>
       }
     >
-      <PanelTogglePresenter
-        side="left"
-        size="header"
-        label={historyOpen ? 'Hide chats' : 'Show chats'}
-        open={historyOpen}
-        shortcut={historyShortcut}
-        onToggle={onToggleHistory}
-      />
       {type ? (
         <IssueTypeIcon
           testId="chat-header-type"
@@ -112,9 +104,15 @@ export function ConversationHeaderPresenter({
       {issueKey && (
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} header />
       )}
-      <Text testId="chat-header-title" variant="viewTitle" truncate>
-        {title}
-      </Text>
+      <SwitcherButton
+        testId="chat-header-title"
+        label={title}
+        title="Chats"
+        fit
+        expanded={historyOpen}
+        buttonRef={historyRef}
+        onClick={onHistory}
+      />
     </HeaderBar>
   );
 }

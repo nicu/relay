@@ -68,6 +68,32 @@
   outline: none;
 }
 
+/* Placed rows: their top and bottom padding are the layout's. */
+.virtual {
+  padding-block: 0;
+}
+
+.rows {
+  position: relative;
+  flex: none;
+}
+
+.placed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.more {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding-bottom: var(--menu-pad);
+}
+
 .empty {
   padding: var(--sp-4) var(--sp-8);
   color: var(--faint);

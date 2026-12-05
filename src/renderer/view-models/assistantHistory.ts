@@ -1,12 +1,11 @@
-// The Assistant page (docs/ui-structure.md › The Assistant): its history
-// rows grouped Chats · Scheduled, each with its tags, and ⌘K's selection.
+// The Assistant page (docs/ui-structure.md › The Assistant): a chat's title
+// as its header shows it, and ⌘K's selection.
 
 import type { AssistantTurn } from '../../shared/assistant';
 import {
   chatTarget,
   type ConversationGroup,
   type ConversationSummary,
-  type HistoryNode,
 } from '../../shared/conversations';
 import {
   issuesPaletteSelection,
@@ -54,23 +53,6 @@ export function historyRow(
     needsYou: row.state === 'needsYou',
   };
 }
-
-/** A history row's name, for its list's type-to-find. */
-export const historyNodeLabel = (node: HistoryNode) =>
-  node.kind === 'group' ? node.title : node.summary.conversation.title;
-
-/** What an empty history says. */
-export const historyEmpty = (anyChats: boolean, query = '') =>
-  anyChats
-    ? {
-        title: query.trim()
-          ? `No chats match “${query.trim()}”`
-          : 'No chats here',
-      }
-    : {
-        title: 'No chats yet',
-        detail: 'Ask about your work, # to tag an issue, or ✦ in a side panel.',
-      };
 
 /** The open chat as ⌘K's selection: the one issue it is for, if any. */
 export function chatPaletteSelection(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IssueDetails } from '../data/issue-models';
-import { MockChatSummary, MockMessage } from '../../test/conversations';
+import { MockMessage } from '../../test/conversations';
 import { MockIssue } from '../../test/mocks/models.mock';
 import {
   MockRepoQuestion,
@@ -13,13 +13,10 @@ import {
   chatTarget,
   conversationGroup,
   conversationTags,
-  historyTree,
   loneTag,
   mentionedEpics,
   mentionedKeys,
   newChatScope,
-  newestChatId,
-  orderedChats,
   pickedText,
   scopeLabel,
   scopeTarget,
@@ -146,35 +143,12 @@ describe('mentionedKeys', () => {
   });
 });
 
-describe('the history', () => {
-  const a = MockChatSummary({ group: 'chats', conversation: { id: 'a' } });
-  const b = MockChatSummary({ group: 'scheduled', conversation: { id: 'b' } });
-  const c = MockChatSummary({ group: 'chats', conversation: { id: 'c' } });
-
-  it('groups chats in the order of each group’s newest', () => {
-    const roots = historyTree([b, a, c]);
-    expect(roots.map((root) => root.item)).toMatchObject([
-      { group: 'scheduled', title: 'Scheduled', count: 1 },
-      { group: 'chats', title: 'Chats', count: 2 },
-    ]);
-  });
-
+describe('a chat’s kind', () => {
   it('puts what a rule or a schedule started under Scheduled', () => {
     expect(conversationGroup({ origin: { kind: 'app' } })).toBe('chats');
     expect(conversationGroup({ origin: { kind: 'rule', ruleId: 'r' } })).toBe(
       'scheduled',
     );
-  });
-
-  it('orders chats by group, as the list shows them', () => {
-    expect(
-      orderedChats(historyTree([a, b, c])).map((s) => s.conversation.id),
-    ).toEqual(['a', 'c', 'b']);
-  });
-
-  it('opens on the newest chat, or none', () => {
-    expect(newestChatId([b, a])).toBe('b');
-    expect(newestChatId([])).toBeNull();
   });
 });
 

@@ -5,7 +5,7 @@ import { bindingKeys, fromAccelerator } from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
 import type { Platform } from '../../shared/window-frame';
 import type { MenuRequest } from '../hooks/menuHost';
-import type { MenuEntry } from '../hooks/useContextMenu';
+import type { MenuEntry, MenuPages } from '../hooks/useContextMenu';
 import type { FloatingAnchor } from '../primitives';
 import type { ReactNode } from 'react';
 
@@ -38,6 +38,8 @@ export interface MenuLevel {
   banner?: ReactNode;
   /** Wide without one (a submenu of long rows). */
   wide?: boolean;
+  /** Its rows past `entries`, read in pages (`MenuOptions.pages`). */
+  pages?: MenuPages;
 }
 
 const headerOf = (entries: MenuEntry[]) =>
@@ -57,6 +59,9 @@ export function rootLevel({
     value: options.field !== undefined,
     find: options.find,
     banner: options.banner,
+    pages: options.pages,
+    // Rows drawn as they scroll in: a width that holds.
+    wide: !!options.pages,
   };
 }
 

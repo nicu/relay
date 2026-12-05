@@ -50,10 +50,17 @@ const CASES: { [Q in QueryName]: Case<Q>[] } = {
   decisions: [{ epicKey: 'NW-100' }],
   searchDecisions: [{ text: 'rollout' }],
   captures: [undefined],
-  conversations: [{}, { filter: { kind: 'scheduled' } }],
+  conversations: [
+    {},
+    { filter: { kind: 'scheduled' } },
+    { limit: 2 },
+    { filter: { runs: ['none'] } },
+  ],
   conversation: [
     async (app: TestApp) => ({
-      id: (await app.read('conversations', {}))[0]?.conversation.id ?? 'none',
+      id:
+        (await app.read('conversations', {})).items[0]?.conversation.id ??
+        'none',
     }),
   ],
   changeSets: [{}],

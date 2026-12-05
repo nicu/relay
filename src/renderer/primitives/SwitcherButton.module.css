@@ -27,6 +27,11 @@
   width: var(--row-h);
 }
 
+/* As wide as its name: a header's title. */
+.fit {
+  flex: 0 1 auto;
+}
+
 .label {
   overflow: hidden;
   min-width: 0;

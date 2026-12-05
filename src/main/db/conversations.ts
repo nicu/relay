@@ -23,14 +23,13 @@ export interface ConversationsRepository {
   /** Every conversation, most recently updated first. */
   all(): Conversation[];
   /**
-   * The conversations of a group, a rule, a project or tagging a key (the
-   * filter's text aside), in `all` order.
+   * The conversations of a group, a rule, a project, tagging a key, by id
+   * or the runs' (the filter's text aside), in `all` order; the newest
+   * `limit` when given.
    */
   filtered(
-    filter: Pick<
-      ConversationFilter,
-      'kind' | 'ruleId' | 'projectKey' | 'mentions'
-    >,
+    filter: Omit<ConversationFilter, 'text'>,
+    limit?: number,
   ): Conversation[];
   get(id: string): Conversation | null;
   /** Adds or replaces a conversation (messages untouched). */
@@ -285,10 +284,10 @@ export function createConversationsRepository(
   );
   // One statement per shape of filter, by its SQL.
   const filters = new Map<string, ReturnType<Database['prepare']>>();
-  const filterStatement = (where: string[]) => {
+  const filterStatement = (where: string[], limited: boolean) => {
     const sql = `SELECT * FROM conversations
       ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY updated_at DESC, created_at DESC`;
+      ORDER BY updated_at DESC, created_at DESC${limited ? ' LIMIT ?' : ''}`;
     let prepared = filters.get(sql);
     if (!prepared) {
       prepared = db.prepare(sql);
@@ -331,7 +330,7 @@ export function createConversationsRepository(
       const row = selectOne.get(id) as ConversationRow | undefined;
       return row ? toConversation(row) : null;
     },
-    filtered: (filter) => {
+    filtered: (filter, limit) => {
       const where: string[] = [];
       const params: string[] = [];
       if (filter.kind) where.push(KIND_WHERE[filter.kind]);
@@ -356,9 +355,27 @@ export function createConversationsRepository(
         );
         params.push(filter.projectKey);
       }
-      return rowsOf<ConversationRow>(filterStatement(where).all(...params)).map(
-        toConversation,
-      );
+      if (filter.ids) {
+        where.push('id IN (SELECT value FROM json_each(?))');
+        params.push(JSON.stringify(filter.ids));
+      }
+      if (filter.runs) {
+        where.push(
+          `(id IN (SELECT value FROM json_each(?)) OR EXISTS
+             (SELECT 1 FROM conversation_messages m
+               WHERE m.conversation_id = conversations.id
+                 AND m.draft IS NOT NULL AND json_valid(m.draft)
+                 AND json_extract(m.draft, '$.state') = 'draft'))`,
+        );
+        params.push(JSON.stringify(filter.runs));
+      }
+      const limited = limit !== undefined;
+      return rowsOf<ConversationRow>(
+        filterStatement(where, limited).all(
+          ...params,
+          ...(limited ? [limit] : []),
+        ),
+      ).map(toConversation);
     },
     save: (c) => {
       upsert.run(

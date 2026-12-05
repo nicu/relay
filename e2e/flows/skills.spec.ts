@@ -33,9 +33,6 @@ test('Skills opens from the Assistant, not the sidebar', async ({
   ).toHaveCount(0);
   await page.getByTestId('status-bar-skills').click();
   await expect(skill(page, 'Summary')).toBeVisible();
-  await show(page, 'assistant');
-  await page.getByTestId('assistant-header-skills').click();
-  await expect(skill(page, 'Summary')).toBeVisible();
 });
 
 test('a skill’s edits wait for Save', async ({ app, page }) => {

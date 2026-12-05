@@ -48,8 +48,7 @@ export const HeaderMenuContext = createContext<{
 /**
  * A view's 40px header strip with a hairline under it. `dense`: the detail
  * panel's row (tighter gaps, never wraps). `toolbar`: the shorter row under
- * a panel's header that belongs to what it shows (the Assistant page's
- * context: its scope, Open, Hide). `sheet`: a modal sheet's taller title row. `barRef`: for a container that measures it.
+ * a panel's header that belongs to what it shows (a pane's tools). `sheet`: a modal sheet's taller title row. `barRef`: for a container that measures it.
  *
  * Three regions: the title (`children`), then `tabs` (a switch that scrolls
  * sideways once nothing else gives way), then `actions`, the row's trailing

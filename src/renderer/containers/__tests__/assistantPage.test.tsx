@@ -1,5 +1,5 @@
 import { ChatPanelKey } from '../../hooks/useChatPanelKey';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_PREFERENCES,
@@ -11,12 +11,12 @@ import {
   MockDetail,
   MockMessage,
 } from '../../../test/conversations';
-import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
 import {
   CHAT_START,
   type AssistantChatState,
 } from '../../../shared/assistant-chat';
+import type { QueryParams } from '../../../shared/data/queries';
 import { pageView } from '../../../shared/pages';
 import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
@@ -24,7 +24,6 @@ import { selectConversation } from '../../hooks/useConversationCursor';
 import { usePaletteContext } from '../../hooks/usePaletteContext';
 import { useWindowChatControl } from '../../hooks/useWindowChatControl';
 import { AssistantPageContainer } from '../AssistantPageContainer';
-import { AssistantPanelContainer } from '../AssistantPanelContainer';
 import { AssistantFloatContainer } from '../AssistantFloatContainer';
 import { StatusBarContainer } from '../StatusBarContainer';
 
@@ -39,7 +38,25 @@ function answerChats(
   detail: ReturnType<typeof MockDetail> | null = null,
 ) {
   const bridge = globalThis.fakeBridge;
-  bridge.answer('conversations', chats);
+  // As main reads them: the filter's chats, the newest `limit` and whether
+  // more follow.
+  bridge.answer('conversations', (({
+    filter,
+    limit,
+  }: QueryParams<'conversations'>) => {
+    const listed = chats.filter(({ conversation, hasDraft }) => {
+      const { id, title, tags } = conversation;
+      if (filter?.ids && !filter.ids.includes(id)) return false;
+      if (filter?.runs && !filter.runs.includes(id) && !hasDraft) return false;
+      if (filter?.mentions && !tags.includes(filter.mentions)) return false;
+      const text = filter?.text?.toLowerCase();
+      return !text || title.toLowerCase().includes(text);
+    });
+    return {
+      items: limit ? listed.slice(0, limit) : listed,
+      more: !!limit && listed.length > limit,
+    };
+  }) as never);
   bridge.answer('conversation', detail as never);
   bridge.answer('skills', []);
   bridge.answer('rules', { rules: [] } as never);
@@ -58,39 +75,52 @@ beforeEach(() => {
 });
 
 describe('the Assistant page', () => {
-  it('lists chats, grouped, and opens the newest', async () => {
-    const chat = MockChatSummary({
-      conversation: { id: 'c1', title: 'First chat' },
-    });
-    answerChats([chat], MockDetail([MockMessage()]));
+  it('opens the newest chat, its title dropping every chat', async () => {
+    const chats = [
+      MockChatSummary({ conversation: { id: 'c1', title: 'First chat' } }),
+      MockChatSummary({ conversation: { id: 'c2', title: 'Older chat' } }),
+    ];
+    answerChats(chats, MockDetail([MockMessage()]));
     renderApp(<AssistantPageContainer />);
-    expect(await screen.findByTestId('chat-row-title')).toHaveTextContent(
-      'First chat',
+    const title = await screen.findByTestId('chat-header-title');
+    await waitFor(() => expect(title).toHaveTextContent('First chat'));
+    // Chats: every chat under its date, the open one ticked; a pick
+    // opens it here.
+    fireEvent.click(title);
+    fireEvent.click(await screen.findByTestId('menu-item-older-chat'));
+    await waitFor(() =>
+      expect(screen.getByTestId('chat-header-title')).toHaveTextContent(
+        'Older chat',
+      ),
     );
-    const [title] = await screen.findAllByTestId('chat-header-title');
-    expect(title).toHaveTextContent('First chat');
   });
 
-  it('says so when there are no chats yet, and starts a new one', async () => {
+  it('searches every chat, not only those read so far', async () => {
+    const chats = Array.from({ length: 120 }, (_, n) =>
+      MockChatSummary({
+        conversation: { id: `c${n}`, title: `Chat ${n}` },
+      }),
+    );
+    answerChats(chats, MockDetail());
+    renderApp(<AssistantPageContainer />);
+    const title = await screen.findByTestId('chat-header-title');
+    await waitFor(() => expect(title).toHaveTextContent('Chat 0'));
+    fireEvent.click(title);
+    await screen.findByTestId('menu-item-new-chat');
+    // The last chat is past the first page; typing finds it.
+    expect(screen.queryByTestId('menu-item-chat-119')).toBeNull();
+    fireEvent.change(await screen.findByRole('combobox'), {
+      target: { value: 'Chat 119' },
+    });
+    expect(await screen.findByTestId('menu-item-chat-119')).toBeInTheDocument();
+  });
+
+  it('starts a new chat when there are none yet', async () => {
     answerChats([]);
     renderApp(<AssistantPageContainer />);
-    expect(await screen.findByText('No chats yet')).toBeInTheDocument();
-    const [title] = await screen.findAllByTestId('chat-header-title');
+    const title = await screen.findByTestId('chat-header-title');
     expect(title).toHaveTextContent('New chat');
     expect(screen.getByTestId('chat-start')).toBeInTheDocument();
-  });
-
-  it('hides the list on assistant.toggleHistory', async () => {
-    answerChats([]);
-    renderApp(<AssistantPageContainer />);
-    expect(await screen.findByTestId('assistant-header')).toBeInTheDocument();
-    await act(async () => {
-      await runCommand('assistant.toggleHistory', undefined);
-    });
-    expect(screen.queryByTestId('assistant-header')).toBeNull();
-    await act(async () => {
-      await runCommand('assistant.toggleHistory', undefined);
-    });
   });
 
   it('deletes the open chat and moves on to the next', async () => {
@@ -100,11 +130,8 @@ describe('the Assistant page', () => {
     ];
     answerChats(chats, MockDetail());
     const { bridge } = renderApp(<AssistantPageContainer />);
-    await screen.findAllByTestId('chat-row-title');
     await waitFor(() =>
-      expect(
-        document.querySelector('[aria-selected="true"]'),
-      ).toBeInTheDocument(),
+      expect(screen.getByTestId('chat-header-title')).toHaveTextContent('One'),
     );
     await act(async () => {
       await runCommand('assistant.deleteChat', undefined);
@@ -114,54 +141,6 @@ describe('the Assistant page', () => {
       name: 'conversationDelete',
       params: { ids: ['c1'], reopen: 'c1' },
     });
-  });
-});
-
-describe('the context column', () => {
-  it('shows a new chat’s scope and recent issues', () => {
-    answerChats([]);
-    renderApp(<AssistantPanelContainer />);
-    expect(screen.getByTestId('assistant-context-scope')).toHaveTextContent(
-      'My work',
-    );
-  });
-
-  it('shows the fields of the one issue a chat is for', async () => {
-    const detail = MockDetail([], { id: 'c1', tags: ['A-1'] });
-    answerChats([], detail);
-    selectConversation('c1');
-    renderApp(<AssistantPanelContainer />);
-    expect(await screen.findByText('Fields')).toBeInTheDocument();
-    expect(screen.getByTestId('assistant-context-scope')).toHaveTextContent(
-      'A-1',
-    );
-  });
-
-  it('lists what a chat tags, then what its answers mention', async () => {
-    const answer = MockMessage({ text: 'See PAY-1 and PAY-2' });
-    answerChats(
-      [],
-      MockDetail([answer], { id: 'c1', tags: ['PAY-3', 'PAY-4'] }),
-    );
-    globalThis.fakeBridge.answer('issueDetails', (({ key }: { key: string }) =>
-      key === 'PAY-1'
-        ? { issue: MockIssue({ key: 'PAY-1', summary: 'Held' }) }
-        : null) as never);
-    selectConversation('c1');
-    renderApp(<AssistantPanelContainer />);
-    expect(await screen.findByText('Tagged')).toBeInTheDocument();
-    expect(await screen.findByText('Mentioned')).toBeInTheDocument();
-    expect(await screen.findByText('Held')).toBeInTheDocument();
-  });
-
-  it('says when a rule’s chat outlived its rule', async () => {
-    const scope = { kind: 'rule', id: 'gone' } as const;
-    answerChats([], MockDetail([], { id: 'c1', scope }));
-    selectConversation('c1');
-    renderApp(<AssistantPanelContainer />);
-    expect(
-      await screen.findByText('This rule was deleted.'),
-    ).toBeInTheDocument();
   });
 });
 

@@ -22,6 +22,11 @@ import type { MenuEntry } from './useContextMenu';
 import { useMenuHover } from './useMenuHover';
 import { useMenuSearch } from './useMenuSearch';
 import { usePlatform } from './usePlatform';
+import { useTokenPx } from './useTokenPx';
+import { useVirtualWindow } from './useVirtualWindow';
+
+/** Rows left below the view when a paged menu reads its next page. */
+const NEAR_END = 10;
 
 export interface MenuLevelProps {
   level: MenuLevel;
@@ -66,7 +71,7 @@ export function useMenuLevel({
   // A value (a label) keeps its case; a search doesn't care.
   const needle = level.value ? query.trim() : query.trim().toLowerCase();
   const searching = level.search !== undefined || query !== '';
-  const { rows, busy } = useMenuSearch(level, needle, load);
+  const { rows, busy, entries, paging } = useMenuSearch(level, needle, load);
   const first = firstEnabled(rows);
   // Nothing lit until ↓ / ↑ or the pointer picks a row (a submenu opened
   // from the keyboard starts on its first).
@@ -82,6 +87,35 @@ export function useMenuLevel({
     entry.toggle();
     onToggled?.();
   };
+
+  const views = menuRowViews({
+    rows,
+    entries,
+    at,
+    open,
+    needle,
+    value: level.value,
+    rowId,
+    platform,
+  });
+
+  // A paged menu draws only the rows in view, each measured once drawn,
+  // and reads its next page as its end comes near.
+  const rowHeight = useTokenPx('--row-h');
+  const pad = useTokenPx('--menu-pad');
+  const virtual = useVirtualWindow({
+    scrollRef: listRef,
+    keys: views.map((view) => `${view.index}:${view.kind}`),
+    estimateSize: () => rowHeight,
+    measure: true,
+    paddingStart: pad,
+    paddingEnd: pad,
+  });
+  const lastDrawn = virtual.items.at(-1)?.index ?? -1;
+  const nearEnd = !!paging && lastDrawn >= views.length - NEAR_END;
+  useEffect(() => {
+    if (nearEnd) paging?.loadMore();
+  }, [nearEnd, paging, views.length]);
 
   // The top level has the keys: its field when it has one, else its list.
   useLayoutEffect(() => {
@@ -101,7 +135,10 @@ export function useMenuLevel({
     }
     if (at < 0 || !list) return;
     if (at === first) list.scrollTop = 0;
-    else if (at === lastRow) list.scrollTop = list.scrollHeight;
+    else if (at === lastRow && !paging?.more)
+      list.scrollTop = list.scrollHeight;
+    else if (paging)
+      virtual.scrollIntoView(views.findIndex((view) => view.index === at));
     else
       document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
   });
@@ -218,16 +255,16 @@ export function useMenuLevel({
     banner: needle ? undefined : level.banner,
     wide: !!level.banner || !!level.wide,
     empty: rows.length === 0 ? menuEmptyText(needle, busy) : undefined,
-    rows: menuRowViews({
-      rows,
-      entries: level.entries,
-      at,
-      open,
-      needle,
-      value: level.value,
-      rowId,
-      platform,
-    }),
+    rows: views,
+    virtual: paging
+      ? {
+          items: virtual.items,
+          totalSize: virtual.totalSize,
+          offsetOf: virtual.offsetOf,
+          measureRef: virtual.measureRef,
+          loading: paging.loading,
+        }
+      : undefined,
     onRowPointerMove,
     onRowSelect: (index: number) => choose(index),
     onRowToggle: toggle,

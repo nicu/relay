@@ -62,6 +62,22 @@ export type MenuEntry =
   | { separator: true }
   | { header: string };
 
+/**
+ * A menu's rows read in pages, after its entries: the first `limit` for
+ * what's typed, and whether more follow. As the list nears its end, it reads
+ * again with `size` more (the newest N, so rows that moved meanwhile never
+ * repeat or go missing). Typing reads them for the words, in place of the
+ * entries. Its rows are virtual: only those in view are drawn.
+ */
+export interface MenuPages {
+  read: (
+    query: string,
+    limit: number,
+  ) => Promise<{ entries: MenuEntry[]; more: boolean }>;
+  /** Rows a read adds. */
+  size: number;
+}
+
 /** How a menu opens beyond its entries. */
 export interface MenuOptions {
   /** A field over the rows that filters them (long lists): its placeholder. */
@@ -73,6 +89,8 @@ export interface MenuOptions {
    * entries (people from Jira); the entries show while it's empty.
    */
   find?: (query: string) => Promise<MenuEntry[]>;
+  /** Rows read in pages as the list scrolls (`MenuPages`: every chat). */
+  pages?: MenuPages;
   /**
    * Its rows again, while it's open, whenever the changes waiting for Jira
    * move on (the status menu: "Waiting for Jira…", then the real moves).

@@ -20,6 +20,7 @@ import {
   showChat,
 } from '../hooks/useAssistantChat';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import type { useMenuButton } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import {
@@ -33,14 +34,13 @@ import { AssistantPageChatLayout } from '../layouts/AssistantPageChatLayout';
 import { ConversationHeaderPresenter } from '../presenters/ConversationHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
-import { historyRow } from '../view-models/assistantHistory';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
 import { ConversationContainer } from './ConversationContainer';
 
 /**
  * The Assistant page's chat column: the open chat, or a new one (no
- * `summary`: ⌘N, or no chat yet). Its header (the list of chats' toggle,
- * the issue it is for or its title, New chat), then the same
+ * `summary`: ⌘N, or no chat yet). Its header (the issue it is for, its
+ * title dropping every chat, New chat), then the same
  * conversation and box the side panel draws, at the page's measure. Until
  * something is asked the box sits in the start state, over the starter
  * cards, centred; after, under the thread. A new chat's question or
@@ -50,27 +50,34 @@ import { ConversationContainer } from './ConversationContainer';
  * `assistant.skills` through `useAssistantSkills`, as the side panel.
  */
 export function AssistantChatContainer({
+  id,
   summary,
-  historyOpen,
+  history,
   onStarted,
   focusBox,
 }: {
-  /** None: a new chat. */
+  /** The chat shown, by id (read here); none: a new chat. */
+  id?: string;
+  /** Its list row once read: a rule's chat's rule name. */
   summary?: ConversationSummary;
-  /** The page's list of chats shows: its toggle in the header is pressed. */
-  historyOpen: boolean;
+  /** Chats, the title's menu (`assistant.history`): open, and its button. */
+  history: Pick<
+    ReturnType<typeof useMenuButton<HTMLButtonElement>>,
+    'open' | 'buttonRef'
+  >;
   onStarted: (conversationId: string) => void;
   /** Just started from this page: the box under the thread takes focus. */
   focusBox?: boolean;
 }) {
-  const id = summary?.conversation.id;
   const { shortcutFor } = usePlatform();
   const linkFor = useIssueLinks();
   const turns = useStore('assistant.turns');
   const [{ about }] = useNewChatScope();
   const read = useConversation(id ?? '');
   const detail = id ? (read.data ?? null) : null;
-  const view = summary && historyRow(summary, 0);
+  // The chat as soon as either read has it: drawn from its id, never
+  // waiting for the list.
+  const conversation = detail?.conversation ?? summary?.conversation;
   // The one issue it is for, leading the header.
   const key = detail
     ? (chatTarget(detail.conversation) ?? undefined)
@@ -78,9 +85,11 @@ export function AssistantChatContainer({
   const scope = detail?.conversation.scope;
   const ruleId = scope?.kind === 'rule' ? scope.id : undefined;
   // What it's about: its scope's key, and its levels by name.
-  const scopeKey = summary
-    ? chatScopeKey(summary.conversation)
-    : newChatScopeKey(about);
+  const scopeKey = conversation
+    ? chatScopeKey(conversation)
+    : id
+      ? null
+      : newChatScopeKey(about);
   const { trail } = useChatTrail(scopeKey, false);
   const trailLevel = trail.find((l) => l.current);
   // A project by its name, as the trail says it.
@@ -97,7 +106,7 @@ export function AssistantChatContainer({
   // Leaving the page another way: the window's chat shows the same chat.
   const pageChat = useChatFollowsPage(
     id,
-    summary ? chatScopeKey(summary.conversation) : null,
+    conversation ? chatScopeKey(conversation) : null,
   );
   // Back to the floating chat, showing this chat (as its tab), and to the
   // page it came from (a rule's chat: beside its rule); a new one comes
@@ -137,10 +146,17 @@ export function AssistantChatContainer({
   // An epic's or a project's chat starts from its own questions.
   const scopeQuestions = useScopeQuestions(trailLevel, id, onStarted);
 
+  // A rule's chat by its rule; blank until the chat is read.
+  const title = () => {
+    if (!id) return 'New chat';
+    if (ruleId && summary?.ruleName) return summary.ruleName;
+    if (!conversation) return '';
+    return conversation.title || 'Untitled chat';
+  };
   const header = (
     <ConversationHeaderPresenter
       // The chat's own title, as its other places show it; the key leads.
-      title={summary?.conversation.title || view?.title || 'New chat'}
+      title={title()}
       issueKey={key}
       icon={ruleId ? 'rule' : undefined}
       keyLink={key ? linkFor(key) : undefined}
@@ -152,11 +168,9 @@ export function AssistantChatContainer({
           : undefined
       }
       deleteShortcut={shortcutFor('assistant.deleteChat')}
-      historyOpen={historyOpen}
-      onToggleHistory={() =>
-        void runCommand('assistant.toggleHistory', undefined)
-      }
-      historyShortcut={shortcutFor('assistant.toggleHistory')}
+      historyOpen={history.open}
+      historyRef={history.buttonRef}
+      onHistory={() => void runCommand('assistant.history', undefined)}
       onFloat={moveToSidebar}
       floatShortcut={shortcutFor('assistant.open#swap')}
     />
@@ -182,7 +196,7 @@ export function AssistantChatContainer({
         body={
           <MessagePresenter
             title="This chat was deleted"
-            detail="Pick another in the list."
+            detail="Pick another from the chats above."
           />
         }
       />

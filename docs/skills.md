@@ -52,7 +52,7 @@ Those without a target named here answer as a note. An install that already hold
 
 ## The Skills page
 
-Page `skills`, not in the sidebar: **Skills** in the Assistant page's header (`AssistantHeaderPresenter`) and beside Chats at the status bar's end (`ChatTabsPresenter`), or **Go › Skills** (`nav.skills`). It works like the Rules page:
+Page `skills`, not in the sidebar: **Skills** beside Chats at the status bar's end (`ChatRunsPresenter`), or **Go › Skills** (`nav.skills`). It works like the Rules page:
 
 - The list (`SkillsPageContainer`): a virtual list, filter **All · Issue · General**, drag to reorder, a row menu (Duplicate, Export…, Delete), and the header's **Skills** menu: Import…, Export ▸ All Skills… / This Skill…, Restore Default Skills, Start Clean… (asks first).
 - The editor in the right panel (`SkillEditorContainer`): name, icon, Runs on, Instructions, Reads, Result. Edits stay unsaved until **Save** (⌘S `automation.save { kind: 'skill' }` → `skillSave`, undoable), as on the Rules page: the editor keeps a draft per skill with its edit history (`hooks/useSkillDrafts.ts`, over the same `hooks/draftStore.ts` as rules'), which survives switching skills or pages; while edited the footer reads `Delete … Duplicate Restore Save ⌘S`, ⌘Z / ⇧⌘Z step through the edits (`useLocalUndo`), and **Restore** (`automation.restore { kind: 'skill' }`) drops them. Choosing **General** makes the result a note. The Result picker lists the site's rich-text fields (query `richTextFields`).

@@ -2,7 +2,6 @@
 // issue, then drafts something for the user to review (docs/assistant.md).
 // Shared by main (runs it) and the renderer (starts it, shows the draft).
 
-import type { ConversationMessage } from './conversations';
 import { DEFAULT_BUILTIN_MODEL } from './builtin-models';
 import { commonFolder, formatSeconds, listed, plural } from './format';
 
@@ -461,62 +460,4 @@ export function timingText(basis: DraftBasis): string | null {
   ]
     .filter(Boolean)
     .join(' · ');
-}
-
-/** A line of what a chat read from code: a branch, a commit, or its files. */
-export interface CodeUseRow {
-  id: string;
-  kind: 'branch' | 'commits' | 'file';
-  label: string;
-  mono: boolean;
-  /** A branch's repository. */
-  meta?: string;
-}
-
-/**
- * What the chat's answers read from code: each branch, its commits, then
- * the files (one row, by the folder they share). Empty when nothing was
- * read: the section then stays away ("Based on 0 files" never shows).
- */
-export function usedInChat(
-  messages: readonly ConversationMessage[],
-): CodeUseRow[] {
-  const branches = new Map<string, string | undefined>();
-  const files = new Set<string>();
-  const commits = new Set<string>();
-  for (const message of messages) {
-    const basis = message.basis;
-    if (!basis) continue;
-    if (basis.branch) branches.set(basis.branch, undefined);
-    for (const repo of basis.repos ?? []) {
-      if (repo.branch) branches.set(repo.branch, repo.name);
-    }
-    for (const commit of basis.commits ?? []) commits.add(commit);
-    for (const file of basis.changed ?? basis.files) files.add(file);
-  }
-  const rows: CodeUseRow[] = [...branches].map(([branch, repo]) => ({
-    id: `branch:${branch}`,
-    kind: 'branch',
-    label: branch,
-    mono: true,
-    ...(repo ? { meta: repo } : {}),
-  }));
-  for (const commit of commits) {
-    rows.push({
-      id: `commit:${commit}`,
-      kind: 'commits',
-      label: commit,
-      mono: true,
-    });
-  }
-  if (files.size > 0) {
-    const list = [...files];
-    rows.push({
-      id: 'files',
-      kind: 'file',
-      label: list.length === 1 ? list[0] : filesText(list),
-      mono: list.length === 1,
-    });
-  }
-  return rows;
 }

@@ -1,25 +1,21 @@
-import {
-  historyTree,
-  type ConversationDetail,
-  type ConversationFilter,
-  type ConversationSummary,
-  type HistoryNode,
+import type {
+  ConversationDetail,
+  ConversationFilter,
+  ConversationSummary,
 } from '../../shared/conversations';
-import type { TreeNode } from '../../shared/tree';
+import { itemsOf } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
-/** Conversations for the Assistant page, most recently updated first. */
+/**
+ * Chats, most recently updated first: those the filter names (the open
+ * one by id, the runs', an issue's), or the newest `limit`. A menu of every
+ * chat reads its pages itself (`useChatMenu`).
+ */
 export function useConversations(
   filter?: ConversationFilter,
+  limit?: number,
 ): ReadResult<ConversationSummary[]> {
-  return useDataQuery('conversations', { filter });
-}
-
-/** The Assistant page's history: the conversations as a tree of groups. */
-export function useConversationHistory(
-  filter?: ConversationFilter,
-): ReadResult<TreeNode<HistoryNode>[]> {
-  return useDataQuery('conversations', { filter }, historyTree);
+  return useDataQuery('conversations', { filter, limit }, itemsOf);
 }
 
 /** One conversation with its messages; null when it's gone. */

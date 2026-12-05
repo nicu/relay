@@ -73,7 +73,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.dropContext` | window | no |  | Remove context |
 | `assistant.editQuestion` | window | no |  | Edit question |
 | `assistant.editReplyDraftSelected` | window | no | `Mod+Shift+E` | Edit reply draft |
-| `assistant.find` | window | no | `Mod+Alt+F` | Search chats |
 | `assistant.generateField` | main | no |  | Generate field |
 | `assistant.history` | window | no |  | Chat history… |
 | `assistant.linkRepoForQuestion` | main | no |  | Link a folder… |
@@ -99,7 +98,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.stop` | main | no |  | Stop Assistant |
 | `assistant.stopSelected` | window | no | `Mod+.` | Stop Assistant |
 | `assistant.testConnection` | main | no |  | Test model connection |
-| `assistant.toggleHistory` | window | no | `Mod+Shift+\\` | Show/hide chat list |
 | `assistant.updateRepository` | main | no |  | Change repository |
 | `assistant.warmUp` | main | no |  | Load the model |
 

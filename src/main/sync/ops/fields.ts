@@ -129,11 +129,10 @@ export function setField(
         if (!lists.includes(list) && issues.listsHolding(key, '').length > 1)
           issues.leaveList(list, key);
       }
-      fields.fixVersions = (Array.isArray(value) ? value : []).flatMap(
-        (item) =>
-          typeof item === 'object'
-            ? [{ id: item.versionId, name: item.name }]
-            : [],
+      fields.fixVersions = (Array.isArray(value) ? value : []).flatMap((item) =>
+        typeof item === 'object'
+          ? [{ id: item.versionId, name: item.name }]
+          : [],
       );
       return;
     }

@@ -50,9 +50,12 @@ describe('what main hands the system', () => {
     expect(system.appFor).toHaveBeenCalledWith('claude://code/new?q=x');
     expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(false);
     expect(outbound.openAtLogin()).toBe(true);
-    await outbound.download('https://huggingface.co/model.gguf', request());
+    await outbound.download(
+      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      request(),
+    );
     expect(system.download).toHaveBeenCalledWith(
-      'https://huggingface.co/model.gguf',
+      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
       expect.objectContaining({ from: 0 }),
     );
     expect(outbound.records()).toEqual([]);
@@ -84,7 +87,10 @@ describe('demo mode', () => {
       silent: true,
       onClick: () => undefined,
     });
-    await outbound.download('https://huggingface.co/model.gguf', request());
+    await outbound.download(
+      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      request(),
+    );
     for (const call of Object.values(system))
       expect(call).not.toHaveBeenCalled();
   });
@@ -119,7 +125,10 @@ describe('demo mode', () => {
     ]);
     // Nothing fetched: the caller is told it was recorded.
     expect(
-      await outbound.download('https://huggingface.co/model.gguf', request()),
+      await outbound.download(
+        'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+        request(),
+      ),
     ).toBeNull();
     expect(outbound.records()).toEqual([
       { kind: 'open', target: 'https://example.com/' },
@@ -134,7 +143,11 @@ describe('demo mode', () => {
       { kind: 'relaunch', target: '' },
       { kind: 'install', target: '' },
       { kind: 'writeFile', target: '/x/notes.md' },
-      { kind: 'download', target: 'https://huggingface.co/model.gguf' },
+      {
+        kind: 'download',
+        target:
+          'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      },
     ]);
   });
 

@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
   choose,
@@ -267,6 +268,19 @@ test('a project pins what nobody has updated in 60 working days, and it leaves o
   await expect(issueRow(page, 'NW-150')).toBeVisible();
 });
 
+/**
+ * Hovers `target` until `shown` shows. The fold reaches the heading through
+ * main's store, and a row drawn again under a still pointer isn't :hover
+ * until the pointer moves, so each try moves it off and back.
+ */
+async function hoverFor(page: Page, target: Locator, shown: Locator) {
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await target.hover();
+    await expect(shown).toBeVisible({ timeout: 500 });
+  }).toPass();
+}
+
 test('one toggle folds every project and unfolds them, after a reload too', async ({
   page,
 }) => {
@@ -320,13 +334,11 @@ test('one toggle folds every project and unfolds them, after a reload too', asyn
   await expect(project.getByRole('button')).toHaveCount(0);
   await project.locator('[data-fold]').click();
   await expect(project.getByTestId('sidebar-project-trailing')).toBeVisible();
-  await heading.hover();
-  await expect(expand).toBeVisible();
+  await hoverFor(page, heading, expand);
   await heading.click({ button: 'right' });
   await pick(page, 'expand-all');
   await folds('true');
-  await heading.hover();
-  await expect(collapse).toBeVisible();
+  await hoverFor(page, heading, collapse);
 });
 
 test('a mention in a comment shows as the person, set apart', async ({

@@ -4,13 +4,6 @@ import {
   providerBaseUrl,
   type AssistantSettings,
 } from '../../shared/assistant';
-import {
-  builtinModel,
-  builtinModelOptions,
-  modelDownloadActions,
-  modelDownloadLine,
-  type CatalogModelId,
-} from '../../shared/builtin-models';
 import type { AssistantPart } from '../../shared/settings';
 import {
   apiKeyNote,
@@ -20,7 +13,6 @@ import {
   withProvider,
 } from '../../shared/settings-rows';
 import { runCommand } from '../hooks/useCommands';
-import { useStore } from '../hooks/useStore';
 import { patchAssistant, setPref } from '../hooks/settingsCommands';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
@@ -33,15 +25,11 @@ import { SettingsTextContainer } from './SettingsTextContainer';
 
 type Row = SettingsRowOf<'assistant'>;
 
-/**
- * The provider, with its one status line beside it: the connection test
- * and Test (a Built-in model's is its Download row).
- */
+/** The provider, with its one status line beside it: the connection test and Test. */
 function ProviderRow(props: Row) {
   const { row, prefs, modelTest, onTestModel } = props;
   const assistant = prefs.assistant;
-  const tested =
-    assistant.provider !== 'off' && assistant.provider !== 'builtin';
+  const tested = assistant.provider !== 'off';
   const line = modelTestLine(modelTest);
   return (
     <SettingsRowPresenter
@@ -74,16 +62,6 @@ function ProviderRow(props: Row) {
 function BaseUrlRow(props: Row) {
   const { row, prefs } = props;
   const assistant = prefs.assistant;
-  if (assistant.provider === 'builtin') {
-    return (
-      <SettingsRowPresenter
-        {...props}
-        description="Relay runs the model itself, in the Assistant’s own process."
-      >
-        <SettingsActionsPresenter value="On this computer" />
-      </SettingsRowPresenter>
-    );
-  }
   if (fixedEndpoint(assistant.provider)) {
     return (
       <SettingsRowPresenter {...props} description="Set by the provider.">
@@ -108,22 +86,6 @@ function ModelRow(props: Row) {
   const { row, prefs, modelTest } = props;
   const assistant = prefs.assistant;
   const pick = (model: string) => void patchAssistant(assistant, { model });
-  if (assistant.provider === 'builtin') {
-    return (
-      <SettingsRowPresenter
-        {...props}
-        description="Small open models Relay runs itself. Gemma 4 E2B is quick and reliable; Gemma 4 E4B and Qwen 3 4B are more careful and slower; gpt-oss 20B is the biggest (untested here) and needs a lot of memory; Gemma 3 answers only from the issue. Gemma 3 under the Gemma terms of use, the others Apache 2.0."
-      >
-        <SettingsSelectContainer
-          label={row.label}
-          options={builtinModelOptions()}
-          value={assistant.model}
-          shown={builtinModel(assistant.model)?.label ?? 'Choose a model'}
-          onSelect={pick}
-        />
-      </SettingsRowPresenter>
-    );
-  }
   const choice = modelChoice(assistant, modelTest.result?.models ?? []);
   return (
     <SettingsRowPresenter {...props} description={choice.note}>
@@ -152,13 +114,6 @@ function ModelRow(props: Row) {
 
 function ApiKeyRow(props: Row) {
   const { row, prefs, modelTest, onTestModel } = props;
-  if (prefs.assistant.provider === 'builtin') {
-    return (
-      <SettingsRowPresenter {...props} description="None needed.">
-        <SettingsActionsPresenter value="—" />
-      </SettingsRowPresenter>
-    );
-  }
   return (
     <SettingsRowPresenter
       {...props}
@@ -175,42 +130,6 @@ function ApiKeyRow(props: Row) {
   );
 }
 
-/**
- * A Built-in model's download: its line, and Download, Pause, Resume or
- * Remove. `ready`: what the row says under it once the model is here, in
- * place of the line's.
- */
-function DownloadRow(props: Row & { id: CatalogModelId; ready?: string }) {
-  const { id, ready } = props;
-  const download = useStore('assistant.models')[id];
-  const shown = modelDownloadLine(download);
-  const line =
-    ready && download.state === 'ready' ? { ...shown, detail: ready } : shown;
-  const run = {
-    download: () => void runCommand('assistant.downloadModel', { id }),
-    pause: () => void runCommand('assistant.pauseModelDownload', { id }),
-    remove: () => void runCommand('assistant.removeModel', { id }),
-  };
-  return (
-    <SettingsRowPresenter {...props} description={line.detail}>
-      <SettingsStatusPresenter tone={line.tone} text={line.text} />
-      <SettingsActionsPresenter
-        actions={modelDownloadActions(download).map((action) => ({
-          label: action.label,
-          danger: action.command === 'remove',
-          onClick: run[action.command],
-        }))}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-/** A Built-in model's download, for the model chosen. */
-function BuiltinDownloadRow(props: Row) {
-  const builtin = builtinModel(props.prefs.assistant.model);
-  return builtin ? <DownloadRow {...props} id={builtin.id} /> : null;
-}
-
 function PrivacyRow(props: Row) {
   return (
     <SettingsRowPresenter
@@ -225,7 +144,6 @@ const PARTS: Record<AssistantPart, ComponentType<Row>> = {
   baseUrl: BaseUrlRow,
   model: ModelRow,
   apiKey: ApiKeyRow,
-  download: BuiltinDownloadRow,
   privacy: PrivacyRow,
 };
 

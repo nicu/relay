@@ -128,8 +128,9 @@ describe('a plugin', { timeout: 30_000 }, () => {
     const page = readFileSync(opened(app)[1], 'utf8');
     expect(page).toMatch(/^<!doctype html>/i);
     expect(page).toContain(`INV-${year}-007`);
-    // Its second page: the month's worklog, an issue a row.
-    expect(page).toMatch(/class="page worklog"[\s\S]*NW-\d+/);
+    // One page: the worklog goes out only as Export month as CSV.
+    expect(page.match(/class="page"/g)).toHaveLength(1);
+    expect(page).not.toMatch(/NW-\d+/);
 
     // The Template setting's Preview: each of Relay's, drawn as a picture
     // once (the test app's "picture" is the page it drew), then kept.

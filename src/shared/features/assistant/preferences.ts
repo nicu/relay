@@ -72,17 +72,6 @@ function quickActions(value: unknown): QuickActionPref[] | null {
 }
 
 export const ASSISTANT_PREFERENCES = {
-  /**
-   * A Built-in model stays loaded in the Assistant's process this many
-   * minutes after an answer, so the next one starts at once; 0 unloads it
-   * after each answer.
-   */
-  builtinKeepLoadedMinutes: preference<0 | 2 | 5 | 10 | 30 | 60>({
-    default: 10,
-    scope: 'app',
-    read: (value, { fallback }) =>
-      oneOf(value, [0, 2, 5, 10, 30, 60] as const, fallback),
-  }),
   /** The Assistant's model (docs/assistant.md); an API key is in the keychain, not here. */
   assistant: preference<AssistantSettings>({
     default: DEFAULT_ASSISTANT,

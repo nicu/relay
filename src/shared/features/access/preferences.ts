@@ -79,9 +79,10 @@ export const ACCESS_PREFERENCES = {
     },
   }),
   /**
-   * What Relay's Assistant may do with the app's data (Settings › Access):
-   * `off` gives it no data tools, `read` (the default) reads and drafts,
-   * `read-write` also changes, as an MCP client at that level does.
+   * What every AI app may do with the app's data through MCP (Settings ›
+   * Access): `off`, `read` (the default: reads and drafts) or `read-write`
+   * (also changes). Relay's own Assistant isn't held to it: it asks in its
+   * chat before each change (docs/assistant.md › Approvals).
    */
   assistantAccess: preference<AccessLevel>({
     default: 'read',

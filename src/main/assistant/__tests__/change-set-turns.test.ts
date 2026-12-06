@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import {
-  askWithText,
-  CHANGE_SET_SCHEMA,
-} from '../../../shared/change-sets/skill';
+import { askWithText } from '../../../shared/change-sets/skill';
 import { DEFAULT_SKILLS } from '../../../shared/skills';
-import { answerSchema, BUILTIN_OPTIONS } from '../builtin/prompt';
 import {
   changeSetTurnRequest,
   proposeFromAnswer,
@@ -91,13 +87,5 @@ describe('a change-set skill’s turn', () => {
       },
     );
     expect(said).toMatch(/nothing was proposed/);
-  });
-
-  it('holds a Built-in model to the schema', () => {
-    expect(answerSchema(undefined)).toBeUndefined();
-    const schema = answerSchema({
-      [BUILTIN_OPTIONS]: { jsonSchema: CHANGE_SET_SCHEMA },
-    });
-    expect(schema).toMatchObject({ type: 'object' });
   });
 });

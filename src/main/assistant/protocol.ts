@@ -3,11 +3,14 @@
 // `turn`, with its time limit; the worker tells its `progress` as it goes,
 // asks main to run Relay's data tools (`tool`), and answers how it ended
 // (done, failed, unsure or notFound). Stop cancels the request. Main then
-// tells `stop`, and the worker exits; or, for a Built-in model, keeps it
-// for its next `turn` a while.
+// tells `stop`, and the worker exits.
 
-import type { RepoResolution } from '../../shared/assistant';
-import type { Prefetch } from '../../shared/builtin-models';
+import type {
+  ApprovalAnswer,
+  RepoResolution,
+  TurnApproval,
+} from '../../shared/assistant';
+import type { CliTool } from '../../shared/assistant-cli';
 import { defineChannel } from '../core/channel';
 import type { RepoCandidates } from './repo-candidates';
 
@@ -44,20 +47,46 @@ export interface IssueContext {
 export interface ModelEndpoint {
   /**
    * `anthropic`: Claude's API; `openai-compatible`: OpenAI's or any
-   * compatible one; `builtin`: a model the worker runs itself (`builtin`).
+   * compatible one; `cli`: a coding CLI on this computer, run headless
+   * (`cli`).
    */
-  api: 'anthropic' | 'openai-compatible' | 'builtin';
+  api: 'anthropic' | 'openai-compatible' | 'cli';
   baseUrl: string;
   model: string;
   apiKey?: string;
-  /** A Built-in model: its checked file and how the worker runs it. */
-  builtin?: {
-    file: string;
-    label: string;
-    contextSize: number;
-    /** False: single-shot, no tools (the model calls them badly). */
-    tools: boolean;
-  };
+  /** The CLI to run as the model (assistant/cli.ts). */
+  cli?: { tool: CliTool };
+}
+
+/**
+ * What an agent asks before it acts, as the worker asks main to show it.
+ * `key`: what "Allow for this chat" remembers (the tool, or the command's
+ * program), so the same ask in the chat is allowed without showing it.
+ */
+export interface ApprovalAsk extends Omit<TurnApproval, 'id'> {
+  key: string;
+}
+
+/**
+ * A coding agent's turn (Claude Code, Codex): where it works, which of
+ * Relay's tools it may call without asking, and the session it goes on.
+ */
+export interface AgentTurn {
+  /** Relay's tools that only read (and drafts): allowed without asking. */
+  quietTools: string[];
+  /**
+   * The chat's own folder name, where the agent works when no repository
+   * is read: the same each turn, so its session can go on there.
+   */
+  home: string;
+  /** The agent's session to go on (the chat's last answer was its); none: a new one. */
+  resume?: AgentSession;
+}
+
+/** A coding agent's session: its id, and the folder it ran in (it goes on only there). */
+export interface AgentSession {
+  id: string;
+  cwd: string;
 }
 
 /** A picture in a data tool's answer, as base64. */
@@ -90,6 +119,8 @@ export interface DataToolSpec {
   inputSchema: Record<string, unknown>;
   /** Its own toolset, when it's in none of the app's (a plugin's command). */
   toolset?: { id: string; title: string; line: string; about: string };
+  /** It changes something (not a read or a draft): the user is asked first. */
+  asks?: true;
 }
 
 /** A turn to run: what main tells the worker. */
@@ -99,11 +130,6 @@ export interface StartTurn {
   instructions: string;
   /** The conversation so far, oldest first. */
   history: HistoryMessage[];
-  /**
-   * A Built-in turn: data tools to run before asking the model, their
-   * results put at the start of the request (builtinPrefetch).
-   */
-  prefetch?: Prefetch[];
   /** What is asked now: the user's words, or the skill's prompt. */
   request: string;
   /** The conversation's issue; Auto looks for it in branches and commits. */
@@ -141,11 +167,8 @@ export interface StartTurn {
    * a skill's code work than for a question (`stepLimit`).
    */
   maxSteps: number;
-  /**
-   * The answer is JSON of this schema (a change set's): a Built-in
-   * model is held to it by a grammar; others are asked in words.
-   */
-  outputSchema?: Record<string, unknown>;
+  /** A coding agent answers (`endpoint.cli`): how it runs. */
+  agent?: AgentTurn;
 }
 
 /** A data tool's answer: text for the model, and pictures it sees with it (a screenshot, `seesPictures`). */
@@ -209,6 +232,8 @@ export type TurnEnding =
       toolMs: number;
       /** How many times the model was called. */
       modelCalls: number;
+      /** A coding agent's session, for the chat's next turn to go on. */
+      session?: AgentSession;
     }
   /** `error` is already in words for the user. */
   | { type: 'failed'; error: string }
@@ -225,6 +250,8 @@ export const ASSISTANT_CHANNEL = defineChannel<
     requests: {
       /** Runs one of Relay's data tools (the MCP server's) for the turn. */
       tool(input: { name: string; input: unknown }): ToolAnswer;
+      /** Shows what the agent asks in the chat; the user's answer. */
+      approve(input: ApprovalAsk): ApprovalAnswer;
     };
     events: {
       /** Kill every git and ripgrep still running, then exit. */

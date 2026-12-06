@@ -21,6 +21,9 @@ export function useOpenInAgent() {
     if (!result) return;
     if (result.status !== 'needsRepo') {
       if (result.conversationId) onLogged?.(result.conversationId);
+      // Answered here, unseen elsewhere: the chat it's answered in comes forward.
+      if (result.status === 'asked' && result.conversationId)
+        void runCommand('assistant.open', { chat: result.conversationId });
       return;
     }
     openMenu(

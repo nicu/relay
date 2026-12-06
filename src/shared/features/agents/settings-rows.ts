@@ -30,13 +30,14 @@ export const AGENTS_ROWS = [
     label: 'Claude Code opens in',
     paletteLabel: 'Open in: Claude Code opens in',
     description:
-      'Claude Desktop’s Code tab, or a terminal running the claude command.',
+      'Claude Desktop’s Code tab, a terminal running the claude command, or Relay: the claude command runs unseen and answers in Relay’s chat.',
     control: {
       type: 'segmented',
       pref: 'claudeCodeIn',
       options: [
         { label: 'Claude Desktop', value: 'desktop' },
         { label: 'Terminal', value: 'terminal' },
+        { label: 'Relay', value: 'relay' },
       ],
     },
   }),

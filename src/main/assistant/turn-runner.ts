@@ -3,7 +3,12 @@
 // hands in how to start a worker.
 
 import { randomUUID } from 'node:crypto';
-import type { AssistantTurn, TurnOrigin } from '../../shared/assistant';
+import type {
+  ApprovalAnswer,
+  AssistantTurn,
+  TurnOrigin,
+} from '../../shared/assistant';
+import { cliModelName, type CliTool } from '../../shared/assistant-cli';
 import {
   chatTarget,
   type Conversation,
@@ -36,6 +41,7 @@ import {
   TURN_MS,
 } from './turn-request';
 import { isActive, withProgress, type TurnStore } from './turn-store';
+import { keepSession } from './turn-models';
 
 /** How long a stopped worker has to kill its git and ripgrep and exit. */
 const STOP_GRACE_MS = 2000;
@@ -75,10 +81,6 @@ interface Running {
   job: Job;
   conversation: Conversation;
   child: StartedWorker;
-  /** The worker said how the turn ended, so it's free for another. */
-  finished: boolean;
-  /** A Built-in model's file: the worker that holds it can be kept. */
-  builtinFile?: string;
   /** Cancels its `turn` request (Stop, a stopped chat): the worker stops it. */
   cancel: AbortController;
   /** The model, for the answer's basis. */
@@ -91,6 +93,10 @@ interface Running {
   read: PreparedTurn['read'];
   /** The rule `propose_rule` put on the answer (the last call's). */
   proposal?: MessageRule;
+  /** The coding agent answering, if one (its session is kept). */
+  agent?: CliTool;
+  /** What the agent waits for the user to answer. */
+  asking?: { id: string; key: string; answer: (said: ApprovalAnswer) => void };
 }
 
 export type TurnRunner = ReturnType<typeof createTurnRunner>;
@@ -129,16 +135,25 @@ export function createTurnRunner(deps: {
   const { repo, turns } = deps;
   const queue: Job[] = [];
   let running: Running | null = null;
+  /** What each chat said "Allow for this chat" to, by chat (kept while the app runs). */
+  const allowedInChat = new Map<string, Set<string>>();
+
+  /** The running turn's open approval, answered (no: it ended unanswered). */
+  const settleAsk = (said: ApprovalAnswer) => {
+    const asking = running?.asking;
+    if (!running || !asking) return;
+    running.asking = undefined;
+    const { turnId } = running.job;
+    turns.update(turnId, ({ approval: _shown, ...turn }) => turn);
+    asking.answer(said);
+  };
 
   /** Marks a turn finished (once); a running one's worker is stopped and the next starts. */
   const endTurn: EndTurn = (job, change) => {
     if (running?.job.turnId === job.turnId) {
+      settleAsk('deny');
       running.cancel.abort();
-      if (running.finished && running.builtinFile) {
-        park(running.child, running.builtinFile);
-      } else {
-        stopWorker(running.child);
-      }
+      stopWorker(running.child);
       running = null;
       setImmediate(pump);
     }
@@ -148,43 +163,6 @@ export function createTurnRunner(deps: {
   };
 
   const endings = deps.endings(endTurn);
-
-  /**
-   * A worker that holds a Built-in model, kept between its turns
-   * (preference `builtinKeepLoadedMinutes`) so the next doesn't load the
-   * model again; stopped once it's idle that long.
-   */
-  let parked: {
-    child: StartedWorker;
-    file: string;
-    timer: NodeJS.Timeout;
-  } | null = null;
-  const unpark = () => {
-    if (!parked) return;
-    clearTimeout(parked.timer);
-    stopWorker(parked.child);
-    parked = null;
-  };
-  const park = (child: StartedWorker, file: string) => {
-    unpark();
-    const minutes = deps.prefs().builtinKeepLoadedMinutes;
-    if (!minutes) {
-      stopWorker(child);
-      return;
-    }
-    parked = { child, file, timer: setTimeout(unpark, minutes * 60_000) };
-  };
-  /** The parked worker holding `file`, taken off the shelf; else none, and any other is stopped. */
-  const takeParked = (file: string | undefined) => {
-    if (parked && file && parked.file === file) {
-      const { child, timer } = parked;
-      clearTimeout(timer);
-      parked = null;
-      return child;
-    }
-    unpark();
-    return null;
-  };
 
   /** Queues a turn; it runs when the ones before it end. */
   const enqueue = ({
@@ -269,10 +247,44 @@ export function createTurnRunner(deps: {
               running.dataTools,
               name,
               input,
-              deps.prefs(),
               { pictures: running.pictures },
             );
             return { text, ...(images ? { images } : {}) };
+          },
+          approve: (ask, { signal }) => {
+            if (!running || !mine(child))
+              return Promise.resolve<ApprovalAnswer>('deny');
+            const turn = running;
+            const conversationId = turn.job.conversationId;
+            if (allowedInChat.get(conversationId)?.has(ask.key))
+              return Promise.resolve<ApprovalAnswer>('allow');
+            // One at a time: an earlier one still open is a no.
+            settleAsk('deny');
+            const { key, ...shown } = ask;
+            const id = randomUUID();
+            return new Promise<ApprovalAnswer>((resolve) => {
+              const answer = (said: ApprovalAnswer) => {
+                if (said === 'allowChat') {
+                  const allowed =
+                    allowedInChat.get(conversationId) ?? new Set();
+                  allowed.add(key);
+                  allowedInChat.set(conversationId, allowed);
+                }
+                resolve(said);
+              };
+              turn.asking = { id, key, answer };
+              turns.update(turn.job.turnId, (t) => ({
+                ...t,
+                approval: { id, ...shown },
+              }));
+              signal.addEventListener(
+                'abort',
+                () => {
+                  if (turn.asking?.id === id) settleAsk('deny');
+                },
+                { once: true },
+              );
+            });
           },
         },
         {
@@ -284,10 +296,6 @@ export function createTurnRunner(deps: {
     };
     forked.on('exit', () => {
       child.channel.close('The Assistant stopped unexpectedly.');
-      if (parked?.child === child) {
-        clearTimeout(parked.timer);
-        parked = null;
-      }
       if (running && mine(child))
         endings.fail(running.job, 'The Assistant stopped unexpectedly.');
     });
@@ -303,20 +311,20 @@ export function createTurnRunner(deps: {
     switch (reply.type) {
       case 'done':
         if (running) {
-          running.finished = true;
+          const agent = running.agent;
           endings.answer(job, reply, running);
+          const answerId = turns.get(job.turnId)?.messageId;
+          if (agent && reply.session && answerId)
+            keepSession(job.conversationId, agent, reply.session, answerId);
         }
         break;
       case 'failed':
-        if (running) running.finished = true;
         endings.fail(job, reply.error);
         break;
       case 'unsure':
-        if (running) running.finished = true;
         endings.unsure(job, conversation);
         break;
       case 'notFound':
-        if (running) running.finished = true;
         endings.notFound(job, reply.searched);
         break;
     }
@@ -354,29 +362,27 @@ export function createTurnRunner(deps: {
     const prepared = prepareOrEnd(job, conversation);
     if (!prepared) return;
     const { message, tools, read } = prepared;
-    const builtinFile = message.endpoint.builtin?.file;
-    let child = takeParked(builtinFile);
-    if (!child) {
-      try {
-        child = attach(deps.fork());
-      } catch {
-        endings.fail(job, 'The Assistant couldn’t start.');
-        setImmediate(pump);
-        return;
-      }
+    let child: StartedWorker;
+    try {
+      child = attach(deps.fork());
+    } catch {
+      endings.fail(job, 'The Assistant couldn’t start.');
+      setImmediate(pump);
+      return;
     }
     const cancel = new AbortController();
     running = {
       job,
       conversation,
       child,
-      finished: false,
-      ...(builtinFile ? { builtinFile } : {}),
       cancel,
-      model: message.endpoint.model,
+      model: message.endpoint.cli
+        ? cliModelName(message.endpoint.cli.tool, message.endpoint.model)
+        : message.endpoint.model,
       dataTools: new Map(tools.map((tool) => [tool.name, tool])),
       pictures: seesPictures(message.endpoint),
       read,
+      ...(message.endpoint.cli ? { agent: message.endpoint.cli.tool } : {}),
     };
     // Its answer is how it ended; past its time limit it's cancelled. A
     // turn that already ended here (Stop, its chat gone) hears neither.
@@ -433,25 +439,46 @@ export function createTurnRunner(deps: {
       : undefined;
   };
 
+  /**
+   * The user's answer to what the running turn's agent asks (its id, from
+   * the turn's `approval`); false when it isn't asked any more.
+   */
+  const answerApproval = (
+    turnId: string,
+    approvalId: string,
+    said: ApprovalAnswer,
+  ) => {
+    if (running?.job.turnId !== turnId || running.asking?.id !== approvalId)
+      return false;
+    settleAsk(said);
+    return true;
+  };
+
   /** `propose_rule`'s card, on the running turn. */
   const propose = (proposal: MessageRule) => {
     if (running) running.proposal = proposal;
   };
 
   /**
-   * Its account closed: the turn running and any waiting go, the parked
-   * model's worker too, with nothing written (the turns live with the
-   * account's windows, which start again).
+   * Its account closed: the turn running and any waiting go, with nothing
+   * written (the turns live with the account's windows, which start again).
    */
   const stopAll = () => {
     queue.splice(0);
+    settleAsk('deny');
     if (running) {
       running.cancel.abort();
       stopWorker(running.child);
       running = null;
     }
-    unpark();
   };
 
-  return { enqueue, stopConversation, activeTurn, propose, stopAll };
+  return {
+    enqueue,
+    stopConversation,
+    activeTurn,
+    propose,
+    answerApproval,
+    stopAll,
+  };
 }

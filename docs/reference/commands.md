@@ -58,6 +58,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.addAsComment` | window | no |  | Add as comment |
 | `assistant.addRepository` | main | no |  | Add repository… |
 | `assistant.addToQuestion` | window | no |  | Add to question… |
+| `assistant.answerApproval` | main | no |  | Answer the Assistant’s question |
 | `assistant.answerRepoQuestion` | main | no |  | Use repository |
 | `assistant.answerTargetQuestion` | main | no |  | Use issue |
 | `assistant.answerWithoutCode` | main | no |  | Answer without code |
@@ -69,7 +70,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.deleteChat` | window | no | `Mod+Backspace` | Delete chat |
 | `assistant.deleteFloatChat` | window | no |  | Delete chat |
 | `assistant.discardReplyDraftSelected` | window | no | `Mod+Shift+Backspace` | Discard reply draft |
-| `assistant.downloadModel` | main | no |  | Download built-in model |
 | `assistant.dropContext` | window | no |  | Remove context |
 | `assistant.editQuestion` | window | no |  | Edit question |
 | `assistant.editReplyDraftSelected` | window | no | `Mod+Shift+E` | Edit reply draft |
@@ -80,12 +80,10 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.new` | window | no | `Mod+N` | New chat |
 | `assistant.open` | window | no | `Mod+J` | Open the Assistant |
 | `assistant.openChatInAgent` | window | no |  | Open this chat in another app |
-| `assistant.pauseModelDownload` | main | no |  | Pause built-in model download |
 | `assistant.pickRepositoryFolder` | main | no |  | Change repository folder… |
 | `assistant.postAnswer` | main | no |  | Post answer as comment |
 | `assistant.regenerate` | main | no |  | Regenerate |
 | `assistant.regenerateSelected` | window | no | `Mod+Alt+R` | Regenerate |
-| `assistant.removeModel` | main | no |  | Remove built-in model |
 | `assistant.removeRepository` | main | no |  | Remove repository |
 | `assistant.repositoryStatus` | main | no |  | Check repositories |
 | `assistant.retryRepoQuestion` | main | no |  | Look for the change again |

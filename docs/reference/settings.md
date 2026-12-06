@@ -101,8 +101,6 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `model.baseUrl` | Model › Endpoint | assistant |  | `"endpoint"` |
 | `model.apiKey` | Model › API key | assistant |  | `"apiKey"` |
 | `model.model` | Model › Model | assistant |  | `"model"` |
-| `model.download` | Model › Download | assistant |  | `"builtin"` |
-| `model.builtinKeepLoaded` | Model › Keep loaded | select | `builtinKeepLoadedMinutes` | `"builtin"` |
 | `model.privacy` | Model › What leaves this computer | assistant |  |  |
 
 ### Access (`access`)

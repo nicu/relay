@@ -197,23 +197,8 @@ describe('a conversation’s data tools', () => {
   ];
   const names = (tools: McpToolDef[]) => tools.map((t) => t.name);
 
-  it('reads and drafts by default, as a client at Read does', () => {
+  it('offers reads, drafts and changes (each change asked in the chat); rules it proposes instead of saving', () => {
     expect(names(dataTools(all, prefs()))).toEqual([
-      'search_issues',
-      'refresh',
-      'get_settings',
-      'list_rules',
-      'draft_rule',
-      'preview_rules',
-      'get_rule_history',
-      'add_timesheet_drafts',
-    ]);
-  });
-
-  it('adds changes with Read & write; rules it proposes instead of saving', () => {
-    expect(
-      names(dataTools(all, prefs({ assistantAccess: 'read-write' }))),
-    ).toEqual([
       'search_issues',
       'refresh',
       'get_settings',
@@ -228,8 +213,7 @@ describe('a conversation’s data tools', () => {
     ]);
   });
 
-  it('gives none while it is off, and none ticked off', () => {
-    expect(dataTools(all, prefs({ assistantAccess: 'off' }))).toEqual([]);
+  it('leaves out the tools ticked off', () => {
     expect(
       names(dataTools(all, prefs({ disabledTools: ['draft_rule'] }))),
     ).not.toContain('draft_rule');
@@ -262,12 +246,7 @@ describe('a conversation’s data tools', () => {
 
   it('turns a tool’s failure into words, and cuts a long answer', async () => {
     const run = (result: McpToolDef['run']) =>
-      runDataTool(
-        new Map([['t', tool('t', { run: result })]]),
-        't',
-        {},
-        prefs(),
-      );
+      runDataTool(new Map([['t', tool('t', { run: result })]]), 't', {});
     expect(await run(async () => ({ ok: false, error: 'Nope' }))).toBe(
       'Error: Nope',
     );
@@ -299,7 +278,6 @@ describe('a conversation’s data tools', () => {
       ]),
       'shot',
       {},
-      prefs(),
     );
     const read = JSON.parse(text);
     expect(read).toMatchObject({ tab: 'c1.7', capture: 'id' });
@@ -330,7 +308,6 @@ describe('a conversation’s data tools', () => {
         new Map([['browser_screenshot', shot()]]),
         'browser_screenshot',
         { tab: 'c1.7' },
-        prefs(),
         { pictures: true },
       );
       expect(answered.images).toEqual([
@@ -348,7 +325,6 @@ describe('a conversation’s data tools', () => {
         ]),
         'browser_screenshot',
         { tab: 'c1.7' },
-        prefs(),
       );
       expect(answered.images).toBeUndefined();
       const read = JSON.parse(answered.text);
@@ -361,7 +337,6 @@ describe('a conversation’s data tools', () => {
         new Map([['browser_screenshot', shot('A'.repeat(6 * 1024 * 1024))]]),
         'browser_screenshot',
         { tab: 'c1.7' },
-        prefs(),
         { pictures: true },
       );
       expect(answered.images).toBeUndefined();
@@ -371,18 +346,13 @@ describe('a conversation’s data tools', () => {
     it('is sent only to Claude’s API', () => {
       expect(seesPictures({ api: 'anthropic' })).toBe(true);
       expect(seesPictures({ api: 'openai-compatible' })).toBe(false);
-      expect(seesPictures({ api: 'builtin' })).toBe(false);
+      expect(seesPictures({ api: 'cli' })).toBe(false);
     });
   });
 
-  it('calls the tool as the Assistant, by its row of Settings › Access', async () => {
+  it('calls the tool as the Assistant, which may change (asked in its chat)', async () => {
     const run = vi.fn<McpToolDef['run']>(async () => ({ ok: true, data: 1 }));
-    await runDataTool(
-      new Map([['t', tool('t', { run })]]),
-      't',
-      {},
-      prefs({ assistantAccess: 'read-write' }),
-    );
+    await runDataTool(new Map([['t', tool('t', { run })]]), 't', {});
     expect(run.mock.calls[0][1]).toMatchObject({
       level: 'read-write',
       assistant: true,

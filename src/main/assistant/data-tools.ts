@@ -2,7 +2,6 @@
 // call, and running one for the worker (docs/assistant.md › Data tools).
 
 import { z } from 'zod';
-import { allows } from '../../shared/access';
 import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
@@ -89,44 +88,39 @@ export const draftHomeText = (home: DraftHome | null) =>
     : "# Drafts here\nIssue drafts made in this chat go in no epic unless the user names one; ask which project when it isn't clear.";
 
 /**
- * The Assistant as an MCP caller, by its row in Settings › Access: at Read
- * (the default) reads and drafts run and changes refuse; at Read & write
- * its changes wait for approval while "Ask before changes" is on, as any
- * client's do. Off, it gets no tools (`dataTools`), so it never calls.
+ * The Assistant as an MCP caller: it may read and change, each change
+ * allowed first in its chat (docs/assistant.md › Approvals: the coding
+ * agent's own prompt, or Relay's for a model Relay runs), so it has no
+ * level of its own in Settings › Access and never waits in the review.
  */
-const callerOf = (prefs: Preferences): McpCaller => ({
+const ASSISTANT_CALLER: McpCaller = {
   client: {
     id: 'relay-assistant',
     kind: 'other',
     label: 'Relay Assistant',
     // The open account's own, never bound elsewhere (`assistant` below).
     account: '',
-    access: prefs.assistantAccess,
+    access: 'read-write',
     createdAt: 0,
     lastUsedAt: null,
     reportedName: null,
     reportedVersion: null,
   },
-  level: prefs.assistantAccess === 'read-write' ? 'read-write' : 'read',
+  level: 'read-write',
   assistant: true,
-});
+};
 
 /**
- * The MCP server's tools a general conversation may call: those its level
- * in Settings › Access allows (`shared/access.ts`), as any MCP client's,
- * less the tools ticked off under Choose tools… (`disabledTools`, for
- * every caller alike), those switched off (`search_jira` without Allow
- * Jira searches) and those whose definition says why it doesn't get them
- * (`assistantLeftOut`).
- * None while it is off.
+ * The MCP server's tools a general conversation may call: all of them
+ * (each change is allowed in the chat first), less the tools ticked off
+ * under Choose tools… (`disabledTools`, for every caller alike), those
+ * switched off (`search_jira` without Allow Jira searches) and those
+ * whose definition says why it doesn't get them (`assistantLeftOut`).
  */
 export function dataTools(all: McpToolDef[], prefs: Preferences) {
-  const level = prefs.assistantAccess;
-  if (level === 'off') return [];
   const disabled = new Set(prefs.disabledTools);
   return all.filter(
     (tool) =>
-      allows(level, tool.mode) &&
       !disabled.has(tool.name) &&
       !tool.assistantLeftOut &&
       (tool.available?.() ?? true),
@@ -151,6 +145,7 @@ export function toolSpec(tool: McpToolDef): DataToolSpec {
     description: tool.description,
     inputSchema,
     ...(tool.toolset ? { toolset: tool.toolset } : {}),
+    ...(tool.mode === 'read' || tool.mode === 'draft' ? {} : { asks: true }),
   };
 }
 
@@ -159,9 +154,8 @@ export async function runDataTool(
   tools: ReadonlyMap<string, McpToolDef> | undefined,
   name: string,
   input: unknown,
-  prefs: Preferences,
 ) {
-  return (await answerDataTool(tools, name, input, prefs)).text;
+  return (await answerDataTool(tools, name, input)).text;
 }
 
 /**
@@ -174,7 +168,6 @@ export async function answerDataTool(
   tools: ReadonlyMap<string, McpToolDef> | undefined,
   name: string,
   input: unknown,
-  prefs: Preferences,
   options: { pictures?: boolean } = {},
 ): Promise<DataToolAnswer> {
   const tool = tools?.get(name);
@@ -183,7 +176,7 @@ export async function answerDataTool(
     // The worker doesn't validate: the tool checks its arguments, with
     // bounds and defaults, and words a misfit as it does for MCP clients.
     const args = (input ?? {}) as Record<string, unknown>;
-    const result = await tool.run(args, callerOf(prefs));
+    const result = await tool.run(args, ASSISTANT_CALLER);
     if (!result.ok) return { text: cut(`Error: ${result.error}`) };
     const images = result.images ?? [];
     if (images.length === 0 || !isRecord(result.data))
@@ -195,7 +188,7 @@ export async function answerDataTool(
       const data = { ...result.data, picture: PICTURE_SEEN };
       return { text: cut(JSON.stringify(lean(data)) ?? 'null'), images };
     }
-    const page = await pageInstead(tools, args, prefs);
+    const page = await pageInstead(tools, args);
     const data = {
       ...result.data,
       picture: PICTURE_SHOWN,
@@ -217,12 +210,11 @@ const cut = (text: string) =>
 async function pageInstead(
   tools: ReadonlyMap<string, McpToolDef> | undefined,
   args: Record<string, unknown>,
-  prefs: Preferences,
 ) {
   const snapshot = tools?.get('browser_snapshot');
   if (!snapshot || typeof args.tab !== 'string') return null;
   const read = await snapshot
-    .run({ tab: args.tab }, callerOf(prefs))
+    .run({ tab: args.tab }, ASSISTANT_CALLER)
     .catch(() => null);
   if (!read?.ok || !isRecord(read.data)) return null;
   return typeof read.data.outline === 'string' ? read.data.outline : null;

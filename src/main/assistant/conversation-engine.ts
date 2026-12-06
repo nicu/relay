@@ -40,8 +40,6 @@ export interface ConversationEngineDeps {
   prefs: () => Preferences;
   /** The provider's stored API key. */
   apiKey: (provider: AssistantProvider) => string | undefined;
-  /** A Built-in model's checked file, once it's downloaded. */
-  builtinFile?: (id: string) => string | undefined;
   /** Browser tabs on sites the extension is on for: a browser turn's room. */
   browserTabs?: () => number;
   /** Starts a turn's worker; may throw. */
@@ -67,7 +65,6 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     turns,
     prefs,
     apiKey: deps.apiKey,
-    builtinFile: deps.builtinFile,
     ...(deps.browserTabs ? { browserTabs: deps.browserTabs } : {}),
   });
   const lane = () =>
@@ -148,6 +145,8 @@ export function besideLanes(chat: TurnRunner, beside: TurnRunner): TurnRunner {
       chat.activeTurn(matches) ?? beside.activeTurn(matches),
     // `propose_rule` is a chat's: a run beside never proposes rules.
     propose: (proposal) => chat.propose(proposal),
+    answerApproval: (...answer) =>
+      chat.answerApproval(...answer) || beside.answerApproval(...answer),
     stopAll: () => {
       chat.stopAll();
       beside.stopAll();

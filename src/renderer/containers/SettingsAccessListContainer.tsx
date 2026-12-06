@@ -9,7 +9,7 @@ import {
   SettingsListPresenter,
   type SettingsListItem,
 } from '../presenters/SettingsListPresenter';
-import { accessOptions, assistantAccessMeta } from '../view-models/access';
+import { accessOptions } from '../view-models/access';
 import { mcpClientMeta } from '../view-models/settingsPage';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsMcpClientMenuContainer } from './SettingsMcpClientMenuContainer';
@@ -17,9 +17,9 @@ import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer
 
 /**
  * Settings › Access's list (docs/security.md › Access): one level for every
- * AI assistant (`assistantAccess`): Relay's Assistant and each MCP client
- * of the shown account (store `mcp.status`), listed under it with their
- * menus, then Add client. Then the sites they may act on in the browser
+ * AI app (`assistantAccess`): each MCP client of the shown account (store
+ * `mcp.status`), listed under it with their menus, then Add client. Relay's
+ * own Assistant isn't here: it asks in its chat before each change. Then the sites they may act on in the browser
  * without asking (`browserSites`, granted once from the review), each with
  * Remove. Plugins have their own levels in Settings › Plugins.
  * Widening any level asks in main's own dialog first (`askFromWindow`).
@@ -39,7 +39,7 @@ export function SettingsAccessListContainer({
   const assistants: SettingsListItem = {
     id: 'assistants',
     name: 'AI assistants',
-    meta: 'Relay’s Assistant and every MCP client below, alike',
+    meta: 'Every MCP client below, alike. Relay’s Assistant asks in its chat instead.',
     controls: (
       <AccessLevelPresenter
         rowId="assistants"
@@ -49,12 +49,6 @@ export function SettingsAccessListContainer({
         onChange={(level) => void setPref('assistantAccess', level)}
       />
     ),
-    actions: [],
-  };
-  const assistant: SettingsListItem = {
-    id: 'assistant',
-    name: 'Relay’s Assistant',
-    meta: assistantAccessMeta(prefs.assistant),
     actions: [],
   };
   const clientItems = clients.map((client): SettingsListItem => ({
@@ -85,7 +79,7 @@ export function SettingsAccessListContainer({
     <>
       <SettingsListPresenter
         empty=""
-        items={[assistants, assistant, ...clientItems]}
+        items={[assistants, ...clientItems]}
         add={{
           label: 'Add client',
           open: add.open,

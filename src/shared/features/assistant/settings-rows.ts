@@ -1,8 +1,6 @@
-// Settings › AI model: the provider, its endpoint, key and model, a
-// Built-in model's download and how long it stays loaded, and what leaves
-// the computer.
+// Settings › AI model: the provider, its endpoint, key and model, and what
+// leaves the computer.
 
-import { formatMinutes } from '../../format';
 import { settingRow } from '../../preferences';
 
 export const ASSISTANT_ROWS = [
@@ -14,7 +12,7 @@ export const ASSISTANT_ROWS = [
     label: 'Provider',
     paletteLabel: 'Assistant provider',
     description:
-      'Claude or OpenAI (GPT, Codex) with your API key, any server with an OpenAI-compatible API, on this computer or remote, or Built-in. Off turns the Assistant off.',
+      'Claude or OpenAI (GPT, Codex) with your API key, any server with an OpenAI-compatible API, on this computer or remote, or Claude Code or Codex signed in on this computer. Off turns the Assistant off.',
     control: { type: 'assistant', part: 'provider' },
   }),
   settingRow({
@@ -48,39 +46,6 @@ export const ASSISTANT_ROWS = [
     paletteLabel: 'Model name',
     control: { type: 'assistant', part: 'model' },
     shownWhen: 'model',
-  }),
-  settingRow({
-    section: 'model',
-    group: 'model.model',
-    order: 50,
-    id: 'model.download',
-    label: 'Download',
-    paletteLabel: 'Built-in model download',
-    control: { type: 'assistant', part: 'download' },
-    shownWhen: 'builtin',
-  }),
-  settingRow({
-    section: 'model',
-    group: 'model.model',
-    order: 60,
-    id: 'model.builtinKeepLoaded',
-    label: 'Keep loaded',
-    paletteLabel: 'Keep built-in model loaded',
-    description:
-      'After an answer, the model stays in memory this long so the next answer starts at once; it unloads when it’s idle longer. About 5 GB while loaded.',
-    control: {
-      type: 'select',
-      pref: 'builtinKeepLoadedMinutes',
-      options: [
-        { label: 'Unload after each answer', value: 0 },
-        { label: formatMinutes(2), value: 2 },
-        { label: formatMinutes(5), value: 5 },
-        { label: formatMinutes(10), value: 10 },
-        { label: formatMinutes(30), value: 30 },
-        { label: formatMinutes(60), value: 60 },
-      ],
-    },
-    shownWhen: 'builtin',
   }),
   settingRow({
     section: 'model',

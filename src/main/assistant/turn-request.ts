@@ -13,12 +13,11 @@ import {
   type RepoChoice,
   type TurnOrigin,
 } from '../../shared/assistant';
-import { isoDate } from '../../shared/calendar';
 import {
-  builtinModel,
-  builtinPrefetch,
-  builtinTurnTools,
-} from '../../shared/builtin-models';
+  CLI_DEFAULT_MODEL,
+  cliOf,
+  type CliTool,
+} from '../../shared/assistant-cli';
 import {
   skillReadsCode,
   stepLimit,
@@ -43,7 +42,6 @@ import { issueTypeKind } from '../../shared/workflow';
 import type { Queries } from '../data/queries';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef, McpToolset } from '../mcp/types';
-import { CHANGE_SET_SCHEMA } from '../../shared/change-sets/skill';
 import { changeSetTurnRequest, isChangeSetSkill } from './change-set-turns';
 import { projectOf, scopeProject } from './chat-project';
 import { gatherRuleContext, gatherTags } from './context';
@@ -55,8 +53,6 @@ import {
   type DraftHome,
 } from './data-tools';
 import {
-  builtinInstructions,
-  builtinRequest,
   chatInstructions,
   fieldRequest,
   skillRequest,
@@ -65,6 +61,7 @@ import {
 import type { ModelEndpoint, StartTurn } from './protocol';
 import { repoCandidates } from './repo-candidates';
 import { turnHistory } from './turn-history';
+import { cliForTurn, sessionFor } from './turn-models';
 import type { TurnStore } from './turn-store';
 
 /** The queries a turn reads, from the app's or any stand-in. */
@@ -186,32 +183,18 @@ export const findSkill = (
 export function modelEndpoint(
   settings: AssistantSettings,
   apiKeyOf: (provider: AssistantProvider) => string | undefined,
-  /** A Built-in model's checked file, once it's downloaded. */
-  builtinFile: (id: string) => string | undefined = () => undefined,
 ): ModelEndpoint {
   if (!assistantSetUp(settings)) {
     throw new TurnError('Choose a model in Settings › Model.', 'no-model');
   }
-  if (settings.provider === 'builtin') {
-    const model = builtinModel(settings.model);
-    if (!model)
-      throw new TurnError('Choose a model in Settings › Model.', 'no-model');
-    const file = builtinFile(model.id);
-    if (!file)
-      throw new TurnError(
-        `Download ${model.label} in Settings › Model first.`,
-        'no-model',
-      );
+  const cli = cliOf(settings.provider);
+  if (cli) {
+    // Its own sign-in: no key, no endpoint of Relay's to check.
     return {
-      api: 'builtin',
+      api: 'cli',
       baseUrl: '',
-      model: model.id,
-      builtin: {
-        file,
-        label: model.label,
-        contextSize: model.contextSize,
-        tools: model.tools,
-      },
+      model: settings.model.trim(),
+      cli: { tool: cli },
     };
   }
   const apiKey = apiKeyOf(settings.provider);
@@ -257,18 +240,15 @@ export function createTurnPreparer(deps: {
   turns: TurnStore;
   prefs: () => Preferences;
   apiKey: (provider: AssistantProvider) => string | undefined;
-  /** A Built-in model's checked file, once it's downloaded. */
-  builtinFile?: (id: string) => string | undefined;
   /** Browser tabs on sites the extension is on for (store `browser.status`). */
   browserTabs?: () => number;
 }) {
   const { repo, queries } = deps;
 
-  /** The data tools Access allows, then the Assistant's own (not when off). */
+  /** The data tools, then the Assistant's own. */
   const allowedTools = () => {
     const prefs = deps.prefs();
     const data = dataTools(deps.mcpTools.tools(), prefs);
-    if (prefs.assistantAccess === 'off') return data;
     const disabled = new Set(prefs.disabledTools);
     return [...data, ...deps.ruleTools.filter((t) => !disabled.has(t.name))];
   };
@@ -370,11 +350,16 @@ export function createTurnPreparer(deps: {
     queued: readonly string[],
   ): PreparedTurn => {
     const origin = deps.turns.get(job.turnId)?.origin ?? { kind: 'app' };
-    const endpoint = modelEndpoint(
-      deps.prefs().assistant,
-      deps.apiKey,
-      deps.builtinFile,
-    );
+    // Open in… › Claude Code in Relay: that CLI, whatever the provider.
+    const via = cliForTurn(job.turnId);
+    const endpoint: ModelEndpoint = via
+      ? {
+          api: 'cli',
+          baseUrl: '',
+          model: CLI_DEFAULT_MODEL,
+          cli: { tool: via },
+        }
+      : modelEndpoint(deps.prefs().assistant, deps.apiKey);
     const { skill } = job;
     const parts = turnParts(conversation, skill);
     const key = job.issueKey ?? null;
@@ -387,13 +372,28 @@ export function createTurnPreparer(deps: {
       );
     }
 
+    /**
+     * The agent's session to go on in: the chat's last answer was its, and
+     * this isn't that answer asked again.
+     */
+    const withSession = (tool: CliTool) => {
+      if (job.regenerate) return {};
+      const messages = repo.messages(job.conversationId);
+      const at = messages.findIndex((m) => m.id === job.requestId);
+      const last = (at === -1 ? messages : messages.slice(0, at))
+        .filter((m) => m.role === 'assistant')
+        .at(-1);
+      const resume = sessionFor(conversation.id, tool, last?.id);
+      return resume ? { resume } : {};
+    };
+
     const tags = gatherTags(queries, conversation.tags, key, parts);
     // A rule chat: the rule and its runs, read as the turn starts.
     const scope = conversation.scope;
     const rule =
       scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
     const home = draftHome(conversation, key);
-    const allTools = withDraftHome(allowedTools(), home);
+    const tools = withDraftHome(allowedTools(), home);
     const code = turnCode(conversation, skill, parts, key, origin);
     const target = key
       ? tags.issues.find((issue) => issue.key === key)
@@ -407,21 +407,9 @@ export function createTurnPreparer(deps: {
       !skill && job.target
         ? fieldRequest(request.text, job.target, key)
         : requestText(request, key);
-    // A Built-in model: a short prompt, the issues just before what is
-    // asked, and what it needs read first (docs/plans/builtin-model.md).
-    const builtin = endpoint.builtin && {
-      ...endpoint.builtin,
-      tools: builtinTurnTools(endpoint.builtin, { skill: !!skill }),
-    };
-    // A Built-in model reads and drafts; changing Jira stays with the
-    // bigger models (docs/plans/builtin-model.md).
-    const tools = builtin
-      ? allTools.filter((tool) => tool.mode === 'read' || tool.mode === 'draft')
-      : allTools;
     // The turn starts with the toolsets its subject needs; the agent
     // loads the rest by name (`load_toolset`). The prompt names only the
-    // tools it starts with, and a Built-in model that can't call tools
-    // gets none.
+    // tools it starts with.
     const allowed = tools.map((tool) => tool.name);
     const sets = toolsetsWith(tools);
     // A skill may start with more (Reproduce: the browser's).
@@ -438,65 +426,39 @@ export function createTurnPreparer(deps: {
     ];
     const toolsets = turnToolsets(allowed, start, sets);
     const offered: OfferedTools = new Map(
-      builtin && !builtin.tools
-        ? []
-        : tools
-            .filter((tool) => {
-              const set = toolsetOf(tool.name, sets);
-              return !set || start.includes(set.id);
-            })
-            .map((tool) => [tool.name, tool.mode]),
+      tools
+        .filter((tool) => {
+          const set = toolsetOf(tool.name, sets);
+          return !set || start.includes(set.id);
+        })
+        .map((tool) => [tool.name, tool.mode]),
     );
     const heldToolsets = offered.size > 0 ? toolsets : undefined;
     // A page is there to act on: a flow's room in steps and time.
     const browserTurn =
       offered.has('browser_tabs') && (deps.browserTabs?.() ?? 0) > 0;
     const message: StartTurn = {
-      endpoint: builtin ? { ...endpoint, builtin } : endpoint,
-      instructions: builtin
-        ? builtinInstructions({
-            scope,
-            rule,
-            tools: offered,
-            withCode: builtin.tools && code !== null,
-            toolsets: heldToolsets,
-          })
-        : // Code tools only with repositories to read.
-          [
-            chatInstructions({
-              scope,
-              tags,
-              withCode: code !== null,
-              tools: offered,
-              rule,
-              toolsets: heldToolsets,
-            }),
-            ...(offered.has('create_issue_draft') ? [draftHomeText(home)] : []),
-          ].join('\n\n'),
+      endpoint,
+      // Code tools only with repositories to read; a coding agent reads
+      // them with its own.
+      instructions: [
+        chatInstructions({
+          scope,
+          tags,
+          withCode: code !== null && !endpoint.cli,
+          tools: offered,
+          rule,
+          toolsets: heldToolsets,
+        }),
+        ...(offered.has('create_issue_draft') ? [draftHomeText(home)] : []),
+      ].join('\n\n'),
       history: turnHistory(
         repo.messages(job.conversationId),
         job,
         queued,
         (m) => requestText(m, key),
       ),
-      // The first few not held are read first (prefetch), not named.
-      request: builtin
-        ? builtinRequest(
-            { ...tags, missing: tags.missing.slice(3) },
-            asked,
-            offered,
-          )
-        : asked,
-      ...(builtin
-        ? {
-            prefetch: builtinPrefetch({
-              missing: tags.missing,
-              skill: skill ?? null,
-              issue: !!key,
-              today: isoDate(new Date()),
-            }),
-          }
-        : {}),
+      request: asked,
       issueKey: key,
       code,
       // Only the user can be asked, and only about one issue's code: a chat
@@ -512,15 +474,24 @@ export function createTurnPreparer(deps: {
       dataTools: tools.map(toolSpec),
       startToolsets: start,
       maxSteps: stepLimit(!!skill, code !== null, browserTurn),
-      // A change set's answer is JSON in this form: the Built-in model's
-      // grammar holds it to it.
-      ...(isChangeSetSkill(skill) ? { outputSchema: CHANGE_SET_SCHEMA } : {}),
+      ...(endpoint.cli
+        ? {
+            agent: {
+              quietTools: tools
+                .filter((tool) => tool.mode === 'read' || tool.mode === 'draft')
+                .map((tool) => tool.name),
+              home: conversation.id,
+              ...withSession(endpoint.cli.tool),
+            },
+          }
+        : {}),
     };
     return {
       message,
       tools,
-      // A browser flow may wait on the user (a payment): longer.
-      limitMs: browserTurn ? BROWSER_TURN_MS : TURN_MS,
+      // A browser flow may wait on the user (a payment), an agent on the
+      // user's approvals: longer.
+      limitMs: browserTurn || endpoint.cli ? BROWSER_TURN_MS : TURN_MS,
       read: target
         ? {
             ...(target.comments.length

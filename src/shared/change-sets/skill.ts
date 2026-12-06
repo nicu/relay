@@ -1,82 +1,12 @@
 // Skills whose result is a change set (target `changeSet`): what the model
 // is asked, the JSON it must answer in, and what is done with the answer
-// before anyone sees it. Built so the built-in local model can run them:
-// a flat, short schema its grammar enforces, the context written out, no
-// tools needed.
+// before anyone sees it. Built so a small local model can run them: a
+// flat, short answer, the context written out, no tools needed.
 
 import { keywordsOf } from '../analysis';
 import { issueKeysIn } from '../issue-key';
 import { CHANGE_FIELDS, type ChangeOp } from './model';
 import type { IssueRef } from '../data/models';
-
-/** Kinds a skill's answer may hold (`none`: nothing to do). */
-const ANSWER_KINDS = [
-  'createIssue',
-  'comment',
-  'setField',
-  'link',
-  'addDecision',
-  'none',
-];
-
-/** Most operations one answer may hold: small models ramble past it. */
-export const ANSWER_MAX_OPS = 12;
-
-/**
- * The answer's JSON Schema: one flat object per operation, so a small
- * model fills the same few properties every time. The built-in model's
- * grammar enforces it; the others are asked for it in words.
- */
-export const CHANGE_SET_SCHEMA: Record<string, unknown> = {
-  type: 'object',
-  properties: {
-    ops: {
-      type: 'array',
-      maxItems: ANSWER_MAX_OPS,
-      items: {
-        type: 'object',
-        properties: {
-          kind: { enum: ANSWER_KINDS },
-          issue: {
-            type: 'string',
-            description:
-              'The issue key it changes; addDecision: the issue it was decided on.',
-          },
-          project: {
-            type: 'string',
-            description: 'createIssue: the project key.',
-          },
-          type: {
-            type: 'string',
-            description:
-              'createIssue: Task, Bug or Story; link: Blocks or Relates.',
-          },
-          summary: {
-            type: 'string',
-            maxLength: 200,
-            description: 'createIssue: the title.',
-          },
-          text: {
-            type: 'string',
-            maxLength: 2000,
-            description:
-              'comment: its words; createIssue: the description; addDecision: what was decided, in a sentence.',
-          },
-          field: { enum: [...CHANGE_FIELDS] },
-          value: { type: 'string', description: 'setField: the new value.' },
-          other: { type: 'string', description: 'link: the other issue key.' },
-          quote: {
-            type: 'string',
-            maxLength: 300,
-            description: 'The exact words of the text that justify it.',
-          },
-        },
-        required: ['kind', 'quote'],
-      },
-    },
-  },
-  required: ['ops'],
-};
 
 /** An issue the model may name: one in context, or a stored one like the text. */
 export interface CandidateIssue extends IssueRef {

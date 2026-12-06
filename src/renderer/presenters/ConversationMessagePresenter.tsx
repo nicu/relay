@@ -39,7 +39,10 @@ interface ConversationMessagePresenterProps {
   /** The Assistant page's chat: the answer's prose a step larger. */
   page?: boolean;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  /** A row another container holds: a repository question, a handoff. */
+  /**
+   * A row another container holds: a repository question, a handoff; in a
+   * turn being written, its approval.
+   */
   held?: ReactNode;
   /** An answer's proposed rule, under its card (`RuleCardContainer`). */
   ruleCard?: ReactNode;
@@ -158,6 +161,10 @@ export function ConversationMessagePresenter({
             </ol>
           )}
           {calls}
+          {
+            // What the agent waits for the user to allow (an approval).
+            held
+          }
           {
             // The answer as it's written; until its first words, what it's on.
             shape.blocks ? (

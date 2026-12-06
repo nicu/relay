@@ -7,7 +7,6 @@ import type { OffScreen } from './off-screen';
 import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
-import type { ModelDownloads } from './builtin-models';
 import type { CalendarFeed, WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
@@ -158,8 +157,6 @@ export interface StoreMap {
    * for the turns they started.
    */
   'assistant.turns': Record<string, AssistantTurn>;
-  /** Each Built-in model's download (docs/plans/builtin-model.md). */
-  'assistant.models': ModelDownloads;
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
   /** Every Jira account the app knows, in the switcher's order. */
@@ -219,7 +216,6 @@ const EVERY_STORE: Record<StoreId, true> = {
   outbox: true,
   'sync.status': true,
   'assistant.turns': true,
-  'assistant.models': true,
   'errors.unseen': true,
   accounts: true,
   'accounts.switching': true,

@@ -12,7 +12,6 @@ Every store (docs/commands.md › Stores): main owns each value, windows read it
 - `app.toast`
 - `app.undo`
 - `app.update`
-- `assistant.models`
 - `assistant.turns`
 - `browser.status`
 - `calendar.feed`

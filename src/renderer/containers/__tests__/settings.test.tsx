@@ -5,7 +5,6 @@ import {
   SETTINGS,
   type SettingsInfo,
 } from '../../../shared/settings';
-import { DEFAULT_PROVIDER_MODEL } from '../../../shared/assistant';
 import { renderApp } from '../../../test/render';
 import { expectEveryControlHasTestId } from '../../../test/testIds';
 import { SettingsContainer } from '../SettingsContainer';
@@ -71,7 +70,7 @@ describe('Settings', () => {
     );
   });
 
-  it('lists the Assistant, each MCP client and each plugin with one access control', async () => {
+  it('lists each MCP client and each plugin with one access control, the Assistant none', async () => {
     globalThis.fakeBridge.setStore('mcp.status', {
       listening: true,
       port: 47824,
@@ -119,9 +118,10 @@ describe('Settings', () => {
     const rows = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="access-level"]'),
     ].map((each) => each.dataset.accessRow);
-    // One level for every AI assistant; plugins have theirs in Settings › Plugins.
+    // One level for every MCP client; plugins have theirs in Settings ›
+    // Plugins, and the Assistant asks in its chat instead.
     expect(rows).toEqual(['assistants']);
-    expect(screen.getByText('Relay’s Assistant')).toBeInTheDocument();
+    expect(screen.queryByText('Relay’s Assistant')).toBeNull();
     expect(screen.queryByText('Export CSV')).toBeNull();
     // The server level is gone: the server is On or Off.
     expect(
@@ -278,20 +278,8 @@ describe('every kind of row', () => {
   it.each(rows.map((row) => [row.id, row] as const))(
     'draws %s',
     async (_id, row) => {
-      // A Built-in model's rows draw for Built-in.
-      const prefs =
-        row.shownWhen === 'builtin'
-          ? {
-              ...props.prefs,
-              assistant: {
-                ...props.prefs.assistant,
-                provider: 'builtin' as const,
-                model: DEFAULT_PROVIDER_MODEL.builtin ?? '',
-              },
-            }
-          : props.prefs;
       const { container } = renderApp(
-        <SettingsRowContainer row={row} {...props} prefs={prefs} />,
+        <SettingsRowContainer row={row} {...props} />,
       );
       await act(async () => undefined);
       expect(container).not.toBeEmptyDOMElement();

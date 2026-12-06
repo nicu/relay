@@ -1,5 +1,6 @@
 // What Settings' rows decide: pure, so a plugin, MCP or main can do the same.
 
+import { CLI_LABEL, cliOf } from './assistant-cli';
 import {
   DEFAULT_PROVIDER_MODEL,
   fixedEndpoint,
@@ -30,7 +31,8 @@ export const PROVIDERS: { value: Provider; label: string }[] = [
   { value: 'anthropic', label: 'Claude' },
   { value: 'openai', label: 'OpenAI' },
   { value: 'openai-compatible', label: 'OpenAI-compatible' },
-  { value: 'builtin', label: 'Built-in' },
+  { value: 'claude-cli', label: 'Claude Code' },
+  { value: 'codex-cli', label: 'Codex' },
 ];
 
 /**
@@ -61,11 +63,14 @@ export function modelChoice(
   models: readonly string[],
 ): ModelChoice {
   if (models.length === 0) {
+    const cli = cliOf(assistant.provider);
     return {
       kind: 'typed',
-      note: fixedEndpoint(assistant.provider)
-        ? 'Add your API key, then Test to pick from your models.'
-        : 'The name the endpoint knows it by. Test the connection to pick from a list.',
+      note: cli
+        ? `A model name ${CLI_LABEL[cli]} takes, or default for its own.`
+        : fixedEndpoint(assistant.provider)
+          ? 'Add your API key, then Test to pick from your models.'
+          : 'The name the endpoint knows it by. Test the connection to pick from a list.',
     };
   }
   const listed = models.includes(assistant.model) || !assistant.model;
@@ -92,8 +97,9 @@ export function apiKeyNote(provider: Provider) {
 /** What leaves the computer with these settings, in a sentence. */
 export function privacyNote(assistant: AssistantSettings) {
   if (assistant.provider === 'off') return 'Nothing: the assistant is off.';
-  if (assistant.provider === 'builtin')
-    return 'Nothing: Relay runs the model on this computer, so issues and code stay here. Only the model’s file is downloaded, once, from Hugging Face.';
+  const cli = cliOf(assistant.provider);
+  if (cli)
+    return `The issue and excerpts of its repositories go to ${providerCompany(assistant.provider)} through ${CLI_LABEL[cli]} on this computer, under the account it’s signed in to.`;
   if (fixedEndpoint(assistant.provider)) {
     return `The issue and excerpts of its repositories go to ${providerCompany(assistant.provider)} when you run the assistant.`;
   }

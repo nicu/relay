@@ -1,6 +1,7 @@
 import {
   AGENT_SCHEMES,
   AGENT_TARGETS,
+  agentCli,
   agentLabel,
   agentLink,
   promptCap,
@@ -16,6 +17,9 @@ import { checkLink } from '../outbound/links';
 
 /** A handoff's note quotes this much of what was asked. */
 const ASK_MAX = 80;
+
+/** What is asked when an issue is opened as it is, in Relay's chat. */
+const ASK_AS_IT_IS = 'Where does this stand, and what’s left to do?';
 
 /** Every prompt ends with this: the app reads Jira itself. */
 const USE_TOOLS =
@@ -44,6 +48,50 @@ export function registerAgents(
       : null;
 
     const tags = params.tags ?? [];
+    // Claude Code set to open in Relay: no app, no link. The `claude`
+    // command answers unseen, in the chat, with Relay's own tools.
+    const via = agentCli(target, settings.claudeCodeIn);
+    if (via) {
+      const text = params.text?.trim() || (skill ? undefined : ASK_AS_IT_IS);
+      const { conversationId: chat } = params;
+      if (!chat) {
+        const started = await commands.run(
+          'assistant.startChat',
+          {
+            ...(tags.length > 0 ? { tags } : {}),
+            ...(params.scope ? { scope: params.scope } : {}),
+            ...(skill ? { skillId: skill.id } : {}),
+            ...(text ? { text } : {}),
+            via,
+          },
+          origin.window,
+        );
+        return {
+          status: 'asked' as const,
+          conversationId: started?.conversationId,
+        };
+      }
+      if (skill) {
+        await commands.run(
+          'assistant.runSkill',
+          {
+            skillId: skill.id,
+            conversationId: chat,
+            ...(text ? { text } : {}),
+            via,
+          },
+          origin.window,
+        );
+      } else {
+        await commands.run(
+          'assistant.send',
+          { conversationId: chat, text: text ?? ASK_AS_IT_IS, via },
+          origin.window,
+        );
+      }
+      const conversationId = chat;
+      return { status: 'asked' as const, conversationId };
+    }
     // One tag: the issue it's for (a skill's answer goes there).
     const issueKey = tags.length === 1 ? tags[0] : null;
     const project = tagsProject(tags) ?? scopeProject(params.scope);

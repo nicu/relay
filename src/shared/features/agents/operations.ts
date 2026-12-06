@@ -27,7 +27,8 @@ export const AGENT_COMMANDS = {
       conversationId: z.string().optional(),
     }),
     output: typed<
-      | { status: 'opened' | 'copied'; conversationId?: string }
+      /** `asked`: a CLI answers in that chat, in Relay (`claudeCodeIn: 'relay'`). */
+      | { status: 'opened' | 'copied' | 'asked'; conversationId?: string }
       | { status: 'needsRepo'; repos: { id: string; name: string }[] }
     >(),
   }),

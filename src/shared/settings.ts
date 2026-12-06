@@ -326,13 +326,7 @@ export type SettingControl =
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
   /** The provider, with its status line and Test beside it. */
-  | 'provider'
-  | 'baseUrl'
-  | 'model'
-  | 'apiKey'
-  /** A Built-in model's download. */
-  | 'download'
-  | 'privacy';
+  'provider' | 'baseUrl' | 'model' | 'apiKey' | 'privacy';
 
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail = 'dbSize' | 'version' | 'none';
@@ -341,7 +335,7 @@ export type SettingDetail = 'dbSize' | 'version' | 'none';
  * When a row shows (`rowShown`): while the custom frame is on, where the
  * window can show glass, on Linux, or for the Assistant's provider in use
  * (`endpoint`: an OpenAI-compatible server; `apiKey`: a provider that takes
- * one, not a local endpoint; `builtin`; `model`: any provider but Off).
+ * one, not a local endpoint; `model`: any provider but Off).
  */
 export type RowShownWhen =
   | 'customFrame'
@@ -349,7 +343,6 @@ export type RowShownWhen =
   | 'linux'
   | 'endpoint'
   | 'apiKey'
-  | 'builtin'
   | 'model';
 
 export interface SettingRow {
@@ -418,8 +411,6 @@ export function rowShown(
         provider === 'openai' ||
         (provider === 'openai-compatible' && !isLocalEndpoint(baseUrl))
       );
-    case 'builtin':
-      return provider === 'builtin';
     case 'model':
       return provider !== 'off';
   }

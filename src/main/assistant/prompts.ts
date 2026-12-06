@@ -183,11 +183,11 @@ function draftRoleText(tools: OfferedTools) {
   return `${head} When asked to fill or change it, do it with the tools, never only in words: ${ways.join(', ')}. On a draft they apply at once, need no approval and change nothing in Jira. Say what you set, briefly.`;
 }
 
-/** What a general conversation may change (Settings › Access). */
+/** What a general conversation may change (each change asked in the chat). */
 function changesText(tools: OfferedTools) {
   const card = tools.has('propose_rule');
   return offersChanges(tools)
-    ? `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). A change may wait for the user's approval in Relay's review (the sidebar's "N to review"): when a tool says so, tell them.${card ? ' Suggest rules as a card.' : ''}`
+    ? `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). The user is asked in the chat before each change runs; when a tool says they said no, it wasn't done: say so, and don't try again unless they ask.${card ? ' Suggest rules as a card.' : ''}`
     : `You can't change Jira; suggest changes in words${card ? ' (a rule as a card)' : ''} and the user decides.`;
 }
 
@@ -363,98 +363,6 @@ export function chatInstructions({
     ...toolsetsSection(toolsets),
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');
-}
-
-/** A Built-in model's tools, a sentence each for those it is offered. */
-function builtinToolsText(tools: OfferedTools) {
-  const has = (name: string) => tools.has(name);
-  const finders = ['search_issues', 'list_issues'].filter(has);
-  const more = ['list_comments', 'list_epic_issues'].filter(has);
-  const did = ['get_activity', 'get_worklogs'].filter(has);
-  const sentences = [
-    ...(has('get_issue')
-      ? ["get_issue reads an issue the message doesn't show."]
-      : []),
-    ...(finders.length ? [`${either(finders)} find issues.`] : []),
-    ...(has('search')
-      ? [
-          'search with kinds ["related"] finds those about the same thing in other words.',
-        ]
-      : []),
-    ...(more.length ? [`${either(more)} read more of one.`] : []),
-    ...(did.length ? [`${either(did)} say what the user did.`] : []),
-    ...(has('create_issue_draft')
-      ? [
-          'create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them.',
-        ]
-      : []),
-  ];
-  return sentences.length
-    ? `Tools: ${sentences.join(' ')} Call a tool only when the answer needs it.`
-    : null;
-}
-
-/**
- * A Built-in model's system prompt: the role, a few plain rules and the
- * scope, no more. A small model loses the request in Relay's whole prompt
- * (rules, timesheets, issue drafts, rule steps), and copies its example
- * names into answers; the issues and what Relay read go in the request,
- * just before what is asked (`builtinRequest`). `tools`: those the model
- * is offered (none: it answers single-shot).
- */
-export function builtinInstructions({
-  scope,
-  rule,
-  tools,
-  withCode = false,
-  toolsets,
-}: {
-  scope: ConversationScope | undefined;
-  rule?: RuleContext | null;
-  tools: OfferedTools;
-  /** The toolsets it starts with, and the rest it may load. */
-  toolsets?: TurnToolsets;
-  /** It calls tools and may read the linked repositories with the code tools. */
-  withCode?: boolean;
-}) {
-  const calls = tools.size > 0 || withCode;
-  return [
-    `You are the Assistant in Relay, a Jira app. You help the user with their Jira work.`,
-    `Rules:
-- Use only what the message gives you${calls ? ' and what the tools return' : ''}. Never invent issues, people, statuses, files or numbers; when something isn't there, say so.
-- Never say you searched, read or checked something you didn't: say only what your tool calls did.
-- The issues the message shows are the ones asked about: answer about them, never ask which issue.
-- Answer in Markdown. When asked for a text to post or save, write only that text, with no preamble.
-- Write issue keys plain.
-- Never write a link or an image that the message or a tool didn't give you.
-- ${NO_WIDENING}`,
-    ...optional(builtinToolsText(tools)),
-    ...optional(browserText(tools)),
-    ...(withCode
-      ? [
-          `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches.`,
-        ]
-      : []),
-    `# Scope\n${scopeText(scope, tools)}`,
-    ...(scope?.kind === 'rule' && rule ? [ruleSection(rule)] : []),
-    ...(calls ? toolsetsSection(toolsets) : []),
-    `Today is ${new Date().toISOString().slice(0, 10)}.`,
-  ].join('\n\n');
-}
-
-/**
- * A Built-in turn's request: the tagged issues first, then what is asked,
- * last, where a small model weighs it most.
- */
-export function builtinRequest(
-  tags: ChatTags,
-  request: string,
-  tools: OfferedTools,
-) {
-  const sections = tagSections(tags, tools);
-  return sections.length
-    ? `${sections.join('\n\n')}\n\n---\n\n${request}`
-    : request;
 }
 
 /** The tags' sections: each issue, then what to read instead. */

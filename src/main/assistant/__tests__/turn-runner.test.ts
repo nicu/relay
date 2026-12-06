@@ -330,7 +330,13 @@ describe('the queue', () => {
     general(h, 'First');
     await flush();
     const names = () => h.worker().turn.dataTools.map((tool) => tool.name);
-    expect(names()).toEqual(['get_issue', 'draft_rule', 'preview_rules']);
+    // Its changes too: the chat asks before each (docs/assistant.md › Approvals).
+    expect(names()).toEqual([
+      'get_issue',
+      'draft_rule',
+      'preview_rules',
+      'save_rule',
+    ]);
     expect(h.worker().turn.instructions).not.toContain('search_jira');
 
     h.worker().answer('One');
@@ -343,6 +349,7 @@ describe('the queue', () => {
       'search_jira',
       'draft_rule',
       'preview_rules',
+      'save_rule',
     ]);
     expect(h.worker().turn.instructions).toContain('search_jira');
   });

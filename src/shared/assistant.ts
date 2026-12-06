@@ -2,28 +2,30 @@
 // issue, then drafts something for the user to review (docs/assistant.md).
 // Shared by main (runs it) and the renderer (starts it, shows the draft).
 
-import { DEFAULT_BUILTIN_MODEL } from './builtin-models';
 import { commonFolder, formatSeconds, listed, plural } from './format';
 
 /**
  * Where the model runs. `openai-compatible`: any server with that API, local
  * or remote. `anthropic`: Claude with an API key. `openai`: OpenAI (GPT,
- * Codex models) with an API key. `builtin`: a small model Relay downloads
- * and runs itself (shared/builtin-models.ts; an experiment).
+ * Codex models) with an API key. `claude-cli`, `codex-cli`: a coding CLI
+ * installed and signed in on this computer, run headless
+ * (shared/assistant-cli.ts; a prototype).
  */
 export type AssistantProvider =
   | 'off'
   | 'openai-compatible'
   | 'anthropic'
   | 'openai'
-  | 'builtin';
+  | 'claude-cli'
+  | 'codex-cli';
 
 export const ASSISTANT_PROVIDERS: AssistantProvider[] = [
   'off',
   'anthropic',
   'openai',
   'openai-compatible',
-  'builtin',
+  'claude-cli',
+  'codex-cli',
 ];
 
 /** The model settings (preference `assistant`); an API key, if any, is in the keychain. */
@@ -52,17 +54,23 @@ export const fixedEndpoint = (provider: AssistantProvider) =>
 const COMPANIES: Partial<Record<AssistantProvider, string>> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
-  builtin: 'Relay',
+  'claude-cli': 'Anthropic',
+  'codex-cli': 'OpenAI',
 };
 
-/** Who runs the model, in a sentence: "Anthropic", "OpenAI", "Relay", "the endpoint". */
+/** Who runs the model, in a sentence: "Anthropic", "OpenAI", "the endpoint". */
 export const providerCompany = (provider: AssistantProvider) =>
   COMPANIES[provider] ?? 'the endpoint';
 
 /** The model a provider starts with when it's picked. */
 export const DEFAULT_PROVIDER_MODEL: Partial<
   Record<AssistantProvider, string>
-> = { anthropic: 'claude-opus-5-5', builtin: DEFAULT_BUILTIN_MODEL };
+> = {
+  anthropic: 'claude-opus-5-5',
+  // The CLI's own choice.
+  'claude-cli': 'default',
+  'codex-cli': 'default',
+};
 
 export const DEFAULT_ASSISTANT: AssistantSettings = {
   provider: 'off',
@@ -203,6 +211,27 @@ export interface TurnCall {
   failed?: boolean;
 }
 
+/** How the user answers an approval: once, for the rest of the chat, or no. */
+export type ApprovalAnswer = 'allow' | 'allowChat' | 'deny';
+
+/**
+ * Something the answering agent asks before it does it (docs/assistant.md ›
+ * Approvals): Claude Code's or Codex's own permission prompt, or Relay's
+ * before a change for a model Relay runs itself. Shown in the chat, under
+ * the turn, until it's answered (`assistant.answerApproval`).
+ */
+export interface TurnApproval {
+  id: string;
+  /** Who asks: "Codex", "Claude Code", "Relay". */
+  asker: string;
+  /** What it would do, in words: "Run a command", "Change PAY-12". */
+  title: string;
+  /** The command, the files, the tool's input: shown as code. */
+  detail?: string;
+  /** Why, when the agent says. */
+  reason?: string;
+}
+
 /** Who started a turn: the user in the app, a rule's action, or a scheduled rule. */
 export type TurnOrigin =
   | { kind: 'app' }
@@ -239,6 +268,8 @@ export interface AssistantTurn {
   steps: string[];
   /** The tools it called so far, in order, each with its output once back. */
   calls?: TurnCall[];
+  /** What the agent waits for the user to allow, while it waits. */
+  approval?: TurnApproval;
   /**
    * The answer as the model writes it (the current step's words; a step
    * that ends in tool calls starts the next one empty).
@@ -273,7 +304,7 @@ export function chatState(
   let answering = false;
   for (const turn of Object.values(turns ?? {})) {
     if (turn.conversationId !== conversationId) continue;
-    if (turn.state === 'waiting') return 'needsYou';
+    if (turn.state === 'waiting' || turn.approval) return 'needsYou';
     if (turn.state === 'queued' || turn.state === 'running') answering = true;
   }
   if (answering) return 'answering';

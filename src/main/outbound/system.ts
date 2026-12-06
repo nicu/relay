@@ -129,7 +129,7 @@ export class RedirectRefused extends Error {}
 /**
  * GET through Chromium's network stack (proxies as the system has them),
  * no cookies, each redirect asked first; `from` past 0 asks for the rest
- * (Range), `signal` aborts it. Updates' downloads use it too.
+ * (Range), `signal` aborts it. Updates' downloads use it.
  */
 export const netGet = (
   url: string,

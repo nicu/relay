@@ -1,8 +1,3 @@
-import {
-  absentDownload,
-  CATALOG_MODELS,
-  type ModelDownloads,
-} from '../shared/builtin-models';
 import { NO_CALENDAR_FEED, normalizeWeekDisplay } from '../shared/calendar';
 import { normalizeInboxDisplay } from '../shared/data/inbox';
 import { DEFAULT_PREFERENCES } from '../shared/settings';
@@ -43,7 +38,4 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'issues.renamed': { seq: 0, recent: [] },
   'sync.status': [],
   'assistant.turns': {},
-  'assistant.models': Object.fromEntries(
-    CATALOG_MODELS.map((model) => [model.id, absentDownload(model)]),
-  ) as ModelDownloads,
 });

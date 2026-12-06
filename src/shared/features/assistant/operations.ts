@@ -9,9 +9,11 @@ import { topics } from '../../data/topics';
 import { AGENT_TARGETS, isAgentTarget } from '../../agents';
 import { isRichFieldId } from '../../rich-fields';
 import type { RepoStatus } from '../../assistant';
-import type { ModelDownload } from '../../builtin-models';
 import type { ConversationScope, WorkScope } from '../../conversations';
 import type { IssueFieldAssistant } from '../../field-suggestions';
+
+/** A coding CLI that answers a turn, run headless (`CliTool`). */
+export const cliTool = z.enum(['claude', 'codex']);
 
 /** One of the outside AI apps (`AGENT_TARGETS`). */
 export const agentTarget = checkedBy(isAgentTarget, 'an outside AI app');
@@ -41,8 +43,6 @@ const fieldTarget = z.union([
 
 const messageId = z.string();
 const ran = typed<{ conversationId: string; turnId: string }>();
-/** A Built-in model by id, else the one chosen in Settings › Model. */
-const model = z.object({ id: z.string().optional() }).optional();
 
 export const ASSISTANT_COMMANDS = {
   // Assistant (docs/assistant.md): the model.
@@ -74,39 +74,6 @@ export const ASSISTANT_COMMANDS = {
     host: 'main',
     title: 'Load the model',
     input: noInput,
-  }),
-  /**
-   * Downloads a Built-in model (`id`, else the one chosen in Settings ›
-   * Model), resuming a paused one; progress in store `assistant.models`.
-   * Resolves with where it ended: ready, paused, failed, or (demo mode)
-   * absent and recorded.
-   */
-  'assistant.downloadModel': command({
-    host: 'main',
-    title: 'Download built-in model',
-    palette: {
-      section: 'assistant',
-      keywords: 'gemma local offline llm resume',
-    },
-    input: model,
-    output: typed<ModelDownload>(),
-  }),
-  /** Pauses a Built-in model's download; its partial file stays to resume. */
-  'assistant.pauseModelDownload': command({
-    host: 'main',
-    title: 'Pause built-in model download',
-    palette: { section: 'assistant', keywords: 'gemma local offline llm' },
-    input: model,
-  }),
-  /** Removes a Built-in model's file (or partial file) from this computer. */
-  'assistant.removeModel': command({
-    host: 'main',
-    title: 'Remove built-in model',
-    palette: {
-      section: 'assistant',
-      keywords: 'gemma local offline llm delete disk space',
-    },
-    input: model,
   }),
 
   // Assistant v2: repositories (main; preference `repositories`).
@@ -168,14 +135,20 @@ export const ASSISTANT_COMMANDS = {
       skillId: z.string().optional(),
       text: z.string().optional(),
       origin: turnOrigin.optional(),
+      /** A coding CLI answers it, run headless, whatever the provider (`agents.open`). */
+      via: cliTool.optional(),
     }),
     output: typed<{ conversationId: string; turnId?: string }>(),
   }),
-  /** Asks a follow-up in plain words; queues a turn. */
+  /** Asks a follow-up in plain words; queues a turn. `via`: as `assistant.startChat`'s. */
   'assistant.send': command({
     host: 'main',
     title: 'Ask the Assistant',
-    input: z.object({ conversationId: z.string(), text: z.string() }),
+    input: z.object({
+      conversationId: z.string(),
+      text: z.string(),
+      via: cliTool.optional(),
+    }),
     output: typed<{ turnId: string }>(),
   }),
   /**
@@ -201,6 +174,8 @@ export const ASSISTANT_COMMANDS = {
       scope: typed<WorkScope | ConversationScope>().optional(),
       repos: repoChoice.optional(),
       origin: turnOrigin.optional(),
+      /** As `assistant.startChat`'s. */
+      via: cliTool.optional(),
     }),
     output: ran,
   }),
@@ -209,6 +184,21 @@ export const ASSISTANT_COMMANDS = {
     host: 'main',
     title: 'Stop Assistant',
     input: z.object({ conversationId: z.string() }),
+  }),
+  /**
+   * Answers what the running turn's agent asks (its `approval`, by id):
+   * `allow` once, `allowChat` for the rest of the chat, or `deny`. False
+   * when it isn't asked any more.
+   */
+  'assistant.answerApproval': command({
+    host: 'main',
+    title: 'Answer the Assistant’s question',
+    input: z.object({
+      turnId: z.string(),
+      approvalId: z.string(),
+      answer: z.enum(['allow', 'allowChat', 'deny']),
+    }),
+    output: typed<boolean>(),
   }),
   /** Asks again for an answer (its turn's request), as a new answer. */
   'assistant.regenerate': command({

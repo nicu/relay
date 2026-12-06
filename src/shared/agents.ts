@@ -2,6 +2,7 @@
 // (docs/open-in-apps.md): each one's link and how much prompt it takes.
 // Pure: main builds the prompt and opens the link (features/agents.ts).
 
+import type { CliTool } from './assistant-cli';
 import type { ConversationScope } from './conversations';
 import type { McpClientKind, McpStatus } from './mcp';
 
@@ -14,8 +15,19 @@ export interface AgentSubject {
   scope?: ConversationScope;
 }
 
-/** Where Claude Code opens: Claude Desktop's Code tab, or a terminal. */
-export type ClaudeCodeIn = 'desktop' | 'terminal';
+/**
+ * Where Claude Code opens: Claude Desktop's Code tab, a terminal, or
+ * nowhere to be seen: `relay` runs the `claude` command headless and the
+ * answer comes back into Relay's chat (shared/assistant-cli.ts).
+ */
+export type ClaudeCodeIn = 'desktop' | 'terminal' | 'relay';
+
+/** The CLI a target runs headless in Relay's chat, when it's set to. */
+export const agentCli = (
+  target: AgentTarget,
+  claudeCodeIn: ClaudeCodeIn,
+): CliTool | null =>
+  target === 'claude-code' && claudeCodeIn === 'relay' ? 'claude' : null;
 
 /**
  * Every outside AI app Relay knows, once: what Open in… starts a

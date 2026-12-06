@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { renamedArgs } from '../tools/shared';
 import { registerTools } from '../server';
 import { runDataTool } from '../../assistant/data-tools';
-import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { toolHarness, WRITER } from './harness';
 
 /** A client talking to the toolset through the MCP SDK, as Claude Code does. */
@@ -40,12 +39,10 @@ describe('arguments are checked once, by the tool', () => {
     ).toEqual({ isError: true, text: sentence });
     const tools = new Map(harness.tools.map((tool) => [tool.name, tool]));
     expect(
-      await runDataTool(
-        tools,
-        'get_issue_comments',
-        { key: 'NW-1', limit: 99 },
-        DEFAULT_PREFERENCES,
-      ),
+      await runDataTool(tools, 'get_issue_comments', {
+        key: 'NW-1',
+        limit: 99,
+      }),
     ).toBe(`Error: ${sentence}`);
   });
 

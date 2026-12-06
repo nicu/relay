@@ -231,6 +231,8 @@ export type ConversationEntryView =
       calls: TurnCallView[];
       /** The answer so far, as it's written. */
       text?: string;
+      /** What the agent waits for the user to allow. */
+      approval?: ApprovalView;
     }
   | {
       /** The last turn was stopped before it answered (`■ Stopped · Continue`). */
@@ -356,6 +358,30 @@ export function conversationEntries(
 }
 
 /** A tool call as the chat lists it: what it did, how long, what went in and out. */
+/** A running turn's approval, as its card shows it. */
+export interface ApprovalView {
+  turnId: string;
+  id: string;
+  /** "Codex asks to run a command". */
+  heading: string;
+  detail?: string;
+  reason?: string;
+}
+
+/** What the agent asks, in the chat's words. */
+export function approvalView(turn: AssistantTurn): ApprovalView | undefined {
+  const asked = turn.approval;
+  if (!asked) return undefined;
+  const title = asked.title.charAt(0).toLowerCase() + asked.title.slice(1);
+  return {
+    turnId: turn.id,
+    id: asked.id,
+    heading: `${asked.asker} asks to ${title}`,
+    ...(asked.detail ? { detail: asked.detail } : {}),
+    ...(asked.reason ? { reason: asked.reason } : {}),
+  };
+}
+
 export interface TurnCallView {
   id: string;
   /** In words: "Searching issues for blocked". */
@@ -522,6 +548,7 @@ export function turnEntry(
     elapsed: formatElapsed(now - (turn.startedAt ?? turn.queuedAt)),
     calls: (turn.calls ?? []).map(callView),
     ...(turn.text ? { text: turn.text } : {}),
+    ...(turn.approval ? { approval: approvalView(turn) } : {}),
   };
 }
 

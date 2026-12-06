@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { Effect } from '../../../shared/access';
 import { toolHarness } from '../../mcp/__tests__/harness';
 import {
-  builtinInstructions,
-  builtinRequest,
   chatInstructions,
   NO_TAGS,
   NO_TOOLS,
@@ -224,17 +222,5 @@ describe('instructions name only the tools offered', () => {
     const text = chat(NO_TOOLS, { tags: missing });
     expect(named(text)).toEqual([]);
     expect(text).toContain('You have no tools here');
-  });
-
-  it('give a Built-in model only its own tools', () => {
-    const offered = offer('get_issue', 'search_issues', 'list_issues');
-    const text = builtinInstructions({ scope: undefined, tools: offered });
-    expect(named(text).sort()).toEqual([...offered.keys()].sort());
-    expect(
-      named(builtinInstructions({ scope: undefined, tools: NO_TOOLS })),
-    ).toEqual([]);
-    expect(builtinRequest(missing, 'Asked', offered)).not.toContain(
-      'search_jira',
-    );
   });
 });

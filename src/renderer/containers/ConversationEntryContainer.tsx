@@ -6,6 +6,7 @@ import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import { RichTextEditor, type IssueLinkActions } from '../primitives';
 import type { ConversationEntryView } from '../view-models/conversationEntries';
 import type { MessageShape } from '../view-models/conversationMessage';
+import { ApprovalContainer } from './ApprovalContainer';
 import { ConversationHandoffContainer } from './ConversationHandoffContainer';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
 import { RuleCardContainer } from './RuleCardContainer';
@@ -93,6 +94,8 @@ export function ConversationEntryContainer({
   const held =
     conversationId && HELD_KINDS.has(entry.kind) ? (
       <HeldEntry entry={entry} conversationId={conversationId} />
+    ) : entry.kind === 'turn' && entry.approval ? (
+      <ApprovalContainer view={entry.approval} />
     ) : undefined;
   return (
     <ConversationMessagePresenter

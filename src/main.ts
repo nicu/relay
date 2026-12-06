@@ -41,7 +41,6 @@ import { registerWindowIpc } from './main/windows/ipc';
 import { hardenEveryContents } from './main/windows/harden';
 import { WindowManager } from './main/windows/manager';
 import { readDesktopCaptions } from './main/windows/frame';
-import { registerBuiltinModels } from './main/assistant/builtin-models';
 
 // `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
 // (docs/mcp-server.md). Packaged builds disable the RunAsNode fuse, so the
@@ -262,11 +261,6 @@ function startApp() {
             env: { ELECTRON_RUN_AS_NODE: '1' },
           },
     });
-    // The Built-in models are files on this computer, one set for every
-    // account: their store lasts across switches, so an account opening
-    // never reads them as gone.
-    registerBuiltinModels(context);
-
     registerBusIpc(base.commands, base.stores, {
       // The shown account's error log, whichever account that is now.
       record: (error) => context.errors.record(error),

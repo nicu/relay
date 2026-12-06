@@ -8,8 +8,7 @@ import { registerRepositories } from '../assistant/repositories';
 import { registerAssistantSettings } from '../assistant/settings';
 
 /**
- * The Assistant (docs/assistant.md): its settings (model, Built-in models,
- * repositories),
+ * The Assistant (docs/assistant.md): its settings (model, repositories),
  * skills' files, and conversations, whose turns draft from an issue and its
  * repositories in a utility process and publish progress in store
  * `assistant.turns`.

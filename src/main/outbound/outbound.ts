@@ -2,11 +2,10 @@ import { sep } from 'node:path';
 // Everything main hands the operating system or another app, in one place
 // (docs/security.md): links and AI apps, files shown in the file manager,
 // login items, system-wide shortcuts, desktop notifications, a relaunch or
-// an update's install, a file downloaded at the user's request (a Built-in
-// model, an update), files another app
-// reads (the browser extension's native host). Demo mode
-// (RELAY_DEMO) does none of it: each is recorded and answered as if it
-// happened, so flows go on and tests and guides can see what would have.
+// an update's install, an update downloaded, files another app reads (the
+// browser extension's native host). Demo mode (RELAY_DEMO) does none of
+// it: each is recorded and answered as if it happened, so flows go on and
+// tests and guides can see what would have.
 // Electron-free; `system.ts` gives it Electron's side.
 
 import type { SafeLink } from './links';

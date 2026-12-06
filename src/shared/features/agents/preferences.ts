@@ -15,12 +15,12 @@ export const AGENTS_PREFERENCES = {
     scope: 'account',
     read: (value, { fallback }) => (isAgentTarget(value) ? value : fallback),
   }),
-  /** Claude Code opens in Claude Desktop's Code tab or in a terminal. */
+  /** Claude Code opens in Claude Desktop's Code tab, in a terminal, or headless in Relay's chat. */
   claudeCodeIn: preference<ClaudeCodeIn>({
     default: 'desktop',
     scope: 'account',
     read: (value, { fallback }) =>
-      oneOf(value, ['desktop', 'terminal'], fallback),
+      oneOf(value, ['desktop', 'terminal', 'relay'], fallback),
   }),
   /** Where the Assistant composer's Send goes, as last picked. */
   composerSendTo: preference<AgentTarget | 'assistant'>({

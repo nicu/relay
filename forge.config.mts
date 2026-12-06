@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
@@ -77,80 +77,11 @@ const RUNTIME_MODULES = [
   'tree-sitter-wasms',
 ];
 
-// The Built-in provider's runtime (docs/plans/builtin-model.md): node-llama-cpp
-// is ESM that finds its native binaries (@node-llama-cpp/<platform>, only
-// this platform's installed) beside its own code, so it ships from
-// node_modules with every package it needs at run time.
-const MODEL_RUNTIME = 'node-llama-cpp';
-
-/**
- * A package's runtime dependencies, transitively, as node_modules paths
- * ('/node_modules/a/b', forward slashes as the packager's ignore sees them).
- */
-function runtimeClosure(name: string) {
-  // Forge loads this file through jiti, whose import.meta.dirname has forward
-  // slashes on Windows while path.dirname gives backslashes: resolve it, or
-  // the walk below never meets the root and spins at the drive's root.
-  const root = path.resolve(import.meta.dirname);
-  const found = new Set<string>();
-  const visit = (dependency: string, from: string) => {
-    // Node's lookup: the nearest node_modules holding it, up to the root.
-    let dir = from;
-    for (;;) {
-      const candidate = path.join(dir, 'node_modules', dependency);
-      if (existsSync(path.join(candidate, 'package.json'))) {
-        const relative = `/${path.relative(root, candidate).split(path.sep).join('/')}`;
-        if (found.has(relative)) return;
-        found.add(relative);
-        const manifest = JSON.parse(
-          readFileSync(path.join(candidate, 'package.json'), 'utf8'),
-        ) as {
-          dependencies?: Record<string, string>;
-          optionalDependencies?: Record<string, string>;
-        };
-        for (const next of Object.keys({
-          ...manifest.dependencies,
-          ...manifest.optionalDependencies,
-        }))
-          visit(next, candidate);
-        return;
-      }
-      // Not installed (another platform's optional package): skip it.
-      if (dir === root || path.dirname(dir) === dir) return;
-      dir = path.dirname(dir);
-    }
-  };
-  visit(name, root);
-  return [...found];
-}
-
-const MODEL_RUNTIME_PATHS = runtimeClosure(MODEL_RUNTIME);
-
-/**
- * llama.cpp's source, for building on the user's computer, which Relay
- * never does (`build: 'never'`, builtin/model.ts); and its source maps.
- */
-const notShipped = (file: string) =>
-  (file.startsWith(`/node_modules/${MODEL_RUNTIME}/`) &&
-    file.endsWith('.map')) ||
-  file.startsWith(`/node_modules/${MODEL_RUNTIME}/llama/gitRelease.bundle`);
-
 // The grammars the Assistant's outlines use; the package holds dozens more.
 const GRAMMARS = ['typescript', 'tsx', 'c_sharp', 'json'];
 
 function keepInPackage(file: string) {
   if (!file) return true;
-  if (notShipped(file)) return false;
-  // The model runtime's packages, and the scope folders holding some.
-  if (
-    MODEL_RUNTIME_PATHS.some(
-      (dir) =>
-        file === dir ||
-        file.startsWith(`${dir}/`) ||
-        dir.startsWith(`${file}/`),
-    )
-  )
-    return true;
   if (file.startsWith('/.vite') || file === '/package.json') return true;
   if (file === '/node_modules') return true;
   // Scope folders that hold one (@napi-rs, @vscode).
@@ -184,12 +115,10 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: {
       // Executables and the files .wasm loaders read can't run from inside
-      // the archive: ripgrep's binary, tree-sitter's runtime and grammars;
-      // and the model runtime with all it imports, since its native addon
-      // loads the libraries and Metal shaders beside it, and ESM resolves
-      // its imports from where it is. AutoUnpackNativesPlugin adds native
-      // addons to this.
-      unpack: `**/node_modules/{@vscode/ripgrep-*/bin/**,web-tree-sitter/*.wasm,tree-sitter-wasms/out/*.wasm,${MODEL_RUNTIME_PATHS.map((dir) => `${dir.slice('/node_modules/'.length)}/**`).join(',')}}`,
+      // the archive: ripgrep's binary, tree-sitter's runtime and grammars.
+      // AutoUnpackNativesPlugin adds native addons to this.
+      unpack:
+        '**/node_modules/{@vscode/ripgrep-*/bin/**,web-tree-sitter/*.wasm,tree-sitter-wasms/out/*.wasm}',
     },
     name: 'Relay',
     executableName: 'Relay',

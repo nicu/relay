@@ -17,9 +17,9 @@ import type { Queries } from '../data/queries';
 import type { McpToolset } from '../mcp/types';
 import type { ProposeChanges } from './change-set-turns';
 import { createConversationEngine } from './conversation-engine';
-import { readyModelFile } from './builtin-models';
 import { assistantRuleTools } from './rule-tools';
 import { apiKeySecret } from './settings';
+import { answerWithCli } from './turn-models';
 
 export interface ConversationDeps {
   queries: Queries;
@@ -83,7 +83,6 @@ export function registerConversations(
     },
     prefs: () => stores.get('app.preferences'),
     apiKey: (provider) => secrets.get(apiKeySecret(provider)) ?? undefined,
-    builtinFile: (id) => readyModelFile(context, id),
     browserTabs: () => stores.get('browser.status').tabs,
     fork: () =>
       utilityProcess.fork(path.join(__dirname, 'assistant-worker.cjs'), [], {
@@ -104,14 +103,20 @@ export function registerConversations(
   commands.handle('agents.logHandoff', (params) => chats.logHandoff(params));
   commands.handle('assistant.startChat', (params, { window }) => {
     const started = asks.start(params);
+    if (params.via && started.turnId) answerWithCli(started.turnId, params.via);
     if (params.skillId) {
       noteWindow(started.conversationId, window, params.origin);
     }
     return started;
   });
-  commands.handle('assistant.send', (params) => asks.send(params));
+  commands.handle('assistant.send', (params) => {
+    const sent = asks.send(params);
+    if (params.via) answerWithCli(sent.turnId, params.via);
+    return sent;
+  });
   commands.handle('assistant.runSkill', (params, { window }) => {
     const ran = asks.runSkill(params);
+    if (params.via) answerWithCli(ran.turnId, params.via);
     noteWindow(ran.conversationId, window, params.origin);
     return ran;
   });
@@ -124,6 +129,11 @@ export function registerConversations(
   commands.handle('assistant.generateField', (params) => generateField(params));
   commands.handle('assistant.stop', ({ conversationId }) =>
     runner.stopConversation(conversationId),
+  );
+  commands.handle(
+    'assistant.answerApproval',
+    ({ turnId, approvalId, answer }) =>
+      runner.answerApproval(turnId, approvalId, answer),
   );
 
   commands.handle('assistant.applyReplyDraft', (params, { window }) =>

@@ -178,6 +178,16 @@ const MAIN_EXCEPTIONS = [
     why: "the Assistant's read-only code tools in a linked repository",
   },
   {
+    file: 'src/main/assistant/cli/process.ts',
+    kind: 'child process',
+    why: 'the Assistant worker drives a coding agent (Claude Code, Codex) over its stdin and stdout, each action it takes asked in the chat',
+  },
+  {
+    file: 'src/main/assistant/cli/claude-code.ts',
+    kind: 'file write',
+    why: "Claude Code's instructions and Relay's tool server for the turn, in that temp folder",
+  },
+  {
     file: 'src/main/accounts.ts',
     kind: 'file write',
     why: "the accounts list in the app's data folder",

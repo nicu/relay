@@ -20,7 +20,7 @@ export interface McpCaller {
   level: Exclude<AccessLevel, 'off'>;
   /**
    * Relay's own Assistant, not an MCP client: bound to no account (it runs
-   * in the open one) and its level is `assistantAccess`.
+   * in the open one), at Read & write, each change allowed in its chat.
    */
   assistant?: true;
 }

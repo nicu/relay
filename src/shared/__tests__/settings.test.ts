@@ -125,15 +125,11 @@ describe('rows shown for the provider, platform and frame', () => {
     expect(
       shown('model.apiKey', prefs('openai-compatible', 'https://x.example/v1')),
     ).toBe(true);
-    expect(shown('model.apiKey', prefs('builtin'))).toBe(false);
+    expect(shown('model.apiKey', prefs('claude-cli'))).toBe(false);
     expect(shown('model.apiKey', prefs('off'))).toBe(false);
   });
 
-  it('keeps Built-in’s rows for Built-in, the endpoint for a compatible server', () => {
-    expect(shown('model.builtinKeepLoaded', prefs('builtin'))).toBe(true);
-    expect(shown('model.builtinKeepLoaded', prefs('openai-compatible'))).toBe(
-      false,
-    );
+  it('keeps the endpoint for a compatible server', () => {
     expect(shown('model.baseUrl', prefs('openai-compatible'))).toBe(true);
     expect(shown('model.baseUrl', prefs('anthropic'))).toBe(false);
     expect(shown('model.model', prefs('off'))).toBe(false);
@@ -184,6 +180,20 @@ describe('searchSettings', () => {
         hit.rows.filter((r) => r.group === group).map((r) => r.row),
       );
     }
+  });
+});
+
+describe('the Assistant’s model from before', () => {
+  it('turns a provider Relay no longer offers off', () => {
+    expect(
+      normalizePreferences({
+        assistant: {
+          provider: 'builtin',
+          baseUrl: '',
+          model: 'gemma-4-e2b-it',
+        },
+      }).assistant.provider,
+    ).toBe('off');
   });
 });
 

@@ -11,6 +11,7 @@ const lane = (name: string): TurnRunner => ({
   stopConversation: vi.fn(),
   activeTurn: vi.fn(() => undefined),
   propose: vi.fn(),
+  answerApproval: vi.fn(() => false),
   stopAll: vi.fn(),
 });
 

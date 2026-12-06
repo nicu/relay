@@ -363,7 +363,9 @@ export async function writeOrAsk(
   const preferences = deps.stores.get('app.preferences');
   const site = effect === 'browser' ? input.site : null;
   const allowedSite = !!site && preferences.browserSites.includes(site);
+  // The Assistant's changes were allowed in its chat already.
   const askFirst =
+    !caller.assistant &&
     !allowedSite &&
     shouldAsk(
       { effect, targets: input.targets, ownedByRun: input.ownedByRun },

@@ -94,13 +94,10 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     propose: (proposal: MessageRule) => void;
     forkFails: boolean;
     linked: { id: string } | null;
-    /** Built-in models downloaded, by id: their files. */
-    builtinFiles: Record<string, string>;
   } = {
     propose: () => undefined,
     forkFails: false,
     linked: null,
-    builtinFiles: {},
   };
 
   const issue = (key: string, type = 'Task') =>
@@ -161,7 +158,6 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     },
     prefs: () => prefs,
     apiKey: () => undefined,
-    builtinFile: (id) => box.builtinFiles[id],
     fork: () => {
       if (box.forkFails) throw new Error('no process');
       const worker = new FakeWorker();

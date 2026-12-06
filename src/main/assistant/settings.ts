@@ -5,9 +5,15 @@ import {
   providerBaseUrl,
   type AssistantProvider,
 } from '../../shared/assistant';
-import { BUILTIN_MODELS, builtinModel } from '../../shared/builtin-models';
+import {
+  CLI_LABEL,
+  CLI_MODELS,
+  cliMissing,
+  cliOf,
+} from '../../shared/assistant-cli';
 import type { AppContext } from '../core/context';
-import { readyModelFile } from './builtin-models';
+import { findCli } from './cli/find';
+import { runProcess } from '../outbound/process';
 import type { SecretName } from '../secrets';
 
 /** Where a provider's API key is kept: one each, so switching keeps them. */
@@ -59,14 +65,17 @@ export function registerAssistantSettings(context: AppContext) {
       const result = { ok: false, error, hasKey };
       return result;
     };
-    if (provider === 'builtin') {
-      // Nothing to reach: the model is downloaded or it isn't.
-      const model = builtinModel(assistant.model);
-      return model && readyModelFile(context, model.id)
-        ? { ok: true, models: BUILTIN_MODELS.map(({ id }) => id), hasKey }
-        : fail(
-            `Download ${model?.label ?? 'a model'} first: Settings › Model › Status.`,
-          );
+    const cli = cliOf(provider);
+    if (cli) {
+      // Installed and runs: whether it's signed in, the first question says.
+      const path = findCli(cli);
+      if (!path) return fail(cliMissing(cli));
+      const version = await runProcess(path, ['--version'], {
+        timeout: TEST_TIMEOUT_MS,
+      });
+      return version.status === 0
+        ? { ok: true, models: CLI_MODELS[cli], hasKey }
+        : fail(`${CLI_LABEL[cli]} is installed at ${path} but didn’t run.`);
     }
     if ((provider === 'anthropic' || provider === 'openai') && !apiKey) {
       return fail(

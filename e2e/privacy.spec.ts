@@ -1,5 +1,3 @@
-import { readdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { ElectronApplication } from '@playwright/test';
 import { expect, test } from './app';
 import { test as online } from './fake-jira';
@@ -482,26 +480,4 @@ test('a page main makes outside a window is held like one', async ({
         { kind: 'open', target: 'https://example.com/navigated' },
       ]),
     );
-});
-
-test('a Built-in model’s download is only recorded', async ({ app, page }) => {
-  await ready(page);
-  const result = await run(page, 'assistant.downloadModel', {
-    id: 'gemma-3-1b-it',
-  });
-  // Nothing fetched: the pinned file on Hugging Face is recorded, and the
-  // model stays not downloaded, saying so.
-  expect(result).toMatchObject({ state: 'absent', recorded: true });
-  expect(await outbound(app)).toContainEqual({
-    kind: 'download',
-    target: expect.stringMatching(
-      /^https:\/\/huggingface\.co\/ggml-org\/gemma-3-1b-it-GGUF\/resolve\/[0-9a-f]{40}\/gemma-3-1b-it-Q4_K_M\.gguf$/,
-    ),
-  });
-  // The app can't import in evaluate: it says where, the test looks.
-  const userData = await app.evaluate(({ app: electronApp }) =>
-    electronApp.getPath('userData'),
-  );
-  const onDisk = await readdir(path.join(userData, 'models')).catch(() => []);
-  expect(onDisk).toEqual([]);
 });

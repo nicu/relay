@@ -14,6 +14,8 @@ Any Assistant subject (an issue, an epic, a project or other scope, a rule, or n
 | Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)          | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
 | ChatGPT (web)                                                                | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
 
+**Claude Code opens in Relay** (a prototype, `claudeCodeIn: 'relay'`): no app and no link. `agents.open` starts or continues the chat with `via: 'claude'` (`assistant.startChat`, `assistant.send`, `assistant.runSkill`), and that turn is answered by the `claude` command run headless, whatever the model provider is (`answerWithCli`, `cliForTurn` in `src/main/assistant/turn-models.ts`; docs/assistant.md › Setup says how it runs). It answers `{ status: 'asked' }` and the window shows the chat (`useOpenInAgent`); the answer is an ordinary one, so no external turn is noted. An issue opened as it is asks where it stands. Regenerate uses the provider's model, not the CLI.
+
 The terminal link works once Claude Code has run interactively on that computer (it registers the handler then).
 
 ## Main: `agents.open`

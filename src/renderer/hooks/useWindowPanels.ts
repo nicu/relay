@@ -51,10 +51,17 @@ export function useWindowPanels(
   // A peek left open shows again once the page has a list to peek from.
   const peeking = peekOpen && peekable;
   const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
-  const splitOpen = layout === 'split' && !empty;
+  // A split page's item: shown unless hidden, kept per page (Triage, Inbox…).
+  const split = layout === 'split';
+  const [splitsShown, setSplitsShown] = usePersistentState<
+    Partial<Record<string, boolean>>
+  >('relay.splitPanels', {});
+  const splitShown = split && (splitsShown[page.id] ?? true);
+  const splitOpen = splitShown && !empty;
   const inspectorOpen = splitOpen || peeking || railOpen;
   const setRailOpen = (open: boolean) => {
     if (rail) setPanelsOpen((was) => ({ ...was, [rail]: open }));
+    else if (split) setSplitsShown((was) => ({ ...was, [page.id]: open }));
   };
 
   // The sidebar: dragged from its right edge, full mode only.
@@ -90,15 +97,15 @@ export function useWindowPanels(
   useCommandHandler('view.toggleSidebarClosed', () =>
     setSidebarClosed((closed) => !closed),
   );
-  // Offered only while the page shown has a rail. Hides what shows (a
-  // peek and the rail), else shows the rail.
+  // Offered only while the page shown has a rail or is split. Hides what
+  // shows (a peek and the rail, a split page's item), else shows it.
   useCommandHandler(
     'view.toggleSidePanel',
     () => {
       if (peeking) setPeeking(false);
-      setRailOpen(!inspectorOpen);
+      setRailOpen(split ? !splitShown : !inspectorOpen);
     },
-    rail !== null,
+    rail !== null || split,
   );
   useCommandHandler('view.showSidePanel', () => setRailOpen(true));
   // That toggle: the peek, on the row under the cursor.
@@ -118,11 +125,17 @@ export function useWindowPanels(
      * What the page's toolbar toggle opens: its rail, else the peek of a
      * page that has one, else nothing (a split page's item always shows).
      */
-    inspectorToggles: rail
-      ? ('rail' as const)
-      : peekToggles
-        ? ('peek' as const)
-        : null,
+    inspectorToggles:
+      rail || split
+        ? ('rail' as const)
+        : peekToggles
+          ? ('peek' as const)
+          : null,
+    /**
+     * What the rail toggle reads as: a split page's choice (pressed while
+     * kept shown, even with nothing in its list), else whether it shows.
+     */
+    railShown: split ? splitShown : inspectorOpen,
     /** A peek is open: it covers the rail. */
     peeking,
     inspectorWidth,

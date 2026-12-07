@@ -82,8 +82,8 @@ export function pageView(
  * How a page shares the window with its right side (docs/ui-structure.md ›
  * Page layouts). The right side has one rule: a peek while one is open,
  * else what the layout gives it, else closed. Never a switch.
- * - `split`: the selected item is the right side. It is the content: no
- *   toggle; nothing selected draws the empty panel.
+ * - `split`: the selected item is the right side; nothing selected draws
+ *   the empty panel. Its toggle (⌘I) hides it, kept per page.
  * - `page`: the page's own details rail, toggled (⌘I); a peek covers it
  *   (the Timesheet's time: Space peeks at its entry's issue, `peekListView`).
  * - `list`: nothing, until a peek.

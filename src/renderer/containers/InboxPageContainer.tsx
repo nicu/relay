@@ -20,6 +20,7 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
 import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
@@ -57,6 +58,7 @@ export function InboxPageContainer() {
   const keys = useInboxListKeys({ order, picks, triage, actions });
   const shortcuts = useInboxShortcuts();
   const viewRef = useRef<HTMLDivElement>(null);
+  const panelToggle = usePanelToggle();
 
   const header = (
     <ListPageHeaderPresenter
@@ -80,6 +82,7 @@ export function InboxPageContainer() {
         value: list.filter,
         onChange: list.setFilter,
       }}
+      panelToggle={panelToggle}
     />
   );
 

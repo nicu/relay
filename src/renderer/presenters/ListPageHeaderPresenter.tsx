@@ -1,4 +1,6 @@
 import type { HeaderViews } from '../view-models/issuesView';
+import type { PanelToggleView } from '../view-models/panelToggle';
+import { headerPanelToggle } from './PanelTogglePresenter';
 import type { Ref } from 'react';
 import {
   GhostButton,
@@ -42,6 +44,8 @@ interface ListPageHeaderPresenterProps<F extends string> {
     value: F;
     onChange: (filter: F) => void;
   };
+  /** The right side's toggle, last (a split page's selected item). */
+  panelToggle?: PanelToggleView;
 }
 
 /**
@@ -62,6 +66,7 @@ export function ListPageHeaderPresenter<F extends string>({
   onOpenMenu,
   filter,
   views,
+  panelToggle,
 }: ListPageHeaderPresenterProps<F>) {
   return (
     <HeaderBar
@@ -114,6 +119,7 @@ export function ListPageHeaderPresenter<F extends string>({
               onChange={views.onChange}
             />
           )}
+          {headerPanelToggle(panelToggle)}
         </>
       }
     >

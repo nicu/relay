@@ -28,17 +28,23 @@ const toggleRow = (page: Page) =>
 const toggle = (page: Page) =>
   page.getByTestId('window-frame-main').getByTestId('panel-toggle-right');
 
-test('a split page always shows its item beside the list, with no toggle', async ({
+test('a split page’s item hides and shows with its toggle and ⌘I, per page', async ({
   page,
 }) => {
   await ready(page);
-  // Inbox's right side is its item: no toggle, and ⌘K doesn't offer one.
-  await expect(toggle(page)).toHaveCount(0);
+  // Inbox's right side is its item, shown until hidden.
   await expect(panel(page)).toBeVisible();
-  await palette(page, 'Show/hide side panel');
-  await expect(page.getByTestId('palette-item').first()).toBeVisible();
-  await expect(toggleRow(page)).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  // Triage keeps its own: still shown there.
+  await show(page, 'triage');
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await show(page, 'inbox');
+  await expect(panel(page)).toHaveCount(0);
+  await press(page, 'Mod+I');
+  await expect(panel(page)).toBeVisible();
 });
 
 test('the Timesheet’s time hides and shows with its toggle and ⌘I', async ({

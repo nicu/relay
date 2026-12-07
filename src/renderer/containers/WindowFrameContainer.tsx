@@ -60,10 +60,10 @@ export function WindowFrameContainer() {
   const viewLayout = layoutOf(useStore('views'), page.id);
   const panels = useWindowPanels(page, splitEmpty, viewLayout);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
-  const { inspectorOpen, inspectorToggles, peeking } = panels;
+  const { inspectorOpen, inspectorToggles, peeking, railShown } = panels;
   // A peek's toggle is pressed while it peeks: the Timesheet's side shows
   // without one.
-  const toggleOpen = inspectorToggles === 'peek' ? peeking : inspectorOpen;
+  const toggleOpen = inspectorToggles === 'peek' ? peeking : railShown;
   const panelToggle = useMemo(
     () => ({ toggles: inspectorToggles, open: toggleOpen }),
     [inspectorToggles, toggleOpen],

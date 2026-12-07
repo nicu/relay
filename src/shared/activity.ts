@@ -5,8 +5,8 @@
 import { dayOf } from './calendar';
 import type { TreeNode } from './tree';
 
-/** What the Activity page shows: its activity as heatmaps, or the day's standup. */
-export type ActivityView = 'activity' | 'standup';
+/** What My work shows: your issues, or the day's standup (its header's switch). */
+export type MyWorkView = 'my-work' | 'standup';
 
 /** Where a signal came from. */
 export type ActivitySource = 'jira' | 'git';

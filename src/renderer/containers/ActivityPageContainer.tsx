@@ -17,7 +17,6 @@ import { ActivityLanesPresenter } from '../presenters/ActivityLanesPresenter';
 import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
-import { useActivityViews } from '../hooks/useActivityViews';
 import { Loader, Notice } from '../primitives';
 import {
   lanesBySlot,
@@ -122,11 +121,9 @@ export function ActivityPageContainer() {
       <Notice>Link repositories in Settings to see your commits here.</Notice>
     ) : null;
 
-  const views = useActivityViews('activity');
   const header = (
     <WeekHeaderPresenter
       panelToggle={panelToggle}
-      views={views}
       title={formatDay(parseIsoDate(cursor.day))}
       previousLabel="Previous day"
       nextLabel="Next day"

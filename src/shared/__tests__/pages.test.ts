@@ -149,7 +149,6 @@ describe('the sidebar’s pages', () => {
       'my-work',
       'triage',
       'timesheet',
-      'activity',
       'releases',
       'assistant',
     ]);
@@ -161,7 +160,6 @@ describe('the sidebar’s pages', () => {
       'my-work': 'nav.myWork',
       triage: 'nav.triage',
       timesheet: 'nav.timesheet',
-      activity: 'nav.activity',
       releases: 'nav.releases',
       assistant: 'nav.assistant',
     };

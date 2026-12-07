@@ -24,7 +24,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `activity.openBranch` | main | no |  | Open branch in browser |
 | `activity.openCommit` | main | no |  | Open commit in browser |
 | `activity.refresh` | main | read |  | Refresh activity |
-| `activity.setView` | window | no |  | Activity view |
 
 ## agents
 
@@ -390,12 +389,18 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `mcp.renameClient` | main | no |  | Rename MCP client |
 | `mcp.revealToken` | main | no |  | Copy MCP token |
 
+## myWork
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `myWork.setView` | window | no |  | My work view |
+
 ## nav
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
-| `nav.activity` | window | no | `Mod+5` | Activity |
-| `nav.assistant` | window | no | `Mod+7` | Assistant |
+| `nav.activity` | window | no |  | Activity |
+| `nav.assistant` | window | no | `Mod+6` | Assistant |
 | `nav.back` | window | no | `Mod+[` | Back |
 | `nav.captures` | window | no |  | Captures |
 | `nav.errors` | window | no |  | Errors |
@@ -405,7 +410,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `nav.open` | window | no |  | Go to |
 | `nav.playbooks` | window | no |  | Playbooks |
 | `nav.recent` | window | no | `Mod+Shift+H` | Recently viewed |
-| `nav.releases` | window | no | `Mod+6` | Releases |
+| `nav.releases` | window | no | `Mod+5` | Releases |
 | `nav.rememberSelection` | main | no |  | Remember selection |
 | `nav.revisit` | window | no |  | Go back to |
 | `nav.rules` | window | no |  | Rules |

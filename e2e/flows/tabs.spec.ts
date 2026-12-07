@@ -210,8 +210,8 @@ test('a pinned Standup is Standup again after a restart', async ({
   folder,
 }) => {
   await ready(page);
-  await show(page, 'activity');
-  await page.getByTestId('activity-views-standup').click();
+  await show(page, 'myWork');
+  await page.getByTestId('my-work-views-standup').click();
   await expect(shownTab(page)).toHaveAttribute('aria-label', 'Standup');
   await press(page, 'Mod+Alt+P');
   await expect(shownTab(page)).toHaveAttribute(
@@ -225,7 +225,7 @@ test('a pinned Standup is Standup again after a restart', async ({
       'aria-label',
       'Standup (pinned)',
     );
-    await expect(next.getByTestId('activity-views-standup')).toHaveAttribute(
+    await expect(next.getByTestId('my-work-views-standup')).toHaveAttribute(
       'aria-checked',
       'true',
     );

@@ -2,17 +2,16 @@ import { expect, test } from '../app';
 import { palette, press, ready, show, toast } from '../helpers';
 
 // Standup notes (docs/plans/standup.md): made from the demo's own activity,
-// the Activity page's Standup view drawn as My work draws issues, copied as
-// Markdown.
+// My work's Standup view drawn as My work draws issues, copied as Markdown.
 
-test('the standup is a view of Activity, drawn as My work draws issues', async ({
+test('the standup is a view of My work, drawn as My work draws issues', async ({
   page,
 }) => {
   await ready(page);
   await palette(page, 'Show Standup');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByTestId('activity-views-standup')).toHaveAttribute(
+  await expect(page.getByTestId('my-work-views-standup')).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -65,11 +64,11 @@ test('the standup is a view of Activity, drawn as My work draws issues', async (
   await press(page, 'Mod+Shift+S');
   await expect(toast(page)).toHaveText(/^Copied standup for /);
 
-  // Activity's switch goes to Standup and back; My work has none.
-  await expect(page.getByTestId('activity-views')).toHaveCount(0);
-  await show(page, 'activity');
-  await page.getByTestId('activity-views-standup').click();
+  // My work's switch goes to Standup and back; Activity has none.
+  await page.getByTestId('my-work-views-standup').click();
   await expect(list.getByTestId('issue-row').first()).toBeVisible();
-  await page.getByTestId('activity-views-activity').click();
-  await expect(page.getByTestId('activity-page')).toBeVisible();
+  await page.getByTestId('my-work-views-my-work').click();
+  await expect(page.getByTestId('issues-view-title')).toHaveText(/My work/);
+  await show(page, 'activity');
+  await expect(page.getByTestId('my-work-views')).toHaveCount(0);
 });

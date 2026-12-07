@@ -138,6 +138,12 @@ A subtask of that issue, or in that epic.
 
 Try: `parent:PAY-12`.
 
+### `mentioned:KEY`
+
+Its description, a comment or a rich-text field names that issue’s key (its backlinks, as its rail’s Connections lists them).
+
+Try: `mentioned:PAY-12`, `mentioned:PAY-12 -has:link`.
+
 
 ## State
 

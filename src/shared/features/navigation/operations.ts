@@ -201,7 +201,7 @@ export const NAVIGATION_COMMANDS = {
     title: 'Go to',
     input: z.object({ page }),
   }),
-  /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
+  /** The pages, each its own command; the sidebar's have ⌘1–⌘6. */
   'nav.inbox': command({
     // The pages: the sidebar's in its order, then the ones reached elsewhere.
     // The work pages, in the sidebar's order (shared/pages.ts › WORK_PAGES).
@@ -234,7 +234,7 @@ export const NAVIGATION_COMMANDS = {
    * release with their issues (docs/plans/releases-page.md).
    */
   'nav.releases': command({
-    keys: 'Mod+6',
+    keys: 'Mod+5',
     host: 'window',
     title: 'Releases',
     palette: {
@@ -250,8 +250,8 @@ export const NAVIGATION_COMMANDS = {
     palette: { section: 'go' },
     input: noInput,
   }),
+  /** The Activity page, a debug view: in ⌘K and the Go menu, not the sidebar. */
   'nav.activity': command({
-    keys: 'Mod+5',
     host: 'window',
     title: 'Activity',
     palette: { section: 'go', keywords: 'heatmap commits git signals' },
@@ -264,7 +264,7 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.assistant': command({
-    keys: 'Mod+7',
+    keys: 'Mod+6',
     host: 'window',
     title: 'Assistant',
     palette: { section: 'go', keywords: 'conversations ai chat' },

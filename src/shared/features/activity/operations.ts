@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { command, noInput, oneOf, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Issue } from '../../data/models';
-import type { Activity, ActivityView } from '../../activity';
+import type { Activity, MyWorkView } from '../../activity';
 import type { Handover } from '../../handover';
 import type { Standup } from '../../standup';
 import type { TriageSuggestions } from '../../triage/suggest';
@@ -19,7 +19,7 @@ const day = z.string();
 /** A day (YYYY-MM-DD): today by default. */
 const onDay = z.object({ date: day.optional() }).optional();
 
-const VIEWS: Record<ActivityView, true> = { activity: true, standup: true };
+const VIEWS: Record<MyWorkView, true> = { 'my-work': true, standup: true };
 
 export const ACTIVITY_COMMANDS = {
   /**
@@ -81,15 +81,15 @@ export const ACTIVITY_COMMANDS = {
     input: onDay,
   }),
   /** My work's view: the user's issues, or the day's standup (its header's switch). */
-  'activity.setView': command({
+  'myWork.setView': command({
     host: 'window',
-    title: 'Activity view',
+    title: 'My work view',
     palette: {
       section: 'view',
-      keywords: 'activity standup daily notes yesterday today signals',
+      keywords: 'my work standup daily notes yesterday today',
       entries: [
-        { title: 'Activity view › Activity', params: { view: 'activity' } },
-        { title: 'Activity view › Standup', params: { view: 'standup' } },
+        { title: 'My work view › My work', params: { view: 'my-work' } },
+        { title: 'My work view › Standup', params: { view: 'standup' } },
       ],
     },
     input: z.object({ view: oneOf(VIEWS) }),

@@ -6,14 +6,14 @@ import { standupPlaces } from '../../shared/standup';
 import { useStandup, useStandupIssues } from '../data/useStandup';
 import { useActivityCursor } from '../hooks/useActivityCursor';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useActivityViews } from '../hooks/useActivityViews';
+import { useMyWorkViews } from '../hooks/useMyWorkViews';
 import { useNow } from '../hooks/useNow';
 import { standupGroups, standupTag } from '../view-models/standup';
 import { IssuesViewContainer } from './IssuesPageContainer';
 import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 
 /**
- * Activity's Standup view (page `standup`, docs/plans/standup.md): the day's
+ * My work's Standup view (page `standup`, docs/plans/standup.md): the day's
  * standup issues as My work draws them (list, board, calendar or timeline: how
  * long each has been the user's and in progress; the filter
  * bar; View's groupings, Standup's Yesterday, Today and Blockers first),
@@ -25,7 +25,7 @@ export function StandupViewContainer() {
   const [cursor, setCursor] = useActivityCursor();
   const date = cursor.day;
   const today = isoDate(new Date(useNow()));
-  const views = useActivityViews('standup');
+  const views = useMyWorkViews('standup');
 
   // A visit refreshes the activity it's made from, as Activity's does.
   useEffect(() => {

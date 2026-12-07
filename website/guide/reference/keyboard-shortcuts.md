@@ -14,111 +14,125 @@ This page is made from Relay itself, so it always matches the version it documen
 | --- | --- | --- |
 | Undo | `⌘Z` | `Ctrl Z` |
 | Redo | `⇧⌘Z` | `Ctrl Shift Z` |
-| Close Window | `⇧⌘W` | `Ctrl Shift W` |
-| Go to Issue | `⌘P` | `Ctrl P` |
-| Refresh What’s Shown from Jira | `⌘R` | `Ctrl R` |
-| New Skill | `⌘N` | `Ctrl N` |
-| Duplicate Skill | `⌘D` | `Ctrl D` |
-| Delete Skill | `⌘⌫` | `Ctrl Backspace` |
-| Save Skill | `⌘S` | `Ctrl S` |
-| Post or Save the Assistant’s Draft | `⇧⌘↵` | `Ctrl Shift Enter` |
-| Edit the Assistant’s Draft | `⇧⌘E` | `Ctrl Shift E` |
-| Discard the Assistant’s Draft | `⇧⌘⌫` | `Ctrl Shift Backspace` |
-| Regenerate the Assistant’s Answer | `⌥⌘R` | `Ctrl Alt R` |
+| Post or save the reply draft | `⇧⌘↵` | `Ctrl Shift Enter` |
+| Edit the reply draft | `⇧⌘E` | `Ctrl Shift E` |
+| Discard the reply draft | `⇧⌘⌫` | `Ctrl Shift Backspace` |
+| Regenerate the Assistant’s answer | `⌥⌘R` | `Ctrl Alt R` |
 | Stop the Assistant | `⌘.` | `Ctrl .` |
+| Delete chat | `⌘⌫` | `Ctrl Backspace` |
+| Open the Assistant | `⌘J` | `Ctrl J` |
+| Chat as a page or floating | `⇧⌘A` | `Ctrl Shift A` |
 | New Assistant chat | `⌘N` | `Ctrl N` |
-| Search Chats | `⌘F` | `Ctrl F` |
-| Toggle Chat List | `⇧⌘\` | `Ctrl Shift \` |
-| Delete Chat | `⌘⌫` | `Ctrl Backspace` |
-| Show Assistant or Details in Side Panel | `⌘J` | `Ctrl J` |
-| Open the Assistant Chat in the Main Area | `⇧⌘A` | `Ctrl Shift A` |
-| Move the Assistant Chat to the Side Panel | `⇧⌘A` | `Ctrl Shift A` |
-| Add File to Comment | `⌥⌘U` | `Ctrl Alt U` |
-| Generate Timesheet Drafts | `⇧⌘G` | `Ctrl Shift G` |
-| Log time on {key} | `⇧⌘L` | `Ctrl Shift L` |
-| Toggle Sidebar | `⌘\` | `Ctrl \` |
-| Toggle Right Panel | `⌥⌘\` | `Ctrl Alt \` |
-| Key Hints: On / Off | `⌘/` | `Ctrl /` |
-| Search or Run Command | `⌘K` | `Ctrl K` |
+| Add file to comment | `⌥⌘U` | `Ctrl Alt U` |
+| Filter epic by person | `⌥⌘F` | `Ctrl Alt F` |
+| Zoom in on timeline | `⌥⌘=` | `Ctrl Alt =` |
+| Zoom out on timeline | `⌥⌘-` | `Ctrl Alt -` |
+| Fit timeline to width | `⌥⌘0` | `Ctrl Alt 0` |
+| Scroll timeline to today | `⌥⌘N` | `Ctrl Alt N` |
+| Delete error | `⌘⌫` | `Ctrl Backspace` |
+| Open {key} in my default AI app | `⇧⌘J` | `Ctrl Shift J` |
+| New issue | `⌘N` | `Ctrl N` |
+| Link {key} to an issue | `⌘L` | `Ctrl L` |
+| Attach a file to {key} | `⇧⌘U` | `Ctrl Shift U` |
+| Open {key} in browser | `⌘↵` | `Ctrl Enter` |
+| Copy link to {key} | `⇧⌘C` | `Ctrl Shift C` |
+| Show as list | `⌥⌘L` | `Ctrl Alt L` |
+| Show as board | `⌥⌘B` | `Ctrl Alt B` |
+| Show as timeline | `⌥⌘T` | `Ctrl Alt T` |
+| Filter issues | `⇧⌘F` | `Ctrl Shift F` |
+| Reverse sort order | `⇧⌘O` | `Ctrl Shift O` |
+| Reverse comments and activity order | `⌥⌘O` | `Ctrl Alt O` |
+| Show only my worklogs | `⌥⌘Y` | `Ctrl Alt Y` |
+| Refresh what’s shown from Jira | `⌘R` | `Ctrl R` |
+| Recently viewed | `⇧⌘H` | `Ctrl Shift H` |
+| Go to issue | `⌘P` | `Ctrl P` |
+| Show/hide sidebar | `⌘\` | `Ctrl \` |
+| Close sidebar completely | `⌥⇧⌘\` | `Ctrl Alt Shift \` |
+| Show/hide side panel | `⌘I` | `Ctrl I` |
+| Search or run command | `⌘K` | `Ctrl K` |
+| Find in page | `⌘F` | `Ctrl F` |
+| Find next | `⌘G` | `Ctrl G` |
+| Find previous | `⇧⌘G` | `Ctrl Shift G` |
 | Back | `⌘[` | `Ctrl [` |
 | Forward | `⌘]` | `Ctrl ]` |
 | Inbox | `⌘1` | `Ctrl 1` |
-| My Work | `⌘2` | `Ctrl 2` |
-| Triage | `⌘8` | `Ctrl 8` |
-| Timesheet | `⌘3` | `Ctrl 3` |
-| Activity | `⌘4` | `Ctrl 4` |
-| Rules | `⌘6` | `Ctrl 6` |
-| Assistant | `⌘5` | `Ctrl 5` |
-| Skills | `⌘7` | `Ctrl 7` |
-| Show as List | `⌥⌘L` | `Ctrl Alt L` |
-| Show as Board | `⌥⌘B` | `Ctrl Alt B` |
-| Show as Timeline | `⌥⌘T` | `Ctrl Alt T` |
-| Filter Epic by Person | `⌘F` | `Ctrl F` |
-| Show Only My Issues in Epic | `⌥M` | `Alt M` |
-| Filter Issues | `⇧⌘F` | `Ctrl Shift F` |
-| Show Page in Side Panel | `⌥⌘1` | `Ctrl Alt 1` |
-| Show Selected Issue in Side Panel | `⌥⌘2` | `Ctrl Alt 2` |
-| Zoom In on Timeline | `⌥⌘=` | `Ctrl Alt =` |
-| Zoom Out on Timeline | `⌥⌘-` | `Ctrl Alt -` |
-| Fit Timeline to Width | `⌥⌘0` | `Ctrl Alt 0` |
-| Reverse Sort Order | `⇧⌘O` | `Ctrl Shift O` |
+| My work | `⌘2` | `Ctrl 2` |
+| Triage | `⌘3` | `Ctrl 3` |
+| Releases | `⌘5` | `Ctrl 5` |
+| Timesheet | `⌘4` | `Ctrl 4` |
+| Assistant | `⌘6` | `Ctrl 6` |
+| Close window | `⇧⌘W` | `Ctrl Shift W` |
+| Move to next release | `⌥⌘V` | `Ctrl Alt V` |
+| Add to this release | `⌥⇧⌘V` | `Ctrl Alt Shift V` |
+| Reopen | `⌥⇧⌘O` | `Ctrl Alt Shift O` |
+| Copy release notes | `⌥⇧⌘L` | `Ctrl Alt Shift L` |
+| Review proposed changes | `⌥⌘A` | `Ctrl Alt A` |
+| Search | `⇧⌘K` | `Ctrl Shift K` |
 | Settings | `⌘,` | `Ctrl ,` |
+| Log time on {key} | `⇧⌘L` | `Ctrl Shift L` |
+| Create timesheet drafts | `⌥⌘G` | `Ctrl Alt G` |
+| Copy standup notes | `⇧⌘S` | `Ctrl Shift S` |
+| Delete capture | `⌘⌫` | `Ctrl Backspace` |
 
 ## Lists and Inbox
 
-They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. ⌘↵ and ⇧⌘C also work on the issue shown, Reply on an issue’s Comments.
+They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. {Mod+Enter} and {Mod+Shift+C} also work on the issue shown, Reply on an issue’s Comments.
 
 | Command | macOS | Windows and Linux |
 | --- | --- | --- |
+| Reply to comment | `⌥R` | `Alt R` |
+| Show only my issues in epic | `⌥M` | `Alt M` |
+| Copy error details | `⌘C` | `Ctrl C` |
+| Change status of {key} | `S` | `S` |
+| Change assignee of {key} | `A` | `A` |
+| Change labels of {key} | `L` | `L` |
+| Change priority of {key} | `P` | `P` |
+| Change epic of {key} | `⌥E` | `Alt E` |
+| Mark {key} as blocked by | `⌥B` | `Alt B` |
+| Assign {key} to me | `I` | `I` |
 | Peek | `Space` | `Space` |
 | Copy {key} | `⌘C` | `Ctrl C` |
-| Change status of {key} | `⌥S` | `Alt S` |
-| Move {key} to the next column | `⇧→` | `Shift →` |
-| Move {key} to the previous column | `⇧←` | `Shift ←` |
-| Reply to Comment | `⌥R` | `Alt R` |
-| Change priority of {key} | `⌥P` | `Alt P` |
-| Link Row to Issue | `⌥L` | `Alt L` |
-| Mark {key} as blocked by | `⌥B` | `Alt B` |
-| Change assignee of {key} | `⌥A` | `Alt A` |
-| Select / Deselect Item | `⌥X` | `Alt X` |
-| Done | `⌥D` | `Alt D` |
-| Not Mine | `⌥N` | `Alt N` |
-| Snooze | `⌥Z` | `Alt Z` |
+| Select/deselect item | `X` | `X` |
+| Deselect all | `⎋` | `Esc` |
+| Accept all suggestions on Triage | `⌥⇧Y` | `Alt Shift Y` |
+| Accept suggested epic of {key} | `⌥⇧E` | `Alt Shift E` |
+| Accept suggested assignee of {key} | `⌥⇧O` | `Alt Shift O` |
+| Accept suggestions for {key} | `⌥Y` | `Alt Y` |
+| Dismiss suggestions for {key} | `⌥⇧D` | `Alt Shift D` |
+| Copy screenshot | `⌘C` | `Ctrl C` |
+| Done | `E` | `E` |
+| Not mine | `⌥N` | `Alt N` |
+| Snooze | `H` | `H` |
 | Comment | `⌥C` | `Alt C` |
-| Mark as Read / Unread | `⌥U` | `Alt U` |
-| Mark All as Read | `⌥⇧U` | `Alt Shift U` |
-| Clear All Read | `⇧⌫` | `Shift Backspace` |
+| Mark as read/unread | `U` | `U` |
+| Mark all as read | `⌥⇧U` | `Alt Shift U` |
+| Clear all read | `⌥⌘⌫` | `Ctrl Alt Backspace` |
 
-## Issue tabs
+## Tabs
 
-They act on the shown issue and its group.
-
-| Command | macOS | Windows and Linux |
-| --- | --- | --- |
-| Open {key} in Browser | `⌘↵` | `Ctrl Enter` |
-| Close Tab | `⌘W` | `Ctrl W` |
-| Next Tab | `⇧⌘]` | `Ctrl Shift ]` |
-| Previous Tab | `⇧⌘[` | `Ctrl Shift [` |
-| Open Issue in Tab | `⌘T` | `Ctrl T` |
-| Pin / Unpin Issue | `⌥⌘P` | `Ctrl Alt P` |
-| Copy Link to {key} | `⇧⌘C` | `Ctrl Shift C` |
-| Open {key} in your default AI app | `⇧⌘J` | `Ctrl Shift J` |
-| New Issue | `⌘N` | `Ctrl N` |
-| Link {key} to an issue | `⌘L` | `Ctrl L` |
-| Attach a file to {key} | `⇧⌘U` | `Ctrl Shift U` |
-| Reverse Comments and Activity Order | `⌥⌘O` | `Ctrl Alt O` |
-| Show Only My Worklogs | `⌥⌘Y` | `Ctrl Alt Y` |
-
-## Rules
-
-On the Rules page.
+They act on the tab strip: the shown tab, or a new one.
 
 | Command | macOS | Windows and Linux |
 | --- | --- | --- |
-| New Rule | `⌘N` | `Ctrl N` |
-| Duplicate Rule | `⌘D` | `Ctrl D` |
-| Delete Rule | `⌘⌫` | `Ctrl Backspace` |
-| Save Rule | `⌘S` | `Ctrl S` |
+| Open issue in new tab | `⌥⌘↵` | `Ctrl Alt Enter` |
+| Close tab | `⌘W` | `Ctrl W` |
+| Reopen closed tab | `⇧⌘T` | `Ctrl Shift T` |
+| New tab | `⌘T` | `Ctrl T` |
+| Next tab | `⇧⌘]` | `Ctrl Shift ]` |
+| Previous tab | `⇧⌘[` | `Ctrl Shift [` |
+| Pin/unpin tab | `⌥⌘P` | `Ctrl Alt P` |
+
+## Automation
+
+On the Automation page: Rules, Playbooks and Skills, each on the list shown.
+
+| Command | macOS | Windows and Linux |
+| --- | --- | --- |
+| New rule, playbook or skill | `⌘N` | `Ctrl N` |
+| Duplicate | `⌘D` | `Ctrl D` |
+| Delete | `⌘⌫` | `Ctrl Backspace` |
+| Save | `⌘S` | `Ctrl S` |
+| Turn rule on/off | `Space` | `Space` |
 
 ## Timesheet
 
@@ -126,13 +140,13 @@ While the Timesheet’s calendar has focus.
 
 | Command | macOS | Windows and Linux |
 | --- | --- | --- |
-| Accept Drafts | `⌥A` | `Alt A` |
-| Accept All Drafts in View | `⌥⇧A` | `Alt Shift A` |
-| Discard All Drafts in View | `⇧⌫` | `Shift Backspace` |
-| Delete Worklog | `⌫` | `Backspace` |
-| Previous Week or Month | `⌥←` | `Alt ←` |
-| Next Week or Month | `⌥→` | `Alt →` |
-| Today | `⌥T` | `Alt T` |
-| Show Day | `⌥D` | `Alt D` |
-| Show Week | `⌥W` | `Alt W` |
-| Show Month | `⌥M` | `Alt M` |
+| Delete worklog | `⌫` | `Backspace` |
+| Accept timesheet drafts | `⌥A` | `Alt A` |
+| Accept all timesheet drafts in view | `⌥⇧A` | `Alt Shift A` |
+| Discard all timesheet drafts in view | `⌥⇧⌘⌫` | `Ctrl Alt Shift Backspace` |
+| Previous week or month | `⌥←` | `Alt ←` |
+| Next week or month | `⌥→` | `Alt →` |
+| Today | `⌥⌘N` | `Ctrl Alt N` |
+| Show day | `⌥⌘E` | `Ctrl Alt E` |
+| Show week | `⌥⌘W` | `Ctrl Alt W` |
+| Show month | `⌥⌘M` | `Ctrl Alt M` |

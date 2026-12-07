@@ -55,11 +55,8 @@ test('My work says who waits on each issue, and a red banner says whom a picked 
 test('My work grouped by Next: whoever waits on an issue puts it first', async ({
   page,
 }) => {
+  // Next is My work's grouping until another is picked.
   await show(page, 'myWork');
-  await run(page, 'issues.setDisplay', {
-    view: 'my-work',
-    change: { grouping: 'next' },
-  });
   const main = page.getByTestId('window-frame-main');
   await expect(main.getByTestId('group-header-title')).toHaveText([
     'Others wait on you',
@@ -78,8 +75,11 @@ test('My work grouped by Next: whoever waits on an issue puts it first', async (
   expect(rows.slice(0, waiting)).toEqual(
     expect.arrayContaining(['NW-204', 'NW-112', 'NW-118']),
   );
-  // Status grouping is still there, and still the default for a new view.
-  await run(page, 'issues.resetDisplay', { view: 'my-work' });
+  // Status grouping is still there.
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'status' },
+  });
   await expect(main.getByTestId('group-header-title').first()).not.toHaveText(
     'Others wait on you',
   );

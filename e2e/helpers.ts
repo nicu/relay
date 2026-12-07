@@ -42,10 +42,10 @@ export const PAGES = {
   myWork: ['Mod+2', 'issues-view-title'],
   triage: ['Mod+3', 'issues-view-title'],
   timesheet: ['Mod+4', 'week-header'],
-  activity: ['Mod+5', 'activity-page'],
-  releases: ['Mod+6', 'issues-view-title'],
+  releases: ['Mod+5', 'issues-view-title'],
   // Only once a model is set up (`assistantOn`).
-  assistant: ['Mod+7', 'chat-header'],
+  assistant: ['Mod+6', 'chat-header'],
+  activity: ['nav.activity', 'activity-page'],
   rules: ['nav.rules', 'rules-page'],
   // Only once a model is set up (`assistantOn`).
   skills: ['nav.skills', 'skills-page'],

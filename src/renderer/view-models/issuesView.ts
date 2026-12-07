@@ -52,7 +52,7 @@ export interface IssuesViewProps {
   byProject?: boolean;
   /** Its issues are anyone's: the filter bar's Assignee, F and ⌥M (a project's page). */
   withPeople?: boolean;
-  /** Filter fields its bar leaves out (an epic's page: Epic). */
+  /** Filter fields its bar leaves out (an epic's page: Epic, which its rows leave out too). */
   without?: readonly FilterField[];
   /**
    * Filter fields whose pill always shows, `Release: any` until one is

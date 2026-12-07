@@ -68,7 +68,7 @@ Line 1 and line 3.
 - **The pane switch goes**: `SidePanelSwitchContainer`, `SidePanelSwitchPresenter`, `useSwitchedPane`, `PageSidePanelContainer`'s panes, `SwitchedPanelHeaderPresenter`'s `Segmented`, `panel.showPage`, `panel.showIssue`.
 - **Timesheet's week summary** moves into the page's header strip, so its right side is only the worklog's or draft's issue.
 - **Whether a peek is open** is in the tab's snapshot, with the cursor and scroll.
-- **Standup has one owner**: a view of Activity (it already shares Activity's list and panel). My work's header loses the switch.
+- **Standup has one owner**: a view of Activity (it already shares Activity's list and panel). My work's header loses the switch. Reversed Dec 7 (UX review, phase 1): Activity left the sidebar as a debug view, so Standup is My work's view again (`myWork.setView`).
 - **Dead code out**: `keptAlive` and the `<Activity>` branch in `WindowMainContainer`, the unreachable branch in `IssueRailContainer`.
 
 ### Sidebar and tabs

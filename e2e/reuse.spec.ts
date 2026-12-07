@@ -96,7 +96,7 @@ test.describe('an issue', () => {
       .getByText('4.3', { exact: true })
       .click();
     await read('Releases', issueRow(page, 'NW-210'));
-    // A standup's issues, on the Activity page's Standup view.
+    // A standup's issues, on My work's Standup view.
     await palette(page, 'Show Standup');
     await page.keyboard.press('Enter');
     await read(
@@ -264,9 +264,13 @@ test.describe('an issue', () => {
     await ready(page);
     await show(page, 'myWork');
     const row = await look(page.getByTestId('issue-row-epic').first());
-    await openEpic(page, 'NW-100');
     await page.getByTestId('view-mode-switch-board').click();
     const card = await look(page.getByTestId('issue-card-epic').first());
+    await page.getByTestId('view-mode-switch-list').click();
+    // An epic's own page leaves it out: every issue there shares it.
+    await openEpic(page, 'NW-100');
+    await expect(page.getByTestId('issue-row').first()).toBeVisible();
+    await expect(page.getByTestId('issue-row-epic')).toHaveCount(0);
     await press(page, 'Mod+P');
     const search = await look(page.getByTestId('palette-item-epic').first());
     expect(card.component).toBe(row.component);

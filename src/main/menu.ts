@@ -370,16 +370,16 @@ export function installAppMenu(
       {
         label: 'Go',
         submenu: [
+          // ⌘1–⌘9's order, then the pages without a digit.
           item('nav.inbox', undefined),
           item('nav.myWork', undefined),
+          item('nav.triage', undefined),
           item('nav.timesheet', undefined),
-          item('nav.activity', undefined),
-          // ⌘1–⌘9's order, then the pages without a digit.
+          item('nav.releases', undefined),
           item('nav.assistant', undefined),
+          item('nav.activity', undefined),
           item('nav.rules', undefined),
           item('nav.skills', undefined),
-          item('nav.triage', undefined),
-          item('nav.releases', undefined),
           item('nav.playbooks', undefined),
           item('nav.errors', undefined),
           item('nav.captures', undefined),

@@ -230,7 +230,8 @@ export const triageEmpty = (projects: readonly string[]) =>
 /** A project's page with nothing in it. */
 export const PROJECT_EMPTY = {
   title: 'No issues in this project',
-  detail: 'Issues created in it in Jira show up here.',
+  detail:
+    'New issue in the header adds one; issues added in Jira show up here too.',
 };
 
 /** The Releases page with nothing in it. */
@@ -250,7 +251,8 @@ export const RELEASE_EMPTY = {
 /** An epic's page with no issues in it. */
 export const EPIC_EMPTY = {
   title: 'No issues in this epic',
-  detail: 'Issues added to it in Jira show up here.',
+  detail:
+    'New issue in the header adds one; issues added in Jira show up here too.',
 };
 
 /**
@@ -332,14 +334,14 @@ export function pageScope(
 
 /**
  * The work pages, in the sidebar's order; ⌘1–9 open them in this order
- * (keymap's `nav.*`). The Assistant shows once a model is set up.
+ * (keymap's `nav.*`). The Assistant shows once a model is set up. Activity,
+ * a debug view, is in none: ⌘K and the Go menu open it (`nav.activity`).
  */
 export const WORK_PAGES = [
   'inbox',
   'my-work',
   'triage',
   'timesheet',
-  'activity',
   'releases',
   'assistant',
 ] as const;

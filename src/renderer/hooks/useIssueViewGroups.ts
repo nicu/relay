@@ -57,6 +57,7 @@ export function useIssueViewGroups(
     | 'burnupLine'
     | 'ownGrouping'
     | 'tagOf'
+    | 'without'
   > & {
     read: IssuesViewProps['read'];
     mode: IssuesViewMode;
@@ -66,6 +67,8 @@ export function useIssueViewGroups(
 ) {
   const { viewId, read, mode, now, ownGrouping, pinned, lanes } = props;
   const { keep, more, tagOf, suggestedOf, projectKey } = props;
+  // Every issue shares one epic (an epic's page): rows don't repeat it.
+  const sharedEpic = !!props.without?.includes('epic');
   const projects = useStore('jira.projectList');
   // Every draft, whoever it's for, when the view leads with them.
   const allDrafts = useIssueList('drafts');
@@ -170,11 +173,15 @@ export function useIssueViewGroups(
     const held = pin ? rest.filter((issue) => pin.holds(issue, now)) : [];
     const others = pin ? rest.filter((issue) => !pin.holds(issue, now)) : rest;
     // A row as every list draws it, its pill where the view gives one.
+    const row = (issue: Issue) => {
+      const view = toViewItem(issue, now);
+      return sharedEpic ? { ...view, epic: undefined } : view;
+    };
     const item = (issue: Issue) => {
       const tag = tagOf?.(issue);
       const suggested = suggestedOf?.(issue);
       return {
-        ...toViewItem(issue, now),
+        ...row(issue),
         ...(tag ? { tag } : {}),
         ...(suggested ? { suggested } : {}),
       };
@@ -193,7 +200,7 @@ export function useIssueViewGroups(
     const grouped =
       mode === 'board' ? boardGroups(byGrouping, columns) : byGrouping;
     return [
-      ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
+      ...draftsGroup(draftIssues.map(row)),
       ...(pin ? pin.group(held, now) : []),
       ...grouped.map((group) => ({
         ...group,
@@ -215,6 +222,7 @@ export function useIssueViewGroups(
     suggestedOf,
     boardGroups,
     schedule,
+    sharedEpic,
   ]);
 
   // What a calendar and a Timeline draw: drafts and what the filters let

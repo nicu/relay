@@ -15,19 +15,30 @@ import {
   pick,
   press,
   ready,
+  run,
   show,
   toast,
   undo,
   waiting,
 } from '../helpers';
 
-test('My work lists my issues by status', async ({ page }) => {
+test('My work lists my issues by what is next, or by status', async ({
+  page,
+}) => {
   await ready(page);
   await show(page, 'myWork');
 
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
   // NW-250 (the possible regression's demo bug) is in progress too.
   await expect(page.getByTestId('issues-view-count')).toHaveText('10');
+  // Next until another grouping is picked.
+  await expect(page.getByTestId('group-header-title').first()).toHaveText(
+    'Others wait on you',
+  );
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'status' },
+  });
   await expect(page.getByTestId('group-header-title')).toHaveText([
     'To Do',
     'In Progress',

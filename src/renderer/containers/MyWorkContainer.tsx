@@ -7,6 +7,7 @@ import { useHandover } from '../data/useHandover';
 import { useIssueList } from '../data/useIssueList';
 import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useMyWorkViews } from '../hooks/useMyWorkViews';
 import { useNow } from '../hooks/useNow';
 import { Notice } from '../primitives';
 import { handoverTag, nextGroups } from '../view-models/handover';
@@ -15,7 +16,8 @@ import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 
 const MY_WORK_EMPTY = {
   title: 'Nothing assigned to you',
-  detail: 'Issues assigned to you in Jira show up here.',
+  detail:
+    'Issues assigned to you show up here; New issue in the header adds one.',
 };
 
 /**
@@ -32,12 +34,13 @@ export function MyWorkContainer() {
   const notice = dayOffNotice(date, useCalendarPrefs());
   const handover = useHandover(date).data;
   const releases = useUpcomingReleases().data;
-  // Next (View › Grouping, offered only here, never the default): from the
-  // handover, statuses and releases already read, no Jira request.
+  const views = useMyWorkViews('my-work');
+  // Next (View › Grouping, offered only here, and shown until another is
+  // picked): from the handover, statuses and releases already read, no Jira
+  // request.
   const ownGrouping = useMemo(
     () => ({
       value: 'next' as const,
-      preferred: false,
       groups: (shown: Issue[]) =>
         nextGroups(
           shown,
@@ -68,6 +71,7 @@ export function MyWorkContainer() {
       storageKey="relay.issues"
       loading="Loading your issues…"
       empty={MY_WORK_EMPTY}
+      views={views}
       tagOf={tagOf}
       ownGrouping={ownGrouping}
       notice={

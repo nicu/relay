@@ -90,7 +90,6 @@ export const RENAMED: {
     'issue.openInBrowser': { to: 'issues.openInBrowser', since: '1.0.4' },
     'issue.open': { to: 'issues.open', since: '1.0.4' },
     'issue.peek': { to: 'issues.peek', since: '1.0.4' },
-    'myWork.setView': { to: 'activity.setView', since: '1.0.4' },
     'issue.copyKey': { to: 'issues.copyKey', since: '1.0.4' },
     'issue.copyLink': { to: 'issues.copyLink', since: '1.0.4' },
     'issues.refresh': { to: 'sync.refreshAll', since: '1.0.4' },

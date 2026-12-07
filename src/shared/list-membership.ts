@@ -37,7 +37,7 @@ export interface ListScope {
   now: number;
 }
 
-/** Open, or changed within Keep history for (`keptJql`). */
+/** Open, or changed within the sync window (`SYNC_DAYS`, `keptJql`). */
 export const isKept = (
   issue: Pick<ListedIssue, 'done' | 'updatedAt'>,
   { keepDays, now }: Pick<ListScope, 'keepDays' | 'now'>,

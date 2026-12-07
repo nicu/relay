@@ -50,7 +50,6 @@ import {
 } from '../db/status-history';
 import { projectEpicRows } from '../db/project-epics';
 import { topics } from '../../shared/data/topics';
-import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../../shared/jira-site';
 import type { BuiltInbox } from './inbox';
 import { mergeLinks } from './links';
@@ -169,10 +168,6 @@ export function createQueries(deps: {
   /** The signed-in user's account id. */
   me: () => string | null;
   about: { version: string; buildDate: string; dbFile: string };
-  /** What the attachment cache holds on disk. */
-  attachmentCache: () => { bytes: number; files: number };
-  /** What each Clear data choice would free, in bytes. */
-  clearSizes: () => Record<ClearDataTarget, number>;
 }): CoreQueries {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
@@ -650,8 +645,6 @@ export function createQueries(deps: {
             (total, file) => total + fileSize(file) + fileSize(`${file}-wal`),
             0,
           ),
-          attachmentCache: deps.attachmentCache(),
-          clearSizes: deps.clearSizes(),
           lastSync: synced(topics.inbox()),
           issueCount: issues.count('involved'),
           ruleCount: rules.length,

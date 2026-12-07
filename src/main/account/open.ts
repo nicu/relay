@@ -12,7 +12,6 @@ import { createScope } from './scope';
 import { ownerKey } from '../accounts';
 import { openDatabase } from '../db/database';
 import { onWritten, recordTables } from '../db/tables';
-import { clearDataSizes } from '../db/storage';
 import { createSettings } from '../db/settings';
 import { registerAppFeature } from '../features/app';
 import { registerAttachments } from '../features/attachments';
@@ -27,7 +26,7 @@ import { repositoriesOf } from '../db/repositories';
 import { registerTriage } from '../features/triage';
 import { createFieldSuggestionQueries } from '../data/field-suggestion-queries';
 import { createActivityQueries } from '../data/activity-queries';
-import { keepWindow } from '../../shared/settings';
+import { SYNC_WINDOW } from '../../shared/settings';
 import { addDays, isoDate, withFeedDaysOff } from '../../shared/calendar';
 import { registerDataIpc } from '../ipc/data';
 import { createWrite } from '../data/mutations';
@@ -251,19 +250,13 @@ export function openAccount(base: AppBase): AccountContext {
       statuses: inbox.statuses,
       notifications: inbox.notifications,
       customFields: data.customFields,
-      keepFor: () => keepWindow(context.stores.get('app.preferences')),
+      keepFor: () => SYNC_WINDOW,
       about: {
         version: app.getVersion(),
         // No build stamp yet: the main bundle's own file time stands in.
         buildDate: statSync(__filename).mtime.toISOString(),
         dbFile,
       },
-      attachmentCache: attachments.cacheStats,
-      clearSizes: () =>
-        clearDataSizes(
-          db,
-          attachments.cacheStats().bytes + avatars.cacheStats().bytes,
-        ),
     });
     const { people, triage } = repositoriesOf(db);
     const triageQueries = () =>

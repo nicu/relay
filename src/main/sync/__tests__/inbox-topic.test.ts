@@ -116,27 +116,6 @@ describe('the inbox topic', () => {
     await sync(data);
     expect(keys('involved')).toEqual([]);
   });
-
-  it('re-reads everything when the keep window grows, not when it shrinks', async () => {
-    const { data, stores, search } = setup();
-    await sync(data);
-    const rebuilt = () =>
-      search.mock.calls.filter(([jql]) => jql.includes('OR updated >= "'))
-        .length;
-    expect(rebuilt()).toBe(1);
-
-    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 7 });
-    await vi.waitFor(() => data.sync.settled(inboxTopic));
-    expect(rebuilt()).toBe(1);
-
-    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 90 });
-    await data.sync.refresh(inboxTopic);
-    expect(rebuilt(), 'inside the window').toBe(1);
-    await sync(data);
-    expect(rebuilt(), 'when it next syncs').toBe(2);
-    await sync(data);
-    expect(rebuilt(), 'once').toBe(2);
-  });
 });
 
 describe('the inbox’s items', () => {

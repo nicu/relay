@@ -151,8 +151,10 @@ export const ISSUE_NAVIGATION_COMMANDS = {
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue
-   * in the assigned and involved lists, and in the sidebar's epics); only
-   * `phases` when given (`FETCH_PHASES`); returns how many issues were stored.
+   * in the assigned and involved lists, and in the sidebar's epics), then
+   * the user's issues done before the sync window, newest first, 100 at a
+   * time, going on where the last run stopped (`older`); only `phases` when
+   * given (`FETCH_PHASES`); returns how many issues were stored.
    */
   'issues.fetchEverything': command({
     host: 'main',
@@ -173,6 +175,10 @@ export const ISSUE_NAVIGATION_COMMANDS = {
         {
           title: 'Fetch for offline › Avatars',
           params: { phases: ['avatars'] },
+        },
+        {
+          title: 'Fetch for offline › Older issues',
+          params: { phases: ['older'] },
         },
       ],
     },

@@ -563,6 +563,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | --- | --- | --- | --- | --- |
 | `settings.clearData` | main | no |  | Clear data |
 | `settings.close` | window | no |  | Close Settings |
+| `settings.downloadJiraAgain` | main | no |  | Download Jira data again |
 | `settings.open` | window | no | `Mod+,` | Settings… |
 | `settings.removeAllData` | main | no |  | Sign out and remove all data |
 | `settings.reset` | main | no |  | Reset all settings |

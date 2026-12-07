@@ -93,10 +93,8 @@ export function registerAttachments(
   },
 ): AttachmentsFeature {
   const { commands, stores, settings } = context;
-  const prefs = () => stores.get('app.preferences');
   const cache = createAttachmentCache({
     dir: path.join(context.accounts.dataDir, 'attachments'),
-    prefs,
     // The cache's size on disk (Settings › Data).
     changed: () => recordTables(context.db).mark(['files']),
   });
@@ -105,7 +103,6 @@ export function registerAttachments(
   const server = createAttachmentServer({
     client: () => jira.client(),
     online: () => net.isOnline(),
-    prefs,
     cache,
     reads,
     issueDetails,
@@ -113,25 +110,13 @@ export function registerAttachments(
   });
   const clearAll = () => {
     cache.clearAll();
-    server.forget();
     reads.forgetPrefix('file:');
   };
   protocol.handle(ATTACHMENT_SCHEME, server.handle);
   context.scope.add(() => protocol.unhandle(ATTACHMENT_SCHEME));
 
-  // The limits apply soon after launch and whenever they change.
-  let limits = '';
-  const applyLimits = () => {
-    const { cacheAttachments, keepDays, attachmentsMaxMB } = prefs();
-    const next = `${cacheAttachments}:${keepDays}:${attachmentsMaxMB}`;
-    if (next === limits) return;
-    limits = next;
-    cache.pruneSafely();
-  };
-  stores.subscribe((id) => {
-    if (id === 'app.preferences') applyLimits();
-  });
-  context.scope.timeout(applyLimits, PRUNE_DELAY);
+  // The limits apply soon after launch.
+  context.scope.timeout(() => cache.pruneSafely(), PRUNE_DELAY);
 
   commands.handle('attachments.openInJira', async ({ id }, origin) => {
     const site = settings.get('jira.site');

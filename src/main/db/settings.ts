@@ -51,6 +51,11 @@ export interface SettingsMap {
   'jira.auth': 'oauth' | 'token';
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
+  /**
+   * How far back Fetch everything's Older issues got: the `updated` (epoch
+   * ms) of the oldest batch it finished, or `all` once none are left.
+   */
+  'offline.olderBefore': number | 'all';
   /** The site's priorities, for the priority menu offline (jira/issue-edits.ts). */
   'jira.priorities': PriorityRef[];
   /** The site's issue link types, for the link menu offline (jira/issue-links.ts). */

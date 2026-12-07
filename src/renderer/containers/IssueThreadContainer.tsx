@@ -1,4 +1,5 @@
 import type { InboxEvent } from '../../shared/data/inbox';
+import { SYNC_DAYS } from '../../shared/settings';
 import type { IssueComment, IssueWorklog } from '../../shared/data/models';
 import type { FieldAssistantEvent } from '../../shared/field-suggestions';
 import { commentIdOf } from '../../shared/inbox-text';
@@ -60,7 +61,7 @@ export function IssueThreadContainer({
 }) {
   const now = useNow();
   const activityMenu = useActivityMenu();
-  const { keepDays, threadOldestFirst } = useStore('app.preferences');
+  const { threadOldestFirst } = useStore('app.preferences');
   const { showsAll, earlier } = folds;
   const { comments, worklogs, listedWorklogs, activity, attachments } = panel;
   const { state, message, mine, issue } = panel;
@@ -272,7 +273,7 @@ export function IssueThreadContainer({
           outerScroll
         />
       ),
-      empty: `No activity in the last ${keepDays} days`,
+      empty: `No activity in the last ${SYNC_DAYS} days`,
       earlier: earlier('activity', from, 'change'),
     };
   };

@@ -356,13 +356,11 @@ const RENAMES = [
 ];
 
 /**
- * `freshSince`: an issue read on its own since then outlives its lists, so
- * what the cache says is fresh is there (docs/data-layer.md › The cache rule).
+ * Every issue read stays stored, in a list or not (`SYNC_DAYS`): lists say
+ * what a page shows, the store is what search and offline reads find. Only
+ * `clear` (Download Jira data again) and Jira's own delete or move drop one.
  */
-export function createIssueRepository(
-  db: Database,
-  freshSince: () => number = () => Number.MAX_SAFE_INTEGER,
-): IssueRepository {
+export function createIssueRepository(db: Database): IssueRepository {
   // Timed lists (`at` set) newest first; the others in position order.
   const selectList = db.prepare(
     `SELECT ${issueSelect('i')}, l.at
@@ -538,16 +536,6 @@ export function createIssueRepository(
       .join(', ')}
       WHERE key = :key`,
   );
-  // Issues no list references any more are dropped with their rows, and
-  // their stored description and comments with them.
-  const pruneIssues = db.prepare(
-    `DELETE FROM issues
-      WHERE key NOT IN (SELECT issue_key FROM issue_lists)
-        AND NOT EXISTS (
-          SELECT 1 FROM sync_state
-           WHERE topic = 'issue:' || issues.key AND last_synced_at >= ?
-        )`,
-  );
   const pruneDetails = db.prepare(
     'DELETE FROM issue_details WHERE key NOT IN (SELECT key FROM issues)',
   );
@@ -585,7 +573,6 @@ export function createIssueRepository(
   );
   const pruneOrphans = {
     run() {
-      pruneIssues.run(freshSince());
       pruneDetails.run();
       pruneComments.run();
       pruneRemoteLinks.run();

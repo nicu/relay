@@ -182,8 +182,6 @@ export function toolHarness(options: Options = {}) {
       keepFor: () => 30 * 86_400_000,
       me: () => ME.id,
       about: { version: '0', buildDate: '', dbFile: '' },
-      attachmentCache: () => ({ bytes: 0, files: 0 }),
-      clearSizes: () => ({}) as never,
     }),
     issueRichFields: () => ({ data: [], syncedAt: null }),
     richTextFields: () => ({ data: options.richFields ?? [], syncedAt: null }),

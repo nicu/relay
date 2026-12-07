@@ -43,7 +43,7 @@ export function rolesOf(
   return roles;
 }
 
-/** Unresolved, or resolved but changed within the last `keepDays` days. */
+/** Unresolved, or resolved but changed within the last `keepDays` days (`SYNC_DAYS`). */
 const keptJql = (keepDays: number) =>
   `(statusCategory != Done OR updated >= -${keepDays}d)`;
 
@@ -57,6 +57,24 @@ export const workedOnJql =
  */
 export const involvedJql = () =>
   `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR ${workedOnJql})`;
+
+/**
+ * JQL: the user's issues done before the sync window (`SYNC_DAYS`), newest
+ * first: Fetch everything's Older issues, read back in batches. `before`
+ * (epoch ms): where the last run stopped, so the next goes on from there;
+ * JQL compares dates, so it reads up to the day after, re-reading a little.
+ */
+export const olderInvolvedJql = (syncDays: number, before?: number) =>
+  `${involvedJql()} AND statusCategory = Done AND updated < -${syncDays}d${before === undefined ? '' : ` AND updated < "${jqlDay(before + 2 * DAY)}"`} ORDER BY updated DESC`;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A date as JQL takes it: "2026/12/07". */
+const jqlDay = (ms: number) => {
+  const date = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+};
 
 /**
  * JQL: what the user worked on, open or done within the keep window, and

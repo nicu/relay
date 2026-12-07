@@ -15,7 +15,6 @@ import {
   attachmentUrl,
 } from '../../../shared/attachments';
 import type { Attachment } from '../../../shared/data/models';
-import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { JiraClient } from '../../jira';
 import { countingFetch } from '../../jira/requests';
 import { refused } from '../../sync/__tests__/issue-data-harness';
@@ -64,7 +63,6 @@ afterEach(() => {
 });
 
 function setup(files: Attachment[] = [attachment()]) {
-  const prefs = { ...DEFAULT_PREFERENCES };
   const online = { value: true };
   const held = new Map<
     string,
@@ -78,13 +76,11 @@ function setup(files: Attachment[] = [attachment()]) {
   } as unknown as JiraClient;
   const cache = createAttachmentCache({
     dir,
-    prefs: () => prefs,
     changed: () => undefined,
   });
   const server = createAttachmentServer({
     client: () => client,
     online: () => online.value,
-    prefs: () => prefs,
     cache,
     reads: createReadCache(testDatabase()),
     issueDetails: {
@@ -99,7 +95,6 @@ function setup(files: Attachment[] = [attachment()]) {
     server,
     cache,
     client,
-    prefs,
     online,
     held,
     getAttachmentContent,
@@ -244,13 +239,6 @@ describe('images', () => {
     expect(getAttachmentContent).toHaveBeenCalledTimes(1);
   });
 
-  it('caches nothing with the cache off', async () => {
-    const { server, cache, prefs } = setup();
-    prefs.cacheAttachments = false;
-    expect((await ask(server, full())).status).toBe(200);
-    expect(existsSync(cache.fileOf('10', 'full'))).toBe(false);
-  });
-
   it('falls back to the small image when there’s no thumbnail', async () => {
     const { server, getAttachmentThumbnail, getAttachmentContent } = setup();
     getAttachmentThumbnail.mockRejectedValue(refused(404, 'no thumbnail'));
@@ -313,13 +301,6 @@ describe('what Jira answered, asked again', () => {
   it('holds a file that isn’t an image', async () => {
     const { server, getAttachmentContent } = setup();
     getAttachmentContent.mockResolvedValue(HTML);
-    for (let i = 0; i < 3; i++) await ask(server, full());
-    expect(getAttachmentContent).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps an image in memory with the disk cache off', async () => {
-    const { server, prefs, getAttachmentContent } = setup();
-    prefs.cacheAttachments = false;
     for (let i = 0; i < 3; i++) await ask(server, full());
     expect(getAttachmentContent).toHaveBeenCalledTimes(1);
   });
@@ -540,14 +521,12 @@ describe('filling the cache', () => {
     expect(existsSync(cache.fileOf('10', 'full'))).toBe(false);
   });
 
-  it('refuses what it doesn’t show, or with the cache off', async () => {
-    const { server, prefs } = setup([
+  it('refuses what it doesn’t show', async () => {
+    const { server } = setup([
       attachment(),
       attachment({ id: '11', mimeType: 'application/pdf' }),
     ]);
     expect(await server.fill('11')).toBe(false);
     expect(await server.fill('999')).toBe(false);
-    prefs.cacheAttachments = false;
-    expect(await server.fill('10')).toBe(false);
   });
 });

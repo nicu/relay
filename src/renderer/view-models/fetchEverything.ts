@@ -10,6 +10,7 @@ const PHASES = {
   links: 'Links',
   images: 'Images',
   avatars: 'Avatars',
+  older: 'Older issues',
 } as const;
 
 /** "Images 12 of 85": the phase it's in, and how far along. */

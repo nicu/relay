@@ -6,7 +6,7 @@
 
 import type { AssistantTurn } from '../../shared/assistant';
 import { errorReport } from '../../shared/errors';
-import { keepWindow } from '../../shared/settings';
+import { CLEANUP_AFTER } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 
 /** How often what is past the keep window goes. */
@@ -25,9 +25,9 @@ export function registerErrors({
     stores.set('errors.unseen', repository.unseen());
   });
 
-  // Kept for as long as other history is (Settings › Data › Keep history for).
+  // Kept as long as the app's other leftovers (`CLEANUP_AFTER`).
   const prune = () => {
-    const before = Date.now() - keepWindow(stores.get('app.preferences'));
+    const before = Date.now() - CLEANUP_AFTER;
     if (repository.prune(before) > 0) errors.changed();
   };
   prune();

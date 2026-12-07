@@ -181,7 +181,6 @@ export function SettingsContainer({
       {confirm && (
         <SettingsConfirmContainer
           confirm={confirm}
-          info={info}
           onDone={() => setConfirm(undefined)}
         />
       )}

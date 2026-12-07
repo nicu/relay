@@ -159,6 +159,8 @@ describe('the menus’ choices', () => {
       projectKey: null,
       types: [],
       epics: [],
+      versions: [],
+      defaultAssignee: null,
     });
   });
 

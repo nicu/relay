@@ -1,7 +1,10 @@
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { AttachmentVariant } from '../../shared/attachments';
-import { keepWindow, type Preferences } from '../../shared/settings';
+import {
+  ATTACHMENT_CACHE_MB,
+  type AttachmentVariant,
+} from '../../shared/attachments';
+import { CLEANUP_AFTER } from '../../shared/settings';
 import { filesToKeep } from './bytes';
 
 export const MB = 1024 * 1024;
@@ -56,15 +59,13 @@ export type AttachmentCache = ReturnType<typeof createAttachmentCache>;
 
 /**
  * The disk cache in the account folder, and the temporary videos under it.
- * It follows the Data settings: keep for, size limit, on or off.
+ * Held to `ATTACHMENT_CACHE_MB`; what was never viewed goes after `CLEANUP_AFTER`.
  */
 export function createAttachmentCache({
   dir,
-  prefs,
   changed,
 }: {
   dir: string;
-  prefs: () => Preferences;
   /** The cache's size changed: Settings shows it. */
   changed: () => void;
 }) {
@@ -100,15 +101,13 @@ export function createAttachmentCache({
     }
   };
 
-  /** Applies the settings: nothing unviewed past "Keep history for", nothing over the limit. */
+  /** Nothing unviewed past `CLEANUP_AFTER`, nothing over `ATTACHMENT_CACHE_MB`. */
   const prune = () => {
     removeTemp(Date.now() - TEMP_KEEP);
-    const { cacheAttachments, attachmentsMaxMB } = prefs();
-    if (!cacheAttachments) return remove(() => false);
-    const oldest = Date.now() - keepWindow(prefs());
+    const oldest = Date.now() - CLEANUP_AFTER;
     // Newest views first: what fits under the limit stays.
     const files = scan(dir).sort((a, b) => b.viewedAt - a.viewedAt);
-    const keep = filesToKeep(files, oldest, attachmentsMaxMB * MB);
+    const keep = filesToKeep(files, oldest, ATTACHMENT_CACHE_MB * MB);
     let removed = 0;
     for (const entry of files) {
       if (keep.has(entry)) continue;

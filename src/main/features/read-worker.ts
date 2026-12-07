@@ -12,7 +12,7 @@ import {
   READ_PORT_CHANNEL,
   READ_PORT_LOST_CHANNEL,
 } from '../../shared/data/read-worker';
-import { keepWindow } from '../../shared/settings';
+import { SYNC_WINDOW } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import { errorRefs } from '../errors/log';
 import { createReadWorker, type ReadProcess } from '../reads/host';
@@ -43,7 +43,7 @@ export function registerReadWorker(
 ) {
   const { stores, errors } = context;
   const contextNow = (): ReadContext => ({
-    keepFor: keepWindow(stores.get('app.preferences')),
+    keepFor: SYNC_WINDOW,
   });
 
   // Only the app's own pages get a port, as only they may `data:read`.

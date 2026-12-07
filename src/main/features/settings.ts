@@ -189,11 +189,20 @@ export function registerSettings(
 
       // Clear data: only what the user ticked. Settings, the Jira connection
       // and MCP clients are never touched here.
-      commands.handle('settings.clearData', async ({ targets }) => {
-        const known = new Set(CLEAR_DATA.map((choice) => choice.id));
-        const what = new Set(
-          (Array.isArray(targets) ? targets : []).filter((t) => known.has(t)),
-        );
+      commands.handle('settings.clearData', ({ targets }) =>
+        clearData(Array.isArray(targets) ? targets : []),
+      );
+      // Jira's copies only: the user's own data stays.
+      commands.handle('settings.downloadJiraAgain', () =>
+        clearData(
+          CLEAR_DATA.filter((choice) => choice.kind === 'jira').map(
+            (choice) => choice.id,
+          ),
+        ),
+      );
+      async function clearData(targets: readonly string[]) {
+        const known = new Set<string>(CLEAR_DATA.map((choice) => choice.id));
+        const what = new Set(targets.filter((t) => known.has(t)));
         if (what.size === 0) return;
         const touched = new Set<Topic>([
           ...sync.topics(),
@@ -217,6 +226,8 @@ export function registerSettings(
             ],
           });
           inbox.statuses.clear();
+          // Older issues are read again from the newest.
+          settings.delete('offline.olderBefore');
         } else if (what.has('searched')) {
           // Cleared means gone, however fresh.
           for (const key of data.issues.listKeys(['searched']))
@@ -293,7 +304,7 @@ export function registerSettings(
         if (jira || what.has('needsMe')) {
           await sync.refreshAll({ force: true });
         }
-      });
+      }
 
       // This account's folder goes entirely (database, images); other
       // accounts' folders stay. The app relaunches as a fresh install.

@@ -1,5 +1,5 @@
 import { topics } from '../../../shared/data/topics';
-import { keepWindow } from '../../../shared/settings';
+import { SYNC_DAYS, SYNC_WINDOW } from '../../../shared/settings';
 import { openItemEvents } from '../../data/inbox';
 import type { IssueData } from '../../data/issue-data';
 import type { InboxRepository, StoredEvent } from '../../db/inbox';
@@ -117,7 +117,6 @@ export function keepMentioned(
 export function registerInboxTopic({
   client,
   settings,
-  stores,
   data,
   inbox,
   rules,
@@ -143,16 +142,15 @@ export function registerInboxTopic({
     const cursor = syncState.cursor(inboxTopic);
     const rebuilding = !!cursor?.startsWith(REBUILD);
     const first = last === null || rebuilding;
-    const prefs = stores.get('app.preferences');
     // A first sync is a rebuild: every unresolved involved issue whatever its
     // age, and resolved ones changed within the keep window, as events are
     // kept as long.
     await data.loadFields();
     const extraFields = data.extraIssueFields();
     const richFields = data.richTextFields();
-    // What's asked for (the fields, Keep history for): other is read in full.
+    // What's asked for (the fields, the sync window): other is read in full.
     const scope = [
-      prefs.keepDays,
+      SYNC_DAYS,
       ...extraFields,
       ...richFields.map(({ id }) => id),
     ].join();
@@ -161,7 +159,7 @@ export function registerInboxTopic({
       ? null
       : nextPass(passes, { now: began, forced, scope, last });
     const full = !pass || pass.full;
-    const since = pass?.since ?? began - keepWindow(prefs);
+    const since = pass?.since ?? began - SYNC_WINDOW;
     const wasInvolved = issues.listKeys(['involved']);
     const mentioned = issues.listKeys(['mentioned']);
     const activity = await fetchInboxActivity(jira, account.id, since, {
@@ -199,7 +197,7 @@ export function registerInboxTopic({
     // what joined it unchanged (watching doesn't touch `updated`). They're a
     // request per 100, so only a full pass asks; none leaves until it does.
     const involved = pass?.full
-      ? await fetchInvolvedKeys(jira, prefs.keepDays)
+      ? await fetchInvolvedKeys(jira, SYNC_DAYS)
       : null;
     // What the user worked on, kept for good once seen: the whole set once,
     // then on each full pass what changed since the last look (work of
@@ -208,7 +206,7 @@ export function registerInboxTopic({
     const worked = full
       ? await fetchWorkedOn(
           jira,
-          prefs.keepDays,
+          SYNC_DAYS,
           checkedAt === null ? undefined : checkedAt - WORKED_ON_OVERLAP,
         )
       : null;
@@ -250,7 +248,7 @@ export function registerInboxTopic({
     if (worked) workedOn.mark(worked.map(({ id }) => ({ id, at: 0 })));
     // Done before the keep window: out of the set now, not at the next
     // whole read of its keys (none past 5000).
-    issues.dropDone('involved', began - keepWindow(prefs), [
+    issues.dropDone('involved', began - SYNC_WINDOW, [
       ...issues.listKeys(['assigned']),
     ]);
     // A linked issue's move leaves this one as it was in Jira, yet its copy
@@ -298,7 +296,7 @@ export function registerInboxTopic({
     );
     // Pruned once rules have decided the new events: what is still in Needs
     // me keeps its events whatever their age (docs/rules.md → Retention).
-    const keptSince = Date.now() - keepWindow(stores.get('app.preferences'));
+    const keptSince = Date.now() - SYNC_WINDOW;
     inbox.pruneEvents(
       keptSince,
       openItemEvents({
@@ -318,19 +316,6 @@ export function registerInboxTopic({
       );
       if (worked) workedOn.setCheckedAt(began);
     }
-  });
-
-  let keepDays = stores.get('app.preferences').keepDays;
-  stores.subscribe((id) => {
-    if (id !== 'app.preferences') return;
-    const prefs = stores.get('app.preferences');
-    if (prefs.keepDays === keepDays) return;
-    const longer = prefs.keepDays > keepDays;
-    keepDays = prefs.keepDays;
-    // Each waits for its window. Longer: the next sync is a full, quiet
-    // one that reads the older issues and events (a sync running with the
-    // old window leaves it to come). Shorter: the next prune lets go.
-    if (longer) syncState.setCursor(inboxTopic, `${REBUILD}${keepDays}`);
   });
 
   return {

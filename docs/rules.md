@@ -118,10 +118,10 @@ Stored events are pruned after each inbox sync, once rules have decided the new 
 
 Inbox never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
 
-- **Clear data** keeps it unless "Inbox" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
+- **Clear data** (`settings.clearData`; Settings' Download Jira data again never ticks Inbox) keeps it unless "Inbox" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
 - **Signing out** forgets nothing: each account keeps its own folder (docs/data-layer.md › Accounts), and re-entering a token or signing back in finds everything as it was.
 - **Its issues stay stored**: the `needs-me` list holds every live or snoozed item's issue, so neither the involved set letting go of an issue (unassigned, unwatched, done long ago) nor the keep window removes its row, and rules still see it.
-- **A sync from scratch** (first setup, a new account, after Clear data, or a longer _Keep history for_) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed within the keep window with that window's events (`fetchInboxActivity` with `rebuild`). Later syncs read what changed, and the last day once an hour (docs/data-layer.md › Changed, and the full pass).
+- **A sync from scratch** (first setup, a new account, after Download Jira data again) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed within the sync window (`SYNC_DAYS`) with that window's events (`fetchInboxActivity` with `rebuild`). Later syncs read what changed, and the last day once an hour (docs/data-layer.md › Changed, and the full pass).
 
 ## Notifications
 

@@ -47,7 +47,6 @@ export interface GatherDeps {
   preferences: () => Pick<
     Preferences,
     | 'rulesRunAfterSync'
-    | 'keepDays'
     | 'testTemplate'
     | 'notifyFor'
     | 'workingDays'

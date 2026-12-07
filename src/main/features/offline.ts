@@ -11,6 +11,9 @@ import type { AvatarsFeature } from './avatars';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 import { errorMessage } from '../../shared/errors';
+import { olderInvolvedJql } from '../../shared/involvement';
+import { SYNC_DAYS } from '../../shared/settings';
+import { searchJqlPage } from '../jira';
 
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
@@ -28,6 +31,7 @@ function failureWords(failed: Partial<Record<Phase, number>>) {
     links: ['issue’s links', 'issues’ links'],
     images: ['image', 'images'],
     avatars: ['avatar', 'avatars'],
+    older: ['older issue', 'older issues'],
   };
   const parts = (Object.keys(failed) as Phase[]).map((phase) => {
     const count = failed[phase] ?? 0;
@@ -43,6 +47,7 @@ const PHASE_WORDS: Record<Phase, string> = {
   links: 'links',
   images: 'images',
   avatars: 'avatars',
+  older: 'older issues',
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -308,30 +313,81 @@ export function registerOffline(
         if (stop()) return finish(stored);
       }
 
-      if (!runs('avatars')) return finish(stored);
-      const people = new Set<string>();
-      const add = (url: string | undefined) => url && people.add(url);
-      add(settings.get('jira.account')?.avatarUrl);
-      for (const key of keys) {
-        const raw = data.issues.withRaw(key)?.raw;
-        const fields = isObject(raw) && isObject(raw.fields) ? raw.fields : {};
-        add(avatarOf(fields.assignee));
-        add(avatarOf(fields.reporter));
-        for (const comment of data.issueDetails.comments(key)) {
-          add(comment.author?.avatarUrl);
+      if (runs('avatars')) {
+        const people = new Set<string>();
+        const add = (url: string | undefined) => url && people.add(url);
+        add(settings.get('jira.account')?.avatarUrl);
+        for (const key of keys) {
+          const raw = data.issues.withRaw(key)?.raw;
+          const fields =
+            isObject(raw) && isObject(raw.fields) ? raw.fields : {};
+          add(avatarOf(fields.assignee));
+          add(avatarOf(fields.reporter));
+          for (const comment of data.issueDetails.comments(key)) {
+            add(comment.author?.avatarUrl);
+          }
+        }
+        start('avatars', people.size);
+        await each(
+          [...people],
+          (url) => avatars.cache(url),
+          () => {
+            done++;
+            report();
+          },
+          stop,
+          () => countFailure(),
+        );
+        if (stop()) return finish(stored);
+      }
+
+      // Older issues: the user's done before the sync window, newest first,
+      // a page of 100 at a time, each stored with its details and links
+      // before the next; where it got is kept, so a stopped run goes on
+      // from there. Not for given issues.
+      if (runs('older') && !requested) {
+        const reached = settings.get('offline.olderBefore');
+        start('older', 0);
+        if (reached !== 'all') {
+          const jql = olderInvolvedJql(SYNC_DAYS, reached);
+          const extra = data.extraIssueFields();
+          let token: string | undefined;
+          do {
+            const page = await searchJqlPage(client, jql, token, extra);
+            if (stop()) return finish(stored);
+            token = page.next;
+            const batch = page.rows.map((row) => row.key);
+            data.issues.upsertRows(page.rows);
+            // More to come: the count grows a page ahead.
+            total = done + batch.length + (token ? page.rows.length : 0);
+            const due = batch.filter((key) => !data.issueDetails.details(key));
+            const before = done;
+            stored += await data.storeDetails(
+              due,
+              (count) => {
+                done = before + count;
+                report();
+              },
+              stop,
+            );
+            if (stop()) return finish(stored);
+            await each(
+              batch,
+              (key) => data.storeExtras(key),
+              () => undefined,
+              stop,
+              () => countFailure(),
+            );
+            if (stop()) return finish(stored);
+            done = before + batch.length;
+            report();
+            const oldest = page.rows.at(-1)?.updated_at;
+            if (oldest !== undefined)
+              settings.set('offline.olderBefore', oldest);
+          } while (token);
+          settings.set('offline.olderBefore', 'all');
         }
       }
-      start('avatars', people.size);
-      await each(
-        [...people],
-        (url) => avatars.cache(url),
-        () => {
-          done++;
-          report();
-        },
-        stop,
-        () => countFailure(),
-      );
 
       return finish(stored);
     } catch (error) {

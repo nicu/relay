@@ -8,7 +8,7 @@ import type { ProjectStatuses } from '../../shared/data/rules';
 import type { SaveImpact } from '../../shared/rules/check';
 import { builtInRule } from '../../shared/rules/builtins';
 import type { Rule } from '../../shared/rules/model';
-import { keepWindow } from '../../shared/settings';
+import { CLEANUP_AFTER } from '../../shared/settings';
 import type { Database } from '../db/database';
 import type { StoredEvent } from '../db/inbox';
 import type { NotificationRepository } from '../db/notifications';
@@ -88,7 +88,7 @@ export function createRulesService(rawDeps: RulesServiceDeps) {
   ) => {
     const snap = snapshot();
     const prune = () => {
-      const before = now() - keepWindow(deps.preferences());
+      const before = now() - CLEANUP_AFTER;
       repo.prune(before);
       deps.notifications.prune(before);
     };

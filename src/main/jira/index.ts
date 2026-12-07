@@ -34,6 +34,7 @@ export {
   lookupIssueKey,
   searchJiraText,
   searchJql,
+  searchJqlPage,
 } from './jql';
 export { fetchInboxActivity, fetchInvolvedKeys, fetchWorkedOn } from './inbox';
 export {

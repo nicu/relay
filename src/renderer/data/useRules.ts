@@ -4,7 +4,7 @@ import { useDataQuery, type ReadResult } from './useDataQuery';
 import { NO_PARAMS } from '../../shared/data/params';
 import { itemsOf } from './client';
 
-/** Every rule in list order, with match counts (Keep history for), and recent runs. */
+/** Every rule in list order, with match counts (the sync window), and recent runs. */
 export function useRules(): ReadResult<RulesData> {
   return useDataQuery('rules', NO_PARAMS);
 }

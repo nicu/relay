@@ -40,6 +40,8 @@ export const FETCH_PHASES = [
   'links',
   'images',
   'avatars',
+  // Done issues past the sync window, newest first, with their details.
+  'older',
 ] as const;
 export type FetchPhase = (typeof FETCH_PHASES)[number];
 

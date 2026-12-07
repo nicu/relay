@@ -149,3 +149,10 @@ export function findAttachment(
   }
   return best;
 }
+
+/**
+ * The attachment cache's size: images and videos viewed stay for offline
+ * use up to it, the least recently viewed going first; those never viewed
+ * go after `CLEANUP_AFTER`.
+ */
+export const ATTACHMENT_CACHE_MB = 500;

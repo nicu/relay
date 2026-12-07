@@ -295,7 +295,7 @@ export const RULE_MUTATIONS = {
 };
 
 export const RULE_QUERIES = {
-  /** Every rule in list order, with match counts (Keep history for), and recent runs. */
+  /** Every rule in list order, with match counts (the sync window), and recent runs. */
   rules: query({
     worker: true,
     access: 'read',

@@ -191,7 +191,7 @@ describe('what would be lost', () => {
     expect(jira.searchIssues).toHaveBeenCalled();
   });
 
-  it('a fresh issue pruned by a list', async () => {
+  it('an issue a list lets go of stays stored', async () => {
     const { data, stores, jira } = setup();
     // (A key of two letters: Jira has no shorter project.)
     jira.answers.projects = [{ key: 'NW', name: 'Northwind' }];
@@ -202,7 +202,7 @@ describe('what would be lost', () => {
     expect(data.issueDetails.details('NW-1')).toBeTruthy();
     vi.setSystemTime(T + 6 * MINUTE);
     data.issues.replaceList('assigned', [row('NW-2')]);
-    expect(data.issues.has('NW-1'), 'once stale').toBe(false);
+    expect(data.issues.has('NW-1'), 'once stale').toBe(true);
   });
 
   it('Activity’s first weeks, when one failed', async () => {

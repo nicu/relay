@@ -38,6 +38,33 @@ export async function searchJql(
 }
 
 /**
+ * One page of a search, its rows and the token for the next (none: the
+ * last), for reads that store as they go.
+ */
+export async function searchJqlPage(
+  client: JiraClient,
+  jql: string,
+  nextPageToken: string | undefined,
+  extraFields: string[] = [],
+): Promise<{ rows: IssueRow[]; next: string | undefined }> {
+  const page = await client.issueSearch.searchIssues({
+    jql,
+    fields: [...ISSUE_FIELDS, ...extraFields],
+    maxResults: PAGE_SIZE,
+    nextPageToken,
+  });
+  const rows: IssueRow[] = [];
+  for (const issue of page.issues ?? []) {
+    const row = toIssueRow(issue);
+    if (row) rows.push(row);
+  }
+  return {
+    rows,
+    next: page.isLast ? undefined : (page.nextPageToken ?? undefined),
+  };
+}
+
+/**
  * Jira's own words when it refused the query itself (a 400: syntax, unknown
  * fields or values), or null for any other failure.
  */

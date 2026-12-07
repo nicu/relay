@@ -6,7 +6,6 @@ import type {
 } from '../view-models/settingsPage';
 import {
   SettingsButtonRowContainer,
-  SettingsClearDataRowContainer,
   SettingsDangerRowContainer,
   SettingsLicensesRowContainer,
   SettingsShortcutsRowContainer,
@@ -15,7 +14,6 @@ import {
   SettingsAccessListRowContainer,
   SettingsPluginListRowContainer,
   SettingsAccountRowContainer,
-  SettingsAttachmentCacheRowContainer,
   SettingsMcpServerRowContainer,
   SettingsMcpToolsRowContainer,
   SettingsReposRowContainer,
@@ -69,13 +67,11 @@ const ROWS: {
   'access-list': SettingsAccessListRowContainer,
   'plugin-list': SettingsPluginListRowContainer,
   'mcp-tools': SettingsMcpToolsRowContainer,
-  'attachment-cache': SettingsAttachmentCacheRowContainer,
   repos: SettingsReposRowContainer,
   shortcuts: SettingsShortcutsRowContainer,
   licenses: SettingsLicensesRowContainer,
   button: SettingsButtonRowContainer,
   danger: SettingsDangerRowContainer,
-  'clear-data': SettingsClearDataRowContainer,
   assistant: SettingsAssistantRowContainer,
 };
 

@@ -1,6 +1,5 @@
 import { ON_OFF } from '../view-models/settingsPage';
 import { runCommand } from '../hooks/useCommands';
-import { useMenuButton } from '../hooks/useContextMenu';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { runRowCommand, setPref } from '../hooks/settingsCommands';
@@ -10,12 +9,9 @@ import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
-import { MenuButton, Segmented, SettingsBlock, Switch } from '../primitives';
+import { Segmented, SettingsBlock } from '../primitives';
 import {
   accountView,
-  attachmentCacheText,
-  CACHE_CLEARS,
-  CACHE_LIMITS,
   describedWith,
   detailText,
   mcpStatusLine,
@@ -29,7 +25,6 @@ import { SettingsPluginListContainer } from './SettingsPluginListContainer';
 import { SettingsAccessListContainer } from './SettingsAccessListContainer';
 import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
-import { SettingsSelectContainer } from './SettingsSelectContainer';
 
 /** The theme cards. */
 export function SettingsThemesRowContainer({
@@ -186,58 +181,6 @@ export function SettingsMcpToolsRowContainer(
       )}
     </>
   );
-}
-
-/** The attachment cache: on or off, its limit, its size, clearing it. */
-export function SettingsAttachmentCacheRowContainer(
-  props: SettingsRowOf<'attachment-cache'>,
-) {
-  const { prefs, info } = props;
-  const on = prefs.cacheAttachments;
-  const cacheMenu = useMenuButton<HTMLSpanElement>();
-  return (
-    <SettingsRowPresenter
-      {...props}
-      description={describedWith(
-        props.row.description,
-        attachmentCacheText(info),
-      )}
-    >
-      {on && (
-        <SettingsSelectContainer
-          label="Attachment cache limit"
-          options={CACHE_LIMITS}
-          value={prefs.attachmentsMaxMB}
-          onSelect={(value) => void setPref('attachmentsMaxMB', value)}
-        />
-      )}
-      <span ref={cacheMenu.buttonRef}>
-        <MenuButton
-          testId="attachment-cache-clear"
-          icon="trash"
-          label="Clear cached attachments"
-          size="md"
-          expanded={cacheMenu.open}
-          onMenu={() => void openCacheMenu()}
-        />
-      </span>
-      <Switch
-        testId="attachment-cache-switch"
-        label="Cache attachments"
-        checked={on}
-        onChange={(checked) => void setPref('cacheAttachments', checked)}
-      />
-    </SettingsRowPresenter>
-  );
-
-  function openCacheMenu() {
-    return cacheMenu.show(
-      CACHE_CLEARS.map((clear) => ({
-        label: clear.label,
-        run: () => void runRowCommand(clear.command),
-      })),
-    );
-  }
 }
 
 /** The linked repositories. */

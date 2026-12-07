@@ -388,15 +388,6 @@ describe('what a review of it found', () => {
     expect(data.syncState.cursor(topics.inbox())).toBe(before);
   });
 
-  it('a shorter Keep history is a full pass', async () => {
-    const { sync, stores, read } = setup();
-    await sync();
-    await sync(6);
-    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 7 });
-    await sync(6);
-    expect(exact(read().at(-1)!.jql)).toBe(false);
-  });
-
   it('a link to an issue not yet in Jira isn’t searched for', async () => {
     const { jira, sync, data } = setup();
     jira.add('NW-1', { assignee: 'me' });

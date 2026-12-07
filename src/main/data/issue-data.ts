@@ -176,7 +176,7 @@ export function createIssueData({
 }: IssueDataDeps): ComposedIssueData {
   const interval = () =>
     stores.get('app.preferences').syncEveryMinutes * 60_000;
-  const issues = createIssueRepository(db, () => Date.now() - interval());
+  const issues = createIssueRepository(db);
   const { issueDetails, issueLinks, people, mentions, worklogs } =
     repositoriesOf(db);
   const search = createSearchRepository(db, {

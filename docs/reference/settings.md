@@ -131,9 +131,7 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | row | label | control | preference | shown when |
 | --- | --- | --- | --- | --- |
 | `data.database` | Storage › Local database | button |  |  |
-| `data.keepDays` | Storage › Keep history for | select | `keepDays` |  |
-| `data.attachmentCache` | Storage › Attachment cache | attachment-cache |  |  |
-| `data.clearData` | Storage › Clear data | clear-data |  |  |
+| `data.downloadJiraAgain` | Storage › Download Jira data again | danger |  |  |
 | `data.reset` | Reset › Reset all settings | danger |  |  |
 | `data.removeAll` | Reset › Sign out and remove all data | danger |  |  |
 

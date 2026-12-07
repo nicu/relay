@@ -4,7 +4,7 @@ import { errorRefs, type ErrorRecorder } from '../errors/log';
 import { searchUsers } from '../jira/users';
 import { topics } from '../../shared/data/topics';
 import { draftKey, draftNumber, isLocalIssueKey } from '../../shared/new-issue';
-import { keepWindow } from '../../shared/settings';
+import { CLEANUP_AFTER } from '../../shared/settings';
 import type { IssueRepository, IssueRow } from '../db/issues';
 import { searchFreeText } from '../../shared/issue-search';
 import { SEARCH_JIRA_LIMIT, SEARCH_JIRA_MAX } from '../../shared/search-page';
@@ -79,7 +79,6 @@ export function createIssueReads(deps: IssueReadsDeps) {
     issues,
     people,
     settings,
-    stores,
     sync,
     site,
     cache,
@@ -87,11 +86,7 @@ export function createIssueReads(deps: IssueReadsDeps) {
   } = deps;
 
   const expireSearched = (now: number) =>
-    issues.expire(
-      'searched',
-      now - keepWindow(stores.get('app.preferences')),
-      SEARCHED_CAP,
-    );
+    issues.expire('searched', now - CLEANUP_AFTER, SEARCHED_CAP);
 
   // What a search found (typed, JQL, Search Jira, a key), what it didn't
   // and what failed all answer again inside the window, restarts included.

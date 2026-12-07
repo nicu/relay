@@ -18,7 +18,6 @@ Element.prototype.scrollTo ??= () => undefined;
 
 const INFO = {
   dbSize: 2_000_000,
-  attachmentCache: { bytes: 0, files: 0 },
   lastSync: null,
   issueCount: 0,
   version: '1.2.3',
@@ -249,7 +248,9 @@ describe('Settings', () => {
   it('asks before a destructive row', async () => {
     const { user } = openOn('data');
     await user.click(
-      document.querySelector<HTMLElement>('[data-action-label="Clear data…"]')!,
+      document.querySelector<HTMLElement>(
+        '[data-action-label="Download again…"]',
+      )!,
     );
     // The sheet is a dialog too: the question is over it.
     expect(await screen.findAllByRole('dialog')).toHaveLength(2);

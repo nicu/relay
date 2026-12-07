@@ -77,7 +77,6 @@ export function createAttachmentServer({
   return {
     known,
     image: images.image,
-    forget: images.forget,
 
     /** Answers one request on the scheme. */
     async handle(request: Request): Promise<Response> {
@@ -112,11 +111,11 @@ export function createAttachmentServer({
     /**
      * Fetch Everything: puts an image attachment's thumbnail and full file
      * (a video's thumbnail only) in the cache unless they're there already.
-     * False when it isn't an image or video we show, or the cache is off.
+     * False when it isn't an image or video we show.
      */
     async fill(id: string) {
       const attachment = issueDetails.attachment(id);
-      if (!attachment || !sources.prefs().cacheAttachments) return false;
+      if (!attachment) return false;
       if (!isImage(attachment) && !isVideo(attachment)) return false;
       // Videos download only when played.
       const variants: AttachmentVariant[] =

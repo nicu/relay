@@ -35,7 +35,12 @@ const CALLERS = {
     'features/avatars.ts': 'net.fetch',
     'features/outbox.ts': 'fetchMoveAsks fetchTransitions',
     'sync/site-data.ts':
-      'fetchCustomFields fetchIssueTypes fetchLinkTypes fetchOpenSprints fetchPriorities fetchProjectVersions fetchProjects',
+      'fetchCustomFields fetchDefaultAssignee fetchIssueTypes fetchLinkTypes fetchOpenSprints fetchPriorities fetchProjectVersions fetchProjects',
+  },
+  // Asked for by hand, each page read once: Fetch everything's Older
+  // issues goes on from where it got (offline.olderBefore).
+  manual: {
+    'features/offline.ts': 'searchJqlPage',
   },
   // A change being sent, and the reads that keep sending it safe: what's in
   // Jira now is the point of them, so nothing cached answers.

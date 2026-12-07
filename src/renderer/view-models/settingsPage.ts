@@ -31,7 +31,6 @@ import {
   type ThemePreference,
 } from '../../shared/window-frame';
 import type { SettingsConfirm } from '../containers/SettingsConfirmContainer';
-import type { SettingsSelectOption } from '../containers/SettingsSelectContainer';
 import type { SettingsAction } from '../presenters/SettingsActionsPresenter';
 import type { SettingsDay } from '../presenters/SettingsDaysPresenter';
 import type { SettingsNavEntry } from '../presenters/SettingsNavPresenter';
@@ -54,15 +53,6 @@ export function detailText(
   }
 }
 
-/** The attachment cache's size: "12 MB · 3 files", or "Empty". */
-export function attachmentCacheText(info: SettingsInfo | undefined) {
-  if (!info) return undefined;
-  const { bytes, files } = info.attachmentCache;
-  return files === 0
-    ? 'Empty'
-    : `${formatStorageSize(bytes)} · ${plural(files, 'file')}`;
-}
-
 /** Choose tools…'s count: "All 120 tools on", "112 of 120 tools on". */
 export function toolsOnText(total: number, disabled: readonly string[]) {
   const on = Math.max(0, total - disabled.length);
@@ -70,23 +60,6 @@ export function toolsOnText(total: number, disabled: readonly string[]) {
     ? `All ${plural(total, 'tool')} on`
     : `${on} of ${plural(total, 'tool')} on`;
 }
-
-/** The attachment cache's size limits. */
-export const CACHE_LIMITS: SettingsSelectOption<
-  Preferences['attachmentsMaxMB']
->[] = [
-  { label: '250 MB', value: 250 },
-  { label: '500 MB', value: 500 },
-  { label: '1 GB', value: 1000 },
-  { label: '2 GB', value: 2000 },
-];
-
-/** What the attachment cache's Clear menu offers. */
-export const CACHE_CLEARS: { label: string; command: PlainCommandId }[] = [
-  { label: 'Clear older than 7 days', command: 'attachments.clearOld' },
-  { label: 'Clear over 5 MB', command: 'attachments.clearLarge' },
-  { label: 'Clear all', command: 'attachments.clearAll' },
-];
 
 /** The server's line: listening, its error, starting, or off. */
 export function mcpStatusLine(status: McpStatus, on: Preferences['mcpServer']) {
@@ -331,14 +304,6 @@ export const dangerConfirm = (
   confirmLabel: control.label.replace(/…$/, ''),
   call: { id: control.command },
 });
-
-/** Clear data's checklist dialog. */
-export const CLEAR_DATA_CONFIRM: SettingsConfirm = {
-  title: 'Clear data',
-  detail: '',
-  confirmLabel: 'Clear',
-  clearData: true,
-};
 
 // ── The modal: its sections, search and page ────────────────────────────
 

@@ -86,6 +86,16 @@ export const SETTINGS_COMMANDS = {
       targets: z.array(typed<ClearDataTarget>()).catch([]),
     }),
   }),
+  /**
+   * Clears the copies of Jira data (`CLEAR_DATA`'s `jira` kind) and syncs
+   * them again: Settings › Data & privacy's one way to start Jira's side
+   * over. The user's own data stays.
+   */
+  'settings.downloadJiraAgain': command({
+    host: 'main',
+    title: 'Download Jira data again',
+    input: noInput,
+  }),
   /** Signs out and deletes all local data, rules and settings. */
   'settings.removeAllData': command({
     host: 'main',

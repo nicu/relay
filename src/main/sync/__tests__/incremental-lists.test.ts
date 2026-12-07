@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
-import { DEFAULT_PREFERENCES } from '../../../shared/settings';
+import { DEFAULT_PREFERENCES, SYNC_DAYS } from '../../../shared/settings';
 import { fakeStores, issueHarness, refused } from './issue-data-harness';
 import { EPIC, EPOS, listsJira, TASK } from './lists-jira';
 
@@ -165,31 +165,15 @@ describe('what changes a list’s meaning makes a full read', () => {
     await sync(6);
     expect(of('triage')).toHaveLength(1);
   });
-
-  it('a longer Keep history', async () => {
-    const { jira, sync, stores, of } = setup(listsJira(), {
-      ...DEFAULT_PREFERENCES,
-      keepDays: 7,
-    });
-    jira.add({ assignee: 'me', status: '3', updated: T - 20 * DAY });
-    await sync();
-    expect(of('assigned')).toEqual([]);
-    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 30 });
-    await sync(6);
-    expect(of('assigned')).toHaveLength(1);
-  });
 });
 
 describe('membership', () => {
-  it('done work leaves My work as Keep history passes', async () => {
-    const { jira, sync, of } = setup(listsJira(), {
-      ...DEFAULT_PREFERENCES,
-      keepDays: 7,
-    });
+  it('done work leaves My work as the sync window passes', async () => {
+    const { jira, sync, of } = setup(listsJira());
     jira.add({
       assignee: 'me',
       status: '3',
-      updated: T - 7 * DAY + 10 * MINUTE,
+      updated: T - SYNC_DAYS * DAY + 10 * MINUTE,
     });
     await sync();
     expect(of('assigned')).toHaveLength(1);

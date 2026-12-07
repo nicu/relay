@@ -1,6 +1,5 @@
-// Settings › Data & privacy: the database, what's kept, clearing and reset.
+// Settings › Data & privacy: the database, downloading Jira's copies again, and reset.
 
-import { formatDays } from '../../format';
 import { settingRow } from '../../preferences';
 
 export const SETTINGS_ROWS = [
@@ -22,28 +21,17 @@ export const SETTINGS_ROWS = [
     section: 'data',
     group: 'data.storage',
     order: 20,
-    id: 'data.keepDays',
-    label: 'Keep history for',
+    id: 'data.downloadJiraAgain',
+    label: 'Download Jira data again',
     description:
-      'Done issues, activity, rule runs and unviewed images. Inbox items stay until you clear them.',
+      'Clears the copies of Jira here (issues, comments, images, worklogs, activity) and syncs the last 31 days again. Your Inbox marks, drafts, chats and rules stay.',
     control: {
-      type: 'select',
-      pref: 'keepDays',
-      options: [7, 14, 30, 90].map((n) => ({
-        label: formatDays(n),
-        value: n,
-      })),
+      type: 'danger',
+      label: 'Download again…',
+      command: 'settings.downloadJiraAgain',
+      confirm:
+        'Clear the copies of Jira data here and download them again? Issues older than 31 days come back with Fetch everything.',
     },
-  }),
-  settingRow({
-    section: 'data',
-    group: 'data.storage',
-    order: 40,
-    id: 'data.clearData',
-    label: 'Clear data',
-    description:
-      'Pick what to clear: copies of Jira data download again; your own data is gone.',
-    control: { type: 'clear-data' },
   }),
   settingRow({
     section: 'data',

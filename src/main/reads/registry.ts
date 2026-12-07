@@ -3,6 +3,7 @@
 // answering only WORKER_QUERIES. What only main knows (preferences) comes
 // as the context main sends; the rest is read from SQLite, as main reads it.
 
+import { SYNC_WINDOW } from '../../shared/settings';
 import {
   isWorkerQuery,
   WORKER_QUERIES,
@@ -26,11 +27,11 @@ import { waitingMarkers } from '../sync/outbox-status';
 
 /** What only main knows, sent whenever it changes. */
 export interface ReadContext {
-  /** "Keep history for", in ms. */
+  /** How far back an issue's Jira events are kept (`SYNC_WINDOW`), in ms. */
   keepFor: number;
 }
 
-export const DEFAULT_READ_CONTEXT: ReadContext = { keepFor: 30 * 86_400_000 };
+export const DEFAULT_READ_CONTEXT: ReadContext = { keepFor: SYNC_WINDOW };
 
 /** A dependency only main's own registry has: never called here. */
 const mainOnly = (name: string) => () => {
@@ -90,8 +91,6 @@ export function createWorkerQueries(
     keepFor: () => context().keepFor,
     me: () => settings.get('jira.account')?.id ?? null,
     about: { version: '', buildDate: '', dbFile: '' },
-    attachmentCache: mainOnly('attachmentCache'),
-    clearSizes: mainOnly('clearSizes'),
   });
   // Besides main's core registry, the reads both registries compose.
   const all = {

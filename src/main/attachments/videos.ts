@@ -8,7 +8,11 @@ import {
   type FileHandle,
 } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { MAX_VIDEO_BYTES, type VideoType } from '../../shared/attachments';
+import {
+  ATTACHMENT_CACHE_MB,
+  MAX_VIDEO_BYTES,
+  type VideoType,
+} from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
 import { fetchAttachmentRange } from '../jira/attachments';
 import { takeBody } from '../jira/requests';
@@ -194,11 +198,7 @@ type VideoRequests = ReturnType<typeof createVideoRequests>;
  * Nothing but a video we play, by its bytes, is ever kept.
  */
 function createVideoDownloads(
-  {
-    prefs,
-    cache,
-    reads,
-  }: Pick<FileSources, 'prefs' | 'reads'> & { cache: AttachmentCache },
+  { cache, reads }: Pick<FileSources, 'reads'> & { cache: AttachmentCache },
   { downloadTo }: Pick<VideoRequests, 'downloadTo'>,
 ) {
   // One download per video at a time, however many requests ask for it.
@@ -231,9 +231,8 @@ function createVideoDownloads(
     if (found) return Promise.resolve(found);
     const pending = videos.get(id);
     if (pending) return pending;
-    const { cacheAttachments, attachmentsMaxMB } = prefs();
     const file =
-      cacheAttachments && size <= (attachmentsMaxMB * MB) / 2
+      size <= (ATTACHMENT_CACHE_MB * MB) / 2
         ? cache.fileOf(id, 'full')
         : cache.tempFile(id);
     const part = file + PART;

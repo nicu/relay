@@ -4,7 +4,6 @@ import { usePlatform } from '../hooks/usePlatform';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import {
-  CLEAR_DATA_CONFIRM,
   dangerConfirm,
   describedWith,
   detailText,
@@ -80,25 +79,6 @@ export function SettingsDangerRowContainer(props: SettingsRowOf<'danger'>) {
             label: control.label,
             danger: true,
             onClick: () => onConfirm(dangerConfirm(row.label, control)),
-          },
-        ]}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-/** Clear data…: its checklist, then `settings.clearData`. */
-export function SettingsClearDataRowContainer(
-  props: SettingsRowOf<'clear-data'>,
-) {
-  return (
-    <SettingsRowPresenter {...props}>
-      <SettingsActionsPresenter
-        actions={[
-          {
-            label: 'Clear data…',
-            danger: true,
-            onClick: () => props.onConfirm(CLEAR_DATA_CONFIRM),
           },
         ]}
       />

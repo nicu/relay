@@ -1,4 +1,5 @@
 import { topics } from '../../../shared/data/topics';
+import { SYNC_DAYS } from '../../../shared/settings';
 import { shownProjectKeys } from '../../../shared/projects';
 import type { IssueListView } from '../../../shared/data/queries';
 import type { KeptList } from '../../../shared/list-membership';
@@ -38,7 +39,6 @@ interface Kept {
 export function registerListTopics(deps: TopicDeps) {
   const { sync, stores, issues, db, cache, settings, syncState } = deps;
   const changes = createListChanges(deps);
-  const keepDays = () => stores.get('app.preferences').keepDays;
 
   const register = (list: KeptList, kept: Kept) => {
     const topic = topics.list(list);
@@ -49,7 +49,6 @@ export function registerListTopics(deps: TopicDeps) {
       await deps.site.loadFields(client);
       const fields = deps.site.extraIssueFields();
       const projects = stores.get('jira.projects');
-      const days = keepDays();
       const scope = `${kept.scope()}|${fields.join()}`;
       const cursor = syncState.cursor(topic);
       const passes = readPasses(cursor);
@@ -73,7 +72,7 @@ export function registerListTopics(deps: TopicDeps) {
           {
             me,
             projects: new Set(projects),
-            keepDays: days,
+            keepDays: SYNC_DAYS,
             epicTypes: new Set(cache.last<string[]>(EPIC_TYPES)),
             now: began,
           },
@@ -95,8 +94,8 @@ export function registerListTopics(deps: TopicDeps) {
   };
 
   register('assigned', {
-    scope: () => String(keepDays()),
-    read: (client, fields) => fetchAssignedIssues(client, keepDays(), fields),
+    scope: () => String(SYNC_DAYS),
+    read: (client, fields) => fetchAssignedIssues(client, SYNC_DAYS, fields),
     store: (rows) =>
       // My work is part of the involved set, whichever list syncs first.
       transaction(db, () => {

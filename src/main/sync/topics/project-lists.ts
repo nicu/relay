@@ -1,4 +1,5 @@
 import { projectDoneList, projectList } from '../../../shared/data/queries';
+import { SYNC_DAYS } from '../../../shared/settings';
 import { topics } from '../../../shared/data/topics';
 import { fetchProjectDone, fetchProjectIssues } from '../../jira';
 import type { TopicDeps } from '../deps';
@@ -28,7 +29,7 @@ export function registerProjectTopics(
     'client' | 'issues' | 'site' | 'sync' | 'syncState' | 'stores' | 'cache'
   >,
 ) {
-  const { issues, site, sync, syncState, stores, cache } = deps;
+  const { issues, site, sync, syncState, cache } = deps;
   /** How many done issues each project's last read of them brought. */
   const doneId = (key: string) => `done:${key}`;
   const doneDue = (key: string) => {
@@ -47,12 +48,7 @@ export function registerProjectTopics(
       await site.loadFields(client);
       const extra = site.extraIssueFields();
       const [rows, done] = await Promise.all([
-        fetchProjectIssues(
-          client,
-          key,
-          stores.get('app.preferences').keepDays,
-          extra,
-        ),
+        fetchProjectIssues(client, key, SYNC_DAYS, extra),
         forced || doneDue(key) ? fetchProjectDone(client, key, extra) : null,
       ]);
       if (stale()) return;

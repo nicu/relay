@@ -9,8 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PREFERENCES } from '../../../shared/settings';
-import { createAttachmentCache, MB, PRUNE_DELAY } from '../cache';
+import { createAttachmentCache, PRUNE_DELAY } from '../cache';
 
 vi.mock('electron', () => {
   throw new Error('The attachment cache must not import electron.');
@@ -26,9 +25,8 @@ afterEach(() => {
 });
 
 function setup() {
-  const prefs = { ...DEFAULT_PREFERENCES };
   const changed = vi.fn();
-  const cache = createAttachmentCache({ dir, prefs: () => prefs, changed });
+  const cache = createAttachmentCache({ dir, changed });
   const put = (id: string, bytes: number, viewedDaysAgo = 0) => {
     const file = cache.fileOf(id, 'full');
     writeFileSync(file, new Uint8Array(bytes));
@@ -36,7 +34,7 @@ function setup() {
     utimesSync(file, at, at);
     return file;
   };
-  return { cache, prefs, changed, put };
+  return { cache, changed, put };
 }
 
 describe('the attachment cache', () => {
@@ -71,32 +69,13 @@ describe('the attachment cache', () => {
     expect(existsSync(large)).toBe(false);
   });
 
-  it('prunes what’s past the keep window', () => {
-    const { cache, put, prefs } = setup();
-    prefs.keepDays = 7;
-    const recent = put('1', 10, 1);
-    const old = put('2', 10, 8);
+  it('prunes what wasn’t viewed for 30 days', () => {
+    const { cache, put } = setup();
+    const recent = put('1', 10, 29);
+    const old = put('2', 10, 31);
     cache.pruneSafely();
     expect(existsSync(recent)).toBe(true);
     expect(existsSync(old)).toBe(false);
-  });
-
-  it('prunes the least recently viewed past the size limit', () => {
-    const { cache, put, prefs } = setup();
-    Object.assign(prefs, { attachmentsMaxMB: 1 });
-    const newest = put('1', 0.6 * MB, 1);
-    const older = put('2', 0.6 * MB, 2);
-    cache.pruneSafely();
-    expect(existsSync(newest)).toBe(true);
-    expect(existsSync(older)).toBe(false);
-  });
-
-  it('empties itself with caching off', () => {
-    const { cache, put, prefs } = setup();
-    const file = put('1', 10);
-    prefs.cacheAttachments = false;
-    cache.pruneSafely();
-    expect(existsSync(file)).toBe(false);
   });
 
   it('removes temporary videos unwatched for an hour', () => {

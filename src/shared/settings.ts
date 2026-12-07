@@ -25,8 +25,6 @@ import { APPEARANCE_PREFERENCES } from './features/appearance/preferences';
 import { APPEARANCE_ROWS } from './features/appearance/settings-rows';
 import { ASSISTANT_PREFERENCES } from './features/assistant/preferences';
 import { ASSISTANT_ROWS } from './features/assistant/settings-rows';
-import { ATTACHMENTS_PREFERENCES } from './features/attachments/preferences';
-import { ATTACHMENTS_ROWS } from './features/attachments/settings-rows';
 import { BROWSER_PREFERENCES } from './features/browser/preferences';
 import { CALENDAR_PREFERENCES } from './features/calendar/preferences';
 import { CALENDAR_ROWS } from './features/calendar/settings-rows';
@@ -39,7 +37,6 @@ import { PLAYBOOKS_PREFERENCES } from './features/playbooks/preferences';
 import { REPOSITORIES_PREFERENCES } from './features/repositories/preferences';
 import { REPOSITORIES_ROWS } from './features/repositories/settings-rows';
 import { RULES_PREFERENCES } from './features/rules/preferences';
-import { SETTINGS_PREFERENCES } from './features/settings/preferences';
 import { SETTINGS_ROWS } from './features/settings/settings-rows';
 import { SYNC_PREFERENCES } from './features/sync/preferences';
 import { SYNC_ROWS } from './features/sync/settings-rows';
@@ -84,9 +81,7 @@ const PREFERENCE_DEFINITIONS = collect(
   ISSUES_PREFERENCES,
   INBOX_PREFERENCES,
   SYNC_PREFERENCES,
-  SETTINGS_PREFERENCES,
   RULES_PREFERENCES,
-  ATTACHMENTS_PREFERENCES,
   ACCESS_PREFERENCES,
   BROWSER_PREFERENCES,
   AGENTS_PREFERENCES,
@@ -119,9 +114,23 @@ export const commitEmailsOf = (prefs: Pick<Preferences, 'commitEmails'>) => [
   ),
 ];
 
-/** The keep window in ms: what's older is let go (never Inbox's items). */
-export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
-  prefs.keepDays * DAY_MS;
+/**
+ * How far back sync reads from Jira, in days: done issues for My work, the
+ * involved set and project pages, and Jira's events. What's stored stays
+ * after: issues are never deleted (only Download Jira data again clears
+ * them); Fetch everything reads further back.
+ */
+export const SYNC_DAYS = 31;
+
+/** `SYNC_DAYS` in ms. */
+export const SYNC_WINDOW = SYNC_DAYS * DAY_MS;
+
+/**
+ * When the app's own leftovers go: rule runs and their notifications, the
+ * error log, images never viewed, issues looked up in Jira (the issues
+ * themselves stay stored).
+ */
+export const CLEANUP_AFTER = 30 * DAY_MS;
 
 /** Today's behaviour: a fresh install changes nothing. */
 export const DEFAULT_PREFERENCES = Object.fromEntries(
@@ -297,8 +306,6 @@ export type SettingControl =
    * `tools`).
    */
   | { type: 'mcp-tools' }
-  /** The attachment cache: on or off, its limit, its size and clearing it. */
-  | { type: 'attachment-cache' }
   /** A whole number (e.g. a port). */
   | { type: 'number'; pref: PreferenceKey; min: number; max: number }
   | { type: 'text'; pref: PreferenceKey; placeholder?: string }
@@ -311,8 +318,6 @@ export type SettingControl =
       detail?: SettingDetail;
     }
   | { type: 'danger'; label: string; command: PlainCommandId; confirm: string }
-  /** Clear data…: a checklist of CLEAR_DATA, then `settings.clearData`. */
-  | { type: 'clear-data' }
   /**
    * One part of the Assistant's model (preference `assistant`, the
    * keychain's API key, `assistant.testConnection`).
@@ -564,7 +569,6 @@ const SETTING_ROWS: readonly PlacedSettingRow[] = [
   ...ACCESS_ROWS,
   ...AGENTS_ROWS,
   ...SETTINGS_ROWS,
-  ...ATTACHMENTS_ROWS,
 ];
 
 /** The layout with each group's rows, by `order`; a row whose group isn't laid out is a bug. */
@@ -811,10 +815,6 @@ export interface SettingsInfo {
   version: string;
   buildDate: string;
   dbSize: number;
-  /** Cached attachment images on disk. */
-  attachmentCache: { bytes: number; files: number };
-  /** What each Clear data choice would free, in bytes. */
-  clearSizes: Record<ClearDataTarget, number>;
   lastSync: number | null;
   issueCount: number;
   ruleCount: number;

@@ -277,6 +277,16 @@ test.describe('an issue', () => {
     expect(search.component).toBe(row.component);
   });
 
+  test('its priority is one pill on rows and cards', async ({ page }) => {
+    await ready(page);
+    await show(page, 'myWork');
+    const row = await look(page.getByTestId('issue-row-priority').first());
+    await page.getByTestId('view-mode-switch-board').click();
+    const card = await look(page.getByTestId('issue-card-priority').first());
+    await page.getByTestId('view-mode-switch-list').click();
+    expect(card.component).toBe(row.component);
+  });
+
   test('the panel beside a list is the same in every page', async ({
     page,
   }) => {

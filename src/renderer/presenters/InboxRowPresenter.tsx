@@ -1,5 +1,7 @@
+import type { StatusKind } from '../../shared/workflow';
 import {
   EntryRow,
+  StatusIcon,
   Text,
   ToneIcon,
   type IconName,
@@ -38,6 +40,8 @@ export interface InboxRowProps {
   keyLink?: IssueLinkActions & { href: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
+  /** Where its issue is now: its status icon before the key, Jira's name its label. */
+  status?: { kind: StatusKind; name: string };
   /** Turns keys inside the event text into quiet links. */
   linkFor?: LinkFor;
 }
@@ -61,6 +65,7 @@ export function InboxRowPresenter({
   onToggleCheck,
   keyLink,
   type,
+  status,
   linkFor,
 }: InboxRowProps) {
   return (
@@ -78,6 +83,13 @@ export function InboxRowPresenter({
       icon={<ToneIcon name={icon} tone={tone} size="row" />}
       title={
         <>
+          {status && (
+            <StatusIcon
+              testId="inbox-item-status"
+              kind={status.kind}
+              label={status.name}
+            />
+          )}
           <IssueKeyPresenter
             testId="inbox-item-key"
             issueKey={issueKey}

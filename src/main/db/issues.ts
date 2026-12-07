@@ -272,6 +272,12 @@ export interface IssueRepository {
    * SQLite so no payload is parsed.
    */
   fixVersions(keys: string[]): Map<string, string[]>;
+  /**
+   * Of these issues, those someone else changed (an Inbox event not by
+   * `me`) since the user last opened them in the app; never-opened ones
+   * aren't.
+   */
+  changedSinceSeen(keys: string[], me: string): Set<string>;
   /** Every fix version name stored issues carry, once each. */
   fixVersionNames(): string[];
   /**
@@ -412,6 +418,17 @@ export function createIssueRepository(
     `SELECT key, json_extract(raw, '$.fields."' || ? || '"') AS value FROM issues
       WHERE key IN (SELECT value FROM json_each(?)) AND json_valid(raw)
         AND json_type(raw, '$.fields."' || ? || '"') = 'text'`,
+  );
+  const selectChangedSinceSeen = db.prepare(
+    `SELECT s.key AS key
+       FROM issue_seen s
+       JOIN (
+         SELECT issue_key, MAX(at) AS at FROM inbox_events
+          WHERE issue_key IN (SELECT value FROM json_each(?))
+            AND (actor_id IS NULL OR actor_id <> ?)
+          GROUP BY issue_key
+       ) e ON e.issue_key = s.key
+      WHERE e.at > s.seen_at`,
   );
   const selectFixVersions = db.prepare(
     `SELECT s.key AS key, json_extract(v.value, '$.name') AS name
@@ -866,6 +883,14 @@ export function createIssueRepository(
         found.set(row.key, names);
       }
       return found;
+    },
+    changedSinceSeen(keys, me) {
+      if (keys.length === 0) return new Set();
+      return new Set(
+        rowsOf<{ key: string }>(
+          selectChangedSinceSeen.all(JSON.stringify(keys), me),
+        ).map((row) => row.key),
+      );
     },
     fixVersionNames() {
       return rowsOf<{ name: string }>(selectFixVersionNames.all())

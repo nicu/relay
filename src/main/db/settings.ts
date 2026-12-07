@@ -58,6 +58,11 @@ export interface SettingsMap {
   /** Each project's issue types for new issues, for the form offline. */
   'jira.issueTypes': Record<string, IssueTypeRef[]>;
   /**
+   * Who Jira assigns a project's new issues to when none is named (its lead,
+   * when its default assignee is the lead; else null), by project key.
+   */
+  'jira.defaultAssignees': Record<string, JiraAccount | null>;
+  /**
    * The site's custom fields (story points, sprint, start date, test
    * steps are found among them by name), read again once a day.
    */

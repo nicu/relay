@@ -2,6 +2,7 @@ import { isApiError } from 'jira.js';
 import { inKnownProject } from '../../shared/issue-key';
 import type { RichTextField } from '../../shared/rich-fields';
 import type { IssueLinkType } from '../../shared/data/models';
+import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueRepository } from '../db/issues';
 import type { Settings } from '../db/settings';
 import {
@@ -23,7 +24,7 @@ import {
   type VersionRef,
 } from '../jira/issue-edits';
 import { fetchLinkTypes } from '../jira/issue-links';
-import { fetchProjects } from '../jira/projects';
+import { fetchDefaultAssignee, fetchProjects } from '../jira/projects';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
 import { errorMessage } from '../../shared/errors';
 import { errorRefs, type ErrorRecorder } from '../errors/log';
@@ -345,6 +346,9 @@ function siteChoices(
 
   // The fix versions menu's choices: a project's unreleased versions as
   // last looked up (kept for offline), then any its stored issues have.
+  /** Who Jira gives a project's new issues to when none is named, as last read. */
+  const defaultAssignee = (projectKey: string): JiraAccount | null =>
+    settings.get('jira.defaultAssignees')?.[projectKey] ?? null;
   const versions = (projectKey: string): VersionRef[] => {
     const kept = settings.get('jira.versions')?.[projectKey] ?? [];
     const seen = new Set(kept.map((v) => v.versionId));
@@ -410,6 +414,7 @@ function siteChoices(
   return {
     sprints,
     versions,
+    defaultAssignee,
     /** Looks a project's versions up again (`jira.versions`, `jira.releasedVersions`). */
     readVersions,
     /** The site's priorities, as last looked up (kept for offline). */
@@ -437,7 +442,15 @@ function siteChoices(
     createOptions: async (asked?: string) => {
       const projects = issues.projectKeys();
       const projectKey = asked ?? projects[0] ?? null;
-      if (!projectKey) return { projects, projectKey, types: [], epics: [] };
+      if (!projectKey)
+        return {
+          projects,
+          projectKey,
+          types: [],
+          epics: [],
+          defaultAssignee: null,
+          versions: [],
+        };
       const kept = () => settings.get('jira.issueTypes')?.[projectKey];
       const jira = client();
       if (jira && online()) {
@@ -455,6 +468,29 @@ function siteChoices(
             },
           )
           .then(...settled(errors, `issue types of ${projectKey}`));
+        // Who Jira gives it to when none is named, read with its types.
+        await cache
+          .read(
+            `defaultAssignee:${projectKey}`,
+            {
+              window: DAY,
+              valid: () =>
+                settings.get('jira.defaultAssignees')?.[projectKey] !==
+                undefined,
+            },
+            async () => {
+              const assignee = await fetchDefaultAssignee(jira, projectKey);
+              stillIn(client, jira);
+              settings.set('jira.defaultAssignees', {
+                ...settings.get('jira.defaultAssignees'),
+                [projectKey]: assignee,
+              });
+            },
+          )
+          .then(...settled(errors, `default assignee of ${projectKey}`));
+        // The Release picker's versions: read when none are kept.
+        if (!settings.get('jira.versions')?.[projectKey])
+          await refreshVersions(projectKey);
       }
       let types: { id: string; name: string }[] =
         kept()?.filter((type) => !type.subtask) ?? [];
@@ -466,6 +502,11 @@ function siteChoices(
         projectKey,
         types: types.map(({ id, name }) => ({ id, name })),
         epics: issues.epicsOf(projectKey),
+        defaultAssignee: defaultAssignee(projectKey),
+        // The unreleased ones: what a new issue is planned for.
+        versions: (settings.get('jira.versions')?.[projectKey] ?? []).map(
+          (v) => ({ id: v.versionId, name: v.name }),
+        ),
       };
     },
 

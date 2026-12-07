@@ -2,6 +2,7 @@
 // the palette take from an item.
 
 import type { ClearedItem, InboxItem } from '../../shared/data/inbox';
+import { statusView } from '../../shared/workflow';
 import type { EpicTone } from '../../shared/workflow';
 import type { TreeNode } from '../../shared/tree';
 import { isIssueKey } from '../../shared/issue-key';
@@ -77,6 +78,8 @@ export function inboxRowView(item: InboxItem, now: number) {
   const row = itemRow(item, now);
   return {
     ...row,
+    // Where its issue is now, as every row draws a status.
+    status: item.issue ? statusView(item.issue.status) : undefined,
     icon,
     tone,
     unread: item.unread,

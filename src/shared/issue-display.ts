@@ -21,8 +21,12 @@ export type IssueGrouping =
   | 'epic'
   | 'project'
   | 'release'
+  /** Who has it, the busiest first, Unassigned last. */
+  | 'assignee'
+  /** Highest to lowest, No priority last. */
+  | 'priority'
   | 'none'
-  /** A standup's sections: the Activity page's Standup view only (`OWN_GROUPINGS`). */
+  /** A standup's sections: My work's Standup view only (`OWN_GROUPINGS`). */
   | 'standup'
   /** What to do next: My work only (`OWN_GROUPINGS`, `nextSections`). */
   | 'next'
@@ -83,6 +87,8 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'epic', label: 'Epic' },
   { value: 'project', label: 'Project' },
   { value: 'release', label: 'Release' },
+  { value: 'assignee', label: 'Assignee' },
+  { value: 'priority', label: 'Priority' },
   { value: 'none', label: 'None' },
   { value: 'standup', label: 'Standup' },
   { value: 'next', label: 'Next' },
@@ -100,15 +106,23 @@ export const OWN_GROUPINGS: readonly IssueGrouping[] = [
   'readiness',
 ];
 
+/**
+ * Groupings only a view whose issues are anyone's offers (a project's, an
+ * epic's, a release's page: `withPeople`); My work's are all yours.
+ */
+export const PEOPLE_GROUPINGS: readonly IssueGrouping[] = ['assignee'];
+
 /** The groupings a view offers by default. */
 export const SHARED_GROUPINGS: readonly IssueGrouping[] = ISSUE_GROUPINGS.map(
   (g) => g.value,
-).filter((g) => !OWN_GROUPINGS.includes(g));
+).filter((g) => !OWN_GROUPINGS.includes(g) && !PEOPLE_GROUPINGS.includes(g));
 
 /** An epic's page: no Epic grouping, as every issue there shares it. */
 export const EPIC_GROUPINGS: readonly IssueGrouping[] = [
   'status',
   'statusGroup',
+  'assignee',
+  'priority',
   'none',
 ];
 

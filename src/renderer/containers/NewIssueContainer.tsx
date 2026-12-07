@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Person } from '../../shared/data/models';
+import { LABELS_FIELD, typedLabels } from '../../shared/field-choices';
 import { bindingLabel } from '../../shared/keymap';
 import { defaultIssueType, newIssueKey } from '../../shared/new-issue';
 import {
@@ -9,10 +11,15 @@ import {
 } from '../../shared/rich-text';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
-import { useMenuButton } from '../hooks/useContextMenu';
+import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
+import { note } from '../hooks/fieldMenus/fieldMenu';
 import { issueMenuEntry } from '../hooks/useIssueCandidates';
 import { useMentions } from '../hooks/useMentions';
+import { usePeopleMenu } from '../hooks/usePeopleMenu';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
+import { priorityLevel } from '../../shared/workflow';
+import { dotLead, personLead } from '../view-models/menuLeads';
 import { NewIssuePresenter } from '../presenters/NewIssuePresenter';
 import { RichTextEditor } from '../primitives';
 import type { NewIssueRequest } from '../view-models/dialogRequests';
@@ -22,7 +29,12 @@ interface Options {
   projectKey: string | null;
   types: { id: string; name: string }[];
   epics: { key: string; summary: string }[];
+  defaultAssignee: Person | null;
+  versions: { id: string; name: string }[];
 }
+
+/** Whoever Jira gives the project's new issues to, someone, or nobody. */
+type AssigneeChoice = 'automatic' | Person | null;
 
 /**
  * New issue (`issues.create`, ⌘N): created at once under a temporary key,
@@ -48,11 +60,26 @@ export function NewIssueContainer({
   const [description, setDescription] = useState<RichNode>(() =>
     adfToEditor(null),
   );
-  const [assignToMe, setAssignToMe] = useState(true);
+  const [assignee, setAssignee] = useState<AssigneeChoice>('automatic');
+  const [priority, setPriority] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  const [labels, setLabels] = useState<string[]>([]);
+  const [versionIds, setVersionIds] = useState<string[]>([]);
   const [error, setError] = useState<string | undefined>();
   const projectMenu = useMenuButton();
   const typeMenu = useMenuButton();
   const epicMenu = useMenuButton();
+  const assigneeMenu = useMenuButton();
+  const priorityMenu = useMenuButton();
+  const labelsMenu = useMenuButton();
+  const releaseMenu = useMenuButton();
+  const peopleMenu = usePeopleMenu();
+  const connection = useStore('jira.connection');
+  const me = connection?.status === 'connected' ? connection.account : null;
+  // The checklists' rows read what's picked now, while their menu is open.
+  const picked = useRef({ labels, versionIds });
+  picked.current = { labels, versionIds };
 
   // The project's types and epics (types from Jira when it's reachable).
   useEffect(() => {
@@ -68,6 +95,10 @@ export function NewIssueContainer({
       );
       setEpicKey((was) =>
         was && next.epics.some((epic) => epic.key === was) ? was : null,
+      );
+      // Versions are the project's own.
+      setVersionIds((was) =>
+        was.filter((id) => next.versions.some((v) => v.id === id)),
       );
     });
     return () => {
@@ -106,13 +137,122 @@ export function NewIssueContainer({
             type,
             summary,
             description: isEmptyAdf(adf) ? null : adf,
-            assignToMe,
+            assignee,
             epicKey,
+            ...(priority ? { priorityId: priority.id } : {}),
+            ...(labels.length > 0 ? { labels } : {}),
+            ...(versionIds.length > 0 ? { fixVersionIds: versionIds } : {}),
           })
           .then(() => key);
       })
       .then((key) => void runCommand('issues.open', { key }));
   };
+
+  const defaultName = options?.defaultAssignee?.name;
+  const automaticLabel = defaultName
+    ? `Automatic · ${defaultName}`
+    : 'Automatic';
+  const personLabel = (person: { id: string; name: string }) =>
+    person.id === me?.id ? `${person.name} (you)` : person.name;
+  const assigneeValue =
+    assignee === 'automatic'
+      ? automaticLabel
+      : assignee === null
+        ? 'Unassigned'
+        : personLabel(assignee);
+  const openAssignee = async () => {
+    const people = await peopleMenu({
+      label: 'Assign the new issue to',
+      current: assignee === 'automatic' ? undefined : (assignee?.id ?? null),
+      nobody: 'Unassigned',
+      pick: setAssignee,
+    });
+    void assigneeMenu.show(
+      [
+        {
+          label: automaticLabel,
+          meta: 'Jira decides',
+          lead: personLead(options?.defaultAssignee ?? { name: 'Automatic' }, {
+            empty: !options?.defaultAssignee,
+          }),
+          checked: assignee === 'automatic',
+          run: () => setAssignee('automatic'),
+        },
+        { separator: true },
+        ...people.entries,
+      ],
+      people.options,
+    );
+  };
+  const openPriority = async () => {
+    const choices = (await runCommand('issues.priorities', undefined)) ?? [];
+    void priorityMenu.show(
+      [
+        ...choices.map((choice) => {
+          const level = priorityLevel(choice.name);
+          return {
+            label: choice.name,
+            lead: level ? dotLead({ priority: level }) : undefined,
+            checked: choice.id === priority?.id,
+            run: () => setPriority(choice),
+          };
+        }),
+        { separator: true },
+        {
+          label: 'Jira’s default',
+          checked: priority === null,
+          run: () => setPriority(null),
+        },
+      ],
+      { label: 'Priority of the new issue' },
+    );
+  };
+  const toggleLabel = (label: string) =>
+    setLabels((was) =>
+      was.includes(label)
+        ? was.filter((one) => one !== label)
+        : [...was, label],
+    );
+  const labelRows = (): MenuEntry[] =>
+    picked.current.labels.length > 0
+      ? picked.current.labels.map((label) => ({
+          label,
+          checked: true,
+          toggle: () => toggleLabel(label),
+          run: () => toggleLabel(label),
+        }))
+      : [note('No labels: type one to add it')];
+  const openLabels = () =>
+    void labelsMenu.show(labelRows(), {
+      label: 'Labels of the new issue',
+      field: LABELS_FIELD,
+      find: async (query) => {
+        const added = typedLabels(query, picked.current.labels);
+        return added.length > 0
+          ? [
+              {
+                label: `Add ${added.join(', ')}`,
+                run: () => setLabels((was) => [...was, ...added]),
+              },
+            ]
+          : [note('It has that label')];
+      },
+      live: async () => labelRows(),
+    });
+  const toggleVersion = (id: string) =>
+    setVersionIds((was) =>
+      was.includes(id) ? was.filter((one) => one !== id) : [...was, id],
+    );
+  const versionRows = () =>
+    (options?.versions ?? []).map((version) => ({
+      label: version.name,
+      checked: picked.current.versionIds.includes(version.id),
+      toggle: () => toggleVersion(version.id),
+      run: () => toggleVersion(version.id),
+    }));
+  const versionNames = (options?.versions ?? [])
+    .filter((version) => versionIds.includes(version.id))
+    .map((version) => version.name);
 
   return (
     <NewIssuePresenter
@@ -170,6 +310,43 @@ export function NewIssueContainer({
             }
           : undefined
       }
+      assignee={{
+        label: 'Assignee',
+        value: assigneeValue,
+        open: assigneeMenu.open,
+        buttonRef: assigneeMenu.buttonRef,
+        onOpen: () => void openAssignee(),
+      }}
+      priority={{
+        label: 'Priority',
+        value: priority?.name ?? 'Priority',
+        open: priorityMenu.open,
+        buttonRef: priorityMenu.buttonRef,
+        onOpen: () => void openPriority(),
+      }}
+      labels={{
+        label: 'Labels',
+        value: labels.length > 0 ? labels.join(', ') : 'Labels',
+        open: labelsMenu.open,
+        buttonRef: labelsMenu.buttonRef,
+        onOpen: openLabels,
+      }}
+      release={
+        options && options.versions.length > 0
+          ? {
+              label: 'Release',
+              value:
+                versionNames.length > 0 ? versionNames.join(', ') : 'Release',
+              open: releaseMenu.open,
+              buttonRef: releaseMenu.buttonRef,
+              onOpen: () =>
+                void releaseMenu.show(versionRows(), {
+                  label: 'Release of the new issue',
+                  live: async () => versionRows(),
+                }),
+            }
+          : undefined
+      }
       summary={summary}
       description={
         <RichTextEditor
@@ -181,7 +358,6 @@ export function NewIssueContainer({
           {...mentions}
         />
       }
-      assignToMe={assignToMe}
       error={error}
       createShortcut={bindingLabel('Mod+Enter', platform)}
       draftShortcut={bindingLabel('Mod+Shift+Enter', platform)}
@@ -190,7 +366,6 @@ export function NewIssueContainer({
         setError(undefined);
         setSummary(next);
       }}
-      onAssignToMe={setAssignToMe}
       onCreate={() => submit()}
       onDraft={() => submit(true)}
       onCancel={onClose}

@@ -15,6 +15,7 @@ export interface NewIssueFields {
   typeId: string;
   summary: string;
   description?: AdfDoc | null;
+  /** Someone; `null` nobody; absent: whoever Jira gives new issues to. */
   assigneeId?: string | null;
   /** The epic it goes in (`parent`). */
   epicKey?: string | null;
@@ -34,7 +35,9 @@ export async function createIssue(
       ...(fields.description ? { description: fields.description } : {}),
       ...(fields.assigneeId
         ? { assignee: { accountId: fields.assigneeId } }
-        : {}),
+        : fields.assigneeId === null
+          ? { assignee: null }
+          : {}),
       ...(fields.epicKey ? { parent: { key: fields.epicKey } } : {}),
       ...fields.fields,
     },

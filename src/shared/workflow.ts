@@ -441,6 +441,10 @@ export type GroupMarker =
   /** A status's group: its status icon (a status always shows as its icon). */
   | { kind: 'status'; status: StatusKind }
   | { kind: 'swatch'; tone: EpicTone }
+  /** A priority's group: its dot (a custom priority's is plain). */
+  | { kind: 'priority'; level?: PriorityLevel }
+  /** A person's group: their avatar (Unassigned's empty). */
+  | { kind: 'person'; name: string; avatarUrl?: string; empty?: boolean }
   | ({ kind: 'release' } & ReleasePlace);
 
 export interface IssueGroup<T extends Issue = Issue> {
@@ -497,6 +501,36 @@ function groupByRef<T extends Issue>(
     });
   }
   return sorted;
+}
+
+/**
+ * One group per priority, Jira's levels highest first, then custom ones by
+ * name, No priority last; each with its dot.
+ */
+function groupByPriority<T extends Issue>(
+  issues: readonly T[],
+): IssueGroup<T>[] {
+  const groups = groupByRef(
+    issues,
+    'priority',
+    (issue) =>
+      issue.priority
+        ? {
+            key: issue.priority.toLowerCase(),
+            summary: issue.priority,
+            marker: { kind: 'priority', level: priorityLevel(issue.priority) },
+          }
+        : undefined,
+    'No priority',
+  );
+  const rank = (group: IssueGroup<T>) => {
+    if (group.id === 'priority:none') return PRIORITY_LEVELS.length + 1;
+    const level = priorityLevel(group.title);
+    return level ? PRIORITY_LEVELS.indexOf(level) : PRIORITY_LEVELS.length;
+  };
+  return groups.sort(
+    (a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title),
+  );
 }
 
 /**
@@ -677,6 +711,30 @@ export function groupIssues<T extends Issue>(
         'No project',
       );
     }
+    case 'assignee': {
+      const groups = groupByRef(
+        issues,
+        'assignee',
+        (issue) =>
+          issue.assignee && {
+            key: issue.assignee.id,
+            summary: issue.assignee.name,
+            marker: {
+              kind: 'person',
+              name: issue.assignee.name,
+              avatarUrl: issue.assignee.avatarUrl,
+            },
+          },
+        'Unassigned',
+      );
+      const none = groups.at(-1);
+      if (none?.id === 'assignee:none') {
+        none.marker = { kind: 'person', name: 'Unassigned', empty: true };
+      }
+      return groups;
+    }
+    case 'priority':
+      return groupByPriority(issues);
     case 'none':
     // A view's own groups (Standup's, My work's Next, a release's
     // Readiness) are the view's to make; without it, one.

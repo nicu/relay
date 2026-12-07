@@ -249,3 +249,30 @@ describe("a list's entries and size", () => {
     expect(issues.count('drafts')).toBe(0);
   });
 });
+
+describe('what changed since it was opened', () => {
+  it('is what someone else did after the last look, never an unopened issue', () => {
+    const db = testDatabase();
+    const issues = createIssueRepository(db);
+    issues.replaceList('assigned', [row('NW-1'), row('NW-2'), row('NW-3')]);
+    const event = (id: string, key: string, actor: string, at: number) =>
+      db
+        .prepare(
+          `INSERT INTO inbox_events (id, issue_key, type, actor_id, at, payload)
+           VALUES (?, ?, 'comment', ?, ?, '{}')`,
+        )
+        .run(id, key, actor, at);
+    issues.markSeen('NW-1', 100);
+    issues.markSeen('NW-2', 100);
+    event('a', 'NW-1', 'ana', 150);
+    // Only the user's own change since the look.
+    event('b', 'NW-2', 'me', 150);
+    event('c', 'NW-2', 'ana', 50);
+    // Never opened: nothing to compare with.
+    event('d', 'NW-3', 'ana', 150);
+    expect([
+      ...issues.changedSinceSeen(['NW-1', 'NW-2', 'NW-3'], 'me'),
+    ]).toEqual(['NW-1']);
+    expect(issues.changedSinceSeen([], 'me').size).toBe(0);
+  });
+});

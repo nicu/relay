@@ -8,6 +8,7 @@ import {
 import {
   releaseGroupOpen,
   blockingView,
+  dueView,
   issueRowBase,
   relatedView,
   quietGroup,
@@ -249,5 +250,35 @@ describe('releaseGroupOpen', () => {
     expect(
       releaseGroupOpen({ id: 'status:todo', title: 'To Do' }, open),
     ).toEqual({});
+  });
+});
+
+describe("a row's priority, due date and changed dot", () => {
+  const now = new Date(2026, 11, 7, 10).getTime();
+
+  it('says when it is due, late once past and not done', () => {
+    expect(dueView('2026-12-11', false, now)).toEqual({
+      label: 'Due Fri 11',
+      late: false,
+    });
+    expect(dueView('2026-12-03', false, now)).toEqual({
+      label: 'Due Thu 3',
+      late: true,
+    });
+    expect(dueView('2026-12-03', true, now)?.late).toBe(false);
+    expect(dueView('2027-01-04', false, now)?.label).toBe('Due Mon 4 Jan 2027');
+    expect(dueView(undefined, false, now)).toBeUndefined();
+  });
+
+  it('carries any priority, and the dot only when someone else changed it', () => {
+    const item = toViewItem(
+      MockIssue({ priority: 'Medium', changedSinceSeen: true }),
+      now,
+    );
+    expect(item.priority).toEqual({ name: 'Medium', level: 'medium' });
+    expect(item.changed).toBe(true);
+    const plain = toViewItem(MockIssue({ priority: 'P1' }), now);
+    expect(plain.priority).toEqual({ name: 'P1', level: undefined });
+    expect(plain.changed).toBeUndefined();
   });
 });

@@ -378,6 +378,10 @@ export function createQueries(deps: {
         : new Map<string, string>();
       // Its fix versions, for the Release filter.
       const versions = issues.fixVersions(keys);
+      // Changed by someone else since it was last opened: a dot on its row.
+      const changed = me
+        ? issues.changedSinceSeen(keys, me)
+        : new Set<string>();
       return {
         data: withPending(
           list.map((issue) => {
@@ -391,6 +395,7 @@ export function createQueries(deps: {
               ...(pullRequest ? { pullRequest } : {}),
               ...(startDate ? { startDate } : {}),
               ...(fixVersions?.length ? { fixVersions } : {}),
+              ...(changed.has(issue.key) ? { changedSinceSeen: true } : {}),
             };
           }),
         ),

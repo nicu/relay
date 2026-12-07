@@ -67,3 +67,10 @@
   align-items: center;
   gap: var(--sp-2);
 }
+
+/* Changed since it was opened: a dot after the title, centred on its line. */
+.changed {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+}

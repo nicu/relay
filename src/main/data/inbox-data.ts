@@ -395,6 +395,7 @@ function allMutations(
       files,
       priorities: data.priorities,
       linkTypes: data.linkTypes,
+      defaultAssignee: data.defaultAssignee,
       // The project's first To do status, else Jira's usual first.
       firstStatus: (projectKey) =>
         statuses.firstNew(projectKey) ?? {

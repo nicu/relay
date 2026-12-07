@@ -267,7 +267,29 @@ export const ISSUE_MUTATIONS = {
       summary: z.string(),
       description: richText.nullable().optional(),
       assignToMe: z.boolean().optional(),
+      /**
+       * Who has it: someone, `null` for nobody, or `automatic` (the default)
+       * for whoever Jira gives the project's new issues to (its lead, a
+       * component's, an Automation rule's), shown as the project's default
+       * until Jira says. `assignToMe` wins over it.
+       */
+      assignee: z
+        .union([
+          z.literal('automatic'),
+          z.null(),
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            avatarUrl: z.string().optional(),
+          }),
+        ])
+        .optional(),
       epicKey: key.nullable().optional(),
+      /** Its priority, by the site's priority id. */
+      priorityId: z.string().optional(),
+      labels: z.array(z.string()).optional(),
+      /** Its fix versions, by the project's version ids. */
+      fixVersionIds: z.array(z.string()).optional(),
     }),
   }),
   /**

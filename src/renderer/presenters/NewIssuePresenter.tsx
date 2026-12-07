@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { Button, Checkbox, Dialog, Text, TextField } from '../primitives';
+import { Button, Dialog, Text, TextField } from '../primitives';
 import styles from './NewIssuePresenter.module.css';
 
 /** One of the form's pickers: what it shows, and its menu button. */
@@ -12,23 +12,25 @@ export interface NewIssuePick {
 }
 
 /**
- * New issue: project, type and epic pickers, the title, the description
- * (a rich text editor) and "Assign to me"; Create saves (⌘↵ in any field),
- * Save as draft keeps it here until it's published (⇧⌘↵).
+ * New issue: project, type, epic, assignee, priority, labels and release
+ * pickers, the title and the description (a rich text editor); Create saves
+ * (⌘↵ in any field), Save as draft keeps it here until it's published (⇧⌘↵).
  */
 export function NewIssuePresenter({
   project,
   type,
   epic,
+  assignee,
+  priority,
+  labels,
+  release,
   summary,
   description,
-  assignToMe,
   error,
   createShortcut,
   draftShortcut,
   canCreate,
   onSummary,
-  onAssignToMe,
   onCreate,
   onDraft,
   onCancel,
@@ -37,16 +39,19 @@ export function NewIssuePresenter({
   type: NewIssuePick;
   /** Absent when the project has no epics the app knows. */
   epic?: NewIssuePick;
+  assignee: NewIssuePick;
+  priority: NewIssuePick;
+  labels: NewIssuePick;
+  /** Absent when the project has no unreleased versions the app knows. */
+  release?: NewIssuePick;
   summary: string;
   /** A `RichTextEditor`. */
   description: ReactNode;
-  assignToMe: boolean;
   error?: string;
   createShortcut?: string;
   draftShortcut?: string;
   canCreate: boolean;
   onSummary: (summary: string) => void;
-  onAssignToMe: (assign: boolean) => void;
   onCreate: () => void;
   /** Save as draft: made here, in Jira only once published. */
   onDraft: () => void;
@@ -72,15 +77,6 @@ export function NewIssuePresenter({
       onDismiss={onCancel}
       footer={
         <>
-          <span className={styles.start}>
-            <Checkbox
-              testId="new-issue-assign-to-me"
-              checked={assignToMe}
-              onChange={onAssignToMe}
-            >
-              Assign to me
-            </Checkbox>
-          </span>
           <Button testId="new-issue-cancel" variant="flat" onClick={onCancel}>
             Cancel
           </Button>
@@ -118,6 +114,10 @@ export function NewIssuePresenter({
           {pick(project, 'new-issue-project')}
           {pick(type, 'new-issue-type')}
           {epic && pick(epic, 'new-issue-epic')}
+          {pick(assignee, 'new-issue-assignee')}
+          {pick(priority, 'new-issue-priority')}
+          {pick(labels, 'new-issue-labels')}
+          {release && pick(release, 'new-issue-release')}
         </div>
         <TextField
           testId="new-issue-summary"

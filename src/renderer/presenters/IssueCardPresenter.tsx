@@ -10,12 +10,14 @@ import {
   Tile,
 } from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
+import { IssueDateAndPriorityPresenter } from './IssueDateAndPriorityPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
 
 /**
  * One issue as a board card: status and key (a Blocked mark at the end), title,
- * then its pill (a standup's `Worked on`), epic, points, age and assignee.
+ * then its pill (a standup's `Worked on`), epic, points, due date, priority,
+ * age and assignee.
  */
 export function IssueCardPresenter({
   issueKey,
@@ -30,6 +32,8 @@ export function IssueCardPresenter({
   keyLink,
   type,
   points,
+  due,
+  priority,
   assignee,
   statusMark,
   assigneeMark,
@@ -94,7 +98,14 @@ export function IssueCardPresenter({
       <Text testId="issue-card-title" variant="cardTitle">
         {title}
       </Text>
-      {(tag || epic || age || points || assignee || assigneeMark) && (
+      {(tag ||
+        epic ||
+        age ||
+        points ||
+        due ||
+        priority ||
+        assignee ||
+        assigneeMark) && (
         <span className={styles.bottom}>
           {tag && (
             <span className={styles.shrinks} title={tag.title ?? tag.label}>
@@ -127,6 +138,11 @@ export function IssueCardPresenter({
               {points}
             </Chip>
           )}
+          <IssueDateAndPriorityPresenter
+            due={due}
+            priority={priority}
+            testIdPrefix="issue-card"
+          />
           {(age || assignee || assigneeMark) && (
             <span className={styles.age}>
               {age && (

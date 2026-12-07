@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 import type { Face } from '../../shared/data/models';
-import type { EpicTone, StatusKind } from '../../shared/workflow';
+import type {
+  EpicTone,
+  PriorityLevel,
+  StatusKind,
+} from '../../shared/workflow';
 import {
   Avatar,
   Chip,
@@ -16,6 +20,7 @@ import {
   ToneIcon,
 } from '../primitives';
 import type { IssueRowTag, IssueTypeView } from '../view-models/issueRow';
+import { IssueDateAndPriorityPresenter } from './IssueDateAndPriorityPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueRowPresenter.module.css';
 
@@ -54,11 +59,18 @@ export interface IssueSummaryProps {
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it: `✦ 2` before its age. */
   suggested?: number;
+  /** Its priority, as the issue's chips draw it (a dot for Jira's own). */
+  priority?: { name: string; level?: PriorityLevel };
+  /** Its due date (`Due Fri 12`); a red dot once `late`. */
+  due?: { label: string; late: boolean };
+  /** Someone else changed it since it was last opened: a dot after its title. */
+  changed?: boolean;
 }
 
 /**
- * One issue as a list row: status, key, title, parent, Blocked, then the
- * epic, PR, points, assignee and age it has.
+ * One issue as a list row: status, key, title, parent, a dot when it
+ * changed since it was opened, Blocked, then the epic, PR, points, due
+ * date, priority, assignee and age it has.
  */
 export function IssueRowPresenter({
   issueKey,
@@ -82,6 +94,9 @@ export function IssueRowPresenter({
   blocking,
   tag,
   suggested,
+  priority,
+  due,
+  changed,
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -112,6 +127,15 @@ export function IssueRowPresenter({
           <Text testId="issue-row-parent" variant="count">
             › {parentKey}
           </Text>
+        )}
+        {changed && (
+          <span
+            className={styles.changed}
+            title="Changed since you last opened it"
+            data-testid="issue-row-changed"
+          >
+            <Dot tone="sel" />
+          </span>
         )}
       </span>
       {blocked && (
@@ -159,6 +183,11 @@ export function IssueRowPresenter({
           {points}
         </Chip>
       )}
+      <IssueDateAndPriorityPresenter
+        due={due}
+        priority={priority}
+        testIdPrefix="issue-row"
+      />
       {assigneeMark && (
         <SyncMark testId="issue-row-assignee-mark" {...assigneeMark} />
       )}

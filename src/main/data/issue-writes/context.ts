@@ -37,6 +37,8 @@ export interface IssueMutationDeps {
   statusOf: (key: string, statusId: string) => IssueStatus | null;
   /** A project's first status (its first To do), for an issue just created. */
   firstStatus: (projectKey: string) => IssueStatus;
+  /** Who Jira gives a project's new issues to when none is named, as last read. */
+  defaultAssignee?: (projectKey: string) => JiraAccount | null;
   /** The site's priorities (the priority field's choices). */
   priorities: () => PriorityRef[];
   /** The site's issue link types, as last read. */

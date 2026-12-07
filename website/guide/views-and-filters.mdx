@@ -13,7 +13,7 @@ Each view keeps its layout, grouping and sorting as you last set them, also afte
 
 ## The list
 
-The list groups your issues by **status**, in workflow order: To Do, then In Progress, In Review and Done, each with its count. Each row shows the issue's status, type, key and summary, its epic, and when it last changed. A group folds with the arrow beside its name. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
+The list groups your issues by **status**, in workflow order: To Do, then In Progress, In Review and Done, each with its count. Each row shows the issue's status, type, key and summary, its epic, its priority, its due date (red once late), and when it last changed. A dot after the title means someone else changed it since you last opened it. Board cards show the priority and due date too. A group folds with the arrow beside its name. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
 
 Click a row, or move to it with ↑ ↓, and the issue opens in the **right panel**: its status, assignee, priority and epic, its description, and its comments, activity and worklogs, where you can work on it without leaving the list.
 
@@ -50,7 +50,7 @@ While you drag, the columns the issue can't move to are dimmed. A move is saved 
   alt="The View menu open on Grouping: Status (checked), Status Group, Epic, Project and None."
 />
 
-- **Grouping**: **Status** (a group or column per Jira status), **Status Group** (To do, In progress, Blocked, In review and Done, each holding the statuses that belong to it), **Epic**, **Project**, or **None**. Triage starts grouped by project when its issues span several projects.
+- **Grouping**: **Status** (a group or column per Jira status), **Status Group** (To do, In progress, Blocked, In review and Done, each holding the statuses that belong to it), **Epic**, **Project**, **Release**, **Priority** (highest first, No priority last), **Assignee** (on project, epic and release pages: the busiest first, Unassigned last), or **None**. Triage starts grouped by project when its issues span several projects.
 - **Ordering**: **Updated**, **Created**, **Status** or **Key**, then the direction in its own words (Newest First, Oldest First; Workflow Order; Lowest Key First). **⇧⌘O** reverses it.
 - **Empty Status Columns**: on, the board has a column for every status of your issues' projects, empty ones too, so you can drag a card to any of them. Off, only statuses with issues get a column.
 - **Columns**: which of those empty columns show, one checkbox per status, and **Show All**. A status with issues always shows.

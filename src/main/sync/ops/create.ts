@@ -24,7 +24,13 @@ export interface IssueCreatePayload {
   status: IssueStatus;
   summary: string;
   description: AdfDoc | null;
+  /** Who has it as the app shows it: Jira's default while `automatic`. */
   assignee: JiraAccount | null;
+  /**
+   * `automatic`: Jira chooses (none is sent, `assignee` only its guess);
+   * `unassigned`: nobody, sent as such. Absent: `assignee`, sent when set.
+   */
+  assigneeChoice?: 'automatic' | 'unassigned';
   reporter: JiraAccount | null;
   epic: { key: string; summary: string } | null;
   /**
@@ -144,7 +150,12 @@ export function createKinds(ctx: OpContext): Record<'issue.create', KindImpl> {
             typeId: p.type.id,
             summary: p.summary,
             description,
-            assigneeId: p.assignee?.id,
+            assigneeId:
+              p.assigneeChoice === 'automatic'
+                ? undefined
+                : p.assigneeChoice === 'unassigned'
+                  ? null
+                  : p.assignee?.id,
             epicKey: p.epic?.key,
             fields: Object.fromEntries(
               Object.entries(p.fields ?? {}).map(([field, value]) => [

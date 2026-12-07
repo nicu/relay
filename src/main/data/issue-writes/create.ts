@@ -3,6 +3,7 @@
 
 import { plural } from '../../../shared/format';
 import { isDraftIssueKey, isLocalIssueKey } from '../../../shared/new-issue';
+import type { FieldValue } from '../../jira/issue-edits';
 import type { IssueCreatePayload } from '../../sync/ops/create';
 import {
   richText,
@@ -47,17 +48,47 @@ export const creationMutations = (
       const epicKey = params.epicKey?.trim().toUpperCase() || null;
       const epic = epicKey ? deps.issues.byKeys([epicKey]).get(epicKey) : null;
       const me = deps.me();
+      // Named, nobody, or Jira's to choose: shown as its default till then.
+      const choice = params.assignToMe ? me : (params.assignee ?? 'automatic');
+      const automatic = choice === 'automatic';
+      const fields: Record<string, FieldValue> = {};
+      if (params.priorityId) {
+        const priority = deps
+          .priorities()
+          .find((one) => one.id === params.priorityId);
+        if (priority) fields.priority = priority;
+      }
+      const labels = [
+        ...new Set(
+          (params.labels ?? [])
+            .map((label) => label.trim().replace(/\s+/g, '-'))
+            .filter(Boolean),
+        ),
+      ];
+      if (labels.length > 0) fields.labels = labels;
+      const versions = deps
+        .versions(projectKey)
+        .filter((one) => params.fixVersionIds?.includes(one.versionId));
+      if (versions.length > 0) fields.fixVersions = versions;
       const payload: IssueCreatePayload = {
         projectKey,
         type: params.type,
         status: deps.firstStatus(projectKey),
         summary: summary.slice(0, 255),
         description,
-        assignee: params.assignToMe ? me : null,
+        assignee: automatic
+          ? (deps.defaultAssignee?.(projectKey) ?? null)
+          : choice,
+        assigneeChoice: automatic
+          ? 'automatic'
+          : choice === null
+            ? 'unassigned'
+            : undefined,
         reporter: me,
         epic: epicKey
           ? { key: epicKey, summary: epic?.summary ?? epicKey }
           : null,
+        ...(Object.keys(fields).length > 0 ? { fields } : {}),
       };
       deps.outbox.enqueue({
         issueKey: params.key,

@@ -24,6 +24,7 @@ import {
   issueRow,
   issueStatus,
   openIssue,
+  pick,
   ready,
   show,
   sidebarStatus,
@@ -165,6 +166,13 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await show(page, 'myWork');
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill('Empty price list copy');
+  // Jira decides unless someone is named: you, so it's in My work.
+  await expect(page.getByTestId('new-issue-assignee')).toHaveText(/^Automatic/);
+  await page.getByTestId('new-issue-assignee').click();
+  await pick(page, 'alex-morgan-you');
+  await expect(page.getByTestId('new-issue-assignee')).toHaveText(
+    'Alex Morgan (you)',
+  );
   await page.getByTestId('new-issue-create').click();
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Empty price list copy',

@@ -8,12 +8,15 @@ import type { SyncMarkView } from '../primitives';
 import type { RelatedView } from './issueRail';
 import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
-import { formatAge } from '../../shared/format';
+import { isoDate, parseIsoDate } from '../../shared/calendar';
+import { formatAge, formatShortDay } from '../../shared/format';
 import { QUIET_DAYS } from '../../shared/projects';
 import {
   epicView,
   issueTypeKind,
+  priorityLevel,
   statusKind,
+  type PriorityLevel,
   type EpicTone,
   type GroupMarker,
   type IssueTypeKind,
@@ -94,6 +97,12 @@ export interface IssueViewItem {
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it (`✦ 2`); none when 0. */
   suggested?: number;
+  /** Its priority, any (`level` for Jira's own, which have a dot). */
+  priority?: { name: string; level?: PriorityLevel };
+  /** Its due date (`Due Fri 12`); `late` once past and not done. */
+  due?: { label: string; late: boolean };
+  /** Someone else changed it since it was last opened: a dot. */
+  changed?: boolean;
   /** Rows under it, shown while it's expanded: an epic's issues on the Roadmap. */
   children?: IssueViewItem[];
 }
@@ -135,6 +144,24 @@ export const releaseGroupOpen = (
     : {};
 
 /**
+ * An issue's due date as a row says it: `Due Fri 12` (the month once it's
+ * another month's), late once the day is past and it isn't done.
+ */
+export function dueView(
+  dueDate: string | undefined,
+  done: boolean,
+  now: number,
+): IssueViewItem['due'] {
+  if (!dueDate) return undefined;
+  const day = parseIsoDate(dueDate);
+  if (Number.isNaN(day.getTime())) return undefined;
+  return {
+    label: `Due ${formatShortDay(day, { near: now })}`,
+    late: !done && dueDate < isoDate(new Date(now)),
+  };
+}
+
+/**
  * An issue as a row or card draws it; an epic's issue adds its PR, points
  * and assignee.
  */
@@ -160,6 +187,11 @@ export function toViewItem(
     assigneeMark: syncMarkView('assignee', issue.pendingFields?.assignee),
     blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
     blocking: blockingView(issue.blocks),
+    priority: issue.priority
+      ? { name: issue.priority, level: priorityLevel(issue.priority) }
+      : undefined,
+    due: dueView(issue.dueDate, issue.status.category === 'done', now),
+    changed: issue.changedSinceSeen || undefined,
   };
 }
 

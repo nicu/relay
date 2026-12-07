@@ -2,7 +2,10 @@ import { useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { splitDrafts } from '../../shared/epic-page';
 import { epicPeople } from '../../shared/epic-people';
-import { SHARED_GROUPINGS } from '../../shared/issue-display';
+import { PEOPLE_GROUPINGS, SHARED_GROUPINGS } from '../../shared/issue-display';
+
+/** What a view of anyone's issues offers: the shared groupings and Assignee. */
+const WITH_PEOPLE = [...SHARED_GROUPINGS, ...PEOPLE_GROUPINGS];
 import { filterIssues } from '../../shared/issue-filters';
 import { withReleaseDates } from '../../shared/release-lanes';
 import { groupIssues, statusColumns } from '../../shared/workflow';
@@ -70,6 +73,8 @@ export function useIssueViewGroups(
   // Every issue shares one epic (an epic's page): rows don't repeat it.
   const sharedEpic = !!props.without?.includes('epic');
   const projects = useStore('jira.projectList');
+  // Anyone's issues group by who has them too.
+  const shared = props.withPeople ? WITH_PEOPLE : SHARED_GROUPINGS;
   // Every draft, whoever it's for, when the view leads with them.
   const allDrafts = useIssueList('drafts');
   const severalProjects = useMemo(
@@ -79,9 +84,7 @@ export function useIssueViewGroups(
   const view = useIssueDisplay(
     viewId,
     props.extra,
-    ownGrouping
-      ? [ownGrouping.value, ...SHARED_GROUPINGS]
-      : (props.groupings ?? SHARED_GROUPINGS),
+    ownGrouping ? [ownGrouping.value, ...shared] : (props.groupings ?? shared),
     // Its board's statuses: its issues' projects', and its own project's.
     () => (projectKey ? [...yours, { projectKey }] : yours),
     (ownGrouping?.preferred !== false ? ownGrouping?.value : undefined) ??

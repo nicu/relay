@@ -1,4 +1,5 @@
 import type { IssueLinkType } from '../../shared/data/models';
+import type { JiraAccount } from '../../shared/jira-connection';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import type { RichTextField } from '../../shared/rich-fields';
 import { TOAST_MS } from '../../shared/undo';
@@ -101,6 +102,8 @@ export interface IssueData {
   sprints(projectKey: string): SprintRef[];
   /** A project's unreleased versions as last looked up, and those on stored issues. */
   versions(projectKey: string): VersionRef[];
+  /** Who Jira gives a project's new issues to when none is named, as last read. */
+  defaultAssignee(projectKey: string): JiraAccount | null;
   /** What a custom field is called in the list of changes ("Points"). */
   fieldName(id: string): string | null;
   /**
@@ -312,6 +315,7 @@ export function createIssueData({
     linkTypes: site.linkTypes,
     sprints: site.sprints,
     versions: site.versions,
+    defaultAssignee: site.defaultAssignee,
     fieldName: site.fieldName,
     pointsField: site.pointsField,
     storeDetails,

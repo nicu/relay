@@ -145,6 +145,11 @@ export interface Issue extends IssueSummary {
   /** The due date (YYYY-MM-DD). */
   dueDate?: string;
   /**
+   * Someone else changed it since the user last opened it in the app (an
+   * Inbox event after `issue_seen`): a dot on its row.
+   */
+  changedSinceSeen?: boolean;
+  /**
    * Jira's "Start date" (YYYY-MM-DD), where the site has the field and a
    * list reads it (`issueList`): a calendar draws it to the due date.
    */

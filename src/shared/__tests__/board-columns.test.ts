@@ -70,3 +70,51 @@ describe('shownBoardGroups', () => {
     expect(shownBoardGroups(groups, columns, [])).toEqual(groups);
   });
 });
+
+describe('grouped by assignee or priority', () => {
+  it('puts each issue under who has it, the busiest first, Unassigned last', () => {
+    const ana = { id: 'ana', name: 'Ana', isMe: false };
+    const tom = { id: 'tom', name: 'Tom', isMe: false };
+    const groups = groupIssues(
+      [
+        MockIssue({ key: 'A-1', assignee: tom }),
+        MockIssue({ key: 'A-2', assignee: undefined }),
+        MockIssue({ key: 'A-3', assignee: ana }),
+        MockIssue({ key: 'A-4', assignee: ana }),
+      ],
+      'assignee',
+    );
+    expect(groups.map((g) => [g.title, g.issues.length])).toEqual([
+      ['Ana', 2],
+      ['Tom', 1],
+      ['Unassigned', 1],
+    ]);
+    expect(groups[0].marker).toEqual({
+      kind: 'person',
+      name: 'Ana',
+      avatarUrl: undefined,
+    });
+    expect(groups[2].marker).toMatchObject({ kind: 'person', empty: true });
+  });
+
+  it('orders priorities highest first, custom ones next, No priority last', () => {
+    const groups = groupIssues(
+      [
+        MockIssue({ key: 'A-1', priority: 'Low' }),
+        MockIssue({ key: 'A-2', priority: undefined }),
+        MockIssue({ key: 'A-3', priority: 'Blocker' }),
+        MockIssue({ key: 'A-4', priority: 'Highest' }),
+        MockIssue({ key: 'A-5', priority: 'Low' }),
+      ],
+      'priority',
+    );
+    expect(groups.map((g) => [g.title, g.issues.length])).toEqual([
+      ['Highest', 1],
+      ['Low', 2],
+      ['Blocker', 1],
+      ['No priority', 1],
+    ]);
+    expect(groups[0].marker).toEqual({ kind: 'priority', level: 'highest' });
+    expect(groups[2].marker).toEqual({ kind: 'priority', level: undefined });
+  });
+});

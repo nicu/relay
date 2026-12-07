@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import type { FollowUp } from '../../commands';
+import type { Person } from '../../data/models';
 import { checkedBy, command, noInput, oneOf, typed } from '../../operations';
 import type {
   DraftPublishOutcome,
@@ -169,6 +170,10 @@ export const ISSUE_EDIT_COMMANDS = {
       projectKey: string | null;
       types: { id: string; name: string }[];
       epics: { key: string; summary: string }[];
+      /** Who Jira gives it to when none is named (Automatic), as last read. */
+      defaultAssignee: Person | null;
+      /** The project's unreleased versions, for Release. */
+      versions: { id: string; name: string }[];
     }>(),
   }),
   /**

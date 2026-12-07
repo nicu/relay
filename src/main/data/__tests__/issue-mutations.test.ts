@@ -82,6 +82,7 @@ function setup({
     sprints: () => [{ sprintId: 4, name: 'Sprint 4', state: 'active' }],
     startDateField: () => 'customfield_12',
     versions: () => [{ versionId: '2', name: '2.0' }],
+    defaultAssignee: (projectKey) => (projectKey === 'NW' ? ANA : null),
     issueDetails: h.issueDetails,
     files: files ?? {
       save: (id, bytes) => void saved.set(id, bytes),
@@ -725,11 +726,45 @@ describe('new issues', () => {
     h.m.issueCreate.run({ ...create(), epicKey: 'NW-8' });
     expect(h.ops()[0].payload).toMatchObject({
       description: null,
-      assignee: null,
       epic: { key: 'NW-8', summary: 'NW-8' },
     });
+    expect(h.ops()[0].payload).not.toHaveProperty('fields');
     h.m.issueCreate.run({ ...create('D-1'), description: null, epicKey: ' ' });
     expect(h.ops()[1].payload).toMatchObject({ description: null, epic: null });
+  });
+
+  it('leaves the assignee to Jira unless one is named, showing its default till then', () => {
+    const h = setup();
+    h.m.issueCreate.run(create());
+    expect(h.ops()[0].payload).toMatchObject({
+      assignee: ANA,
+      assigneeChoice: 'automatic',
+    });
+    h.m.issueCreate.run({ ...create('NEW-0000000B'), assignee: null });
+    expect(h.ops()[1].payload).toMatchObject({
+      assignee: null,
+      assigneeChoice: 'unassigned',
+    });
+    h.m.issueCreate.run({ ...create('NEW-0000000C'), assignee: ANA });
+    expect(h.ops()[2].payload).toMatchObject({ assignee: ANA });
+    expect(h.ops()[2].payload).not.toHaveProperty('assigneeChoice');
+  });
+
+  it('sends its priority, labels and release with it', () => {
+    const h = setup();
+    h.m.issueCreate.run({
+      ...create(),
+      priorityId: '1',
+      labels: [' api ', 'api', 'two words'],
+      fixVersionIds: ['2', 'gone'],
+    });
+    expect(h.ops()[0].payload).toMatchObject({
+      fields: {
+        priority: { id: '1', name: 'High' },
+        labels: ['api', 'two-words'],
+        fixVersions: [{ versionId: '2', name: '2.0' }],
+      },
+    });
   });
 
   it('cuts a long title, and refuses a bad key or no title', () => {

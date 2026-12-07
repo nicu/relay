@@ -18,7 +18,7 @@ interface PopoverProps {
   onDismiss?: () => void;
   /** Over the body, staying put while the body scrolls (a title). */
   header?: ReactNode;
-  /** A strip on the footer tone under the body (Reset · Set as default). */
+  /** A strip on the footer tone under the body (the Outbox's actions). */
   footer?: ReactNode;
   popoverRef?: Ref<HTMLDivElement>;
   /** The body without padding: its rows run edge to edge. */

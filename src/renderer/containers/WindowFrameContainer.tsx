@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { pageView, peekListView, RELEASE_PAGE } from '../../shared/pages';
+import { layoutOf } from '../../shared/view-state';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
@@ -55,7 +56,7 @@ export function WindowFrameContainer() {
   );
   const splitEmpty = split.page === page.id && split.empty === true;
   // The page's view's layout: the Releases page's calendar has no peek.
-  const viewLayout = useStore('views')[page.id]?.layout;
+  const viewLayout = layoutOf(useStore('views'), page.id);
   const panels = useWindowPanels(page, splitEmpty, viewLayout);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
   const { inspectorOpen, inspectorToggles, peeking } = panels;

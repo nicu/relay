@@ -208,7 +208,10 @@ test('a release grouped by Readiness, moved on from the bar', async ({
   await undo(page, /NW-118/);
   await expect(issueRow(page, 'NW-118')).toBeVisible();
 
-  // Back to its own grouping: Still open pinned again.
-  await run(page, 'issues.resetDisplay', { view: 'release:#4.2' });
+  // Grouped by status again: Still open pinned again.
+  await run(page, 'issues.setDisplay', {
+    view: 'release:#4.2',
+    change: { grouping: 'status' },
+  });
   await expect(group(page, 'Still open')).toBeVisible();
 });

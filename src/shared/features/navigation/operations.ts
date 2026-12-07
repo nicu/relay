@@ -38,7 +38,8 @@ export const NAVIGATION_COMMANDS = {
   }),
   /**
    * Changes how one view shows (store `views`, shared/view-state.ts): its
-   * layout, folded groups or filter; `undefined` drops a part.
+   * layout (its kind's, for an epic, project or release: `viewKind`), folded
+   * groups or filter; `undefined` drops a part.
    */
   'views.set': command({
     host: 'main',

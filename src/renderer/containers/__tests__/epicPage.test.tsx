@@ -8,7 +8,6 @@ import {
 import { MockIssue, MockIssueStatus } from '../../../test/mocks/models.mock';
 import { MockEpicProgress } from '../../../test/mocks/src/shared/epic.mock';
 import { renderApp } from '../../../test/render';
-import { BUILT_IN_DISPLAY } from '../../../shared/issue-display';
 import { EpicPageContainer } from '../EpicPageContainer';
 
 const todo = MockIssueStatus({ name: 'To Do', category: 'new' });
@@ -33,10 +32,7 @@ function epicPage(epicKey: string) {
   bridge.answer('projectStatuses', [] as never);
   bridge.answer('workedOn', {} as never);
   bridge.setStore('issues.filters', {});
-  bridge.setStore('issues.display', {
-    defaults: BUILT_IN_DISPLAY,
-    views: {},
-  } as never);
+  bridge.setStore('issues.display', { views: {} });
   const details = MockIssueDetails({
     issue: MockIssue({ key: epicKey, type: 'Epic', summary: 'The epic' }),
     dueDate: undefined,

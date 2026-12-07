@@ -38,7 +38,10 @@ const view = z.string();
 const filterField = oneOf(FILTER_FIELDS);
 
 export const ISSUE_VIEW_COMMANDS = {
-  /** Changes some of one view's display options; main merges the change. */
+  /**
+   * Changes some of one view's display options (its kind's, for an epic,
+   * project or release: `viewKind`); main merges the change, and it stays.
+   */
   'issues.setDisplay': command({
     host: 'main',
     title: 'View options',
@@ -50,18 +53,6 @@ export const ISSUE_VIEW_COMMANDS = {
       /** Hides a status's empty board column, or shows it again (by name). */
       toggleStatus: z.string().optional(),
     }),
-  }),
-  /** Makes a view follow the default options again. */
-  'issues.resetDisplay': command({
-    host: 'main',
-    title: 'Reset view options',
-    input: z.object({ view }),
-  }),
-  /** Makes a view's current options the default for every view. */
-  'issues.setDefaultDisplay': command({
-    host: 'main',
-    title: 'Set view options as default',
-    input: z.object({ view }),
   }),
   /** An issue view as a list (an epic page: its Issues tab). */
   'issues.showList': command({

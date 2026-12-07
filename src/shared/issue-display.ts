@@ -5,6 +5,7 @@
 import type { CalendarRange } from './calendar';
 import { CALENDAR_BY, type CalendarBy } from './issue-calendar';
 import type { Issue } from './data/models';
+import { viewKind } from './view-state';
 import { compareStatus, type StatusOrder } from './workflow';
 
 /**
@@ -68,8 +69,11 @@ export interface IssueDisplay {
 }
 
 export interface IssueDisplayState {
-  /** Used by every view without its own options. */
-  defaults: IssueDisplay;
+  /**
+   * The options each view last had, by its key (`viewKind`: every epic,
+   * project or release shares its kind's); a view without any shows
+   * `BUILT_IN_DISPLAY`.
+   */
   views: Record<string, IssueDisplay>;
 }
 
@@ -127,8 +131,29 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   burnupStatus: null,
 };
 
+/** A view's options: its kind's last ones (`viewKind`), else the built-in. */
 export function displayFor(state: IssueDisplayState, view: string) {
-  return state.views[view] ?? state.defaults;
+  return state.views[viewKind(view)] ?? BUILT_IN_DISPLAY;
+}
+
+/** Whether a view has options of its own, or its kind's (`viewKind`). */
+export const hasDisplay = (state: IssueDisplayState, view: string) =>
+  viewKind(view) in state.views;
+
+/**
+ * Stored options as kinds share them (`viewKind`): each view's, normalised,
+ * a kind taking its pages' last when it has none (kept per page, with a
+ * default, before Dec 2026).
+ */
+export function normalizeDisplayState(value: unknown): IssueDisplayState {
+  const stored = (value ?? {}) as { views?: Record<string, unknown> };
+  const views: Record<string, IssueDisplay> = {};
+  for (const [view, display] of Object.entries(stored.views ?? {})) {
+    const kind = viewKind(view);
+    if (kind !== view && stored.views?.[kind] !== undefined) continue;
+    views[kind] = normalizeDisplay(display);
+  }
+  return { views };
 }
 
 /** Coerces untrusted input (IPC params, stored JSON) into valid options. */

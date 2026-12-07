@@ -1,27 +1,25 @@
 import {
-  BUILT_IN_DISPLAY,
   displayFor,
   normalizeDisplay,
+  normalizeDisplayState,
   type IssueDisplayState,
 } from '../../shared/issue-display';
+import { viewKind } from '../../shared/view-state';
 import type { AppContext } from '../core/context';
 
-/** Issue views' display options: a default plus per-view overrides, kept in settings. */
+/**
+ * Issue views' display options, kept in settings: each view's last, every
+ * epic, project or release sharing its kind's (`viewKind`).
+ */
 export function registerIssueDisplay({
   commands,
   stores,
   settings,
 }: Pick<AppContext, 'commands' | 'stores' | 'settings'>) {
-  const stored = settings.get('issues.display');
-  stores.define('issues.display', {
-    defaults: normalizeDisplay(stored?.defaults ?? BUILT_IN_DISPLAY),
-    views: Object.fromEntries(
-      Object.entries(stored?.views ?? {}).map(([view, display]) => [
-        view,
-        normalizeDisplay(display),
-      ]),
-    ),
-  });
+  stores.define(
+    'issues.display',
+    normalizeDisplayState(settings.get('issues.display')),
+  );
   const save = (state: IssueDisplayState) => {
     settings.set('issues.display', state);
     stores.set('issues.display', state);
@@ -39,18 +37,6 @@ export function registerIssueDisplay({
         : [...current.hiddenStatuses, name];
     }
     const display = normalizeDisplay(current);
-    save({ ...state, views: { ...state.views, [view]: display } });
-  });
-
-  commands.handle('issues.resetDisplay', ({ view }) => {
-    const state = stores.get('issues.display');
-    const { [view]: _removed, ...views } = state.views;
-    save({ ...state, views });
-  });
-
-  commands.handle('issues.setDefaultDisplay', ({ view }) => {
-    const state = stores.get('issues.display');
-    const { [view]: current, ...views } = state.views;
-    save({ defaults: current ?? displayFor(state, view), views });
+    save({ views: { ...state.views, [viewKind(view)]: display } });
   });
 }

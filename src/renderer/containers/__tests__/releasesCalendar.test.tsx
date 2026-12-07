@@ -2,7 +2,6 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
-import { BUILT_IN_DISPLAY } from '../../../shared/issue-display';
 import type { IssueFilters } from '../../../shared/issue-filters';
 import { releaseLanes } from '../../../shared/release-lanes';
 import { upcomingReleases } from '../../../shared/release-readiness';
@@ -49,10 +48,7 @@ async function calendar(views: Record<string, IssueFilters> = {}) {
   bridge.answer('workedOn', {} as never);
   bridge.answer('projectStatuses', [] as never);
   bridge.setStore('issues.filters', views);
-  bridge.setStore('issues.display', {
-    defaults: BUILT_IN_DISPLAY,
-    views: {},
-  } as never);
+  bridge.setStore('issues.display', { views: {} });
   bridge.setStore('views', { releases: { layout: 'calendar' } });
   const app = renderApp(<ReleasesPageContainer />);
   await screen.findByTestId('issue-calendar', {}, { timeout: 4000 });

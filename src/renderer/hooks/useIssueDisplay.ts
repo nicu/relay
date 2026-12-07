@@ -1,9 +1,9 @@
 import type { CalendarBy } from '../../shared/issue-calendar';
-import { commandEntry } from '../view-models/commandEntry';
 import { useCallback, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import {
   displayFor,
+  hasDisplay,
   ISSUE_GROUPINGS,
   SHARED_GROUPINGS,
   ISSUE_ORDERINGS,
@@ -24,11 +24,11 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { useLiveRows, useMenuButton, type MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
-import { isEqual } from '../../shared/equal';
 import { statusLineChoices } from '../../shared/epic-timeline';
 
 /**
- * An issue view's options (store `issues.display`, per view): the View
+ * An issue view's options (store `issues.display`, per view, or per kind of
+ * page: every epic shares them, `viewKind`), as last set: the View
  * menu (grouping, ordering and its direction, a board's columns) and the sort
  * direction (⇧⌘O), each a command (`view.displayOptions`,
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
@@ -37,7 +37,7 @@ import { statusLineChoices } from '../../shared/epic-timeline';
  * Columns); `boardGroups` leaves out the columns unchecked under Columns,
  * issues and all. `boardIssues`: the issues whose projects' statuses the
  * board can show, for Columns: each status, or each status group, as the
- * board is grouped. `extra`: the view's own rows, last before Reset (My
+ * board is grouped. `extra`: the view's own rows, last (My
  * work's Sync submenu). `groupings`: the ones the view offers (an epic's page has
  * no Epic or Parent: its issues share both); a grouping it doesn't offer
  * shows as its first. `preferred`: the grouping it shows while it has no
@@ -73,7 +73,7 @@ export function useIssueDisplay(
   } = {},
 ) {
   const displayState = useStore('issues.display');
-  const own = viewId in displayState.views;
+  const own = hasDisplay(displayState, viewId);
   const stored = displayFor(displayState, viewId);
   const grouping = !own && preferred ? preferred : stored.grouping;
   const display = {
@@ -236,26 +236,7 @@ export function useIssueDisplay(
             },
           ]
         : []),
-      { separator: true },
-      ...(extra ? [...extra(), { separator: true } as const] : []),
-      commandEntry(
-        'issues.resetDisplay',
-        () => void runCommand('issues.resetDisplay', { view: viewId }),
-        { label: 'Reset', enabled: viewId in displayState.views },
-      ),
-      {
-        label: 'Set as default',
-        enabled: !isEqual(display, displayState.defaults),
-        run: async () => {
-          if (shown.grouping) {
-            await runCommand('issues.setDisplay', {
-              view: viewId,
-              change: shown,
-            });
-          }
-          await runCommand('issues.setDefaultDisplay', { view: viewId });
-        },
-      },
+      ...(extra ? [{ separator: true } as const, ...extra()] : []),
     ];
   });
   useCommandHandler('view.displayOptions', () => {

@@ -3,11 +3,12 @@
 // and changed only by commands (`views.set`, `views.toggleFold`), so any
 // window, ⌘K, MCP or a plugin changes a view the same way.
 //
-// The key says how widely it's shared: per page. A page that is one of a
-// kind holding different things keeps its own (`project:PAY`, `epic:ONE-5`,
-// `release:…`), so laying out or filtering one project never changes
-// another; a page there is one of keeps its name (`my-work`, `inbox`,
-// `rules`, `errors`).
+// The key says how widely it's shared. A page that is one of a kind holding
+// different things (`project:PAY`, `epic:ONE-5`, `release:…`) keeps its
+// folds and filter per page, so filtering one project never changes
+// another, and shares its layout with its kind (`viewKind`: `epic:*`), so
+// every epic shows as the last one was set; a page there is one of keeps
+// its name (`my-work`, `inbox`, `rules`, `errors`).
 
 /** A view's layout: the issue views' switch (`issues.showList`, …). */
 export type ViewLayout = 'list' | 'board' | 'timeline' | 'calendar';
@@ -101,4 +102,59 @@ export function viewFilter<F extends string>(
 ): F {
   const kept = states[view]?.filter;
   return choices.includes(kept as F) ? (kept as F) : choices[0];
+}
+
+/** The pages that come in kinds: each kind shares its layout and display. */
+const KINDS = ['epic:', 'project:', 'release:'] as const;
+
+/**
+ * The key a view's layout and display options are kept under: its kind's
+ * (`epic:ONE-5` → `epic:*`), so every epic, project or release shows as the
+ * last one was set; any other view its own id.
+ */
+export function viewKind(view: string): string {
+  const kind = KINDS.find(
+    (prefix) => view.startsWith(prefix) && view.length > prefix.length,
+  );
+  return kind ? `${kind}*` : view;
+}
+
+/** A view's layout, as its kind keeps it. */
+export const layoutOf = (states: ViewStates, view: string) =>
+  states[viewKind(view)]?.layout;
+
+/**
+ * The states with a view's change applied: its layout to its kind
+ * (`viewKind`), its folds and filter to the view itself.
+ */
+export function changeViewOrKind(
+  states: ViewStates,
+  view: string,
+  change: Partial<ViewState>,
+): ViewStates {
+  const kind = viewKind(view);
+  if (kind === view || !('layout' in change)) {
+    return changeView(states, view, change);
+  }
+  const { layout, ...rest } = change;
+  const shared = changeView(states, kind, { layout });
+  return Object.keys(rest).length > 0 ? changeView(shared, view, rest) : shared;
+}
+
+/**
+ * Stored states as kinds share them: a kind without a layout takes its
+ * pages' last one, and the pages keep none of their own (kept per page
+ * before Dec 2026).
+ */
+export function shareKindLayouts(states: ViewStates): ViewStates {
+  let next = states;
+  for (const [view, state] of Object.entries(states)) {
+    const kind = viewKind(view);
+    if (kind === view || !state.layout) continue;
+    if (!states[kind]?.layout) {
+      next = changeView(next, kind, { layout: state.layout });
+    }
+    next = changeView(next, view, { layout: undefined });
+  }
+  return next;
 }

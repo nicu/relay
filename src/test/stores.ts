@@ -23,7 +23,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'jira.projectList': [],
   'setup.flow': null,
   'jira.siteFields': { points: true, startDate: true, offScreen: {} },
-  'issues.display': { defaults: {}, views: {} } as never,
+  'issues.display': { views: {} },
   'issues.filters': {} as never,
   'jira.pausedUntil': null,
   'issues.fetchEverything': { running: false, phase: 'details' } as never,

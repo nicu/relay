@@ -333,11 +333,9 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `issues.removeRelation` | main | no |  | Remove link |
 | `issues.removeWebLink` | main | no |  | Remove web link |
 | `issues.rename` | window | no |  | Rename… |
-| `issues.resetDisplay` | main | no |  | Reset view options |
 | `issues.routes` | main | no |  | Status routes |
 | `issues.runOnSelected` | window | no |  | On the shown issue |
 | `issues.runSkill` | window | no |  | Run skill |
-| `issues.setDefaultDisplay` | main | no |  | Set view options as default |
 | `issues.setDisplay` | main | no |  | View options |
 | `issues.setFieldMany` | main | no |  | Change issues’ field |
 | `issues.setFilter` | main | no |  | Filter issues |

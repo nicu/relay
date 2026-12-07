@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockWorklogDraft } from '../../../test/mocks/models.mock';
 import { MockDraftEvidence } from '../../../test/mocks/src/shared/timesheet.mock';
-import { acceptScope, draftLanes, draftStepTool } from '../timesheetDraft';
+import { acceptScope, acceptTool, draftLanes } from '../timesheetDraft';
 
 const at = (hour: number, minute = 0) =>
   new Date(2026, 5, 25, hour, minute).getTime();
@@ -76,29 +76,20 @@ describe('acceptScope', () => {
   });
 });
 
-describe('draftStepTool', () => {
+describe('acceptTool', () => {
   const WHERE = 'Week of 30 Nov';
   const draft = (id: string) => MockWorklogDraft({ id, timer: undefined });
   const timer = (id: string, runningSince: number | null) =>
     MockWorklogDraft({ id, timer: { held: 600, runningSince } });
 
-  it('creates drafts when nothing in view can be accepted', () => {
+  it('is not shown when nothing in view can be accepted', () => {
     for (const inView of [[], [timer('t', Date.now())]])
-      expect(
-        draftStepTool(acceptScope(inView, new Set(), WHERE), WHERE),
-      ).toMatchObject({
-        id: 'create-drafts',
-        label: 'Create drafts',
-        title: 'Create drafts for Week of 30 Nov',
-        command: 'timesheet.generate',
-      });
+      expect(acceptTool(acceptScope(inView, new Set(), WHERE))).toBeNull();
   });
 
   it('accepts what is in view once there is something, stopped timers too', () => {
     const inView = [draft('a'), draft('b'), timer('t', null)];
-    expect(
-      draftStepTool(acceptScope(inView, new Set(), WHERE), WHERE),
-    ).toMatchObject({
+    expect(acceptTool(acceptScope(inView, new Set(), WHERE))).toMatchObject({
       id: 'accept-drafts',
       label: 'Accept 3',
       title: 'Accept all 3 in Week of 30 Nov',
@@ -109,8 +100,7 @@ describe('draftStepTool', () => {
   it('accepts the selection when there is one', () => {
     const inView = [draft('a'), draft('b'), draft('c')];
     expect(
-      draftStepTool(acceptScope(inView, new Set(['a', 'c']), WHERE), WHERE)
-        .label,
+      acceptTool(acceptScope(inView, new Set(['a', 'c']), WHERE))?.label,
     ).toBe('Accept 2 selected');
   });
 });

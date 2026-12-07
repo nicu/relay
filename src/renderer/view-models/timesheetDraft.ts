@@ -114,31 +114,23 @@ export function acceptScope(
 }
 
 /**
- * The Timesheet header's step (docs/plans/timesheet-steps.md › Phase 1):
- * Accept when the range shows anything to accept (`acceptScope`: the
- * selection, else all in view; a running timer's entry isn't), else Create
- * drafts for what it shows. One at a time: making drafts again once there
- * are some is a choice, kept in the Drafts menu.
+ * The Timesheet header's Accept (docs/plans/timesheet-steps.md › Phase 1),
+ * while the range shows anything to accept (`acceptScope`: the selection,
+ * else all in view; a running timer's entry isn't). Creating drafts is the
+ * Drafts menu's.
  */
-export interface DraftStep {
-  id: 'create-drafts' | 'accept-drafts';
-  icon: 'plus' | 'check';
+export interface AcceptTool {
+  id: 'accept-drafts';
+  icon: 'check';
   label: string;
   /** Its tooltip's name: what it takes. */
   title: string;
-  command: 'timesheet.generate' | 'timesheet.acceptAllDrafts';
+  command: 'timesheet.acceptAllDrafts';
 }
 
-export function draftStepTool(scope: AcceptScope, where: string): DraftStep {
+export function acceptTool(scope: AcceptScope): AcceptTool | null {
   const count = scope.accept.ids.length;
-  if (count === 0)
-    return {
-      id: 'create-drafts',
-      icon: 'plus',
-      label: 'Create drafts',
-      title: `Create drafts for ${where}`,
-      command: 'timesheet.generate',
-    };
+  if (count === 0) return null;
   return {
     id: 'accept-drafts',
     icon: 'check',

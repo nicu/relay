@@ -62,33 +62,32 @@ test('accept a draft to log it, and undo to have the draft back', async ({
   await expect(waiting(page)).toHaveCount(0);
 });
 
-test('the header shows the step: Create drafts, then Accept N, then Create drafts again', async ({
+test('the header offers Accept N once there are drafts, and none before', async ({
   page,
 }) => {
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-range-week').click();
   await page.getByTestId('week-header-today').click();
-  const create = page.getByTestId('week-header-create-drafts');
   const accept = page.getByTestId('week-header-accept-drafts');
-  // Nothing drafted yet this week: one step, Create drafts.
+  // Nothing drafted yet this week: nothing to accept.
   if ((await drafts(page).count()) > 0) {
     await accept.click();
     await expect(drafts(page)).toHaveCount(0);
   }
-  await expect(create).toBeVisible();
   await expect(accept).toHaveCount(0);
+  // Creating them is the Drafts menu's (and its shortcut).
+  await expect(page.getByTestId('week-header-create-drafts')).toHaveCount(0);
 
-  await create.click();
+  await press(page, 'Mod+Alt+G');
   await expect(drafts(page).first()).toBeVisible();
   const made = await drafts(page).count();
-  await expect(create).toHaveCount(0);
   await expect(accept).toHaveText(`Accept ${made}`);
 
   // Adjusting is optional: accept straight away, one undo step.
   await accept.click();
   await expect(drafts(page)).toHaveCount(0);
-  await expect(create).toBeVisible();
+  await expect(accept).toHaveCount(0);
   await press(page, 'Mod+Z');
   await expect(drafts(page)).toHaveCount(made);
   await expect(accept).toHaveText(`Accept ${made}`);

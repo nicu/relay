@@ -11,10 +11,8 @@ Two changes to the Timesheet, each its own phase:
 
 ### Decisions
 
-- **One step tool in the header**, before the Drafts menu (`WeekHeaderPresenter`'s `tools`, the GhostButton Activity's Link Repositories… uses), and only one at a time:
-  - **Create drafts** when the range shows nothing to accept: runs `timesheet.generate` for what the Timesheet shows (`generateParams`, as the Drafts menu does). Tooltip: `Create drafts for Week of 30 Nov` and ⇧⌘G.
-  - **Accept N** when it does (`Accept N selected` while drafts are selected): runs `timesheet.acceptAllDrafts`, so it takes what ⌥⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) and goes through the same overtime check (`useAcceptTime`). Tooltip: the scope's own label (`Accept all 4 in Week of 30 Nov`) and ⌥⇧A.
-  - Never both: once drafts are in view, making them again is a choice, not the next step, so it stays in the menu.
+- **Accept in the header**, before the Drafts menu (`WeekHeaderPresenter`'s `tools`, the GhostButton Activity's Link Repositories… uses; `acceptTool`), only while there's something to accept. A Create drafts button beside it was dropped (Dec 7): the Drafts menu's first row already creates them, and its shortcut.
+  - **Accept N** when the range shows anything to accept (`Accept N selected` while drafts are selected): runs `timesheet.acceptAllDrafts`, so it takes what ⌥⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) and goes through the same overtime check (`useAcceptTime`). Tooltip: the scope's own label (`Accept all 4 in Week of 30 Nov`) and ⌥⇧A.
 - **Adjusting is optional and gets nothing new.** Drag, resize, Edit… (↵), Pin, Discard (⌫) and the Signals reason bar already cover it; nothing waits for it, and Accept works straight after Create.
 - **The Drafts menu keeps every row** (create, accept, discard, Auto-fit), so the menu still lists all a range can do. Its first row reads `Create drafts for …` with nothing in view and `Create drafts again for …` with drafts there, since it replaces the unpinned ones.
 - **Out of date**: the Timesheet's summary strip, where its note and Regenerate were, is gone (Dec 1); Create drafts again is the Drafts menu's first row.
@@ -28,14 +26,14 @@ Two changes to the Timesheet, each its own phase:
 - `src/renderer/containers/WeekPageContainer.tsx`: passes it as the header's `tools`, with the scope `useWeekDrafts` already works out (return it beside the menu).
 - `src/renderer/hooks/useDraftMenus.ts`: the first row's label by whether drafts are in view.
 - `docs/plans/activity.md` › Drafts on the Timesheet, everywhere: the header's step tool; `docs/ui-structure.md` if it lists the Timesheet header's tools.
-- `data-testid`: `week-header-create-drafts`, `week-header-accept-drafts` (through `tools`' `week-header-<id>`).
+- `data-testid`: `week-header-accept-drafts` (through `tools`' `week-header-<id>`).
 
 ### Tests
 
 Named here; run when the change is done.
 
 - `src/renderer/view-models/__tests__/timesheetDraft.test.ts`: Create with nothing in view and with only a running timer; Accept N with drafts; Accept N selected with a selection; stopped timers' entries counted.
-- `e2e/flows/worklog-drafts.spec.ts`: on demo data, Create drafts from the header; the tool turns into Accept N; drag one (it pins); Accept from the header logs them in one undo step and the tool turns back into Create drafts; undo brings Accept N back.
+- `e2e/flows/worklog-drafts.spec.ts`: on demo data, no header tool before there are drafts; create them (⌥⌘G); Accept N shows; drag one (it pins); Accept from the header logs them in one undo step and the tool goes; undo brings Accept N back.
 
 ### You test
 

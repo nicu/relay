@@ -1,5 +1,4 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
-import { generateParams } from '../../shared/timesheet';
 import { gridKey, weekTitle } from '../../shared/week-view';
 import { useWorklogsInView } from '../data/useWorklogs';
 import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
@@ -21,7 +20,7 @@ import { Loader } from '../primitives';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
-import { draftStepTool } from '../view-models/timesheetDraft';
+import { acceptTool } from '../view-models/timesheetDraft';
 import { PLUGIN_MENU_PRIORITY } from '../view-models/plugins';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
@@ -57,7 +56,7 @@ export function WeekPageContainer() {
     weekStartsOn,
   });
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
-  const step = draftStepTool(draftsMenu.scope, title);
+  const accept = acceptTool(draftsMenu.scope);
   const { shortcutFor } = usePlatform();
   const panelToggle = usePanelToggle();
   const plugins = usePluginSlot('timesheet.header', {
@@ -134,23 +133,23 @@ export function WeekPageContainer() {
           pluginActions={plugins.actions}
           pluginMenuPriority={PLUGIN_MENU_PRIORITY}
           onPluginAction={plugins.run}
-          // The step you're on: Create drafts, else Accept N (draftStepTool).
-          tools={[
-            {
-              id: step.id,
-              icon: step.icon,
-              label: step.label,
-              title: step.title,
-              shortcut: shortcutFor(step.command),
-              onClick: () =>
-                void (step.command === 'timesheet.generate'
-                  ? runCommand(
-                      'timesheet.generate',
-                      generateParams(range, date, weekStartsOn),
-                    )
-                  : runCommand('timesheet.acceptAllDrafts', undefined)),
-            },
-          ]}
+          // Accept N while there's anything to accept (acceptTool);
+          // creating drafts is the Drafts menu's.
+          tools={
+            accept
+              ? [
+                  {
+                    id: accept.id,
+                    icon: accept.icon,
+                    label: accept.label,
+                    title: accept.title,
+                    shortcut: shortcutFor(accept.command),
+                    onClick: () =>
+                      void runCommand('timesheet.acceptAllDrafts', undefined),
+                  },
+                ]
+              : []
+          }
         />
       }
       body={body}

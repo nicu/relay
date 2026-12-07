@@ -20,15 +20,15 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | --- | --- | --- | --- | --- |
 | `appearance.theme` | Theme › Theme | themes |  |  |
 | `appearance.seed` | Theme › Colour | seed |  |  |
-| `appearance.darkBackground` | Theme › Dark background | background |  |  |
-| `appearance.lightBackground` | Theme › Light background | background |  |  |
+| `appearance.darkBackground` | Theme › Dark background | background |  | `"presetTheme"` |
+| `appearance.lightBackground` | Theme › Light background | background |  | `"presetTheme"` |
+| `appearance.customBackground` | Theme › Page | colour | `customBackground` | `"customTheme"` |
 | `appearance.contrast` | Theme › Contrast | slider | `contrast` |  |
 | `appearance.panelTone` | Theme › Side panel tone | segmented | `panelTone` |  |
 | `appearance.clay` | Theme › Clay | toggle | `clay` |  |
-| `appearance.customFrame` | Window frame › Custom window frame | toggle | `customFrame` |  |
-| `appearance.frameBackground` | Window frame › Frame background | frame |  | `"customFrame"` |
-| `appearance.frameAccent` | Window frame › Frame accent | seed | `frameAccent` | `"customFrame"` |
-| `appearance.frameContrast` | Window frame › Frame contrast | slider | `frameContrast` | `"customFrame"` |
+| `appearance.frameBackground` | Window frame › Frame | colour | `frameBackground` | `"customTheme"` |
+| `appearance.frameAccent` | Window frame › Frame accent | seed | `frameAccent` | `"customTheme"` |
+| `appearance.frameContrast` | Window frame › Frame contrast | slider | `frameContrast` | `"customTheme"` |
 | `appearance.frameOpacity` | Window frame › Frame opacity | slider | `frameOpacity` | `"glass"` |
 | `appearance.glassPage` | Window frame › Glass page | toggle | `glassPage` | `"glass"` |
 | `appearance.windowFrame` | Window frame › Title bar | select | `windowFrame` | `"linux"` |

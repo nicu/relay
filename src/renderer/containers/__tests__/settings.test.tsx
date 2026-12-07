@@ -258,8 +258,7 @@ describe('Settings', () => {
 
 describe('every kind of row', () => {
   const props = {
-    // A custom frame on, as its rows show only then (`rowShown`, the page's).
-    prefs: { ...DEFAULT_PREFERENCES, assistant, customFrame: true },
+    prefs: { ...DEFAULT_PREFERENCES, assistant },
     info: INFO,
     now: Date.UTC(2026, 9, 5),
     flash: false,

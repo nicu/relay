@@ -145,7 +145,7 @@ const ASK: Record<LinkConcern, string> = {
 const OLD_THEMES: Record<
   string,
   {
-    theme: Exclude<ThemePreference, 'system'>;
+    theme: 'light' | 'dark';
     looks?: Pick<Preferences, 'clay'> & {
       surfaces: 'neutral' | 'warm';
       seed: Record<string, string>;
@@ -188,17 +188,19 @@ const OLD_THEMES: Record<
   'dynamic-dark': { theme: 'dark' },
 };
 
-/** A stored light / dark / system choice, else none. */
+/** A stored light / dark / system / custom choice, else none. */
 const normalizeTheme = (stored: unknown): ThemePreference | null =>
-  stored === 'system' || stored === 'light' || stored === 'dark'
+  stored === 'system' ||
+  stored === 'light' ||
+  stored === 'dark' ||
+  stored === 'custom'
     ? stored
     : null;
 
 function migrateTheme(settings: Settings): ThemePreference {
   const stored: string = settings.get('app.theme') ?? 'system';
-  if (stored === 'system' || stored === 'light' || stored === 'dark') {
-    return stored;
-  }
+  const kept = normalizeTheme(stored);
+  if (kept) return kept;
   const old = OLD_THEMES[stored];
   const theme = old?.theme ?? 'system';
   if (old?.looks) {

@@ -60,18 +60,15 @@ export const APPEARANCE_PREFERENCES = {
     read: (value, { fallback }) => level(value, fallback),
   }),
   /**
-   * The window's frame (the title row, the sidebar, the status bar, around
-   * the page's card) in colours of its own: `frameBackground`, its accent
-   * `frameAccent` and `frameContrast`, its text and icons following its
-   * background. Off: the frame is the sidebar's tone of the background.
+   * The Custom theme's page (`#rrggbb`), as picked: surfaces step from it,
+   * lighter on a dark one, darker on a light one, and text, icons, lines
+   * and hovers follow it (tokens.css › Custom, `customMode`).
    */
-  customFrame: preference<boolean>({
-    default: false,
+  customBackground: preference<string>({
+    default: '#1f2023',
     scope: 'account',
     onceAppWide: true,
-    // A frame colour saved per mode (`darkFrame`, before the custom frame)
-    // turns it on with that colour.
-    read: (value, { stored }) => bool(value, !!normalizeHex(stored.darkFrame)),
+    read: (value, { fallback }) => normalizeHex(value) ?? fallback,
   }),
   /** The side panel against the page: a step darker, the same, or lighter. */
   panelTone: preference<'darker' | 'same' | 'lighter'>({
@@ -81,8 +78,13 @@ export const APPEARANCE_PREFERENCES = {
     read: (value, { fallback }) =>
       oneOf(value, ['darker', 'same', 'lighter'] as const, fallback),
   }),
+  /**
+   * The Custom theme's window frame (the title row, the sidebar, the status
+   * bar, around the page's card), as picked: its text and icons follow it,
+   * its accent `frameAccent`, its steps `frameContrast`.
+   */
   frameBackground: preference<string>({
-    default: '#26272b',
+    default: '#18181b',
     scope: 'account',
     onceAppWide: true,
     read: (value, { stored, fallback }) =>

@@ -178,8 +178,6 @@ export const BACKGROUND_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
     { name: 'Pure black', value: '#000000' },
     { name: 'Midnight', value: '#08090a' },
     { name: 'Graphite', value: '#121213' },
-    { name: 'Ink', value: '#0b1120' },
-    { name: 'Plum', value: '#170f1a' },
     { name: 'Forest', value: '#0c1510' },
   ],
   light: [
@@ -219,6 +217,19 @@ export const FRAME_STEP = 0.02;
 
 export const frameStep = (panelTone: 'darker' | 'same' | 'lighter') =>
   panelTone === 'darker' ? FRAME_STEP : 0;
+
+/**
+ * Where a colour turns from light text to dark (OKLab `L`): a custom page
+ * at or past it takes Light's tones, under it Dark's; text on a custom
+ * frame flips at the same point (tokens.css `--custom-ink`, the frame's
+ * `--text`).
+ */
+export const INK_FLIP_L = 0.62;
+
+/** The mode a custom page's colour reads as: light at or past `INK_FLIP_L`. */
+export function customMode(background: string): BackgroundMode {
+  return hexToOklch(background).l >= INK_FLIP_L ? 'light' : 'dark';
+}
 
 export const DEFAULT_BACKGROUND: Record<BackgroundMode, string> = {
   dark: '#121213',

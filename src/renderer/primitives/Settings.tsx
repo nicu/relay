@@ -213,7 +213,7 @@ export function SettingsBlock({
   );
 }
 
-export type ThemePreview = 'system' | 'light' | 'dark';
+export type ThemePreview = 'system' | 'light' | 'dark' | 'custom';
 
 /** A theme to pick: a miniature window in its colours, then a radio and name. */
 export function SettingsThemeCard({

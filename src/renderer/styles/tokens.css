@@ -633,6 +633,23 @@
   --seed: #5e6ad2;
   --bg-dark: #121213;
   --bg-light: #fbfbfc;
+  /* The Custom theme's page (preference customBackground; tokens below,
+     › Custom), and what reads on it: light text under L 0.62 (INK_FLIP_L),
+     dark from there, as a custom frame's. The theme card draws from them. */
+  --bg-custom: #1f2023;
+  --custom-ink: oklch(
+    from var(--bg-custom) clamp(0.2, (0.62 - l) * 1000, 0.95) min(c, 0.02) h
+  );
+  --preview-custom-bar: color-mix(
+    in oklch,
+    var(--custom-ink) 24%,
+    var(--bg-custom)
+  );
+  --preview-custom-line: color-mix(
+    in oklch,
+    var(--custom-ink) 12%,
+    var(--bg-custom)
+  );
   /* Contrast (preference `contrast`, 0 to 100, 50 being Graphite's and
      Paper's own steps): how far every surface steps from the background,
      `--k` times the default (0.4 to 1.6). */
@@ -1583,7 +1600,7 @@
   --chat-bubble-bg: var(--widget-hi);
 }
 
-/* A custom window frame (preferences customFrame, frameBackground,
+/* The Custom theme's window frame (preferences frameBackground,
    frameAccent, frameContrast; useTheme sets the colours): the frame's own
    background. What sits on it takes colours from it (Surface's `frame`). */
 :root[data-frame='custom'] {
@@ -1747,4 +1764,62 @@
   --hover-control: var(--widget);
   --selected-row: var(--sel-soft);
   --on-segment: var(--widget);
+}
+
+/*
+ * Custom (theme `custom`, data-custom on <html>; data-theme is the mode its
+ * page reads as, `customMode`): the page is the colour picked, exactly,
+ * with no clamp to keep it near black or white. Dark measures from the
+ * desk, a step under the page, so it starts that step lower; Light from
+ * the page itself. Surfaces step from it as each mode's do, lighter on a
+ * dark page and darker on a light one. Text is light or dark by the page
+ * (`--custom-ink`); quieter text is it mixed into the page, further apart
+ * with Contrast, as a custom frame's (above). After Clay, as specific.
+ */
+:root[data-custom='on'][data-theme='dark'] {
+  --bg-lr: oklch(
+    from var(--bg-custom)
+      max(
+        0,
+        calc(
+          0.5 *
+            (
+              1.170874 * l - 0.206 +
+                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+            ) -
+            0.095 * var(--k)
+        )
+      )
+      c h
+  );
+}
+
+:root[data-custom='on'][data-theme='light'] {
+  --bg-lr: oklch(
+    from var(--bg-custom)
+      calc(
+        0.5 *
+          (
+            1.170874 * l - 0.206 +
+              sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+          )
+      )
+      c h
+  );
+}
+
+:root[data-custom='on'][data-theme] {
+  /* The page as picked: the ramp's chroma lean left out. */
+  --area: oklch(from var(--bg-custom) l c h / var(--page-alpha));
+  --text: var(--custom-ink);
+  --muted: color-mix(
+    in oklch,
+    var(--text) calc(62% + var(--k) * 8%),
+    var(--bg-custom)
+  );
+  --faint: color-mix(
+    in oklch,
+    var(--text) calc(50% + var(--k) * 8%),
+    var(--bg-custom)
+  );
 }

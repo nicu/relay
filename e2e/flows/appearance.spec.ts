@@ -31,7 +31,7 @@ const rgbOf = (
   }, property);
 
 /** A theme's card in Settings › Appearance. */
-const themeCard = (page: Page, id: 'dark' | 'light') =>
+const themeCard = (page: Page, id: 'dark' | 'light' | 'custom') =>
   page.locator(`[data-testid="settings-theme"][data-theme-id="${id}"]`);
 
 async function openAppearance(page: Page) {
@@ -100,15 +100,10 @@ test('a background picked for each mode colours every surface, the window too, a
     )
     .toBe(true);
 
-  // Any colour, typed (Dark's deepest tone, within its cap: --bg-dark-lr
-  // keeps a dark background at or under 0.1 lightness).
-  const field = page.getByRole('textbox', { name: 'Dark background colour' });
-  await field.fill('#091628');
-  await field.blur();
-  await expect.poll(() => token(page, '--desk')).toBe('#091628');
-  await expect(
-    page.getByTestId('background-picker-dark-custom'),
-  ).toHaveAttribute('aria-checked', 'true');
+  // Its presets only: any other colour is the Custom theme's.
+  await expect(page.getByTestId('background-picker-dark-custom')).toHaveCount(
+    0,
+  );
 
   // Light keeps its own: Cream's page.
   await themeCard(page, 'light').click();
@@ -125,13 +120,13 @@ test('a background picked for each mode colours every surface, the window too, a
     await expect.poll(() => token(next, '--area')).toBe('#fbf8f1');
     await openAppearance(next);
     await themeCard(next, 'dark').click();
-    await expect.poll(() => token(next, '--desk')).toBe('#091628');
+    await expect.poll(() => token(next, '--desk')).toBe('#000000');
   } finally {
     await again.close();
   }
 });
 
-test('contrast spreads the surfaces, and a custom frame takes its own colours, its text following', async ({
+test('contrast spreads the surfaces, and Custom draws the page and the frame as picked, their text following', async ({
   page,
 }) => {
   await ready(page);
@@ -146,9 +141,12 @@ test('contrast spreads the surfaces, and a custom frame takes its own colours, i
   await expect.poll(() => token(page, '--widget')).not.toBe(before);
   expect((await token(page, '--widget')) > before).toBe(true);
 
-  // A custom frame: its rows show, and a light frame takes dark text.
+  // Custom: its colour rows show, the mode backgrounds go.
   await expect(page.getByTestId('frame-picker')).toHaveCount(0);
-  await page.getByRole('switch', { name: 'Custom window frame' }).click();
+  await themeCard(page, 'custom').click();
+  await expect(page.getByTestId('background-picker-dark')).toHaveCount(0);
+  await slider.fill('50');
+  // A light frame takes dark text.
   await page.getByTestId('frame-picker-peach').click();
   await expect(page.locator('html')).toHaveAttribute('data-frame', 'custom');
   const bar = page.getByTestId('title-bar');
@@ -156,9 +154,21 @@ test('contrast spreads the surfaces, and a custom frame takes its own colours, i
     .poll(() => rgbOf(bar, 'backgroundColor'))
     .toEqual([255, 181, 153]);
   expect(Math.max(...(await rgbOf(bar, 'color')))).toBeLessThan(80);
-  // The page keeps its own: light text on the dark card.
+
+  // The page is the colour typed, exactly, its text by its lightness: a
+  // mid grey reads as Dark, light text on it; a lighter one as Light.
   const main = page.getByTestId('window-frame-main');
-  expect(Math.min(...(await rgbOf(main, 'color')))).toBeGreaterThan(150);
+  const field = page.getByRole('textbox', { name: 'Page colour' });
+  await field.fill('#656674');
+  await field.blur();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => token(page, '--area')).toBe('#656674');
+  expect(Math.min(...(await rgbOf(main, 'color')))).toBeGreaterThan(200);
+  await field.fill('#9c9eb1');
+  await field.blur();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect.poll(() => token(page, '--area')).toBe('#9c9eb1');
+  expect(Math.max(...(await rgbOf(main, 'color')))).toBeLessThan(80);
 });
 
 test('below full opacity the frame turns to tinted glass over the system’s, the page’s card staying solid', async ({
@@ -194,7 +204,7 @@ test('below full opacity the frame turns to tinted glass over the system’s, th
 
   // A light custom frame, all glass: its text follows what shows (the
   // glass), not the frame's colour, so it stands off it either way.
-  await page.getByRole('switch', { name: 'Custom window frame' }).click();
+  await themeCard(page, 'custom').click();
   await page.getByTestId('frame-picker-peach').click();
   await slider.fill('0');
   const lightness = (rgb: number[]) => (rgb[0] + rgb[1] + rgb[2]) / 3;

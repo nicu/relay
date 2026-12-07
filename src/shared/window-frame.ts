@@ -86,7 +86,13 @@ export interface WindowState {
 }
 
 /** Light, Dark, or whichever the system shows (the default). */
-export type ThemePreference = 'system' | 'light' | 'dark';
+/**
+ * Light, Dark, the system's, or Custom: the page's and the frame's own
+ * colours (preferences `customBackground`, `frameBackground`), each drawn
+ * as picked, Light's or Dark's tones by how light the page is
+ * (`customMode`).
+ */
+export type ThemePreference = 'system' | 'light' | 'dark' | 'custom';
 
 export interface ChromeColors {
   themeSource: 'system' | 'dark' | 'light';

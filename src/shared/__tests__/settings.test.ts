@@ -112,10 +112,9 @@ describe('rows shown for the provider, platform and frame', () => {
     provider: Preferences['assistant']['provider'],
     baseUrl = 'http://localhost:1234/v1',
   ) => ({
-    customFrame: false,
     assistant: { provider, baseUrl, model: 'm' },
   });
-  const mac = { platform: 'darwin', glass: false };
+  const mac = { platform: 'darwin', glass: false, theme: 'system' as const };
   const shown = (id: string, p: ReturnType<typeof prefs>) =>
     rowShown(row(id), p, mac);
 
@@ -142,8 +141,23 @@ describe('rows shown for the provider, platform and frame', () => {
       rowShown(row('appearance.windowFrame'), p, {
         platform: 'linux',
         glass: false,
+        theme: 'system',
       }),
     ).toBe(true);
+  });
+
+  it('offers the page and frame colours on Custom, the mode backgrounds elsewhere', () => {
+    const p = prefs('off');
+    const custom = { ...mac, theme: 'custom' as const };
+    for (const id of [
+      'appearance.customBackground',
+      'appearance.frameBackground',
+    ]) {
+      expect(rowShown(row(id), p, custom)).toBe(true);
+      expect(rowShown(row(id), p, mac)).toBe(false);
+    }
+    expect(rowShown(row('appearance.darkBackground'), p, mac)).toBe(true);
+    expect(rowShown(row('appearance.darkBackground'), p, custom)).toBe(false);
   });
 });
 

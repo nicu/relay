@@ -26,7 +26,7 @@ import { SettingsAssistantRowContainer } from './SettingsAssistantRowContainer';
 import {
   SettingsNumberRowContainer,
   SettingsBackgroundRowContainer,
-  SettingsFrameRowContainer,
+  SettingsColourRowContainer,
   SettingsSliderRowContainer,
   SettingsSeedRowContainer,
   SettingsSegmentedRowContainer,
@@ -51,7 +51,7 @@ const ROWS: {
   select: SettingsSelectRowContainer,
   seed: SettingsSeedRowContainer,
   background: SettingsBackgroundRowContainer,
-  frame: SettingsFrameRowContainer,
+  colour: SettingsColourRowContainer,
   slider: SettingsSliderRowContainer,
   segmented: SettingsSegmentedRowContainer,
   text: SettingsTextRowContainer,

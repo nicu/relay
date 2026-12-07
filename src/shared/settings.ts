@@ -10,6 +10,7 @@
 
 import { isLocalEndpoint } from './assistant';
 import type { BackgroundMode } from './background';
+import type { ThemePreference } from './window-frame';
 import { DAY_MS } from './calendar';
 import type { PlainCommandId } from './commands';
 import { renamedId, renamedKeys } from './renamed';
@@ -265,10 +266,10 @@ export type SettingControl =
   | { type: 'themes' }
   /** The theme's colour (preference `seed`): presets and any colour. */
   | { type: 'seed'; pref?: 'seed' | 'frameAccent' }
-  /** A mode's background (`darkBackground`, `lightBackground`): presets and any colour. */
+  /** A mode's background (`darkBackground`, `lightBackground`): its presets. */
   | { type: 'background'; mode: BackgroundMode }
-  /** The custom window frame's colour (preference `frameBackground`). */
-  | { type: 'frame' }
+  /** A Custom theme colour (the page's, the frame's): presets, any colour, its hex. */
+  | { type: 'colour'; pref: 'customBackground' | 'frameBackground' }
   /** A 0 to 100 level by dragging (a contrast). */
   | { type: 'slider'; pref: 'contrast' | 'frameContrast' | 'frameOpacity' }
   /** The Jira account card. */
@@ -332,13 +333,14 @@ export type AssistantPart =
 export type SettingDetail = 'dbSize' | 'version' | 'none';
 
 /**
- * When a row shows (`rowShown`): while the custom frame is on, where the
+ * When a row shows (`rowShown`): on the Custom theme or another, where the
  * window can show glass, on Linux, or for the Assistant's provider in use
  * (`endpoint`: an OpenAI-compatible server; `apiKey`: a provider that takes
  * one, not a local endpoint; `model`: any provider but Off).
  */
 export type RowShownWhen =
-  | 'customFrame'
+  | 'customTheme'
+  | 'presetTheme'
   | 'glass'
   | 'linux'
   | 'endpoint'
@@ -390,15 +392,17 @@ export const SETTINGS_NAV: {
 /** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
 export function rowShown(
   row: Pick<SettingRow, 'shownWhen'>,
-  prefs: Pick<Preferences, 'customFrame' | 'assistant'>,
-  window: { platform: string; glass: boolean },
+  prefs: Pick<Preferences, 'assistant'>,
+  window: { platform: string; glass: boolean; theme: ThemePreference },
 ): boolean {
   const { provider, baseUrl } = prefs.assistant;
   switch (row.shownWhen) {
     case undefined:
       return true;
-    case 'customFrame':
-      return prefs.customFrame;
+    case 'customTheme':
+      return window.theme === 'custom';
+    case 'presetTheme':
+      return window.theme !== 'custom';
     case 'glass':
       return window.glass;
     case 'linux':

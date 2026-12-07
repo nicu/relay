@@ -77,23 +77,24 @@ export function SettingsSliderRowContainer(props: SettingsRowOf<'slider'>) {
   );
 }
 
-/** The custom frame's colour: presets, any colour, or its hex typed. */
-export function SettingsFrameRowContainer(props: SettingsRowOf<'frame'>) {
-  const { row, prefs } = props;
-  const pick = (value: string) => void setPref('frameBackground', value);
+/** A Custom theme colour (the page's, the frame's): presets, any colour, or its hex typed. */
+export function SettingsColourRowContainer(props: SettingsRowOf<'colour'>) {
+  const { row, control, prefs } = props;
+  const value = prefs[control.pref];
+  const pick = (next: string) => void setPref(control.pref, next);
   return (
     <SettingsRowPresenter {...props}>
       <SeedPicker
-        testId="frame-picker"
+        testId={COLOUR_PICKER[control.pref]}
         label={row.label}
-        value={prefs.frameBackground}
+        value={value}
         presets={FRAME_PRESETS}
         onChange={pick}
       />
       <SettingsTextContainer
         label={`${row.label} colour`}
         variant="number"
-        value={prefs.frameBackground}
+        value={value}
         placeholder="#000000"
         onSave={(typed) => {
           const hex = parseHex(typed);
@@ -105,8 +106,8 @@ export function SettingsFrameRowContainer(props: SettingsRowOf<'frame'>) {
 }
 
 /**
- * A mode's background: presets drawn as that mode's sidebar and page, any
- * colour from the system's picker, or its hex typed.
+ * A mode's background: its presets, each drawn as that mode's sidebar and
+ * page. Any other colour is the Custom theme's.
  */
 export function SettingsBackgroundRowContainer(
   props: SettingsRowOf<'background'>,
@@ -122,21 +123,17 @@ export function SettingsBackgroundRowContainer(
         value={prefs[pref]}
         presets={BACKGROUND_PRESETS[control.mode]}
         preview={control.mode}
+        anyColour={false}
         onChange={pick}
-      />
-      <SettingsTextContainer
-        label={`${row.label} colour`}
-        variant="number"
-        value={prefs[pref]}
-        placeholder="#000000"
-        onSave={(typed) => {
-          const hex = parseHex(typed);
-          if (hex) pick(hex);
-        }}
       />
     </SettingsRowPresenter>
   );
 }
+
+const COLOUR_PICKER = {
+  customBackground: 'page-picker',
+  frameBackground: 'frame-picker',
+} as const;
 
 const BACKGROUND_PREF = {
   dark: 'darkBackground',

@@ -293,6 +293,7 @@ const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'system', name: 'System' },
   { id: 'light', name: 'Light' },
   { id: 'dark', name: 'Dark' },
+  { id: 'custom', name: 'Custom' },
 ];
 
 /** The theme cards, the one in use selected. */

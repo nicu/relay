@@ -1,4 +1,9 @@
-import { frameStep, hexToOklch } from '../../shared/background';
+import {
+  customMode,
+  frameStep,
+  hexToOklch,
+  INK_FLIP_L,
+} from '../../shared/background';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import {
@@ -7,7 +12,7 @@ import {
 } from '../../shared/window-frame';
 import { useStore } from './useStore';
 
-export type Theme = Exclude<ThemePreference, 'system'>;
+export type Theme = Exclude<ThemePreference, 'system' | 'custom'>;
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -16,20 +21,32 @@ function subscribe(onChange: () => void) {
   return () => darkQuery.removeEventListener('change', onChange);
 }
 
-/** The theme shown: the preference, System as Light or Dark. */
+/**
+ * The theme shown: the preference, System as Light or Dark, Custom as the
+ * one its page's colour reads as (`customMode`).
+ */
 export function useResolvedTheme() {
   // App-wide: every window follows the same preference (command app.setTheme).
   const preference = useStore('app.theme');
+  const { customBackground } =
+    useStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const systemDark = useSyncExternalStore(subscribe, () => darkQuery.matches);
   const theme: Theme =
-    preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+    preference === 'system'
+      ? systemDark
+        ? 'dark'
+        : 'light'
+      : preference === 'custom'
+        ? customMode(customBackground)
+        : preference;
   return { theme, preference };
 }
 
 // The window's native chrome (Windows' caption buttons, the background
 // while resizing): the theme's, or a tint over it while something dark
 // fills the window (the attachment viewer).
-let shownPreference: ThemePreference = 'system';
+// Custom tells the system the mode its page reads as.
+let shownSource: 'system' | Theme = 'system';
 let tints = 0;
 /** The frame is see-through over the system's glass (`frameOpacity`). */
 let glass = false;
@@ -64,12 +81,12 @@ let frameInk: string | null = null;
 function inkOn(hex: string, opacity: number, theme: Theme) {
   const glassL = theme === 'dark' ? 0.26 : 0.94;
   const l = hexToOklch(hex).l * opacity + glassL * (1 - opacity);
-  return l > 0.62 ? '#1b1b1f' : '#e8e8ea';
+  return l >= INK_FLIP_L ? '#1b1b1f' : '#e8e8ea';
 }
 
 function applyChrome() {
   window.relay.window.setChrome({
-    themeSource: shownPreference,
+    themeSource: shownSource,
     // The title bar's row is the frame: Windows' buttons take its colour.
     surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--frame'),
     symbol:
@@ -92,8 +109,8 @@ export function useTheme() {
     seed,
     darkBackground,
     lightBackground,
+    customBackground,
     contrast,
-    customFrame,
     frameBackground,
     frameAccent,
     frameContrast,
@@ -109,16 +126,20 @@ export function useTheme() {
     root.style.setProperty('--seed', seed);
     root.style.setProperty('--bg-dark', darkBackground);
     root.style.setProperty('--bg-light', lightBackground);
+    // Custom: the page as picked (tokens.css › Custom), the frame its own.
+    const custom = preference === 'custom';
+    root.dataset.custom = custom ? 'on' : 'off';
+    root.style.setProperty('--bg-custom', customBackground);
     root.style.setProperty('--contrast', String(contrast));
     root.style.setProperty('--frame-step', String(frameStep(panelTone)));
-    // A custom frame: its colours (tokens.css, Surface's `frame`).
-    root.dataset.frame = customFrame ? 'custom' : 'auto';
+    // Custom's frame: its colours (tokens.css, Surface's `frame`).
+    root.dataset.frame = custom ? 'custom' : 'auto';
     root.style.setProperty('--frame-bg', frameBackground);
     root.style.setProperty('--frame-accent', frameAccent);
     root.style.setProperty('--frame-contrast', String(frameContrast));
     // Below full opacity the frame turns to glass, where the host has it.
     glass = frameOpacity < 100 && glassSupported(window.relay.frame);
-    frameInk = customFrame
+    frameInk = custom
       ? inkOn(frameBackground, glass ? frameOpacity / 100 : 1, theme)
       : null;
     root.dataset.glass = glass ? 'on' : 'off';
@@ -126,7 +147,7 @@ export function useTheme() {
     // The page too, by the same opacity (tokens.css --page-alpha).
     root.dataset.glassPage = glass && glassPage ? 'on' : 'off';
     root.dataset.clay = clay ? 'on' : 'off';
-    shownPreference = preference;
+    shownSource = preference === 'system' ? 'system' : theme;
     applyChrome();
   }, [
     theme,
@@ -134,8 +155,8 @@ export function useTheme() {
     seed,
     darkBackground,
     lightBackground,
+    customBackground,
     contrast,
-    customFrame,
     frameBackground,
     frameAccent,
     frameContrast,

@@ -33,6 +33,7 @@ export const APPEARANCE_ROWS = [
     description:
       'Dark’s deepest tone, from pure black up: sidebars, pages and cards step lighter from it.',
     control: { type: 'background', mode: 'dark' },
+    shownWhen: 'presetTheme',
   }),
   settingRow({
     section: 'appearance',
@@ -44,6 +45,19 @@ export const APPEARANCE_ROWS = [
     description:
       'Light’s page, from white down: the sidebar and panels step darker from it.',
     control: { type: 'background', mode: 'light' },
+    shownWhen: 'presetTheme',
+  }),
+  settingRow({
+    section: 'appearance',
+    group: 'appearance.theme',
+    order: 45,
+    id: 'appearance.customBackground',
+    label: 'Page',
+    paletteLabel: 'Theme custom page colour',
+    description:
+      'The page as picked: cards and lines step from it, and its text turns light or dark with it.',
+    control: { type: 'colour', pref: 'customBackground' },
+    shownWhen: 'customTheme',
   }),
   settingRow({
     section: 'appearance',
@@ -89,23 +103,14 @@ export const APPEARANCE_ROWS = [
   settingRow({
     section: 'appearance',
     group: 'appearance.windowFrame',
-    order: 10,
-    id: 'appearance.customFrame',
-    label: 'Custom window frame',
-    paletteLabel: 'Theme custom window frame',
-    description:
-      'The title row, sidebar and status bar in colours of their own; their text and icons follow.',
-    control: { type: 'toggle', pref: 'customFrame' },
-  }),
-  settingRow({
-    section: 'appearance',
-    group: 'appearance.windowFrame',
     order: 20,
     id: 'appearance.frameBackground',
-    label: 'Frame background',
-    paletteLabel: 'Theme frame background',
-    control: { type: 'frame' },
-    shownWhen: 'customFrame',
+    label: 'Frame',
+    paletteLabel: 'Theme custom frame colour',
+    description:
+      'The title row, sidebar and status bar as picked; their text and icons turn light or dark with it.',
+    control: { type: 'colour', pref: 'frameBackground' },
+    shownWhen: 'customTheme',
   }),
   settingRow({
     section: 'appearance',
@@ -116,7 +121,7 @@ export const APPEARANCE_ROWS = [
     paletteLabel: 'Theme frame accent',
     description: 'The selected row and the shown tab in the frame.',
     control: { type: 'seed', pref: 'frameAccent' },
-    shownWhen: 'customFrame',
+    shownWhen: 'customTheme',
   }),
   settingRow({
     section: 'appearance',
@@ -126,7 +131,7 @@ export const APPEARANCE_ROWS = [
     label: 'Frame contrast',
     paletteLabel: 'Theme frame contrast',
     control: { type: 'slider', pref: 'frameContrast' },
-    shownWhen: 'customFrame',
+    shownWhen: 'customTheme',
   }),
   settingRow({
     section: 'appearance',

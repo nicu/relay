@@ -68,6 +68,7 @@ export function SettingsContainer({
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
   const assistant = prefs.assistant;
+  const theme = useStore('app.theme');
   const info = useSettingsInfo().data;
   const now = useNow();
   const frame = usePlatform();
@@ -77,6 +78,7 @@ export function SettingsContainer({
     rowShown(row, prefs, {
       platform: frame.platform,
       glass: glassSupported(frame),
+      theme,
     });
   const findKey = shortcutFor('page.find');
   const [confirm, setConfirm] = useState<SettingsConfirm>();

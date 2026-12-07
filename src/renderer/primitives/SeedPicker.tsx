@@ -38,6 +38,7 @@ export function SeedPicker({
   value,
   presets = PRESETS,
   preview,
+  anyColour = true,
   onChange,
 }: {
   testId?: TestId;
@@ -47,6 +48,8 @@ export function SeedPicker({
   presets?: readonly SeedPreset[];
   /** Draw each colour as this mode's background. */
   preview?: 'dark' | 'light';
+  /** Ends with any colour from the system's picker; off: the presets only. */
+  anyColour?: boolean;
   onChange: (value: string) => void;
 }) {
   const target = testId ?? 'seed-picker';
@@ -88,26 +91,28 @@ export function SeedPicker({
           {inside}
         </button>
       ))}
-      <label
-        {...testAttrs(testPart(target, 'custom'))}
-        className={`${kind} ${styles.custom}`}
-        title="Any colour"
-        aria-checked={custom}
-        role="radio"
-        data-bg-preview={preview}
-        data-picked={custom || undefined}
-        style={custom ? paint(value) : undefined}
-      >
-        {custom && inside}
-        <input
-          {...testAttrs(testPart(target, 'custom-input'))}
-          type="color"
-          className={styles.input}
-          aria-label="Any colour"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </label>
+      {anyColour && (
+        <label
+          {...testAttrs(testPart(target, 'custom'))}
+          className={`${kind} ${styles.custom}`}
+          title="Any colour"
+          aria-checked={custom}
+          role="radio"
+          data-bg-preview={preview}
+          data-picked={custom || undefined}
+          style={custom ? paint(value) : undefined}
+        >
+          {custom && inside}
+          <input
+            {...testAttrs(testPart(target, 'custom-input'))}
+            type="color"
+            className={styles.input}
+            aria-label="Any colour"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </label>
+      )}
     </div>
   );
 }

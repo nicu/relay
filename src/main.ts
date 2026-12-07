@@ -172,10 +172,10 @@ function startApp() {
         icon: devIcon,
         framePreview: DEMO_FRAME,
         windowFrame: () => appData.settings.get('app.preferences')?.windowFrame,
-        // A custom frame's colour, in either mode.
+        // The Custom theme's frame colour, in either mode.
         frames: () => {
           const prefs = base.stores.get('app.preferences');
-          return prefs?.customFrame
+          return base.stores.get('app.theme') === 'custom' && prefs
             ? { dark: prefs.frameBackground, light: prefs.frameBackground }
             : undefined;
         },

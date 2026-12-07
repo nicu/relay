@@ -239,6 +239,22 @@
   background: var(--preview-light-line);
 }
 
+.custom .previewSide {
+  background: var(--frame-bg);
+}
+
+.custom .previewMain {
+  background: var(--bg-custom);
+}
+
+.custom .previewBar {
+  background: var(--preview-custom-bar);
+}
+
+.custom .previewLine {
+  background: var(--preview-custom-line);
+}
+
 .themeName {
   display: flex;
   align-items: center;

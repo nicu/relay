@@ -16,6 +16,7 @@ const THEMES: Record<ThemePreference, true> = {
   system: true,
   light: true,
   dark: true,
+  custom: true,
 };
 
 const step = z.enum(SETUP_STEPS);
@@ -93,6 +94,7 @@ export const APP_COMMANDS = {
         { title: 'Theme › Match system', params: { theme: 'system' } },
         { title: 'Theme › Light', params: { theme: 'light' } },
         { title: 'Theme › Dark', params: { theme: 'dark' } },
+        { title: 'Theme › Custom', params: { theme: 'custom' } },
       ],
     },
     input: z.object({ theme: oneOf(THEMES) }),

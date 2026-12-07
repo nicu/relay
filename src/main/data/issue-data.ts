@@ -1,4 +1,5 @@
 import type { IssueLinkType } from '../../shared/data/models';
+import { shownProjectKeys } from '../../shared/projects';
 import type { JiraAccount } from '../../shared/jira-connection';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import type { RichTextField } from '../../shared/rich-fields';
@@ -247,12 +248,21 @@ export function createIssueData({
   // project of the site, and those of My work's issues) or its page is
   // shown; checked when either changes (both stores are defined by then).
   stores.subscribe((id) => {
-    if (id !== 'jira.projects' && id !== 'app.page') return;
+    if (
+      id !== 'jira.projects' &&
+      id !== 'app.page' &&
+      id !== 'projects.arrangement'
+    )
+      return;
     // Signed out empties the projects; it says nothing about their lists.
     if (stores.get('jira.connection').status !== 'connected') return;
     const page = stores.get('app.page') ?? '';
     keepProjectLists([
-      ...stores.get('jira.projects'),
+      // Hidden ones aren't (shared/projects.ts › ProjectArrangement).
+      ...shownProjectKeys(
+        stores.get('jira.projects'),
+        stores.get('projects.arrangement'),
+      ),
       ...issues.list('assigned').map((issue) => issue.projectKey),
       ...(page.startsWith(PROJECT_PAGE)
         ? [page.slice(PROJECT_PAGE.length)]

@@ -107,6 +107,38 @@ describe('sidebarTree', () => {
     });
   });
 
+  it('ends Projects with a Hidden row holding the hidden ones, folded', () => {
+    const [section] = tree({
+      projects: [project('SHIP'), project('NW')],
+      hiddenProjects: [project('PAY')],
+      pinned: ['SHIP'],
+    });
+    const rows = section.children ?? [];
+    expect(rows.map((row) => sidebarRowKey(row.item))).toEqual([
+      'project:SHIP',
+      'project:NW',
+      'hidden-projects',
+    ]);
+    expect(rows[0].item).toMatchObject({ kind: 'project', pinned: true });
+    const hidden = rows[2];
+    expect(hidden.item).toEqual({ kind: 'hidden', count: 1 });
+    expect(hidden.children?.map((row) => row.item)).toEqual([
+      { kind: 'project', key: 'PAY', name: 'PAY', count: 0, hidden: true },
+    ]);
+    expect(isPageRow(hidden.item)).toBe(false);
+    expect(
+      sidebarExpanded({ sections: [], projects: [] }, []).has(
+        'hidden-projects',
+      ),
+    ).toBe(false);
+    expect(foldsFrom(new Set(['hidden-projects']), []).hiddenOpen).toBe(true);
+  });
+
+  it('shows Projects when every project is hidden', () => {
+    const [section] = tree({ hiddenProjects: [project('PAY')] });
+    expect(section.children?.map((row) => row.item.kind)).toEqual(['hidden']);
+  });
+
   it('leaves Projects out when the preference hides it', () => {
     expect(tree({ projects: [project('PAY')], showEpics: false })).toEqual([]);
   });
@@ -123,6 +155,7 @@ describe('folds', () => {
     expect(foldsFrom(expanded, projects)).toEqual({
       sections: ['epics'],
       projects: ['OPS'],
+      hiddenOpen: false,
     });
   });
 

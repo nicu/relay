@@ -34,8 +34,12 @@ import { VirtualTreeContainer } from './VirtualTreeContainer';
 interface SidebarContainerProps {
   /** Pages, with their counts. */
   navItems: NavListItem[];
-  /** The Epics section's projects, each with its epics. */
+  /** The Projects section's projects, each with its epics, pinned first. */
   projects: ProjectNavItem[];
+  /** Projects hidden: a folded Hidden row at the section's end. */
+  hiddenProjects?: ProjectNavItem[];
+  /** Projects pinned (`projects.pin`). */
+  pinned?: readonly string[];
   showEpics: boolean;
   activeId: string;
   /**
@@ -57,6 +61,8 @@ interface SidebarContainerProps {
 export function SidebarContainer({
   navItems,
   projects,
+  hiddenProjects,
+  pinned,
   showEpics,
   activeId,
   selectedItems = [],
@@ -105,10 +111,12 @@ export function SidebarContainer({
       sidebarTree({
         navItems: counted,
         projects,
+        hiddenProjects,
+        pinned,
         showEpics,
         timers: timersNode,
       }),
-    [counted, showEpics, projects, timersNode],
+    [counted, showEpics, projects, hiddenProjects, pinned, timersNode],
   );
   const folds = useSidebarFolds(projects, tree);
   // Each section's fold toggle, by what's folded under it.

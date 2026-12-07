@@ -23,6 +23,8 @@ const SECTIONS: SidebarSection[] = ['timers', 'epics'];
 
 const sectionKey = (id: SidebarSection) => `section:${id}`;
 const projectKey = (key: string) => `project:${key}`;
+/** The folded row at the end of Projects holding the hidden ones. */
+const HIDDEN_PROJECTS = 'hidden-projects';
 
 /** A row's key in the tree. */
 /**
@@ -53,6 +55,8 @@ export const sidebarRowKey = (row: SidebarRow) => {
       return sectionKey(row.id);
     case 'project':
       return projectKey(row.key);
+    case 'hidden':
+      return HIDDEN_PROJECTS;
   }
 };
 
@@ -170,11 +174,17 @@ export function foldAllUnder(
 export function sidebarTree({
   navItems,
   projects,
+  hiddenProjects = [],
+  pinned = [],
   showEpics,
   timers,
 }: {
   navItems: NavListItem[];
+  /** The projects shown, pinned first (`arrangeProjects`). */
   projects: ProjectNavItem[];
+  /** The hidden ones, in a folded Hidden row at the end. */
+  hiddenProjects?: readonly ProjectNavItem[];
+  pinned?: readonly string[];
   showEpics: boolean;
   /** The Timers section, while a timer runs (`timerSection`). */
   timers?: TreeNode<SidebarRow> | null;
@@ -186,23 +196,47 @@ export function sidebarTree({
   // After the pages, above Projects: it never moves with the projects' folds.
   if (timers) nodes.push(timers);
   // Each project of the site, or holding your issues' epics, with its epics.
-  if (showEpics && projects.length > 0) {
+  if (showEpics && projects.length + hiddenProjects.length > 0) {
+    const hidden: TreeNode<SidebarRow>[] =
+      hiddenProjects.length > 0
+        ? [
+            {
+              key: HIDDEN_PROJECTS,
+              item: { kind: 'hidden', count: hiddenProjects.length },
+              // Their epics aren't read: just the rows, to open or show again.
+              children: hiddenProjects.map((project) => ({
+                key: projectKey(project.key),
+                item: {
+                  kind: 'project',
+                  key: project.key,
+                  name: project.name,
+                  count: 0,
+                  hidden: true,
+                },
+              })),
+            },
+          ]
+        : [];
     nodes.push({
       key: sectionKey('epics'),
       item: { kind: 'heading', id: 'epics', label: 'Projects' },
-      children: projects.map((project) => ({
-        key: projectKey(project.key),
-        item: {
-          kind: 'project',
-          key: project.key,
-          name: project.name,
-          count: project.epics.length,
-        },
-        children: project.epics.map((epic) => ({
-          key: epic.id,
-          item: { kind: 'epic' as const, item: epic, nested: true },
+      children: [
+        ...projects.map((project) => ({
+          key: projectKey(project.key),
+          item: {
+            kind: 'project' as const,
+            key: project.key,
+            name: project.name,
+            count: project.epics.length,
+            pinned: pinned.includes(project.key),
+          },
+          children: project.epics.map((epic) => ({
+            key: epic.id,
+            item: { kind: 'epic' as const, item: epic, nested: true },
+          })),
         })),
-      })),
+        ...hidden,
+      ],
     });
   }
   return nodes;
@@ -359,6 +393,8 @@ function timerRow(
 export interface SidebarFolds {
   sections: readonly SidebarSection[];
   projects: readonly string[];
+  /** The Hidden row is open (folded until opened). */
+  hiddenOpen?: boolean;
 }
 
 /** The tree's unfolded rows. */
@@ -371,6 +407,7 @@ export function sidebarExpanded(
     ...projects
       .filter((p) => !folds.projects.includes(p.key))
       .map((p) => projectKey(p.key)),
+    ...(folds.hiddenOpen ? [HIDDEN_PROJECTS] : []),
   ]);
 }
 
@@ -384,6 +421,7 @@ export function foldsFrom(
     projects: projects
       .filter((p) => !expanded.has(projectKey(p.key)))
       .map((p) => p.key),
+    hiddenOpen: expanded.has(HIDDEN_PROJECTS),
   };
 }
 
@@ -396,7 +434,8 @@ export const arrowsFold = (key: string, row: SidebarRow | undefined) =>
   row.kind !== 'timer';
 
 /** Picking a row shows its page; headings only fold. */
-export const isPageRow = (row: SidebarRow) => row.kind !== 'heading';
+export const isPageRow = (row: SidebarRow) =>
+  row.kind !== 'heading' && row.kind !== 'hidden';
 
 /** A row's words and counts, as `SideRow` takes them. */
 export interface SidebarRowView {
@@ -428,9 +467,17 @@ export function sidebarRowView(
         tooltip: `${row.issueKey} ${row.summary} · ${row.elapsed} today${row.running ? ', running' : ''}${row.suggested ? `. Still on? ${row.suggested.reason}` : ''}`,
         trailing: row.elapsed,
       };
+    case 'hidden':
+      return {
+        label: 'Hidden',
+        tooltip: `${plural(row.count, 'hidden project')}: not in Triage, their lists not read`,
+        trailing: String(row.count),
+        expanded,
+      };
     case 'project':
       return {
         label: row.name,
+        tooltip: row.pinned ? `${row.name} · pinned` : undefined,
         // Always, open or folded, but none for none.
         trailing: row.count > 0 ? String(row.count) : undefined,
         // No epics: nothing to fold.
@@ -474,7 +521,16 @@ export type SidebarRow =
       key: string;
       name: string;
       count: number;
+      /** First in Projects (`projects.pin`). */
+      pinned?: boolean;
+      /** Under the Hidden row (`projects.hide`). */
+      hidden?: boolean;
       actions?: readonly SideRowAction[];
+    }
+  | {
+      /** The folded row at the end of Projects holding the hidden ones. */
+      kind: 'hidden';
+      count: number;
     }
   | { kind: 'epic'; item: EpicNavItem; nested: boolean }
   | {

@@ -483,6 +483,15 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `plugins.setAccess` | main | no |  | Set plugin access |
 | `plugins.settings` | window | no |  | Plugin settings… |
 
+## projects
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `projects.hide` | main | no |  | Hide project |
+| `projects.pin` | main | no |  | Pin project |
+| `projects.show` | main | no |  | Show project |
+| `projects.unpin` | main | no |  | Unpin project |
+
 ## quickActions
 
 | command | host | outside callers | keys | title |

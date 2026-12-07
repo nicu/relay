@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { arrangeProjects } from '../../shared/projects';
 import { pageView, peekListView, RELEASE_PAGE } from '../../shared/pages';
 import { layoutOf } from '../../shared/view-state';
 import { useIssueList } from '../data/useIssueList';
@@ -111,14 +112,18 @@ export function WindowFrameContainer() {
   });
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');
+  const arrangement = useStore('projects.arrangement');
   const projects = useMemo(
     () =>
-      projectNavItems({
-        open,
-        epics: projectEpics.data,
-        projects: projectList,
-      }),
-    [open, projectEpics.data, projectList],
+      arrangeProjects(
+        projectNavItems({
+          open,
+          epics: projectEpics.data,
+          projects: projectList,
+        }),
+        arrangement,
+      ),
+    [open, projectEpics.data, projectList, arrangement],
   );
 
   return (
@@ -143,7 +148,9 @@ export function WindowFrameContainer() {
             sidebar={
               <SidebarContainer
                 navItems={navItems}
-                projects={projects}
+                projects={projects.shown}
+                hiddenProjects={projects.hidden}
+                pinned={arrangement.pinned}
                 showEpics={prefs.sidebarEpics}
                 activeId={navigation.activeId}
                 selectedItems={selection.selectedItems}

@@ -26,16 +26,25 @@ export function useSidebarFolds(
     [],
   );
 
+  const [hiddenOpen, setHiddenOpen] = usePersistentState<boolean>(
+    'relay.sidebarHiddenProjectsOpen',
+    false,
+  );
+
   const expanded = useMemo(
     () =>
-      sidebarExpanded({ sections: folded, projects: foldedProjects }, projects),
-    [folded, projects, foldedProjects],
+      sidebarExpanded(
+        { sections: folded, projects: foldedProjects, hiddenOpen },
+        projects,
+      ),
+    [folded, projects, foldedProjects, hiddenOpen],
   );
 
   const onExpandedChange = (next: ReadonlySet<string>) => {
     const folds = foldsFrom(next, projects);
     setFolded(folds.sections);
     setFoldedProjects(folds.projects);
+    setHiddenOpen(folds.hiddenOpen);
   };
 
   // Collapse All and Expand All, on a row or every section: the rows' own

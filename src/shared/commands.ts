@@ -49,6 +49,7 @@ import { SETTINGS_COMMANDS } from './features/settings/operations';
 import { SKILL_COMMANDS } from './features/skills/operations';
 import { OUTBOX_COMMANDS } from './features/sync/operations';
 import { SYNC_COMMANDS } from './features/sync/operations';
+import { PROJECT_COMMANDS } from './features/projects/operations';
 import { TRIAGE_COMMANDS } from './features/triage/operations';
 import { WORKLOG_COMMANDS } from './features/worklogs/operations';
 
@@ -126,6 +127,7 @@ const DEFINED_COMMANDS = {
   ...SETTINGS_COMMANDS,
   ...SKILL_COMMANDS,
   ...OUTBOX_COMMANDS,
+  ...PROJECT_COMMANDS,
   ...SYNC_COMMANDS,
   ...TRIAGE_COMMANDS,
   ...WORKLOG_COMMANDS,

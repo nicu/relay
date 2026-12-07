@@ -191,3 +191,66 @@ export const goneQuiet = (issue: Issue, now: number, calendar: WorkCalendar) =>
   // Fewer calendar days can't hold that many working days: skip the count.
   now - issue.updatedAt > QUIET_DAYS * DAY_MS &&
   workingDaysBetween(issue.updatedAt, now, calendar) > QUIET_DAYS;
+
+/**
+ * Projects the user pinned (first in the sidebar, in the order pinned) and
+ * hid (out of the sidebar's Projects and Triage, their lists not read),
+ * one choice for the whole app, kept per account.
+ */
+export interface ProjectArrangement {
+  pinned: string[];
+  hidden: string[];
+}
+
+export const NO_ARRANGEMENT: ProjectArrangement = { pinned: [], hidden: [] };
+
+export type ProjectArrangeChange = 'pin' | 'unpin' | 'hide' | 'show';
+
+/** The arrangement after one change: pinning shows it, hiding unpins it. */
+export function arrangementAfter(
+  { pinned, hidden }: ProjectArrangement,
+  key: string,
+  change: ProjectArrangeChange,
+): ProjectArrangement {
+  const without = (keys: string[]) => keys.filter((k) => k !== key);
+  switch (change) {
+    case 'pin':
+      return {
+        pinned: pinned.includes(key) ? pinned : [...pinned, key],
+        hidden: without(hidden),
+      };
+    case 'unpin':
+      return { pinned: without(pinned), hidden };
+    case 'hide':
+      return {
+        pinned: without(pinned),
+        hidden: hidden.includes(key) ? hidden : [...hidden, key],
+      };
+    case 'show':
+      return { pinned, hidden: without(hidden) };
+  }
+}
+
+/** The projects shown, pinned first in the order pinned, then the hidden. */
+export function arrangeProjects<T extends { key: string }>(
+  projects: readonly T[],
+  { pinned, hidden }: ProjectArrangement,
+): { shown: T[]; hidden: T[] } {
+  const rank = (key: string) => {
+    const at = pinned.indexOf(key);
+    return at < 0 ? pinned.length : at;
+  };
+  return {
+    shown: projects
+      .filter((p) => !hidden.includes(p.key))
+      // Stable: the rest keep their order.
+      .sort((a, b) => rank(a.key) - rank(b.key)),
+    hidden: projects.filter((p) => hidden.includes(p.key)),
+  };
+}
+
+/** The project keys whose lists are read: every one not hidden. */
+export const shownProjectKeys = (
+  keys: readonly string[],
+  { hidden }: ProjectArrangement,
+) => keys.filter((key) => !hidden.includes(key));

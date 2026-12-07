@@ -31,6 +31,7 @@ Every store (docs/commands.md › Stores): main owns each value, windows read it
 - `playbooks`
 - `plugins.list`
 - `plugins.settings`
+- `projects.arrangement`
 - `setup.flow`
 - `sync.status`
 - `tabs`

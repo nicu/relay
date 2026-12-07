@@ -93,6 +93,33 @@ test('the sidebar names the project, offline too', async ({ page }) => {
   ).toContainText('Northwind');
 });
 
+test('a project pins first in the sidebar, or hides under Hidden', async ({
+  page,
+}) => {
+  await ready(page);
+  const projects = page.getByTestId('sidebar-project');
+  const shipping = page.locator(
+    '[data-testid="sidebar-project"][data-project-key="SHIP"]',
+  );
+  await expect(projects.first()).toHaveAttribute('data-project-key', 'NW');
+  await shipping.click({ button: 'right' });
+  await pick(page, 'projects-pin');
+  await expect(projects.first()).toHaveAttribute('data-project-key', 'SHIP');
+
+  await shipping.click({ button: 'right' });
+  await pick(page, 'projects-hide');
+  const hidden = page.getByTestId('sidebar-hidden-projects');
+  await expect(hidden).toContainText('1');
+  // Folded until opened.
+  await expect(shipping).toHaveCount(0);
+  await hidden.click();
+  await shipping.click({ button: 'right' });
+  await pick(page, 'projects-show');
+  await expect(hidden).toHaveCount(0);
+  // Hiding unpinned it: back in its place.
+  await expect(projects.first()).toHaveAttribute('data-project-key', 'NW');
+});
+
 test('an issue with no epic takes one from its fields menu', async ({
   page,
 }) => {

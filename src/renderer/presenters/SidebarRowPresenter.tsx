@@ -14,7 +14,10 @@ interface SidebarRowPresenterProps {
   compact: boolean;
 }
 
-/** One sidebar row: a page, a section heading, a project, an epic or a timer. */
+/**
+ * One sidebar row: a page, a section heading, a project, the hidden
+ * projects' row, an epic or a timer.
+ */
 export function SidebarRowPresenter({
   row,
   view,
@@ -59,6 +62,17 @@ export function SidebarRowPresenter({
           actions={row.actions}
           active={selected}
           marked={marked}
+          focused={focused}
+          compact={compact}
+        />
+      );
+    case 'hidden':
+      return (
+        <SideRow
+          testId="sidebar-hidden-projects"
+          kind="group"
+          icon="eye-off"
+          {...view}
           focused={focused}
           compact={compact}
         />

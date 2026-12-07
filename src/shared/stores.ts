@@ -18,7 +18,7 @@ import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
 import type { TopicSyncStatus } from './data/sync';
 import type { Preferences } from './settings';
-import type { ProjectRef } from './projects';
+import type { ProjectArrangement, ProjectRef } from './projects';
 import type { SetupFlow } from './setup';
 import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
@@ -86,6 +86,8 @@ export interface StoreMap {
     offScreen: OffScreen;
   };
   'issues.display': IssueDisplayState;
+  /** Projects pinned and hidden in the sidebar, for the whole app (`projects.pin`, `projects.hide`). */
+  'projects.arrangement': ProjectArrangement;
   /** Each issue view's filters (an epic's page, My work), by view id. */
   'issues.filters': FiltersByView;
   /**
@@ -198,6 +200,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   'setup.flow': true,
   'jira.siteFields': true,
   'issues.display': true,
+  'projects.arrangement': true,
   'issues.filters': true,
   'jira.pausedUntil': true,
   'issues.fetchEverything': true,

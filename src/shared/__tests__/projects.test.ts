@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MockEpicChild } from '../../test/mocks/issue-models.mock';
 import { MockIssueRef, MockIssueStatus } from '../../test/mocks/models.mock';
 import {
+  arrangeProjects,
+  arrangementAfter,
+  NO_ARRANGEMENT,
+  shownProjectKeys,
   projectEpics,
   projectFigures,
   projectSummary,
@@ -156,5 +160,33 @@ describe('releaseIssues', () => {
 
   it('reaches nothing without a release chosen', () => {
     expect(keys([])).toEqual([]);
+  });
+});
+
+describe('pinned and hidden projects', () => {
+  const all = ['NW', 'OPS', 'PAY', 'SHIP'].map((key) => ({ key }));
+  const keys = (list: { key: string }[]) => list.map((p) => p.key);
+
+  it('puts pinned ones first, in the order pinned, and sets hidden ones apart', () => {
+    let arrangement = arrangementAfter(NO_ARRANGEMENT, 'SHIP', 'pin');
+    arrangement = arrangementAfter(arrangement, 'OPS', 'pin');
+    arrangement = arrangementAfter(arrangement, 'PAY', 'hide');
+    const { shown, hidden } = arrangeProjects(all, arrangement);
+    expect(keys(shown)).toEqual(['SHIP', 'OPS', 'NW']);
+    expect(keys(hidden)).toEqual(['PAY']);
+    expect(shownProjectKeys(['NW', 'PAY'], arrangement)).toEqual(['NW']);
+  });
+
+  it('unpins what it hides, and shows what it pins', () => {
+    const pinned = arrangementAfter(NO_ARRANGEMENT, 'NW', 'pin');
+    const hidden = arrangementAfter(pinned, 'NW', 'hide');
+    expect(hidden).toEqual({ pinned: [], hidden: ['NW'] });
+    expect(arrangementAfter(hidden, 'NW', 'pin')).toEqual({
+      pinned: ['NW'],
+      hidden: [],
+    });
+    expect(arrangementAfter(hidden, 'NW', 'show')).toEqual(NO_ARRANGEMENT);
+    // Twice is once.
+    expect(arrangementAfter(pinned, 'NW', 'pin')).toEqual(pinned);
   });
 });

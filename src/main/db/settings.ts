@@ -21,7 +21,7 @@ import type {
   VersionRef,
 } from '../../shared/jira-site';
 import type { SprintRef } from '../../shared/sprints';
-import type { ProjectRef } from '../../shared/projects';
+import type { ProjectArrangement, ProjectRef } from '../../shared/projects';
 import type { SetupStepId } from '../../shared/setup';
 import type { ViewStates } from '../../shared/view-state';
 import type { Database } from './database';
@@ -92,6 +92,8 @@ export interface SettingsMap {
   /** Each project's open sprints, for the sprint menu offline. */
   'jira.sprints': Record<string, SprintRef[]>;
   'issues.display': IssueDisplayState;
+  /** Projects pinned and hidden (store `projects.arrangement`). */
+  'projects.arrangement': ProjectArrangement;
   /** Each issue view's filters (store `issues.filters`). */
   'issues.filters': FiltersByView;
   /** Each account's tabs (shared/tabs.ts), by `ownerKey`. */

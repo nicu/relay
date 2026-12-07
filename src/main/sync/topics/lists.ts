@@ -1,4 +1,5 @@
 import { topics } from '../../../shared/data/topics';
+import { shownProjectKeys } from '../../../shared/projects';
 import type { IssueListView } from '../../../shared/data/queries';
 import type { KeptList } from '../../../shared/list-membership';
 import { transaction } from '../../db/database';
@@ -110,6 +111,12 @@ export function registerListTopics(deps: TopicDeps) {
    * projects it was read for, so only one that just appeared reads it
    * inside the window.
    */
+  // Hidden projects' lists aren't read (shared/projects.ts).
+  const shown = () =>
+    shownProjectKeys(
+      stores.get('jira.projects'),
+      stores.get('projects.arrangement'),
+    );
   const ofProjects = (
     list: KeptList,
     fetch: (
@@ -124,7 +131,7 @@ export function registerListTopics(deps: TopicDeps) {
     let readFor: string[] = [];
     register(list, {
       scope: () => {
-        readFor = stores.get('jira.projects');
+        readFor = shown();
         return readFor.join();
       },
       read: (client, fields) => fetch(client, readFor, fields),
@@ -132,10 +139,19 @@ export function registerListTopics(deps: TopicDeps) {
       after: () => cache.mark(id, readFor),
     });
     stores.subscribe((changed) => {
-      if (changed !== 'jira.projects') return;
+      if (changed !== 'jira.projects' && changed !== 'projects.arrangement')
+        return;
+      const now = shown();
+      // A project hidden leaves at once; one shown again is read.
+      const gone = issues
+        .list(list)
+        .filter((issue) => !now.includes(issue.projectKey))
+        .map((issue) => issue.key);
+      if (changed === 'projects.arrangement' && gone.length > 0)
+        issues.removeFromList(list, gone);
       void sync.refreshUnread(topic, () => {
         const had = cache.last<string[]>(id) ?? [];
-        return stores.get('jira.projects').some((key) => !had.includes(key));
+        return now.some((key) => !had.includes(key));
       });
     });
   };

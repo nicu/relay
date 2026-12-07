@@ -1,4 +1,5 @@
 import { ApiError } from 'jira.js/core';
+import { NO_ARRANGEMENT } from '../../../shared/projects';
 import { onWritten } from '../../db/tables';
 import { vi } from 'vitest';
 import type { TopicSyncStatus } from '../../../shared/data/sync';
@@ -18,6 +19,7 @@ export function fakeStores(initial: Partial<StoreMap> = {}): Stores {
       'app.preferences': DEFAULT_PREFERENCES,
       'jira.connection': { status: 'connected' },
       'jira.projects': [],
+      'projects.arrangement': NO_ARRANGEMENT,
       'app.page': null,
       'app.toast': null,
       ...initial,

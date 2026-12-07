@@ -18,6 +18,7 @@ import { recordTables } from '../db/tables';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
+import { registerProjects } from './projects';
 import { registerViewState } from './view-state';
 import { errorMessage } from '../../shared/errors';
 
@@ -105,6 +106,8 @@ export function registerIssues(
       stores.set('sync.status', [...statuses.values()]);
     }, STATUS_BATCH_MS);
   };
+  // Before the lists: Triage's and the epics' read only shown projects.
+  registerProjects(context);
   const { data, reads, site } = createIssueData({
     db,
     settings,

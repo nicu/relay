@@ -4,6 +4,12 @@ import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useNavMenu } from './useNavMenu';
 
+type ProjectCommand =
+  | 'projects.pin'
+  | 'projects.unpin'
+  | 'projects.hide'
+  | 'projects.show';
+
 /** A row's Collapse All and Expand All (its icon actions), as menu rows. */
 const foldEntries = (row: SidebarRow): MenuEntry[] =>
   ('actions' in row ? (row.actions ?? []) : [])
@@ -80,12 +86,21 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
       );
       return;
     }
+    if (row.kind === 'hidden' && folds.length > 0) void openMenu(folds, at);
     if (row.kind !== 'project') return;
     const project = projects.find((p) => p.key === row.key);
-    if (!project) return;
+    const key = row.key;
+    const run = (id: ProjectCommand) =>
+      commandEntry(id, () => void runCommand(id, { key }));
     void openMenu(
       [
-        { header: `${project.name} · ${project.key}` },
+        { header: `${project?.name ?? row.name} · ${key}` },
+        ...(row.hidden
+          ? [run('projects.show')]
+          : [
+              run(row.pinned ? 'projects.unpin' : 'projects.pin'),
+              run('projects.hide'),
+            ]),
         ...(folds.length > 0 ? [{ separator: true as const }, ...folds] : []),
       ],
       at,

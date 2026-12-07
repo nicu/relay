@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import type { ConversationSummary } from '../../shared/conversations';
+import {
+  opensOnNewChat,
+  type ConversationSummary,
+} from '../../shared/conversations';
 import { useConversations } from '../data/useConversations';
 import { useMutation } from '../data/useMutation';
 import { chatPaletteSelection } from '../view-models/assistantHistory';
@@ -63,6 +66,29 @@ export function useAssistantPageChats() {
   });
   useEffect(
     () => moveOn(),
+    [cursorId, current, opened.status, newest.status, newest.data, composing],
+  );
+
+  // Opening the page on a chat left over an hour ago: a new chat instead
+  // (`opensOnNewChat`), checked once per visit, when the chat is read.
+  const checked = useRef(false);
+  const checkStale = useEffectEvent(() => {
+    if (checked.current) return;
+    // Not read yet: wait for it. Composing, or one just started: nothing to do.
+    const settled = composing || (!!cursorId && cursorId === started.current);
+    const read = cursorId ? opened.status : newest.status;
+    if (!settled && read !== 'ready') return;
+    checked.current = true;
+    if (settled) return;
+    const chat = cursorId ? current : newest.data?.[0];
+    if (!chat || !opensOnNewChat(chat, Date.now())) return;
+    // The newest picked meanwhile (`moveOn`) isn't one opened from
+    // elsewhere: the new chat stays.
+    shownId.current = chat.conversation.id;
+    setCursor({ composing: true });
+  });
+  useEffect(
+    () => checkStale(),
     [cursorId, current, opened.status, newest.status, newest.data, composing],
   );
 

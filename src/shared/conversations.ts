@@ -432,6 +432,22 @@ export interface ConversationSummary {
   hasDraft: boolean;
 }
 
+/**
+ * How long a chat stays the one the Assistant page opens on: left longer
+ * (its last message older), the page opens on a new chat, as Linear's
+ * Agent does; the old one is a pick away in Chats.
+ */
+export const NEW_CHAT_AFTER_MS = 60 * 60 * 1000;
+
+/** Whether the Assistant page opens on a new chat rather than `chat`. */
+export function opensOnNewChat(
+  chat: Pick<ConversationSummary, 'conversation' | 'last'>,
+  now: number,
+) {
+  const at = chat.last?.at ?? chat.conversation.updatedAt;
+  return now - at > NEW_CHAT_AFTER_MS;
+}
+
 /** Which conversations the Assistant page shows. */
 export interface ConversationFilter {
   /** The history group: the user's chats, or a rule's and a schedule's. */

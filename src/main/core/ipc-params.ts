@@ -107,14 +107,6 @@ const WIDENING: {
           confirm: 'Allow',
         }
       : null,
-  disabledTools: (before, after) =>
-    before.some((tool) => !after.includes(tool))
-      ? {
-          message: 'Give the Assistant and MCP clients more tools?',
-          detail: `Turns on ${before.filter((tool) => !after.includes(tool)).join(', ')}.`,
-          confirm: 'Turn on',
-        }
-      : null,
   assistantAccess: (before, after) =>
     // Every AI assistant's: Relay's own and the MCP clients alike.
     widens(before, after)

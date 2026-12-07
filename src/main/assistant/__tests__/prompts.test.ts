@@ -186,7 +186,7 @@ describe('instructions name only the tools offered', () => {
     expect(text).toContain('you may change Jira with the write tools');
   });
 
-  it('leave out what is ticked off', () => {
+  it('leave out what is not offered', () => {
     const text = chat(
       without(READ, 'draft_rule', 'generate_timesheet_drafts', 'get_issue'),
       { tags: missing },

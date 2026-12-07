@@ -134,18 +134,10 @@ describe('the toolset', () => {
     ).toEqual([]);
   });
 
-  it('moves a saved list of tools switched off to the new names, under its old key too', () => {
-    expect(
-      normalizePreferences({
-        disabledTools: ['inbox_dismiss', 'list_issues'],
-      }).disabledTools,
-    ).toEqual(['mark_not_mine', 'list_issues']);
-    expect(
-      normalizePreferences({
-        mcpDisabledTools: ['rules_list'],
-        mcpAllowJql: true,
-      }),
-    ).toMatchObject({ disabledTools: ['list_rules'], allowJiraSearch: true });
+  it('moves a saved preference to its new key', () => {
+    expect(normalizePreferences({ mcpAllowJql: true })).toMatchObject({
+      allowJiraSearch: true,
+    });
   });
 
   it('files every tool under a group, so none lands in Other', () => {

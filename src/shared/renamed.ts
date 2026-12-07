@@ -410,9 +410,8 @@ export const RENAMED: {
       since: '1.0.4',
     },
     'advanced.windowFrame': { to: 'appearance.windowFrame', since: '1.0.4' },
-    'jira.keepDays': { to: 'data.keepDays', since: '1.0.4' },
     'assistant.useCode': { to: 'repositories.useCode', since: '1.0.4' },
-    'assistant.access': { to: 'access.list', since: '1.0.4' },
+    'assistant.access': { to: 'access.level', since: '1.0.4' },
     'assistant.askBeforeWrite': {
       to: 'access.askBeforeChanges',
       since: '1.0.4',
@@ -425,14 +424,13 @@ export const RENAMED: {
     },
     'integrations.mcpAllowJql': { to: 'access.allowJql', since: '1.0.4' },
     'integrations.mcpPort': { to: 'access.mcpPort', since: '1.0.4' },
+    'access.agentDefault': { to: 'model.agentDefault', since: '1.0.4' },
+    'access.claudeCodeIn': { to: 'model.claudeCodeIn', since: '1.0.4' },
     'integrations.mcpClients': { to: 'access.list', since: '1.0.4' },
-    'integrations.mcpTools': { to: 'access.tools', since: '1.0.4' },
-    'integrations.agentDefault': { to: 'access.agentDefault', since: '1.0.4' },
-    'integrations.claudeCodeIn': { to: 'access.claudeCodeIn', since: '1.0.4' },
+    'integrations.agentDefault': { to: 'model.agentDefault', since: '1.0.4' },
+    'integrations.claudeCodeIn': { to: 'model.claudeCodeIn', since: '1.0.4' },
     'plugins.list': { to: 'plugins.installed', since: '1.0.4' },
     'model.status': { to: 'model.provider', since: '1.0.4' },
-    'data.cacheAttachments': { to: 'data.attachmentCache', since: '1.0.4' },
-    'data.attachmentsMaxMB': { to: 'data.attachmentCache', since: '1.0.4' },
   },
   page: {
     // Open to's pages as saved before they moved: the Rules page was Flow,
@@ -444,7 +442,6 @@ export const RENAMED: {
   preference: {
     // Settings › Access's, renamed with it.
     mcpAllowJql: { to: 'allowJiraSearch', since: '1.0.4' },
-    mcpDisabledTools: { to: 'disabledTools', since: '1.0.4' },
   },
 };
 

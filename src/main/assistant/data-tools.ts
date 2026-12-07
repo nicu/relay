@@ -2,7 +2,6 @@
 // call, and running one for the worker (docs/assistant.md › Data tools).
 
 import { z } from 'zod';
-import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
 import type { DataToolSpec, ModelEndpoint, ToolImage } from './protocol';
@@ -112,18 +111,12 @@ const ASSISTANT_CALLER: McpCaller = {
 
 /**
  * The MCP server's tools a general conversation may call: all of them
- * (each change is allowed in the chat first), less the tools ticked off
- * under Choose tools… (`disabledTools`, for every caller alike), those
- * switched off (`search_jira` without Allow Jira searches) and those
+ * (each change is allowed in the chat first), less those switched off (`search_jira` without Allow Jira searches) and those
  * whose definition says why it doesn't get them (`assistantLeftOut`).
  */
-export function dataTools(all: McpToolDef[], prefs: Preferences) {
-  const disabled = new Set(prefs.disabledTools);
+export function dataTools(all: McpToolDef[]) {
   return all.filter(
-    (tool) =>
-      !disabled.has(tool.name) &&
-      !tool.assistantLeftOut &&
-      (tool.available?.() ?? true),
+    (tool) => !tool.assistantLeftOut && (tool.available?.() ?? true),
   );
 }
 

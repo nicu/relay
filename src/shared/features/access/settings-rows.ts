@@ -1,4 +1,4 @@
-// Settings › Access: the local MCP server, and who can act on the data.
+// Settings › Access: who can act on the data, the local MCP server and its apps, the websites.
 
 import { settingRow } from '../../preferences';
 
@@ -43,35 +43,14 @@ export const ACCESS_ROWS = [
   }),
   settingRow({
     section: 'access',
-    group: 'access.mcpServer',
-    order: 10,
-    id: 'access.mcpServer',
-    label: 'Local MCP server',
-    paletteLabel: 'MCP server',
-    description:
-      'Lets AI apps on this computer (Claude Code, Claude Desktop, Codex and ChatGPT, Cursor) use Relay, each as far as its row below allows.',
-    control: { type: 'mcp-server' },
-  }),
-  settingRow({
-    section: 'access',
-    group: 'access.mcpServer',
-    order: 20,
-    id: 'access.mcpPort',
-    label: 'Port',
-    paletteLabel: 'MCP port',
-    description: 'Local only (127.0.0.1).',
-    control: { type: 'number', pref: 'mcpPort', min: 1024, max: 65535 },
-  }),
-  settingRow({
-    section: 'access',
     group: 'access.who',
     order: 10,
-    id: 'access.list',
-    label: 'Access',
-    paletteLabel: 'Access: AI assistants and MCP clients',
+    id: 'access.level',
+    label: 'AI apps',
+    paletteLabel: 'Access: AI apps',
     description:
-      'Off: it can’t use Relay. Read: it reads, and makes drafts and proposals that wait for you. Read & write: it may also change issues, Inbox, rules and pages. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
-    control: { type: 'access-list' },
+      'Off: they can’t use Relay. Read: they read, and make drafts and proposals that wait for you. Read & write: they may also change issues, rules and pages. One level for every app below.',
+    control: { type: 'access-level' },
   }),
   settingRow({
     section: 'access',
@@ -96,13 +75,47 @@ export const ACCESS_ROWS = [
   }),
   settingRow({
     section: 'access',
-    group: 'access.who',
-    order: 40,
-    id: 'access.tools',
-    label: 'Tools',
-    paletteLabel: 'MCP tools',
+    group: 'access.mcpServer',
+    order: 10,
+    id: 'access.mcpServer',
+    label: 'Local MCP server',
+    paletteLabel: 'MCP server',
     description:
-      'What they may call, the Assistant included. A tool ticked off is offered to none of them.',
-    control: { type: 'mcp-tools' },
+      'Lets AI apps on this computer (Claude Code, Claude Desktop, Codex and ChatGPT, Cursor) use Relay, as far as the level above allows.',
+    control: { type: 'mcp-server' },
+  }),
+  settingRow({
+    section: 'access',
+    group: 'access.mcpServer',
+    order: 20,
+    id: 'access.mcpPort',
+    label: 'Port',
+    paletteLabel: 'MCP port',
+    description: 'Local only (127.0.0.1).',
+    control: { type: 'number', pref: 'mcpPort', min: 1024, max: 65535 },
+    shownWhen: 'mcpServer',
+  }),
+  settingRow({
+    section: 'access',
+    group: 'access.mcpServer',
+    order: 30,
+    id: 'access.list',
+    label: 'Apps',
+    paletteLabel: 'Access: MCP apps',
+    description:
+      'Each app connects with its own key: Add client gives its setup. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
+    control: { type: 'access-list' },
+  }),
+  settingRow({
+    section: 'access',
+    group: 'access.sites',
+    order: 10,
+    id: 'access.sites',
+    label: 'Websites',
+    paletteLabel: 'Access: websites',
+    description:
+      'AI apps act in your browser on these sites without asking, as allowed once from the review.',
+    control: { type: 'browser-sites' },
+    shownWhen: 'browserSites',
   }),
 ];

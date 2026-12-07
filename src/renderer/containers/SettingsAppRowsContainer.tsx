@@ -1,6 +1,5 @@
 import { ON_OFF } from '../view-models/settingsPage';
 import { runCommand } from '../hooks/useCommands';
-import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { runRowCommand, setPref } from '../hooks/settingsCommands';
 import { useStore } from '../hooks/useStore';
@@ -12,18 +11,20 @@ import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { Segmented, SettingsBlock } from '../primitives';
 import {
   accountView,
-  describedWith,
   detailText,
   mcpStatusLine,
   themeChoices,
-  toolsOnText,
   updateActions,
   updateStatusLine,
   type SettingsRowOf,
 } from '../view-models/settingsPage';
 import { SettingsPluginListContainer } from './SettingsPluginListContainer';
-import { SettingsAccessListContainer } from './SettingsAccessListContainer';
-import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
+import {
+  SettingsAccessListContainer,
+  SettingsBrowserSitesContainer,
+} from './SettingsAccessListContainer';
+import { AccessLevelPresenter } from '../presenters/AccessLevelPresenter';
+import { accessOptions } from '../view-models/access';
 import { SettingsReposContainer } from './SettingsReposContainer';
 
 /** The theme cards. */
@@ -123,63 +124,47 @@ export function SettingsPluginListRowContainer({
   );
 }
 
-/** Everything that can act on the data: the Assistant, clients, browser sites. */
+/** Every AI app's one level (`assistantAccess`); widening asks in main's dialog first. */
+export function SettingsAccessLevelRowContainer(
+  props: SettingsRowOf<'access-level'>,
+) {
+  return (
+    <SettingsRowPresenter {...props}>
+      <AccessLevelPresenter
+        rowId="assistants"
+        label={props.row.label}
+        options={accessOptions()}
+        value={props.prefs.assistantAccess}
+        onChange={(level) => void setPref('assistantAccess', level)}
+      />
+    </SettingsRowPresenter>
+  );
+}
+
+/** The local MCP server's apps, then Add client. */
 export function SettingsAccessListRowContainer({
   row,
-  prefs,
   now,
   flash,
   onConfirm,
 }: SettingsRowOf<'access-list'>) {
   return (
     <SettingsBlock rowId={row.id} flash={flash}>
-      <SettingsAccessListContainer
-        prefs={prefs}
-        now={now}
-        onConfirm={onConfirm}
-      />
+      <SettingsAccessListContainer now={now} onConfirm={onConfirm} />
     </SettingsBlock>
   );
 }
 
-/**
- * The tools offered, folded under "Choose tools…" (how many are on beside
- * it); unfolded, the outline of every tool.
- */
-export function SettingsMcpToolsRowContainer(
-  props: SettingsRowOf<'mcp-tools'>,
-) {
-  const { row, prefs, flash, searching } = props;
-  const { tools } = useStore('mcp.status');
-  const [open, setOpen] = usePersistentState(
-    'relay.settings.tools.open',
-    false,
-  );
-  const shown = open && !searching;
+/** The sites AI apps act on without asking. */
+export function SettingsBrowserSitesRowContainer({
+  row,
+  prefs,
+  flash,
+}: SettingsRowOf<'browser-sites'>) {
   return (
-    <>
-      <SettingsRowPresenter
-        {...props}
-        description={describedWith(
-          row.description,
-          toolsOnText(tools.length, prefs.disabledTools),
-        )}
-      >
-        <SettingsActionsPresenter
-          actions={[
-            {
-              label: shown ? 'Hide tools' : 'Choose tools…',
-              onClick: () => setOpen(!shown),
-            },
-          ]}
-        />
-      </SettingsRowPresenter>
-      {shown && (
-        <SettingsBlock rowId={`${row.id}.list`} flash={flash}>
-          <SettingsMcpToolsContainer disabled={prefs.disabledTools} />
-        </SettingsBlock>
-      )}
-    </>
+    <SettingsBlock rowId={row.id} flash={flash}>
+      <SettingsBrowserSitesContainer sites={prefs.browserSites} />
+    </SettingsBlock>
   );
 }
 

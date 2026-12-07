@@ -11,7 +11,7 @@ import type { ConversationScope } from '../conversations';
 
 export interface Toolset {
   id: string;
-  /** Its name in Settings › Access › Choose tools… and in the agent's list. */
+  /** Its name in the agent's list and docs/reference/mcp-tools.md. */
   title: string;
   /** What it's for, in one line: all the agent holds of it until it loads it. */
   line: string;

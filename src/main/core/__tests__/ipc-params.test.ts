@@ -25,7 +25,6 @@ describe('a window widening access asks the user first', () => {
     ['assistantAccess', 'read-write', prefs()],
     ['assistantAccess', 'read', prefs({ assistantAccess: 'off' })],
     ['useCode', true, prefs({ useCode: false })],
-    ['disabledTools', [], prefs({ disabledTools: ['jira_update'] })],
   ] as const)('%s → %j', (key, value, before) => {
     expect(
       askFromWindow('settings.set', set(key, value), before),
@@ -129,7 +128,6 @@ describe('a window widening access asks the user first', () => {
     ['askBeforeChanges', true, prefs({ askBeforeChanges: false })],
     ['assistantAccess', 'read', prefs({ assistantAccess: 'read-write' })],
     ['assistantAccess', 'off', prefs()],
-    ['disabledTools', ['jira_update'], prefs({ disabledTools: [] })],
   ] as const)(
     'narrowing or anything else asks nothing: %s → %j',
     (key, value, before) => {

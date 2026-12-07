@@ -1,14 +1,14 @@
-// Settings › Access › Open in: the default app, and where Claude Code opens.
+// Settings › AI model › Open in: the default app, and where Claude Code opens.
 
 import { AGENT_TARGETS } from '../../agents';
 import { settingRow } from '../../preferences';
 
 export const AGENTS_ROWS = [
   settingRow({
-    section: 'access',
-    group: 'access.openIn',
+    section: 'model',
+    group: 'model.openIn',
     order: 10,
-    id: 'access.agentDefault',
+    id: 'model.agentDefault',
     label: 'Default app',
     paletteLabel: 'Open in: default app',
     description:
@@ -23,10 +23,10 @@ export const AGENTS_ROWS = [
     },
   }),
   settingRow({
-    section: 'access',
-    group: 'access.openIn',
+    section: 'model',
+    group: 'model.openIn',
     order: 20,
-    id: 'access.claudeCodeIn',
+    id: 'model.claudeCodeIn',
     label: 'Claude Code opens in',
     paletteLabel: 'Open in: Claude Code opens in',
     description:

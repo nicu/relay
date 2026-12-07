@@ -291,21 +291,17 @@ export type SettingControl =
   | { type: 'mcp-server' }
   /** The version, the latest release and getting it (store `app.update`). */
   | { type: 'update' }
+  /** Every AI app's one level, Off / Read / Read & write (`assistantAccess`). */
+  | { type: 'access-level' }
   /**
-   * Everything that can act on the data, one row each with the same
-   * Off / Read / Read & write: Relay's Assistant, each MCP client (store
-   * `mcp.status`; Copy config, Regenerate, Remove in its menu), each plugin
-   * (store `plugins.list`), and Add client.
+   * The MCP clients of the shown account (store `mcp.status`; Copy config,
+   * Regenerate, Remove in each one's menu), then Add client.
    */
   | { type: 'access-list' }
+  /** The sites AI apps act on in the browser without asking (`browserSites`), each with Remove. */
+  | { type: 'browser-sites' }
   /** The plugins in the plugins folder, each with its access (Settings › Plugins). */
   | { type: 'plugin-list' }
-  /**
-   * The tools anything in Access may call (preference `disabledTools`),
-   * ticked on or off, folded under "Choose tools…" (store `mcp.status`'s
-   * `tools`).
-   */
-  | { type: 'mcp-tools' }
   /** A whole number (e.g. a port). */
   | { type: 'number'; pref: PreferenceKey; min: number; max: number }
   | { type: 'text'; pref: PreferenceKey; placeholder?: string }
@@ -350,7 +346,11 @@ export type RowShownWhen =
   | 'linux'
   | 'endpoint'
   | 'apiKey'
-  | 'model';
+  | 'model'
+  /** The local MCP server is on. */
+  | 'mcpServer'
+  /** Some site may be acted on without asking. */
+  | 'browserSites';
 
 export interface SettingRow {
   /** Stable id: `<section>.<name>`. */
@@ -397,7 +397,7 @@ export const SETTINGS_NAV: {
 /** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
 export function rowShown(
   row: Pick<SettingRow, 'shownWhen'>,
-  prefs: Pick<Preferences, 'assistant'>,
+  prefs: Pick<Preferences, 'assistant' | 'mcpServer' | 'browserSites'>,
   window: { platform: string; glass: boolean; theme: ThemePreference },
 ): boolean {
   const { provider, baseUrl } = prefs.assistant;
@@ -410,6 +410,10 @@ export function rowShown(
       return window.theme !== 'custom';
     case 'glass':
       return window.glass;
+    case 'mcpServer':
+      return prefs.mcpServer;
+    case 'browserSites':
+      return prefs.browserSites.length > 0;
     case 'linux':
       return window.platform === 'linux';
     case 'endpoint':
@@ -511,17 +515,20 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
     title: 'AI model',
     description:
       'The model Relay’s Assistant runs on. It is optional: everything else works without it.',
-    groups: [{ id: 'model.model', title: 'Model' }],
+    groups: [
+      { id: 'model.model', title: 'Model' },
+      { id: 'model.openIn', title: 'Open in' },
+    ],
   },
   {
     id: 'access',
     title: 'Access',
     description:
-      'Everything that can read or change your data through Relay: its Assistant and apps using its MCP server. Plugins have theirs in Plugins.',
+      'AI apps on this computer that read or change your data through Relay’s MCP server. Relay’s Assistant asks in its chat instead; plugins have theirs in Plugins.',
     groups: [
-      { id: 'access.mcpServer', title: 'Local MCP server' },
       { id: 'access.who', title: 'Who can act on your data' },
-      { id: 'access.openIn', title: 'Open in' },
+      { id: 'access.mcpServer', title: 'Local MCP server' },
+      { id: 'access.sites', title: 'Websites' },
     ],
   },
   {

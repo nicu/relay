@@ -198,7 +198,7 @@ describe('a conversation’s data tools', () => {
   const names = (tools: McpToolDef[]) => tools.map((t) => t.name);
 
   it('offers reads, drafts and changes (each change asked in the chat); rules it proposes instead of saving', () => {
-    expect(names(dataTools(all, prefs()))).toEqual([
+    expect(names(dataTools(all))).toEqual([
       'search_issues',
       'refresh',
       'get_settings',
@@ -211,12 +211,6 @@ describe('a conversation’s data tools', () => {
       'add_comment',
       'open_tabs',
     ]);
-  });
-
-  it('leaves out the tools ticked off', () => {
-    expect(
-      names(dataTools(all, prefs({ disabledTools: ['draft_rule'] }))),
-    ).not.toContain('draft_rule');
   });
 
   it('fills a draft’s project and epic unless the model says otherwise', async () => {

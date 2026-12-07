@@ -25,7 +25,7 @@ const COMMITS_MAX = 15;
  * tools go by `withCode`), by name, each with what it does (its `mode`).
  * Every prompt here is built from them and names no tool the turn doesn't
  * offer: `search_jira` only with Allow Jira searches, the change tools only
- * at Read & write, none ticked off.
+ * at Read & write.
  */
 export type OfferedTools = ReadonlyMap<string, Effect>;
 

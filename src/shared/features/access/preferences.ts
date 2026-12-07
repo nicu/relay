@@ -14,7 +14,6 @@
 
 import { accessLevelOf, type AccessLevel } from '../../access';
 import { bool, preference } from '../../preferences';
-import { renamedId } from '../../renamed';
 
 /** The server's level before the server was On or Off, if one is stored. */
 const legacyMode = (stored: Readonly<Record<string, unknown>>) =>
@@ -119,28 +118,6 @@ export const ACCESS_PREFERENCES = {
     default: false,
     scope: 'account',
     read: (value, { fallback }) => bool(value, fallback),
-  }),
-  /**
-   * Tools nobody gets (Settings › Access › Choose tools…), MCP clients and
-   * the Assistant alike, by name: listed off, so a tool added later starts on.
-   * Named `mcpDisabledTools` before (renamed.ts).
-   */
-  disabledTools: preference<string[]>({
-    default: [],
-    scope: 'account',
-    read: (value, { fallback }) =>
-      Array.isArray(value)
-        ? [
-            ...new Set(
-              (value as unknown[])
-                .filter(
-                  (name): name is string => typeof name === 'string' && !!name,
-                )
-                // Old names move to their new ones (renamed.ts).
-                .map((name) => renamedId('tool', name)),
-            ),
-          ]
-        : fallback,
   }),
   /**
    * What each plugin may do, by id; one not named is off (docs/plugins.md).

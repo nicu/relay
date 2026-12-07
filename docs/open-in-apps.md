@@ -6,13 +6,13 @@ Any Assistant subject (an issue, an epic, a project or other scope, a rule, or n
 
 `src/shared/agents.ts` holds each app's link and how much prompt it takes. Links were checked against the apps' docs in 2026-10. **One list of outside apps** (`OUTSIDE_APPS`): each app once, with what Open in… starts in it (`opens`) and its MCP client kind (`mcp`); the targets (`AGENT_TARGETS`) and Settings › Access's client kinds (`MCP_CLIENT_KINDS`) are views of it, so an app has one name in both (Claude Desktop). Cursor and Other are MCP clients only; ChatGPT on the web opens only.
 
-| Target                                                                       | Link                                                | Folder                                      | Prompt at most |
-| ---------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | -------------- |
-| Claude Code (Claude Desktop's Code tab, the default)                         | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
-| Claude Code (a terminal: Settings › Access › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
-| Claude Desktop (a Claude Desktop chat)                                       | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
-| Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)          | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
-| ChatGPT (web)                                                                | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
+| Target                                                                         | Link                                                | Folder                                      | Prompt at most |
+| ------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------- | -------------- |
+| Claude Code (Claude Desktop's Code tab, the default)                           | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
+| Claude Code (a terminal: Settings › AI model › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
+| Claude Desktop (a Claude Desktop chat)                                         | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
+| Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)            | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
+| ChatGPT (web)                                                                  | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
 
 **Claude Code opens in Relay** (a prototype, `claudeCodeIn: 'relay'`): no app and no link. `agents.open` starts or continues the chat with `via: 'claude'` (`assistant.startChat`, `assistant.send`, `assistant.runSkill`), and that turn is answered by the `claude` command run headless, whatever the model provider is (`answerWithCli`, `cliForTurn` in `src/main/assistant/turn-models.ts`; docs/assistant.md › Setup says how it runs). It answers `{ status: 'asked' }` and the window shows the chat (`useOpenInAgent`); the answer is an ordinary one, so no external turn is noted. An issue opened as it is asks where it stands. Regenerate uses the provider's model, not the CLI.
 
@@ -49,4 +49,4 @@ Every handoff leaves an external turn where it came from, whichever way it start
 
 ## Settings
 
-Settings › Access › Open in: **Default app** (`agentDefault`, Claude Code first) and **Claude Code opens in** (`claudeCodeIn`: Claude Desktop or Terminal).
+Settings › AI model › Open in: **Default app** (`agentDefault`, Claude Code first) and **Claude Code opens in** (`claudeCodeIn`: Claude Desktop or Terminal).

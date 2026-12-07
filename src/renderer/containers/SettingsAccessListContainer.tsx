@@ -1,57 +1,32 @@
 import { MCP_CLIENT_KINDS } from '../../shared/mcp';
-import type { Preferences } from '../../shared/settings';
-import { setPref } from '../hooks/settingsCommands';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
-import { AccessLevelPresenter } from '../presenters/AccessLevelPresenter';
 import {
   SettingsListPresenter,
   type SettingsListItem,
 } from '../presenters/SettingsListPresenter';
-import { accessOptions } from '../view-models/access';
 import { mcpClientMeta } from '../view-models/settingsPage';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsMcpClientMenuContainer } from './SettingsMcpClientMenuContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 
 /**
- * Settings › Access's list (docs/security.md › Access): one level for every
- * AI app (`assistantAccess`): each MCP client of the shown account (store
- * `mcp.status`), listed under it with their menus, then Add client. Relay's
- * own Assistant isn't here: it asks in its chat before each change. Then the sites they may act on in the browser
- * without asking (`browserSites`, granted once from the review), each with
- * Remove. Plugins have their own levels in Settings › Plugins.
- * Widening any level asks in main's own dialog first (`askFromWindow`).
+ * Settings › Access › Local MCP server's apps (docs/security.md › Access):
+ * each MCP client of the shown account (store `mcp.status`) with its menu,
+ * then Add client. Their level is the one above (`assistantAccess`).
  */
 export function SettingsAccessListContainer({
-  prefs,
   now,
   onConfirm,
 }: {
-  prefs: Preferences;
   now: number;
   onConfirm: (confirm: SettingsConfirm) => void;
 }) {
   const { clients } = useStore('mcp.status');
   const add = useMenuButton();
 
-  const assistants: SettingsListItem = {
-    id: 'assistants',
-    name: 'AI assistants',
-    meta: 'Every MCP client below, alike. Relay’s Assistant asks in its chat instead.',
-    controls: (
-      <AccessLevelPresenter
-        rowId="assistants"
-        label="AI assistants"
-        options={accessOptions()}
-        value={prefs.assistantAccess}
-        onChange={(level) => void setPref('assistantAccess', level)}
-      />
-    ),
-    actions: [],
-  };
-  const clientItems = clients.map((client): SettingsListItem => ({
+  const items = clients.map((client): SettingsListItem => ({
     id: `client:${client.id}`,
     name: (
       <SettingsMcpClientNameContainer id={client.id} label={client.label} />
@@ -63,40 +38,47 @@ export function SettingsAccessListContainer({
     actions: [],
   }));
 
-  const siteItems = prefs.browserSites.map((site): SettingsListItem => ({
-    id: `site:${site}`,
-    name: site,
-    meta: 'AI assistants act in your browser here without asking',
-    actions: [
-      {
-        label: 'Remove',
-        onClick: () => void runCommand('browser.forgetSite', { host: site }),
-      },
-    ],
-  }));
-
   return (
-    <>
-      <SettingsListPresenter
-        empty=""
-        items={[assistants, ...clientItems]}
-        add={{
-          label: 'Add client',
-          open: add.open,
-          buttonRef: add.buttonRef,
-          onClick: () =>
-            void add.show(
-              MCP_CLIENT_KINDS.map((entry) => ({
-                label: entry.label,
-                run: () =>
-                  void runCommand('mcp.addClient', { kind: entry.kind }),
-              })),
-            ),
-        }}
-      />
-      {siteItems.length > 0 && (
-        <SettingsListPresenter empty="" items={siteItems} />
-      )}
-    </>
+    <SettingsListPresenter
+      empty="No apps yet"
+      items={items}
+      add={{
+        label: 'Add client',
+        open: add.open,
+        buttonRef: add.buttonRef,
+        onClick: () =>
+          void add.show(
+            MCP_CLIENT_KINDS.map((entry) => ({
+              label: entry.label,
+              run: () => void runCommand('mcp.addClient', { kind: entry.kind }),
+            })),
+          ),
+      }}
+    />
+  );
+}
+
+/** The sites AI apps act on in the browser without asking (`browserSites`), each with Remove. */
+export function SettingsBrowserSitesContainer({
+  sites,
+}: {
+  sites: readonly string[];
+}) {
+  return (
+    <SettingsListPresenter
+      empty=""
+      items={sites.map((site): SettingsListItem => ({
+        id: `site:${site}`,
+        name: site,
+        meta: 'Acted on without asking',
+        actions: [
+          {
+            label: 'Remove',
+            onClick: () =>
+              void runCommand('browser.forgetSite', { host: site }),
+          },
+        ],
+      }))}
+    />
   );
 }

@@ -90,6 +90,10 @@ describe('settings sections', () => {
       'flow.testField',
       'repositories.branchPlaybook',
       'assistant.quickActions',
+      'data.keepDays',
+      'data.attachmentCache',
+      'data.clearData',
+      'access.tools',
     ])
       expect(
         rows.some((each) => each.id === id),
@@ -113,6 +117,8 @@ describe('rows shown for the provider, platform and frame', () => {
     baseUrl = 'http://localhost:1234/v1',
   ) => ({
     assistant: { provider, baseUrl, model: 'm' },
+    mcpServer: false,
+    browserSites: [] as string[],
   });
   const mac = { platform: 'darwin', glass: false, theme: 'system' as const };
   const shown = (id: string, p: ReturnType<typeof prefs>) =>
@@ -132,6 +138,16 @@ describe('rows shown for the provider, platform and frame', () => {
     expect(shown('model.baseUrl', prefs('openai-compatible'))).toBe(true);
     expect(shown('model.baseUrl', prefs('anthropic'))).toBe(false);
     expect(shown('model.model', prefs('off'))).toBe(false);
+  });
+
+  it('shows the MCP port while the server is on, and websites once there is one', () => {
+    const off = prefs('off');
+    expect(shown('access.mcpPort', off)).toBe(false);
+    expect(shown('access.mcpPort', { ...off, mcpServer: true })).toBe(true);
+    expect(shown('access.sites', off)).toBe(false);
+    expect(
+      shown('access.sites', { ...off, browserSites: ['github.com'] }),
+    ).toBe(true);
   });
 
   it('offers the system title bar on Linux only', () => {
@@ -172,10 +188,9 @@ describe('searchSettings', () => {
     expect(where('search from anywhere')).toContain(
       'keyboard.spotlightShortcut',
     );
-    expect(where('keep history')).toContain('data.keepDays');
     expect(where('ask before changes')).toContain('access.askBeforeChanges');
     expect(where('jira searches')).toContain('access.allowJql');
-    expect(where('claude code opens in')).toContain('access.claudeCodeIn');
+    expect(where('claude code opens in')).toContain('model.claudeCodeIn');
   });
 
   it('leaves out rows not shown', () => {
@@ -312,15 +327,13 @@ describe('Access preferences from before (never widening)', () => {
 });
 
 describe('settings saved while skills were recipes', () => {
-  it('keeps their shortcuts, quick actions and disabled MCP tools', () => {
+  it('keeps their shortcuts and quick actions', () => {
     const prefs = normalizePreferences({
       shortcuts: { 'recipes.new': 'Mod+Shift+N' },
       quickActions: [{ recipeId: 'summary', enabled: true }],
-      disabledTools: ['recipes_delete'],
     });
     expect(prefs.shortcuts).toEqual({ 'automation.new': 'Mod+Shift+N' });
     expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);
-    expect(prefs.disabledTools).toEqual(['delete_skills']);
   });
 
   it('moves a command id to its new name', () => {

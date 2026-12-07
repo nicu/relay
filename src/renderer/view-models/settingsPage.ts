@@ -53,14 +53,6 @@ export function detailText(
   }
 }
 
-/** Choose tools…'s count: "All 120 tools on", "112 of 120 tools on". */
-export function toolsOnText(total: number, disabled: readonly string[]) {
-  const on = Math.max(0, total - disabled.length);
-  return on === total
-    ? `All ${plural(total, 'tool')} on`
-    : `${on} of ${plural(total, 'tool')} on`;
-}
-
 /** The server's line: listening, its error, starting, or off. */
 export function mcpStatusLine(status: McpStatus, on: Preferences['mcpServer']) {
   if (!on) return { tone: 'muted' as const, text: 'Off' };

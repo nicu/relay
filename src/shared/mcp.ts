@@ -1,7 +1,7 @@
 // The MCP server's shared shapes (docs/mcp-server.md): clients, the status
 // store, approval requests, and the config snippets Settings copies.
 
-import type { AccessLevel, Effect } from './access';
+import type { AccessLevel } from './access';
 import { OUTSIDE_APPS } from './agents';
 import { TOOLSETS } from './toolsets';
 
@@ -38,31 +38,11 @@ export interface McpClient {
 }
 
 /**
- * The tools by what they work on, in Settings' order: a group is switched on
- * or off at once there. They are the toolsets (shared/toolsets: a group's
- * text is its toolset's). A tool in none is in `MCP_OTHER_GROUP`.
+ * The tools by what they work on: the toolsets (shared/toolsets: a group's
+ * text is its toolset's). Every tool is in one (tool-names.test.ts).
  */
 export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] =
   TOOLSETS.map((set) => ({ title: set.title, tools: [...set.tools] }));
-
-export const MCP_OTHER_GROUP = 'Other';
-
-/** The group a tool is listed under in Settings. */
-export const mcpToolGroup = (name: string) =>
-  MCP_TOOL_GROUPS.find((group) => group.tools.includes(name))?.title ??
-  MCP_OTHER_GROUP;
-
-/**
- * A tool the server can offer, for Settings to tick on or off, with its
- * effect (its `mode`, as its `tool({...})` definition says): who gets it
- * and whether it asks first.
- */
-export interface McpToolInfo {
-  name: string;
-  mode: Effect;
-  /** The first sentence of its description. */
-  summary: string;
-}
 
 /** Store `mcp.status`. */
 export interface McpStatus {
@@ -70,8 +50,6 @@ export interface McpStatus {
   port: number;
   error?: string;
   clients: McpClient[];
-  /** Every tool, whether or not it is switched off (`disabledTools`). */
-  tools: McpToolInfo[];
 }
 
 export type McpRequestStatus = 'pending' | 'approved' | 'denied' | 'expired';

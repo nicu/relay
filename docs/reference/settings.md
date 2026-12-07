@@ -102,19 +102,20 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `model.apiKey` | Model › API key | assistant |  | `"apiKey"` |
 | `model.model` | Model › Model | assistant |  | `"model"` |
 | `model.privacy` | Model › What leaves this computer | assistant |  |  |
+| `model.agentDefault` | Open in › Default app | select | `agentDefault` |  |
+| `model.claudeCodeIn` | Open in › Claude Code opens in | segmented | `claudeCodeIn` |  |
 
 ### Access (`access`)
 
 | row | label | control | preference | shown when |
 | --- | --- | --- | --- | --- |
-| `access.mcpServer` | Local MCP server › Local MCP server | mcp-server |  |  |
-| `access.mcpPort` | Local MCP server › Port | number | `mcpPort` |  |
-| `access.list` | Who can act on your data › Access | access-list |  |  |
+| `access.level` | Who can act on your data › AI apps | access-level |  |  |
 | `access.askBeforeChanges` | Who can act on your data › Ask before changes | toggle | `askBeforeChanges` |  |
 | `access.allowJql` | Who can act on your data › Allow Jira searches | toggle | `allowJiraSearch` |  |
-| `access.tools` | Who can act on your data › Tools | mcp-tools |  |  |
-| `access.agentDefault` | Open in › Default app | select | `agentDefault` |  |
-| `access.claudeCodeIn` | Open in › Claude Code opens in | segmented | `claudeCodeIn` |  |
+| `access.mcpServer` | Local MCP server › Local MCP server | mcp-server |  |  |
+| `access.mcpPort` | Local MCP server › Port | number | `mcpPort` | `"mcpServer"` |
+| `access.list` | Local MCP server › Apps | access-list |  |  |
+| `access.sites` | Websites › Websites | browser-sites |  | `"browserSites"` |
 
 ### Plugins (`plugins`)
 

@@ -8,7 +8,6 @@ import {
   mcpServerName,
   type McpClient,
   type McpStatus,
-  type McpToolInfo,
 } from '../../shared/mcp';
 import { errorMessage } from '../../shared/errors';
 import { sharedAssistantLevel } from '../../shared/access';
@@ -53,34 +52,6 @@ const CLIPBOARD_CLEAR_MS = 60_000;
 /** A failed listen is retried after this long, doubling up to the max. */
 const RETRY_FIRST = 30_000;
 const RETRY_MAX = 5 * 60_000;
-
-/**
- * A tool's description up to its first sentence's end, for Settings: a `.`
- * or `:` before a space, outside code spans and parentheses, and not an
- * abbreviation like "e.g.".
- */
-function summaryOf(description: string) {
-  let code = false;
-  let depth = 0;
-  let end = description.length;
-  for (let i = 0; i < description.length; i++) {
-    const char = description[i];
-    if (char === '`') code = !code;
-    if (code) continue;
-    if (char === '(') depth++;
-    else if (char === ')') depth = Math.max(0, depth - 1);
-    else if (
-      depth === 0 &&
-      (char === '.' || char === ':') &&
-      /\s/.test(description[i + 1] ?? ' ') &&
-      !/(^|[\s(])[a-z]\.[a-z]$/i.test(description.slice(Math.max(0, i - 4), i))
-    ) {
-      end = i;
-      break;
-    }
-  }
-  return `${description.slice(0, end).replace(/`/g, '').trim()}.`;
-}
 
 /**
  * The MCP server (docs/mcp-server.md › Accounts), the app's: one port, one
@@ -170,18 +141,10 @@ export function registerMcpServer({
     tools: () => (attached?.toolset.tools() ?? []).map(bound),
   };
 
-  const toolInfo = (): McpToolInfo[] =>
-    (attached?.toolset.tools() ?? []).map((tool) => ({
-      name: tool.name,
-      mode: tool.mode,
-      summary: summaryOf(tool.description),
-    }));
-
   let status: McpStatus = {
     listening: false,
     port: 0,
     clients: clients.list(),
-    tools: toolInfo(),
   };
   stores.define('mcp.status', status);
   const publish = (change: Partial<McpStatus> = {}) => {
@@ -232,7 +195,6 @@ export function registerMcpServer({
         port,
         proofKey: key,
         toolset,
-        disabledTools: () => attached?.disabledTools() ?? new Set<string>(),
         // Every AI assistant's one level; a client turned off stays off.
         level: (client) =>
           client.access === 'off'
@@ -399,14 +361,14 @@ export function registerMcpServer({
     toolset,
     attach(account) {
       attached = account;
-      publish({ tools: toolInfo() });
+      publish();
       apply();
       // Detached on a switch: the server keeps listening, so a call
       // meanwhile hears no account is open, and the next one attaches.
       return () => {
         if (attached !== account) return;
         attached = null;
-        publish({ tools: toolInfo() });
+        publish();
       };
     },
   };
@@ -488,7 +450,6 @@ export function registerMcp(
         toolset,
         serverOn: () => prefs().mcpServer,
         assistantsLevel: () => prefs().assistantAccess,
-        disabledTools: () => new Set(prefs().disabledTools),
         clientRemoved: (id) => void requests.denyClient(id, Date.now()),
         errors: context.errors,
       }),

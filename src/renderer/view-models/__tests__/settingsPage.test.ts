@@ -9,7 +9,6 @@ import {
   searchPage,
   sectionPage,
   settingsNav,
-  toolsOnText,
   mcpStatusLine,
   themeChoices,
   updateActions,
@@ -114,17 +113,11 @@ describe('updateActions', () => {
 });
 
 describe('row bits', () => {
-  it('counts the tools on under Choose tools…', () => {
-    expect(toolsOnText(3, [])).toBe('All 3 tools on');
-    expect(toolsOnText(3, ['a'])).toBe('2 of 3 tools on');
-  });
-
   it('says the server is off whatever its last state', () => {
     const status = {
       listening: true,
       port: 47824,
       clients: [],
-      tools: [],
     };
     expect(mcpStatusLine(status, false).text).toBe('Off');
     expect(mcpStatusLine(status, true).text).toBe(

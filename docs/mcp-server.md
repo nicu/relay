@@ -59,7 +59,6 @@ Preferences in `app.preferences` (Settings › Access rows, changed with `settin
 | `mcpPort`          | 1024–65535                    | `47824` |
 | `askBeforeChanges` | on / off                      | on      |
 | `allowJiraSearch`  | on / off                      | off     |
-| `disabledTools`    | tool names switched off       | none    |
 | `assistantAccess`  | `off` · `read` · `read-write` | `read`  |
 
 Each tool's mode is its effect, and each tool declares it where it is defined (`tool({...})` in `src/main/mcp/tools/shared.ts`); no table lists tools by name. A tool that calls a mutation or main command names it in `calls`, and its effect is derived from those, the strongest (`callEffect` in `src/shared/reach.ts`); `writeOrAsk` asks by the effect of the call it makes and refuses one its tool doesn't name. Only tools that call nothing with an effect (reads, the browser's) or do less than what they call (`create_issue_draft`: a draft stays in Relay) state their own `effect`, which wins over the derived one; a tool with neither can't be built. The same definition says why the Assistant doesn't get a tool (`assistantLeftOut`: the rule writes, `proposes`) and whether it also needs Allow Jira searches (`jiraSearch`: `search_jira`). The built toolset is exactly the tools of `MCP_TOOL_GROUPS` (`src/main/mcp/__tests__/tool-access.test.ts`); the Assistant's own `propose_rule`, never served here, states its effect where it's built. The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
@@ -76,7 +75,6 @@ Each tool's mode is its effect, and each tool declares it where it is defined (`
 
 - A Read client gets the `read` and `draft` tools; Read & write gets them all. `set_field`, `set_fields`, `assign_issue`, `add_comment`, `link_issues` and `unlink_issues` are `jira`: on a draft issue (`D-…` (D-1, D-2)) they run at once, never asking, since a draft reaches Jira only when published, but only for a client that may write.
 - `allowJiraSearch` gates `search_jira`, which queries Jira with the user's account beyond what the app has stored. Off, the tool isn't listed and refuses if called; `search_issues` covers the stored issues.
-- `disabledTools` lists the tools nobody gets, by name, so a tool added later starts on. The server reads it on every request and leaves those tools out of the list it registers, so they can't be called either; the Assistant leaves them out too.
 - Main publishes the store `mcp.status`: `{ listening, port, error?, clients[], tools[] }`; `tools` is every tool's name, effect and the first sentence of its description, for Settings.
 - **Approval**: with `askBeforeChanges` on, a call `shouldAsk` (`src/shared/asking.ts`) says asks goes through approval (`writeOrAsk`): one with more than `MANY_TARGETS` targets whatever it does; else one whose effect asks (`EFFECT_ASKS`: `setup`, `jira`, `external`, `browser`), unless it only touches what this caller made and Jira hasn't got yet (`ownedByRun`: a comment or worklog it added, still `pending`; the registry, `RunMade`, also takes what an approved request made, by `onApproved`). A `browser` call asks once per site: on a site in `browserSites` it runs at once; on another, `writeOrAsk` stores it as `browser.allowSite { host, then }` with the summary `Let <client> act on <site>: …`, so approving it adds the site (`siteOf` the tab's URL: its host, without `www.`) and runs the call. Settings › Access lists the sites, each with Remove (`browser.forgetSite`). The page's own tool, `external`, asks every time.
   - The tool doesn't run. It creates a **request** that waits in Relay's review, never Inbox (which holds Jira issues only): query `mcpRequests` (topic `requests`, `usePendingMcpRequests`), oldest first, beside the change sets. Its review opens at once in the main window, and while Relay isn't in front a notification names it and the dock bounces until it is (docs/plans/notifications.md › Asks). The sidebar's `N to review` counts what still waits, with the change sets, and it, ⌥⌘A and ⌘K › Review Proposed Changes open the review dialog (`changes.review`), which steps through both kinds, oldest first.
@@ -102,7 +100,7 @@ Parameters say the same thing the same way: `key` is an issue's key (or an epic'
 
 Arguments are checked once, by the tool (`tool()` in `mcp/tools/shared.ts`): the SDK lists the schema (`listedInput`, `mcp/server.ts`) but lets every call through, so an MCP client and the Assistant get the same sentence for arguments that don't fit.
 
-**Old names** went in Nov 2026, after a release as aliases: a client calls each tool by its name now. A saved `disabledTools` (or `mcpDisabledTools`, its name before) that names an old one moves to the new name as preferences load (the table of renamed ids, `src/shared/renamed.ts`).
+**Old names** went in Nov 2026, after a release as aliases: a client calls each tool by its name now.
 
 ## Issue details (data layer)
 
@@ -112,16 +110,15 @@ The topic `issue:KEY` stores the description and the full comment thread, fetche
 
 Settings › Access (docs/settings.md):
 
-- **Local MCP server**: On / Off (`mcp-server-switch`) with its listening status beside it; Port.
-- **One list** (`SettingsAccessListContainer`): Relay's Assistant, then one row per client with its label (renamed in place), reported name and version, and last used, then each plugin; each with the same Off / Read / Read & write (`AccessLevelPresenter`, `access-level`). A client's ⋯ (`mcp-client-menu`) holds Copy config, Copy token, Regenerate token… and Remove…; **Add client** is under the list.
-- **Ask before changes**, **Allow Jira searches**.
-- **Tools**: folded under **Choose tools…**, with how many are on. Unfolded, every tool by feature (`MCP_TOOL_GROUPS` in `src/shared/mcp.ts`, the toolsets' (`src/shared/toolsets/`, docs/assistant.md › Toolsets): Issues, Releases, Issue changes, Comments, Inbox, Worklogs, Timesheet, Draft issues, Rules, Tabs, Assistant, Decision record, Timers, Playbooks, Plugins, Browser, App; a tool in none is under Other), as a grouped outline like My work's (`VirtualTreeContainer`, `GroupHeaderPresenter`, sticky headers, folds kept per window) that scrolls with the page, under the search and All / None Settings › Projects uses (`ChecklistPresenter`, `useChecklistSearch`). A row (`McpToolRowPresenter`) is the tool's name, its first sentence, what it changes when it isn't a read, and a switch at its end; a feature's header has its `n of m` on and a switch for all of it at its end. Space switches the row or feature under the cursor. Writes `disabledTools`. A new tool goes in a group there.
+- **Who can act on your data**: one level for every client (`access-level`, row `assistants`), **Ask before changes**, **Allow Jira searches**. Every tool is offered as far as the level allows; there's no per-tool switch.
+- **Local MCP server**: On / Off (`mcp-server-switch`) with its listening status beside it; Port, while it's on; then its apps (`SettingsAccessListContainer`): one row per client with its label (renamed in place), reported name and version, and last used. A client's ⋯ (`mcp-client-menu`) holds Copy config, Copy token, Regenerate token… and Remove…; **Add client** is under the list.
+- **Websites**: the sites acted on without asking, each with Remove; shown once there is one.
 - **Config snippets**:
   - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`
   - Claude Desktop: a `command` entry running the bridge with the token in its env.
   - Codex / ChatGPT: the `~/.codex/config.toml` entry the Codex CLI, its IDE extension and the ChatGPT desktop app share: `[mcp_servers.relay]` with `url = "http://127.0.0.1:<port>/mcp"` and `http_headers = { Authorization = "Bearer <token>" }`. A static header rather than `bearer_token_env_var`: an app started from the desktop may not see the shell's environment.
-  - ChatGPT's own chats (web, and the desktop app's chat outside Codex) reach only public HTTPS servers with OAuth or no auth, so they can't use Relay's local server; Settings says so under Clients.
+  - ChatGPT's own chats (web, and the desktop app's chat outside Codex) reach only public HTTPS servers with OAuth or no auth, so they can't use Relay's local server; Settings says so under the apps.
 
 ## Checking it
 

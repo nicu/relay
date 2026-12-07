@@ -27,8 +27,6 @@ const MAX_BATCH = 20;
 export interface McpHttpOptions {
   port: number;
   toolset: McpToolset;
-  /** Tools switched off in Settings: not listed, so not callable. Read per request. */
-  disabledTools?(): ReadonlySet<string>;
   /**
    * What a client may do now, read per request: every AI assistant's one
    * level (Settings › Access). None: the client's own (tests).
@@ -115,17 +113,12 @@ export function listedInput(shape: ZodRawShape) {
 export function servedTools(
   toolset: McpToolset,
   level: AccessLevel,
-  disabled: ReadonlySet<string>,
 ): McpToolDef[] {
   if (level === 'off') return [];
-  return (
-    toolset
-      .tools()
-      .filter((tool) => allows(level, tool.mode))
-      // An old name goes with its new one.
-      .filter((tool) => !disabled.has(tool.name))
-      .filter((tool) => tool.available?.() ?? true)
-  );
+  return toolset
+    .tools()
+    .filter((tool) => allows(level, tool.mode))
+    .filter((tool) => tool.available?.() ?? true);
 }
 
 export function registerTools(
@@ -303,11 +296,7 @@ export function startMcpHttpServer(
     // request: an off client gets no tools, a read one only what reads or
     // drafts.
     const level = options.level?.(client) ?? client.access;
-    const tools = servedTools(
-      options.toolset,
-      level,
-      options.disabledTools?.() ?? new Set<string>(),
-    );
+    const tools = servedTools(options.toolset, level);
     if (level !== 'off') registerTools(server, tools, { client, level }, log);
 
     const transport = new StreamableHTTPServerTransport({

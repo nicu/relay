@@ -247,10 +247,8 @@ export function createTurnPreparer(deps: {
 
   /** The data tools, then the Assistant's own. */
   const allowedTools = () => {
-    const prefs = deps.prefs();
-    const data = dataTools(deps.mcpTools.tools(), prefs);
-    const disabled = new Set(prefs.disabledTools);
-    return [...data, ...deps.ruleTools.filter((t) => !disabled.has(t.name))];
+    const data = dataTools(deps.mcpTools.tools());
+    return [...data, ...deps.ruleTools];
   };
 
   /**

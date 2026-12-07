@@ -46,7 +46,6 @@ beforeEach(() => {
   globalThis.fakeBridge.setStore('mcp.status', {
     listening: false,
     clients: [],
-    tools: [],
   } as never);
 });
 
@@ -86,7 +85,6 @@ describe('Settings', () => {
           reportedVersion: null,
         },
       ],
-      tools: [],
     } as never);
     globalThis.fakeBridge.setStore('plugins.list', [
       {

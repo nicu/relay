@@ -87,8 +87,6 @@ export interface McpAccount {
   toolset: McpToolset;
   /** Its local MCP server is on (`mcpServer`): off stops it while shown. */
   serverOn(): boolean;
-  /** Its tools switched off in Settings. */
-  disabledTools(): ReadonlySet<string>;
   /** Every AI assistant's level (`assistantAccess`): its clients' too. */
   assistantsLevel(): AccessLevel;
   /** A client is gone: its waiting requests in this account are denied. */

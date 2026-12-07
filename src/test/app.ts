@@ -320,11 +320,7 @@ export async function createTestApp(
       await handler(DATA_IPC.mutate)(event, mutation, params, mutateOptions);
     },
     mcp: async (name, args = {}, level = 'read-write') => {
-      const served = servedTools(
-        mcp.toolset,
-        level,
-        new Set(stores.get('app.preferences').disabledTools),
-      );
+      const served = servedTools(mcp.toolset, level);
       const tool = served.find((each) => each.name === name);
       if (!tool) return { ok: false, error: `Unknown tool: ${name}` };
       return tool.run(args, {

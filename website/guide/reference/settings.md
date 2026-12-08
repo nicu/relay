@@ -166,7 +166,7 @@ AI apps on this computer that read or change your data through Relay’s MCP ser
 **Who can act on your data**
 
 - **AI apps**: Off: they can’t use Relay. Read: they read, and make drafts and proposals that wait for you. Read & write: they may also change issues, rules and pages. One level for every app below.
-- **Ask before changes**: Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from the Assistant and every app alike. Drafts never ask: they wait for you anyway.
+- **Ask before changes**: Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from every app alike. Drafts never ask: they wait for you anyway.
 - **Allow Jira searches**: Lets them run JQL on Jira with your account, beyond the issues stored here.
 
 **Local MCP server**

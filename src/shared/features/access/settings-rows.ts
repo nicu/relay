@@ -59,7 +59,7 @@ export const ACCESS_ROWS = [
     id: 'access.askBeforeChanges',
     label: 'Ask before changes',
     description:
-      'Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from the Assistant and every app alike. Drafts never ask: they wait for you anyway.',
+      'Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from every app alike. Drafts never ask: they wait for you anyway.',
     control: { type: 'toggle', pref: 'askBeforeChanges' },
   }),
   settingRow({

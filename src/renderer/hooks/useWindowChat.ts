@@ -8,7 +8,10 @@ import {
   newChat,
 } from '../../shared/assistant-chat';
 import { chatPlace, contextOfKey } from '../../shared/conversation-place';
-import type { ConversationDetail } from '../../shared/conversations';
+import {
+  chatTarget,
+  type ConversationDetail,
+} from '../../shared/conversations';
 import { scopeOfKey, type AssistantScope } from '../../shared/pages';
 import { useConversation } from '../data/useConversations';
 import {
@@ -46,7 +49,11 @@ export function useWindowChat() {
   // What it's about: its stored scope, else the new chat's context.
   const pageKey = useChatPanelKey();
   const context = fresh ? chatContext(state, pageKey) : null;
-  const key = conversation ? chatScopeKey(conversation) : context;
+  // A chat tagging one issue (or with one picked) stays that issue's: its
+  // trail, its box and its skills, as before its first ask.
+  const key = conversation
+    ? (chatScopeKey(conversation) ?? chatTarget(conversation))
+    : context;
   const { trail, issue, isEpic, rule, keyRule } = useChatTrail(key);
   const level = trail.find((l) => l.current);
   // A side panel's kind of scope: an issue, an epic, a project, a rule;

@@ -15,6 +15,7 @@ import {
   WORK_PAGES,
   pageTitle,
   releasePage,
+  settingsSectionOf,
   PROJECT_EMPTY,
   projectOfShown,
   triageEmpty,
@@ -325,5 +326,26 @@ describe('a release’s page', () => {
       icon: 'release',
     });
     expect(pageTitle('release:BE - 3.8.0').title).toBe('BE - 3.8.0');
+  });
+});
+
+describe('a settings page', () => {
+  it('is a section by id, a moved one where it went', () => {
+    expect(settingsSectionOf('settings:jira')).toBe('jira');
+    expect(settingsSectionOf('settings:integrations')).toBe('access');
+    expect(settingsSectionOf('settings:nothing')).toBe('general');
+    expect(settingsSectionOf('inbox')).toBeNull();
+    expect(currentPage('settings:integrations')).toBe('settings:access');
+    expect(pageView('settings:jira', () => undefined).settingsSection).toBe(
+      'jira',
+    );
+  });
+
+  it('is named after its section in its tab', () => {
+    expect(pageTitle('settings:jira')).toEqual({
+      kind: 'Settings',
+      title: 'Settings › Jira',
+      icon: 'sync',
+    });
   });
 });

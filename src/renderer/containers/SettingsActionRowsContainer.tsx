@@ -10,22 +10,11 @@ import {
   type SettingsRowOf,
 } from '../view-models/settingsPage';
 
-/** The Keyboard page's editor: it fills its page; a search hit points there. */
+/** The Keyboard page's editor: it fills its page, drawn bare there. */
 export function SettingsShortcutsRowContainer(
   props: SettingsRowOf<'shortcuts'>,
 ) {
-  const { searching, onShowSection } = props;
-  return (
-    <SettingsRowPresenter {...props}>
-      {searching && (
-        <SettingsActionsPresenter
-          actions={[
-            { label: 'Show', onClick: () => onShowSection('keyboard') },
-          ]}
-        />
-      )}
-    </SettingsRowPresenter>
-  );
+  return <SettingsRowPresenter {...props} />;
 }
 
 /** Opens the Licenses page. */

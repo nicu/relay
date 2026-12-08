@@ -1,6 +1,6 @@
 # Settings
 
-One modal over the current screen in the main window (visual spec: `reference/settings/`), with a sidebar of sections, a search across every setting, and pages of single-row settings. Every setting is a row in one registry; the modal, its search, ⌘K and (later) MCP all read that registry.
+A page in a tab, as Linear's (visual spec: `reference/settings/`): while it shows, the sidebar is its sections, with Back to app and a search across every setting; each section is a page of single-row settings. Every setting is a row in one registry; the page, its search, ⌘K and (later) MCP all read that registry.
 
 Every row, with its control and the preference it sets, is in [reference/settings.md](reference/settings.md), made from the registry (`npm run docs:reference`). This page says what each does and why.
 
@@ -13,7 +13,7 @@ Every row, with its control and the preference it sets, is in [reference/setting
 - **`shownWhen`**: a row shown only then (`rowShown`): on the Custom theme or another (`customTheme`, `presetTheme`, by `app.theme`), where the window can show glass, on Linux, or for the provider in use (`endpoint`, `apiKey`, `model`). SettingsContainer leaves the others out, its search too.
 - **Moved**: renamed sections and rows are in the one table of renamed ids (`src/shared/renamed.ts`, kinds `settingsSection` and `settingsRow`), so `settings.open` with an old id (a link saved before) opens where it went (`currentRowId`, `currentSectionId`).
 - A group can carry a quiet `note` beside its title.
-- Search matches label, ⌘K label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
+- **Search** (`searchSettings`, the sidebar's field, as Linear's): a row matches by its label, ⌘K label or description; a group or section by its title. While there's a query the sidebar lists, instead of the sections, each section found (its icon and title), then under it its groups whose title matched and its rows that did, in page order (`settingsResults`). A pick shows its section with the search kept: a row is scrolled to and pulses once, a group scrolled to its title, a section from its top (`showResult`). ↑ ↓ in the field move through them, ↵ opens the one under the cursor (else the first). The page marks the query in its rows' labels. Nothing found: one line, `No settings match “…”`.
 
 ## Values
 
@@ -87,15 +87,17 @@ Each stays reachable by a command and its ⌘K entry; its preference key stays:
 
 ## Opening it
 
-The command `settings.open { section? }` (window host) opens the modal, from:
+Each section is a page, `settings:<section>` (`settingsPage`, `settingsSectionOf` in `shared/pages.ts`; `PageView.settingsSection`), so back and forward, Recently viewed, pinning and tab snapshots work as for any page. Its tab is `Settings › Jira` with the section's icon (`pageTitle`, `SETTINGS_ICONS`). A section saved under an old id opens where it went (`currentPage`, `renamed.ts`).
 
-- ⌘, and the app menu ("Settings…");
-- the sidebar footer button (the cog);
-- ⌘K ("Settings", plus a "Settings › <row>" entry for every row);
-- links elsewhere in the app (the Rules page).
+The command `settings.open { section?, row? }` (window host, `useSettingsPage`) shows Settings:
 
-Esc or the × button closes it; find (`page.find`, ⌘F) focuses its search, the page's find waiting while it's up.
+- in the tab showing it when it's shown, else in another tab already on Settings, else in a new tab (quiet: no undo step), remembering the tab it came from;
+- on the section asked for, the row's section, else the section shown last; a row is scrolled to and pulses once (`useSettingsNavigation`), and the search takes focus.
+
+It runs from ⌘, and the app menu ("Settings…"), the account menu, ⌘K ("Settings", plus a "Settings › <row>" entry for every row) and links elsewhere in the app (the Rules page).
+
+**Back to app** (`settings.close`, the sidebar's first row, Esc) shows the page the tab showed before Settings; a tab opened for Settings closes instead, showing the tab it came from; a window's only tab shows the page viewed last. Esc in the search clears it first. Find (`page.find`, ⌘F) focuses the search.
 
 ## Drawing it
 
-Weekday chips (Working days, the morning digest's days) share `SettingsDaysPresenter`; start–end pairs (working hours, quiet hours, a day-off range) share `SettingsTimeRangePresenter` (`variant` `time` or `date`). Lists a setting holds (Access's list, repositories, days off) share `SettingsListPresenter`: a row per item with its controls and actions, an optional line of more settings under it, then an add button (a menu of client kinds for Access, a plain button for repositories); Access's rows each draw their level with `AccessLevelPresenter`. Live states (the MCP server, Test connection, the calendar feed) share `SettingsStatusPresenter`. Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `date`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, flash), theme cards, the account's identity and "Connected", and the empty search.
+Weekday chips (Working days, the morning digest's days) share `SettingsDaysPresenter`; start–end pairs (working hours, quiet hours, a day-off range) share `SettingsTimeRangePresenter` (`variant` `time` or `date`). Lists a setting holds (Access's list, repositories, days off) share `SettingsListPresenter`: a row per item with its controls and actions, an optional line of more settings under it, then an add button (a menu of client kinds for Access, a plain button for repositories); Access's rows each draw their level with `AccessLevelPresenter`. Live states (the MCP server, Test connection, the calendar feed) share `SettingsStatusPresenter`. The window draws `SettingsSidebarContainer` (`SettingsSidebarLayout`: Back to app, the search, `SettingsNavPresenter`'s sections, or while searching `SettingsResultsPresenter`'s results (`NavRow`s: a section's with its icon, its groups' and rows' under its label), the app sidebar's footer; on the rail, icons only) in place of the app's sidebar, and `SettingsPageContainer` (`SettingsLayout`: the title over one scroll, in a centred column `--settings-page-w` wide) as the page; both read the window's Settings state (`SettingsPageContext`: section, search, the row to pulse). Settings uses the general primitives: `NavRow` with `compact`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `date`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, flash), theme cards, the account's identity and "Connected", and the empty search.

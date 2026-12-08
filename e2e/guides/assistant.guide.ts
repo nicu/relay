@@ -39,7 +39,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   // Settings › Model: a local OpenAI-compatible server, tested.
   await palette(page, 'Model endpoint');
   await page.keyboard.press('Enter');
-  const settings = page.getByRole('dialog');
+  const settings = page.getByTestId('settings-main');
   await settings.getByRole('button', { name: 'Test', exact: true }).click();
   await expect(settings.getByText('Connected')).toBeVisible();
   await shot('assistant/settings-model');

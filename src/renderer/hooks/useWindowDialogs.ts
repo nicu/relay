@@ -17,7 +17,6 @@ import type {
   RuleDraftRequest,
   PlaybookRunRequest,
 } from '../view-models/dialogRequests';
-import type { SettingsRequest } from './useSettingsNavigation';
 import { pickFiles } from './pickFiles';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useReviewQueue } from './useReviewQueue';
@@ -38,7 +37,6 @@ export function useWindowDialogs({
   listIssue: string | null;
   shownIssue: () => string | null | undefined;
 }) {
-  const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<RuleDraftRequest | null>(null);
   const [recheck, setRecheck] = useState(false);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
@@ -184,14 +182,8 @@ export function useWindowDialogs({
   useCommandHandler('rules.editTestingInstructions', () =>
     setEditing('testingInstructions'),
   );
-  // The Settings modal, over whatever this window shows.
-  useCommandHandler('settings.open', (params) =>
-    setSettings({ section: params?.section, row: params?.row }),
-  );
-  useCommandHandler('settings.close', () => setSettings(null));
 
   return {
-    settings,
     ruleDraft,
     recheck,
     logTime,
@@ -202,7 +194,6 @@ export function useWindowDialogs({
     playbook,
     pluginSettings,
     editing,
-    setSettings,
     setRuleDraft,
     setRecheck,
     setLogTime,

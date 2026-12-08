@@ -55,7 +55,7 @@ test('signals, drafts, and why each is there', async ({ page, shot }) => {
   // clone linked, and the commit emails under it.
   await palette(page, 'Commit emails');
   await page.keyboard.press('Enter');
-  const settings = page.getByRole('dialog');
+  const settings = page.getByTestId('settings-main');
   const add = settings.getByRole('button', { name: 'Add a repository…' });
   await expect(add).toBeVisible();
   await expect(settings.getByText('Git repository')).toBeVisible();

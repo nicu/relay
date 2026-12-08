@@ -20,6 +20,7 @@ import { SkillsPageContainer } from './SkillsPageContainer';
 import { PlaybooksPageContainer } from './PlaybooksPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { SearchPageContainer } from './SearchPageContainer';
+import { SettingsPageContainer } from './SettingsPageContainer';
 import { StandupViewContainer } from './StandupViewContainer';
 import { TriagePageContainer } from './TriagePageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -89,6 +90,7 @@ function PageContainer({
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'skills') return <SkillsPageContainer />;
   if (id === 'playbooks') return <PlaybooksPageContainer />;
+  if (page.settingsSection) return <SettingsPageContainer />;
   if (pageIssue) return <IssuePageContainer issueKey={pageIssue} />;
   // A page that's gone (a tab or a link kept from before): what replaced it,
   // else Inbox, one click away.

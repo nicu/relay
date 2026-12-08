@@ -153,41 +153,45 @@ export function IssueRowPresenter({
         </span>
       )}
       <span className={styles.fill} />
-      {epic && (
-        <span className={styles.epic}>
-          <Chip
-            variant="outlined"
-            shape="pill"
-            size="sm"
-            lead={<Dot tone={epic.tone} />}
-            testId="issue-row-epic"
-          >
-            {epic.name}
-          </Chip>
+      {(epic || pullRequest || points || due || priority) && (
+        <span className={styles.props}>
+          {epic && (
+            <span className={styles.epic}>
+              <Chip
+                variant="outlined"
+                shape="pill"
+                size="sm"
+                lead={<Dot tone={epic.tone} />}
+                testId="issue-row-epic"
+              >
+                {epic.name}
+              </Chip>
+            </span>
+          )}
+          {pullRequest && (
+            <PullRequestLink
+              testId="issue-row-pull-request"
+              label={pullRequest}
+              focusable={false}
+            />
+          )}
+          {points && (
+            <Chip
+              variant="outlined"
+              shape="pill"
+              size="sm"
+              testId="issue-row-points"
+            >
+              {points}
+            </Chip>
+          )}
+          <IssueDateAndPriorityPresenter
+            due={due}
+            priority={priority}
+            testIdPrefix="issue-row"
+          />
         </span>
       )}
-      {pullRequest && (
-        <PullRequestLink
-          testId="issue-row-pull-request"
-          label={pullRequest}
-          focusable={false}
-        />
-      )}
-      {points && (
-        <Chip
-          variant="outlined"
-          shape="pill"
-          size="sm"
-          testId="issue-row-points"
-        >
-          {points}
-        </Chip>
-      )}
-      <IssueDateAndPriorityPresenter
-        due={due}
-        priority={priority}
-        testIdPrefix="issue-row"
-      />
       {assigneeMark && (
         <SyncMark testId="issue-row-assignee-mark" {...assigneeMark} />
       )}

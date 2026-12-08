@@ -8,7 +8,6 @@ import {
   mergePreferences,
   normalizePreferences,
   rowShown,
-  searchGroups,
   searchSettings,
   sectionOfRow,
   type Preferences,
@@ -184,7 +183,9 @@ describe('searchSettings', () => {
 
   it('finds moved settings where they are now', () => {
     const where = (query: string) =>
-      searchSettings(query).flatMap((r) => r.rows.map((hit) => hit.row.id));
+      searchSettings(query).flatMap((hit) =>
+        hit.groups.flatMap((group) => group.rows.map((row) => row.id)),
+      );
     expect(where('search from anywhere')).toContain(
       'keyboard.spotlightShortcut',
     );
@@ -198,17 +199,13 @@ describe('searchSettings', () => {
     expect(hits).toEqual([]);
   });
 
-  it('groups the hits by each section’s groups', () => {
-    const results = searchSettings('theme');
-    const groups = searchGroups(results);
-    const hits = results.reduce((sum, r) => sum + r.rows.length, 0);
-    expect(groups.flatMap((g) => g.rows)).toHaveLength(hits);
-    for (const { section, group, rows } of groups) {
-      const hit = results.find((r) => r.section === section)!;
-      expect(rows).toEqual(
-        hit.rows.filter((r) => r.group === group).map((r) => r.row),
-      );
-    }
+  it('lists a group whose title matches, and the section whose title does', () => {
+    const [jira] = searchSettings('jira').filter(
+      (h) => h.section.id === 'jira',
+    );
+    expect(jira.hit).toBe(true);
+    const groups = searchSettings('startup').flatMap((h) => h.groups);
+    expect(groups.some((g) => g.hit && g.title === 'Startup')).toBe(true);
   });
 });
 

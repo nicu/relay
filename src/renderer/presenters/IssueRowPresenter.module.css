@@ -19,12 +19,32 @@
   composes: keyTrack;
 }
 
+/* The title gives way last: it keeps --row-title-min-w (or the row, if
+   narrower) while the chips after it shrink away. */
 .title {
   display: flex;
   flex: 0 1 auto;
   align-items: baseline;
   gap: var(--sp-4);
+  min-width: min(var(--row-title-min-w), 100%);
+}
+
+/* The optional chips (epic, pull request, points, due date, priority): one
+   group that shrinks first, at the end of the row, cut at its start, so
+   the chips nearest the age column stay. Only the epic's ends in "…"; the
+   others never shrink, so none draws over another. */
+.props {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
   min-width: 0;
+  overflow: hidden;
+}
+
+.props > :not(.epic) {
+  flex: none;
 }
 
 .fill {

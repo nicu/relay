@@ -13,6 +13,7 @@ import { useWindowDialogs } from '../hooks/useWindowDialogs';
 import { useWindowPage } from '../hooks/useWindowPage';
 import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
+import { SettingsPageContext, useSettingsPage } from '../hooks/useSettingsPage';
 import { useSearchShow } from '../hooks/useSearchShow';
 import { usePeekEvents } from '../hooks/usePeek';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
@@ -21,6 +22,7 @@ import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
 import { projectNavItems } from '../view-models/sidebar';
 import { FindInPageContainer } from './FindInPageContainer';
+import { SettingsSidebarContainer } from './SettingsSidebarContainer';
 import { SidebarContainer } from './SidebarContainer';
 import { StatusBarContainer } from './StatusBarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
@@ -46,6 +48,7 @@ export function WindowFrameContainer() {
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
+  const settings = useSettingsPage(navigation, page.settingsSection);
   // A split page with an empty list closes its right side (null: loading).
   const [split, setSplit] = useState<{ page: string; empty: boolean | null }>({
     page: page.id,
@@ -127,81 +130,88 @@ export function WindowFrameContainer() {
   );
 
   return (
-    <ChatPanelKey.Provider value={panelKey}>
-      <ChatPageKeys.Provider value={pageKeys}>
-        <PanelToggle.Provider value={panelToggle}>
-          <SplitEmptyContainer
-            key={page.id}
-            pageId={page.id}
-            onChange={reportSplit}
-          />
-          <WindowFrameLayout
-            sidebarMode={sidebarMode}
-            inspectorOpen={inspectorOpen}
-            place={`${navigation.activeTab?.id ?? ''}:${navigation.activeId}`}
-            titleBar={
-              <TitleBarContainer
-                sidebarMode={sidebarMode}
-                navigation={navigation}
-              />
-            }
-            sidebar={
-              <SidebarContainer
-                navItems={navItems}
-                projects={projects.shown}
-                hiddenProjects={projects.hidden}
-                pinned={arrangement.pinned}
-                showEpics={prefs.sidebarEpics}
-                activeId={navigation.activeId}
-                selectedItems={selection.selectedItems}
-                compact={sidebarMode === 'rail'}
-                onNavigate={navigation.go}
-              />
-            }
-            main={
-              <WindowMainContainer
-                page={page}
-                label={navigation.active?.label ?? ''}
-                tabs={navigation.tabs}
-                activeTab={navigation.activeTab}
-              />
-            }
-            sidebarWidth={
-              sidebarMode === 'full' ? sidebarWidth.size : undefined
-            }
-            sidebarResizer={
-              <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
-            }
-            overlay={chatShown && <WindowChatOverlayContainer />}
-            statusBar={
-              <StatusBarContainer
-                assistantOn={assistantOn}
-                chatShown={chatShown}
-              />
-            }
-            find={<FindInPageContainer />}
-            toast={<ToastContainer />}
-            // Stay above the bulk bar, and above the Assistant page's ask box.
-            toastRaised={selection.inboxPicking || page.id === 'assistant'}
-            inspectorTone={PANEL_TONES[prefs.panelTone]}
-            inspectorWidth={inspectorWidth.size}
-            inspectorResizer={
-              <ResizeHandle
-                label="Resize side panel"
-                {...inspectorWidth.handle}
-              />
-            }
-            inspector={
-              <WindowInspectorContainer
-                page={page}
-                listIssue={listIssue}
-                peeking={panels.peeking}
-              />
-            }
-          />
-        </PanelToggle.Provider>
-        <WindowDialogsContainer dialogs={dialogs} />
-      </ChatPageKeys.Provider>
-    </ChatPanelKey.Provider>
+    <SettingsPageContext.Provider value={settings}>
+      <ChatPanelKey.Provider value={panelKey}>
+        <ChatPageKeys.Provider value={pageKeys}>
+          <PanelToggle.Provider value={panelToggle}>
+            <SplitEmptyContainer
+              key={page.id}
+              pageId={page.id}
+              onChange={reportSplit}
+            />
+            <WindowFrameLayout
+              sidebarMode={sidebarMode}
+              inspectorOpen={inspectorOpen}
+              place={`${navigation.activeTab?.id ?? ''}:${navigation.activeId}`}
+              titleBar={
+                <TitleBarContainer
+                  sidebarMode={sidebarMode}
+                  navigation={navigation}
+                />
+              }
+              sidebar={
+                // Settings swaps the app's sidebar for its sections (Linear's).
+                page.settingsSection ? (
+                  <SettingsSidebarContainer compact={sidebarMode === 'rail'} />
+                ) : (
+                  <SidebarContainer
+                    navItems={navItems}
+                    projects={projects.shown}
+                    hiddenProjects={projects.hidden}
+                    pinned={arrangement.pinned}
+                    showEpics={prefs.sidebarEpics}
+                    activeId={navigation.activeId}
+                    selectedItems={selection.selectedItems}
+                    compact={sidebarMode === 'rail'}
+                    onNavigate={navigation.go}
+                  />
+                )
+              }
+              main={
+                <WindowMainContainer
+                  page={page}
+                  label={navigation.active?.label ?? ''}
+                  tabs={navigation.tabs}
+                  activeTab={navigation.activeTab}
+                />
+              }
+              sidebarWidth={
+                sidebarMode === 'full' ? sidebarWidth.size : undefined
+              }
+              sidebarResizer={
+                <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
+              }
+              overlay={chatShown && <WindowChatOverlayContainer />}
+              statusBar={
+                <StatusBarContainer
+                  assistantOn={assistantOn}
+                  chatShown={chatShown}
+                />
+              }
+              find={<FindInPageContainer />}
+              toast={<ToastContainer />}
+              // Stay above the bulk bar, and above the Assistant page's ask box.
+              toastRaised={selection.inboxPicking || page.id === 'assistant'}
+              inspectorTone={PANEL_TONES[prefs.panelTone]}
+              inspectorWidth={inspectorWidth.size}
+              inspectorResizer={
+                <ResizeHandle
+                  label="Resize side panel"
+                  {...inspectorWidth.handle}
+                />
+              }
+              inspector={
+                <WindowInspectorContainer
+                  page={page}
+                  listIssue={listIssue}
+                  peeking={panels.peeking}
+                />
+              }
+            />
+          </PanelToggle.Provider>
+          <WindowDialogsContainer dialogs={dialogs} />
+        </ChatPageKeys.Provider>
+      </ChatPanelKey.Provider>
+    </SettingsPageContext.Provider>
   );
 }

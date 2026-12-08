@@ -12,7 +12,6 @@ import { QuickActionsContainer } from './QuickActionsContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RecheckInboxContainer } from './RecheckInboxContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
-import { SettingsContainer } from './SettingsContainer';
 import { TestingInstructionsContainer } from './TestingInstructionsContainer';
 
 /** What the window has open over its page. */
@@ -22,7 +21,7 @@ export function WindowDialogsContainer({
   dialogs: WindowDialogs;
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
-  const { settings, changeReview, decision, playbook, editing } = dialogs;
+  const { changeReview, decision, playbook, editing } = dialogs;
   const { pluginSettings } = dialogs;
   const closeEditing = () => dialogs.setEditing(null);
   return (
@@ -105,13 +104,7 @@ export function WindowDialogsContainer({
       <QuickOpenContainer />
       {/* A switch of account asking about changes not in Jira yet. */}
       <AccountSwitchContainer />
-      {settings && (
-        <SettingsContainer
-          request={settings}
-          onClose={() => dialogs.setSettings(null)}
-        />
-      )}
-      {/* Over Settings, whose Plugins list opens it. */}
+      {/* Over Settings › Plugins, whose list opens it. */}
       {pluginSettings && (
         <PluginSettingsContainer
           key={pluginSettings.plugin}

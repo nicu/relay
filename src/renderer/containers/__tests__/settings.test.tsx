@@ -1,17 +1,26 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { settingsSectionOf } from '../../../shared/pages';
 import {
+  currentSectionId,
   DEFAULT_PREFERENCES,
   SETTINGS,
   type SettingsInfo,
 } from '../../../shared/settings';
 import { renderApp } from '../../../test/render';
 import { expectEveryControlHasTestId } from '../../../test/testIds';
-import { SettingsContainer } from '../SettingsContainer';
+import { SettingsPageContext } from '../../hooks/useSettingsPage';
+import { SettingsPageContainer } from '../SettingsPageContainer';
 import { SettingsRowContainer } from '../SettingsRowContainer';
+import { SettingsSidebarContainer } from '../SettingsSidebarContainer';
 
 // Its virtual module is the build's.
 vi.mock('../LicensesContainer', () => ({ LicensesContainer: () => null }));
+// The sidebar's footer (the sync status) is the app sidebar's, tested there.
+vi.mock('../SidebarStatusContainer', () => ({
+  SidebarStatusContainer: () => null,
+}));
 
 // jsdom has no layout.
 Element.prototype.scrollTo ??= () => undefined;
@@ -32,10 +41,48 @@ const assistant = {
   model: 'claude-test',
 };
 
-const openOn = (section: 'general' | 'model' | 'data') =>
-  renderApp(
-    <SettingsContainer request={{ section }} onClose={() => undefined} />,
+/**
+ * A settings page as a window draws it: the settings sidebar and the page,
+ * sharing the window's Settings state (`useSettingsPage` in the frame).
+ */
+function SettingsAt({
+  section,
+  onBack = () => undefined,
+}: {
+  section: string;
+  onBack?: () => void;
+}) {
+  const [shown, setShown] = useState(settingsSectionOf(`settings:${section}`)!);
+  const [query, setQuery] = useState('');
+  const [flash, setFlash] = useState<{ row?: string; at: number }>();
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  return (
+    <SettingsPageContext.Provider
+      value={{
+        section: shown,
+        query,
+        setQuery,
+        flash,
+        searchRef,
+        focusTick: 0,
+        showSection: (id) => {
+          setQuery('');
+          setShown(currentSectionId(id) ?? 'general');
+        },
+        showResult: ({ section: to, row }) => {
+          setShown(to);
+          setFlash({ row, at: Date.now() });
+        },
+        back: onBack,
+      }}
+    >
+      <SettingsSidebarContainer compact={false} />
+      <SettingsPageContainer />
+    </SettingsPageContext.Provider>
   );
+}
+
+const openOn = (section: string) => renderApp(<SettingsAt section={section} />);
 
 const nav = (id: string) =>
   document.querySelector<HTMLElement>(`[data-section-id="${id}"]`)!;
@@ -106,12 +153,7 @@ describe('Settings', () => {
         running: [],
       },
     ] as never);
-    const { user, bridge } = renderApp(
-      <SettingsContainer
-        request={{ section: 'access' }}
-        onClose={() => undefined}
-      />,
-    );
+    const { user, bridge } = openOn('access');
     const rows = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="access-level"]'),
     ].map((each) => each.dataset.accessRow);
@@ -141,12 +183,7 @@ describe('Settings', () => {
   it('lists every plugin in Plugins, those Relay ships too, each On or Off, and says when there are none', async () => {
     // None yet (an earlier test's list stays in the store).
     globalThis.fakeBridge.setStore('plugins.list', []);
-    const { user, bridge } = renderApp(
-      <SettingsContainer
-        request={{ section: 'plugins' }}
-        onClose={() => undefined}
-      />,
-    );
+    const { user, bridge } = openOn('plugins');
     expect(screen.getByText('No plugins yet.')).toBeInTheDocument();
 
     globalThis.fakeBridge.setStore('plugins.list', [
@@ -185,24 +222,14 @@ describe('Settings', () => {
   });
 
   it('opens a section that went at the one that took its rows', () => {
-    renderApp(
-      <SettingsContainer
-        request={{ section: 'integrations' as never }}
-        onClose={() => undefined}
-      />,
-    );
+    openOn('integrations');
     expect(
       document.querySelector('[data-setting-row="access.mcpServer"]'),
     ).toBeInTheDocument();
   });
 
   it('tests the model once when its page shows', async () => {
-    const { bridge } = renderApp(
-      <SettingsContainer
-        request={{ section: 'model' }}
-        onClose={() => undefined}
-      />,
-    );
+    const { bridge } = openOn('model');
     bridge.onCommand('assistant.testConnection', () => ({
       ok: true,
       models: ['claude-test', 'other'],
@@ -215,24 +242,47 @@ describe('Settings', () => {
     );
   });
 
-  it('searches every setting, and says when nothing matches', async () => {
+  it('lists what a search finds in the sidebar, and a pick shows it on its page', async () => {
     const { user } = openOn('general');
     const field = screen.getByLabelText('Search settings');
     await user.type(field, 'theme');
+    const results = await screen.findAllByTestId('settings-result');
+    // A section's heading first, then what matched in it.
+    expect(results[0]).toHaveAttribute('data-result-kind', 'section');
+    const row = results.find((r) => r.dataset.resultKind === 'row')!;
+    await user.click(row);
+    // Its section's page, the row there and pulsing; the search stays.
+    const id = row.dataset.rowId!;
     expect(
-      await screen.findAllByTestId('settings-group-title'),
-    ).not.toHaveLength(0);
+      document.querySelector(`[data-setting-row="${id}"]`),
+    ).toBeInTheDocument();
+    expect(field).toHaveValue('theme');
+
     await user.clear(field);
     await user.type(field, 'zzzzzz');
-    expect(await screen.findByTestId('settings-empty')).toHaveTextContent(
-      'zzzzzz',
-    );
+    expect(
+      await screen.findByTestId('settings-results-empty'),
+    ).toHaveTextContent('zzzzzz');
   });
 
-  it('clears the search on Esc, then closes', async () => {
+  it('moves through the results with the arrows and opens one with Enter', async () => {
+    const { user } = openOn('general');
+    await user.type(screen.getByLabelText('Search settings'), 'api key');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const active = document.querySelector<HTMLElement>(
+      '[data-testid="settings-result"][aria-current="page"]',
+    )!;
+    expect(active).toHaveAttribute('data-result-kind', 'row');
+    await user.keyboard('{Enter}');
+    expect(
+      document.querySelector(`[data-setting-row="${active.dataset.rowId}"]`),
+    ).toBeInTheDocument();
+  });
+
+  it('clears the search on Esc, then goes back to the app', async () => {
     const onClose = vi.fn();
     const { user } = renderApp(
-      <SettingsContainer request={{ section: 'general' }} onClose={onClose} />,
+      <SettingsAt section="general" onBack={onClose} />,
     );
     const field = screen.getByLabelText<HTMLInputElement>('Search settings');
     await user.type(field, 'theme');
@@ -250,8 +300,7 @@ describe('Settings', () => {
         '[data-action-label="Download again…"]',
       )!,
     );
-    // The sheet is a dialog too: the question is over it.
-    expect(await screen.findAllByRole('dialog')).toHaveLength(2);
+    expect(await screen.findAllByRole('dialog')).toHaveLength(1);
   });
 });
 
@@ -267,7 +316,6 @@ describe('every kind of row', () => {
     onTestModel: () => undefined,
     onConfirm: () => undefined,
     onShowSection: () => undefined,
-    onClose: () => undefined,
   };
   const rows = SETTINGS.flatMap((section) =>
     section.groups.flatMap((group) => group.rows),
@@ -284,18 +332,6 @@ describe('every kind of row', () => {
       expectEveryControlHasTestId(container);
     },
   );
-
-  it('shows Show only for search hits on a page of its own', () => {
-    const row = rows.find((r) => r.control.type === 'shortcuts')!;
-    const { container, rerender } = renderApp(
-      <SettingsRowContainer row={row} {...props} />,
-    );
-    expect(container.querySelector('[data-action-label="Show"]')).toBeNull();
-    rerender(<SettingsRowContainer row={row} {...props} searching />);
-    expect(
-      container.querySelector('[data-action-label="Show"]'),
-    ).toBeInTheDocument();
-  });
 
   it('picks a model from what the test listed', () => {
     const row = rows.find(

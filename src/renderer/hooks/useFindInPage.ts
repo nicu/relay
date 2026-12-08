@@ -186,10 +186,16 @@ function slideToMatch(range: Range): Slid[] {
     box.setAttribute('data-find-slid', '');
     const at = range.getBoundingClientRect();
     const edge = box.getBoundingClientRect();
-    if (at.right > edge.right) {
-      box.scrollLeft += at.right - edge.right + SLIDE_MARGIN;
+    // The margin the box has room for beside the whole match: a match
+    // nearly as wide as its box keeps both ends in; one wider shows its start.
+    const room = edge.width - at.width;
+    const margin = Math.min(SLIDE_MARGIN, Math.max(0, room / 2));
+    if (room < 0) {
+      box.scrollLeft += at.left - edge.left;
+    } else if (at.right > edge.right) {
+      box.scrollLeft += at.right - edge.right + margin;
     } else if (at.left < edge.left) {
-      box.scrollLeft -= edge.left - at.left + SLIDE_MARGIN;
+      box.scrollLeft -= edge.left - at.left + margin;
     }
     if (at.bottom > edge.bottom) box.scrollTop += at.bottom - edge.bottom;
     else if (at.top < edge.top) box.scrollTop -= edge.top - at.top;
@@ -286,9 +292,15 @@ function clearPaint() {
   CSS.highlights.delete(CURRENT);
 }
 
-/** A modal (Settings, a dialog) is up: ⌘F is its own, the page waits. */
-function modalOpen() {
-  return !!document.querySelector('[role="dialog"][aria-modal="true"]');
+/**
+ * ⌘F is someone else's: a modal (a dialog) is up, or a view whose own
+ * search takes it is shown (`data-takes-find`: Settings' sidebar search).
+ * The page waits.
+ */
+function findTakenElsewhere() {
+  return !!document.querySelector(
+    '[role="dialog"][aria-modal="true"], [data-takes-find]',
+  );
 }
 
 /**
@@ -414,7 +426,7 @@ export function useFindInPage() {
   );
 
   const find = useCallback(() => {
-    if (modalOpen()) return;
+    if (findTakenElsewhere()) return;
     if (!open) giveFocusBack.current = holdFocus();
     setOpen(true);
     setFocusTick((tick) => tick + 1);

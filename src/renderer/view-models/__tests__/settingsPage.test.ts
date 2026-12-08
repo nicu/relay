@@ -6,9 +6,9 @@ import {
   activeSection,
   dangerConfirm,
   describedWith,
-  searchPage,
   sectionPage,
   settingsNav,
+  settingsResults,
   mcpStatusLine,
   themeChoices,
   updateActions,
@@ -166,9 +166,9 @@ describe('row bits', () => {
   });
 });
 
-describe('the modal', () => {
+describe('the settings sidebar', () => {
   it('lists every section, Access and AI model whether or not a model is set', () => {
-    const ids = settingsNav([], false).flatMap((group) =>
+    const ids = settingsNav().flatMap((group) =>
       group.items.map((item) => item.id),
     );
     expect(ids).toEqual(
@@ -177,17 +177,22 @@ describe('the modal', () => {
     expect(ids).not.toContain('licenses');
   });
 
-  it('counts hits and dims sections without any', () => {
-    const results = searchSettings('theme');
-    const items = settingsNav(results, true).flatMap((group) => group.items);
-    expect(items.find((i) => i.id === 'appearance')?.hits).toBeGreaterThan(0);
-    expect(items.some((i) => i.dimmed)).toBe(true);
+  it('lights About for Licenses', () => {
+    expect(activeSection('licenses')).toBe('about');
+    expect(activeSection('model')).toBe('model');
   });
 
-  it('lights no section while searching, and About for Licenses', () => {
-    expect(activeSection('general', true)).toBeUndefined();
-    expect(activeSection('licenses', false)).toBe('about');
-    expect(activeSection('model', false)).toBe('model');
+  it('lists a search’s sections, each with its matching groups and rows under it', () => {
+    const results = settingsResults(searchSettings('theme'));
+    expect(results[0].kind).toBe('section');
+    // Every group or row sits under its own section's heading.
+    let section = results[0].section;
+    for (const result of results) {
+      if (result.kind === 'section') section = result.section;
+      else expect(result.section).toBe(section);
+    }
+    const row = results.find((r) => r.kind === 'row')!;
+    expect(row.key).toBe(`${row.section}/${row.row}`);
   });
 
   it('draws the editors’ pages bare, beside the rows of their section', () => {
@@ -197,13 +202,5 @@ describe('the modal', () => {
     expect(sectionPage('licenses').groups).toEqual([
       { key: 'licenses', bare: 'licenses' },
     ]);
-  });
-
-  it('says how many settings a search matched, by group', () => {
-    const page = searchPage(searchSettings('theme'), ' theme ');
-    expect(page.title).toBe('Search');
-    expect(page.description).toMatch(/“theme”$/);
-    expect(page.groups.length).toBeGreaterThan(0);
-    expect(page.groups[0].key).toContain(':');
   });
 });

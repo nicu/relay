@@ -286,6 +286,9 @@
   --key-char-w: 6.5px;
   /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
   --row-tag-max-w: 160px;
+  /* An issue row's title keeps this much in a narrow list: its chips give
+     way first, as Linear's properties do. */
+  --row-title-min-w: 120px;
 
   /* Marks: a count pill, a dot, a checkbox, a chip. */
   --badge-h: var(--size-16);
@@ -412,13 +415,9 @@
   --check-row-min-h: 44px;
   /* The empty right panel's art (reference/empty-state). */
   --empty-art-w: 80px;
-  /* Settings (reference/settings): a sheet over the main window, keeping
-     this much of the window around it per axis; its rows, fields and theme
-     cards. */
-  --settings-w: 1000px;
-  --settings-h: 700px;
-  --settings-margin-x: 64px;
-  --settings-margin-y: 96px;
+  /* Settings (reference/settings): a page in a tab, its title and rows in
+     a centred column this wide; its rows, fields and theme cards. */
+  --settings-page-w: 720px;
   --settings-row-min-h: 52px;
   --settings-input-w: 240px;
   --settings-number-w: 88px;

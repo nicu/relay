@@ -11,7 +11,7 @@ import {
 import { siteHost } from '../../shared/jira-connection';
 import type { McpClient, McpStatus } from '../../shared/mcp';
 import {
-  searchGroups,
+  SETTINGS_ICONS,
   SETTINGS_NAV,
   settingsSection,
   type Preferences,
@@ -19,7 +19,8 @@ import {
   type SettingDetail,
   type SettingRow,
   type SettingsInfo,
-  type SettingsSearchResults,
+  settingsGroupKey,
+  type SettingsSearchHit,
   type SettingsSectionId,
 } from '../../shared/settings';
 import { weekOrder } from '../../shared/settings-rows';
@@ -181,14 +182,11 @@ export interface SettingsRowProps<C extends SettingControl = SettingControl> {
   now: number;
   match?: [number, number];
   flash: boolean;
-  /** In search results: big editors show as a link to their section. */
-  searching: boolean;
   weekStartsOn: number;
   modelTest: ModelTest;
   onTestModel: () => void;
   onConfirm: (confirm: SettingsConfirm) => void;
   onShowSection: (section: string) => void;
-  onClose: () => void;
 }
 
 /** The props of one kind of row. */
@@ -299,48 +297,75 @@ export const dangerConfirm = (
 
 // ── The modal: its sections, search and page ────────────────────────────
 
-const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
-  general: 'sliders',
-  appearance: 'contrast',
-  notifications: 'bell',
-  keyboard: 'keyboard',
-  schedule: 'lucide:clock',
-  timesheet: 'calendar',
-  jira: 'sync',
-  repositories: 'repo',
-  model: 'sparkle',
-  access: 'plug',
-  plugins: 'lucide:puzzle',
-  data: 'database',
-  about: 'info',
-  licenses: 'info',
-};
-
-/** The sections, each with its hits while searching. */
-export function settingsNav(
-  results: SettingsSearchResults,
-  searching: boolean,
-) {
-  const hits = new Map(results.map((r) => [r.section.id, r.rows.length]));
+/** The settings sidebar's sections, grouped. */
+export function settingsNav() {
   return SETTINGS_NAV.map((group) => ({
     name: group.name,
-    items: group.sections.map((id): SettingsNavEntry => {
-      const count = hits.get(id) ?? 0;
-      return {
-        id,
-        label: settingsSection(id).title,
-        icon: SECTION_ICONS[id],
-        hits: searching ? count : undefined,
-        dimmed: searching && count === 0,
-      };
-    }),
+    items: group.sections.map((id): SettingsNavEntry => ({
+      id,
+      label: settingsSection(id).title,
+      icon: SETTINGS_ICONS[id] as IconName,
+    })),
   }));
 }
 
-/** The nav row lit: none while searching, Licenses under About. */
-export function activeSection(section: SettingsSectionId, searching: boolean) {
-  if (searching) return undefined;
-  return section === 'licenses' ? 'about' : section;
+/** The nav row lit: Licenses under About. */
+export const activeSection = (section: SettingsSectionId) =>
+  section === 'licenses' ? 'about' : section;
+
+/** Where a search result goes: its section, scrolled to its group or row. */
+export interface SettingsTarget {
+  section: SettingsSectionId;
+  /** A group's key on the page (`settingsGroupKey`). */
+  group?: string;
+  /** A row's id: pulsed once there. */
+  row?: string;
+}
+
+/** One line of the sidebar's search results, as Linear lists them. */
+export interface SettingsResult extends SettingsTarget {
+  key: string;
+  kind: 'section' | 'group' | 'row';
+  label: string;
+  /** A section's icon; its groups and rows sit under its label. */
+  icon?: IconName;
+}
+
+/**
+ * A search's results as the sidebar lists them: each section that matched
+ * or holds a match, then under it its groups whose title matched and its
+ * rows that did, in page order.
+ */
+export function settingsResults(hits: SettingsSearchHit[]): SettingsResult[] {
+  return hits.flatMap(({ section, groups }) => [
+    {
+      key: section.id,
+      kind: 'section' as const,
+      section: section.id,
+      label: section.title,
+      icon: SETTINGS_ICONS[section.id] as IconName,
+    },
+    ...groups.flatMap((group) => [
+      ...(group.hit
+        ? [
+            {
+              key: `${section.id}/${group.key}`,
+              kind: 'group' as const,
+              section: section.id,
+              group: group.key,
+              label: group.title,
+            },
+          ]
+        : []),
+      ...group.rows.map((row) => ({
+        key: `${section.id}/${row.id}`,
+        kind: 'row' as const,
+        section: section.id,
+        row: row.id,
+        label: row.label,
+      })),
+    ]),
+  ]);
 }
 
 /** A page that fills itself instead of listing rows. */
@@ -354,25 +379,6 @@ export interface SettingsPageView {
   title: string;
   description?: string;
   groups: SettingsGroupView[];
-}
-
-/** What a search found: one group per group of each section it hit. */
-export function searchPage(
-  results: SettingsSearchResults,
-  query: string,
-): SettingsPageView {
-  const total = results.reduce((sum, r) => sum + r.rows.length, 0);
-  return {
-    title: 'Search',
-    description: `${plural(total, 'setting matches', 'settings match')} “${query.trim()}”`,
-    // One card per group of each section.
-    groups: searchGroups(results).map(({ section, group, rows }) => ({
-      key: `${section.id}:${group}`,
-      title: section.title,
-      crumb: group ? `› ${group}` : undefined,
-      rows,
-    })),
-  };
 }
 
 /** A group that is one page-filling editor (the keymap), drawn bare. */
@@ -395,7 +401,7 @@ export function sectionPage(section: SettingsSectionId): SettingsPageView {
     title: page.title,
     description: page.description,
     groups: page.groups.map((group, index) => {
-      const key = `${index}:${group.title}`;
+      const key = settingsGroupKey(index, group.title);
       const bare = barePageOf(group.rows);
       return bare
         ? { key, title: group.title || undefined, bare }
@@ -409,11 +415,9 @@ export function sectionPage(section: SettingsSectionId): SettingsPageView {
   };
 }
 
-/** When a search finds nothing. */
-export const noSettingsFound = (query: string) => ({
-  title: `No settings match “${query.trim()}”.`,
-  note: 'Try “sync”, “theme” or “rules”.',
-});
+/** When a search finds nothing: the sidebar's line. */
+export const noSettingsFound = (query: string) =>
+  `No settings match “${query.trim()}”`;
 
 /** A setting that is on or off, as a `Segmented` (the MCP server, a plugin). */
 export const ON_OFF = [

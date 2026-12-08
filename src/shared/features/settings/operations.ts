@@ -1,4 +1,4 @@
-// Settings (docs/settings.md): the modal, one preference changed, and
+// Settings (docs/settings.md): its page, one preference changed, and
 // Settings › Data's clearing and files.
 
 import { z } from 'zod';
@@ -40,7 +40,10 @@ const SETTINGS_ENTRIES: PaletteRow<z.input<typeof open>>[] = [
 ];
 
 export const SETTINGS_COMMANDS = {
-  /** Opens the Settings modal, on a section and optionally a row. */
+  /**
+   * Shows Settings, on a section and optionally a row: in the tab showing
+   * Settings, else in a new tab.
+   */
   'settings.open': command({
     keys: 'Mod+,',
     host: 'window',
@@ -48,9 +51,10 @@ export const SETTINGS_COMMANDS = {
     palette: { section: 'app', title: 'Settings', entries: SETTINGS_ENTRIES },
     input: open,
   }),
+  /** Back to app: the page Settings was opened from (a tab opened for it closes). */
   'settings.close': command({
     host: 'window',
-    title: 'Close Settings',
+    title: 'Back to App',
     input: noInput,
   }),
   /** Changes one preference; main normalises and applies it. */

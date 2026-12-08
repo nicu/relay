@@ -1,9 +1,7 @@
 import { useRef, useState, type ComponentType } from 'react';
-import { bindingLabel } from '../../shared/keymap';
 import {
   DEFAULT_PREFERENCES,
   rowShown,
-  searchSettings,
   type Preferences,
   type SettingRow,
 } from '../../shared/settings';
@@ -13,29 +11,15 @@ import { useSettingsInfo } from '../data/useSettingsInfo';
 import { useModelTest } from '../hooks/useModelTest';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
-import { useReturnFocus } from '../hooks/useReturnFocus';
 import { useSettingsKeys } from '../hooks/useSettingsKeys';
-import {
-  useSettingsNavigation,
-  type SettingsRequest,
-} from '../hooks/useSettingsNavigation';
+import { useSettingsNavigation } from '../hooks/useSettingsNavigation';
+import { useSettingsPageContext } from '../hooks/useSettingsPage';
 import { useStore } from '../hooks/useStore';
 import { SettingsLayout } from '../layouts/SettingsLayout';
-import { SettingsNavPresenter } from '../presenters/SettingsNavPresenter';
 import { SettingsPagePresenter } from '../presenters/SettingsPagePresenter';
+import { SettingsPageTitle } from '../primitives';
 import {
-  Kbd,
-  SearchField,
-  SettingsPageTitle,
-  SettingsSheet,
-  Text,
-} from '../primitives';
-import {
-  activeSection,
-  noSettingsFound,
-  searchPage,
   sectionPage,
-  settingsNav,
   type SettingsBarePage,
 } from '../view-models/settingsPage';
 import { LicensesContainer } from './LicensesContainer';
@@ -46,24 +30,20 @@ import {
 import { SettingsRowContainer } from './SettingsRowContainer';
 import { ShortcutsEditorContainer } from './ShortcutsEditorContainer';
 
-export type { SettingsRequest };
-
 const BARE_PAGES: Record<SettingsBarePage, ComponentType> = {
   shortcuts: ShortcutsEditorContainer,
   licenses: LicensesContainer,
 };
 
 /**
- * The Settings modal: picks the section, searches every setting, opens on a
- * row from ⌘K or a link, and closes on Esc or ×.
+ * A settings page (`settings:<section>`, docs/settings.md): the section the
+ * tab shows, its rows marking what the sidebar's search matches; opens on a
+ * row or group from ⌘K, a link or a search result. Esc goes back to the app
+ * (or first clears the search).
  */
-export function SettingsContainer({
-  request,
-  onClose,
-}: {
-  request: SettingsRequest;
-  onClose: () => void;
-}) {
+export function SettingsPageContainer() {
+  const { section, query, setQuery, flash, searchRef, showSection, back } =
+    useSettingsPageContext();
   const prefs =
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
@@ -72,7 +52,6 @@ export function SettingsContainer({
   const info = useSettingsInfo().data;
   const now = useNow();
   const frame = usePlatform();
-  const { shortcutFor } = frame;
   // Rows for another provider, platform or frame stay out, searches too.
   const shown = (row: SettingRow) =>
     rowShown(row, prefs, {
@@ -80,35 +59,27 @@ export function SettingsContainer({
       glass: glassSupported(frame),
       theme,
     });
-  const findKey = shortcutFor('page.find');
   const [confirm, setConfirm] = useState<SettingsConfirm>();
-  const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  const { section, query, setQuery, flash, showSection } =
-    useSettingsNavigation(request, contentRef);
+  const pulsing = useSettingsNavigation(section, flash, contentRef);
+  // The sidebar lists what a search finds; the page marks it in its rows.
   const searching = query.trim() !== '';
 
   // The Model page tests its endpoint once when shown, if the assistant is on.
   const { modelTest, testModel } = useModelTest(
     assistant.baseUrl,
-    section === 'model' && !searching && assistant.provider !== 'off',
+    section === 'model' && assistant.provider !== 'off',
   );
 
-  // Focus moves into the sheet and comes back where it was on close.
-  useReturnFocus(searchRef);
   useSettingsKeys({
-    sheetRef,
     searchRef,
     query,
     held: !!confirm,
     onClearQuery: () => setQuery(''),
-    onClose,
+    onBack: back,
   });
 
-  const results = searchSettings(query, shown);
-  const page = searching ? searchPage(results, query) : sectionPage(section);
+  const page = sectionPage(section);
 
   const rowNode = (row: SettingRow) => (
     <SettingsRowContainer
@@ -118,14 +89,12 @@ export function SettingsContainer({
       info={info}
       now={now}
       match={searching ? matchIn(row.label, query) : undefined}
-      flash={flash === row.id}
-      searching={searching}
+      flash={pulsing === row.id}
       weekStartsOn={prefs.weekStartsOn}
       modelTest={modelTest}
       onTestModel={testModel}
       onConfirm={setConfirm}
       onShowSection={showSection}
-      onClose={onClose}
     />
   );
   const groups = page.groups.map((group) => {
@@ -137,47 +106,16 @@ export function SettingsContainer({
 
   return (
     <>
-      <SettingsSheet
-        sheetRef={sheetRef}
-        label="Settings"
-        closeLabel="Close settings"
-        closeShortcut={bindingLabel('Escape', frame.platform)}
-        onDismiss={onClose}
-      >
-        <SettingsLayout
-          contentRef={contentRef}
-          title={<Text variant="viewTitle">Settings</Text>}
-          search={
-            <SearchField
-              ref={searchRef}
-              label="Search settings"
-              placeholder="Search settings"
-              value={query}
-              onChange={setQuery}
-              trailing={!searching && findKey && <Kbd>{findKey}</Kbd>}
-            />
-          }
-          nav={
-            <SettingsNavPresenter
-              groups={settingsNav(results, searching)}
-              activeId={activeSection(section, searching)}
-              onSelect={showSection}
-            />
-          }
-          header={
-            <SettingsPageTitle
-              title={page.title}
-              description={page.description}
-            />
-          }
-          page={
-            <SettingsPagePresenter
-              groups={groups}
-              empty={noSettingsFound(query)}
-            />
-          }
-        />
-      </SettingsSheet>
+      <SettingsLayout
+        contentRef={contentRef}
+        header={
+          <SettingsPageTitle
+            title={page.title}
+            description={page.description}
+          />
+        }
+        page={<SettingsPagePresenter groups={groups} />}
+      />
       {confirm && (
         <SettingsConfirmContainer
           confirm={confirm}

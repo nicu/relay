@@ -1,0 +1,14 @@
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+/* Each section found starts a block: room above all but the first. */
+.section:not(:first-child) {
+  margin-top: var(--sp-12);
+}
+
+.empty {
+  padding: var(--sp-8);
+}

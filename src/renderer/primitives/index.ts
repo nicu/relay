@@ -203,12 +203,10 @@ export {
   SettingsLicenseText,
   SettingsPageTitle,
   SettingsRow,
-  SettingsSheet,
   SettingsThemeCard,
   type ThemePreview,
 } from './Settings';
 export { ShortcutKeys } from './ShortcutKeys';
-export { ModalSheet } from './Sheet';
 export { FilterBar, FilterCount } from './FilterBar';
 export {
   Floating,

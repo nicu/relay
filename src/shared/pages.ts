@@ -8,6 +8,12 @@ import { issueKeyProject } from './issue-key';
 import { releaseKey } from './release-readiness';
 import { isNewIssueKey } from './new-issue';
 import { searchPageLabel, searchQueryOfPage } from './search-page';
+import {
+  currentSectionId,
+  SETTINGS_ICONS,
+  settingsSection,
+  type SettingsSectionId,
+} from './settings';
 import { issueOfPage } from './tabs';
 import { issueTypeKind } from './workflow';
 
@@ -24,6 +30,20 @@ export const releasePage = (name: string) => RELEASE_PAGE + releaseKey(name);
 
 /** A release's name from its key, while its issues haven't said (`#4.2` → `4.2`). */
 export const releaseKeyName = (key: string) => key.replace(/^#/, '');
+
+/**
+ * A Settings section's page (`settings:jira`, docs/settings.md): Settings
+ * is a page in a tab, the sidebar its sections while it shows.
+ */
+export const SETTINGS_PAGE = 'settings:';
+export const settingsPage = (section: SettingsSectionId) =>
+  SETTINGS_PAGE + section;
+
+/** The section a Settings page shows (a renamed one where it went); null for another page. */
+export function settingsSectionOf(page: string): SettingsSectionId | null {
+  if (!page.startsWith(SETTINGS_PAGE)) return null;
+  return currentSectionId(page.slice(SETTINGS_PAGE.length)) ?? 'general';
+}
 
 const keyAfter = (prefix: string, page: string) =>
   page.startsWith(prefix) ? page.slice(prefix.length) : null;
@@ -47,6 +67,8 @@ export interface PageView {
   epicPage: boolean;
   /** The Search page's query (`search:diagram`): '' empty, null another page. */
   searchQuery: string | null;
+  /** The Settings section shown (`settings:jira`); null for another page. */
+  settingsSection: SettingsSectionId | null;
 }
 
 /** `typeOf`: a tab's stored issue type, which tells its epic pages. */
@@ -75,6 +97,7 @@ export function pageView(
       epicKey !== null ||
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
     searchQuery: searchQueryOfPage(id),
+    settingsSection: settingsSectionOf(id),
   };
 }
 
@@ -195,6 +218,9 @@ export function currentPage(page: string): string {
     .replace(/^week$/, 'timesheet')
     .replace(/^flow$/, 'rules')
     .replace(/^recipes$/, 'skills');
+  // A section that moved opens where it went.
+  const section = settingsSectionOf(moved);
+  if (section) return settingsPage(section);
   const drawn =
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
@@ -388,6 +414,15 @@ export function pageTitle(
 ): PageTitle {
   const fixed = PAGE_NAMES[page];
   if (fixed) return { kind: 'View', ...fixed };
+  // `Settings › Jira`, with the section's icon, as Linear's tabs show it.
+  const section = settingsSectionOf(page);
+  if (section) {
+    return {
+      kind: 'Settings',
+      title: `Settings › ${settingsSection(section).title}`,
+      icon: SETTINGS_ICONS[section],
+    };
+  }
   // A search's tab is `Search: diagram`; Recently viewed keeps each query.
   const query = searchQueryOfPage(page);
   if (query !== null)

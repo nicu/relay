@@ -1,53 +1,53 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useCommandHandler } from './useCommands';
 
+/** Where Settings' keys count: its page and its sidebar. */
+const SETTINGS_AREAS =
+  '[data-testid="settings-main"],[data-testid="settings-nav"]';
+
 /**
- * The Settings sheet's keys: Esc closes (or first clears the search); find
- * (`page.find`, ⌘F) focuses the search. Only for keys meant for the sheet,
- * not for the palette or a dialog over it (`held`). Bubble phase, so
- * anything inside that handles a key first (a shortcut being recorded, a
- * menu's Esc) keeps it; keys pressed in a recorder (a shortcut, the
- * shortcuts search by keys) never reach the sheet.
+ * A settings page's keys: Esc goes back to the app (or first clears the
+ * search); find (`page.find`, ⌘F) focuses the sidebar's search. Only for
+ * keys meant for Settings, not for the palette or a dialog over it
+ * (`held`). Bubble phase, so anything inside that handles a key first (a
+ * shortcut being recorded, a menu's Esc) keeps it; keys pressed in a
+ * recorder (a shortcut, the shortcuts search by keys) never reach it.
  */
 export function useSettingsKeys({
-  sheetRef,
   searchRef,
   query,
   held,
   onClearQuery,
-  onClose,
+  onBack,
 }: {
-  sheetRef: RefObject<HTMLElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
   query: string;
-  /** Something over the sheet has the keys. */
+  /** Something over the page has the keys. */
   held: boolean;
   onClearQuery: () => void;
-  onClose: () => void;
+  onBack: () => void;
 }) {
-  const keys = useRef({ query, held, onClearQuery, onClose });
-  keys.current = { query, held, onClearQuery, onClose };
+  const keys = useRef({ query, held, onClearQuery, onBack });
+  keys.current = { query, held, onClearQuery, onBack };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.key !== 'Escape') return;
       const target = event.target as Node | null;
       const inside =
-        target === document.body || !!sheetRef.current?.contains(target);
+        target === document.body ||
+        (target instanceof Element && !!target.closest(SETTINGS_AREAS));
       if (!inside || keys.current.held) return;
       if (target instanceof Element && target.closest('[data-recording]'))
         return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (target === searchRef.current && keys.current.query) {
-          keys.current.onClearQuery();
-        } else keys.current.onClose();
-      }
+      event.preventDefault();
+      if (target === searchRef.current && keys.current.query) {
+        keys.current.onClearQuery();
+      } else keys.current.onBack();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sheetRef, searchRef]);
-  // Find (⌘F) under the sheet is its search: the page's find waits while a
-  // modal is up (useFindInPage).
+  }, [searchRef]);
+  // Find (⌘F) on a settings page is its search.
   useCommandHandler(
     'page.find',
     () => {

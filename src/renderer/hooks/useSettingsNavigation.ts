@@ -1,74 +1,53 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  currentRowId,
-  currentSectionId,
-  sectionOfRow,
-  type SettingsSectionId,
-} from '../../shared/settings';
-
-/** What `settings.open` asked for; a new object each time it runs. */
-export interface SettingsRequest {
-  section?: SettingsSectionId;
-  row?: string;
-}
+import type { SettingsSectionId } from '../../shared/settings';
+import type { SettingsFlash } from './useSettingsPage';
 
 /** Matches the `--settings-flash` animation. */
-const FLASH_MS = 1600;
-
-// Reopening without a target returns to the section last shown.
-let lastSection: SettingsSectionId = 'general';
+export const FLASH_MS = 1600;
 
 /**
- * Where the Settings modal is: its section, its search, and the row a
- * request flashes. Each `settings.open` (also while open) moves to its
- * section and row; a new page starts at the top, unless a row is being shown.
+ * Where the settings page scrolls: a new section starts at the top, unless
+ * `settings.open` or a search result asked for a row (scrolled into view
+ * and pulsed once) or a group (scrolled to its title). Returns the row
+ * pulsing now.
  */
 export function useSettingsNavigation(
-  request: SettingsRequest,
+  section: SettingsSectionId,
+  flash: SettingsFlash | undefined,
   contentRef: RefObject<HTMLElement | null>,
 ) {
-  const [section, setSection] = useState<SettingsSectionId>(lastSection);
-  const [query, setQuery] = useState('');
-  const [flash, setFlash] = useState<string>();
-  const flashing = useRef(flash);
-  flashing.current = flash;
-  const [seen, setSeen] = useState<SettingsRequest>();
+  const [pulsing, setPulsing] = useState<string>();
+  const [seen, setSeen] = useState<SettingsFlash>();
+  const asked = useRef(flash);
+  asked.current = flash;
 
-  if (request !== seen) {
-    setSeen(request);
-    // A section or row that moved (a link saved before) opens where it went.
-    setSection(
-      currentSectionId(request.section) ??
-        sectionOfRow(request.row) ??
-        lastSection,
-    );
-    setQuery('');
-    setFlash(request.row && currentRowId(request.row));
+  if (flash && flash !== seen) {
+    setSeen(flash);
+    setPulsing(flash.row);
   }
 
   useEffect(() => {
-    lastSection = section;
-  }, [section]);
-
-  useEffect(() => {
-    if (flashing.current) return;
+    if (asked.current) return;
     contentRef.current?.scrollTo({ top: 0 });
-  }, [section, query, contentRef]);
+  }, [section, contentRef]);
 
-  // Scroll the requested row into view and pulse it once.
+  // Scroll what was asked for into view (after the page is drawn).
   useEffect(() => {
     if (!flash) return;
-    contentRef.current
-      ?.querySelector(`[data-setting-row="${CSS.escape(flash)}"]`)
-      ?.scrollIntoView({ block: 'center' });
-    const timer = setTimeout(() => setFlash(undefined), FLASH_MS);
+    const target = flash.row
+      ? `[data-setting-row="${CSS.escape(flash.row)}"]`
+      : flash.group && `[data-group-key="${CSS.escape(flash.group)}"]`;
+    const node = target && contentRef.current?.querySelector(target);
+    if (node) node.scrollIntoView({ block: flash.row ? 'center' : 'start' });
+    else if (!target) contentRef.current?.scrollTo({ top: 0 });
+  }, [flash, section, contentRef]);
+
+  // A row pulses once.
+  useEffect(() => {
+    if (!pulsing) return;
+    const timer = setTimeout(() => setPulsing(undefined), FLASH_MS);
     return () => clearTimeout(timer);
-  }, [flash, request, contentRef]);
+  }, [pulsing, flash]);
 
-  const showSection = (id: string) => {
-    setSection(currentSectionId(id) ?? 'general');
-    setQuery('');
-  };
-
-  return { section, query, setQuery, flash, showSection };
+  return pulsing;
 }

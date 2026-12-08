@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Card, SettingsEmpty, SettingsGroupTitle } from '../primitives';
+import { Card, SettingsGroupTitle } from '../primitives';
 import styles from './SettingsPagePresenter.module.css';
 
 export interface SettingsPageGroup {
   key: string;
   title?: string;
-  /** "› group" beside the title, in search results. */
+  /** A quiet note beside the title (`· note`). */
   crumb?: string;
   /** Without a card: the content draws its own (the shortcuts editor). */
   bare?: boolean;
@@ -15,11 +15,8 @@ export interface SettingsPageGroup {
 /** A Settings page's body: each group's card of rows (the title is the layout's header). */
 export function SettingsPagePresenter({
   groups,
-  empty,
 }: {
   groups: SettingsPageGroup[];
-  /** Shown instead of groups when there are none (no search results). */
-  empty?: { title: string; note: string };
 }) {
   return (
     <>
@@ -40,13 +37,6 @@ export function SettingsPagePresenter({
           {group.bare ? group.rows : <Card variant="list">{group.rows}</Card>}
         </section>
       ))}
-      {groups.length === 0 && empty && (
-        <SettingsEmpty
-          testId="settings-empty"
-          title={empty.title}
-          note={empty.note}
-        />
-      )}
     </>
   );
 }

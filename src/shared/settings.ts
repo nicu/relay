@@ -394,6 +394,24 @@ export const SETTINGS_NAV: {
   { name: 'Data', sections: ['data', 'about'] },
 ];
 
+/** Each section's icon: its row in the settings sidebar, and its tab. */
+export const SETTINGS_ICONS: Record<SettingsSectionId, string> = {
+  general: 'sliders',
+  appearance: 'contrast',
+  notifications: 'bell',
+  keyboard: 'keyboard',
+  schedule: 'lucide:clock',
+  timesheet: 'calendar',
+  jira: 'sync',
+  repositories: 'repo',
+  model: 'sparkle',
+  access: 'plug',
+  plugins: 'lucide:puzzle',
+  data: 'database',
+  about: 'info',
+  licenses: 'info',
+};
+
 /** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
 export function rowShown(
   row: Pick<SettingRow, 'shownWhen'>,
@@ -641,49 +659,64 @@ export function sectionOfRow(rowId: string | undefined) {
   )?.id;
 }
 
+/** A group's key on its section's page (`data-group-key`): its place and title. */
+export const settingsGroupKey = (index: number, title: string) =>
+  `${index}:${title}`;
+
+/** What a search found in one section (`searchSettings`). */
+export interface SettingsSearchHit {
+  section: SettingsSection;
+  /** The section's own title matches. */
+  hit: boolean;
+  /** Its groups whose title matches or that hold rows that do. */
+  groups: {
+    key: string;
+    title: string;
+    /** The group's title matches. */
+    hit: boolean;
+    /** Its rows whose label, ⌘K label or description match. */
+    rows: SettingRow[];
+  }[];
+}
+
 /**
- * Rows matching a search, grouped by section, with each row's group title;
- * with `shown`, only the rows it shows now (`rowShown`).
+ * A search across every setting, as the settings sidebar lists it
+ * (Linear's): each section whose title matches or that holds a match, its
+ * groups whose title matches, and its rows that match; with `shown`, only
+ * the rows it shows now (`rowShown`), and no group left without one.
  */
 export function searchSettings(
   query: string,
   shown: (row: SettingRow) => boolean = () => true,
-) {
+): SettingsSearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const matches = (text: string | undefined) =>
+    (text ?? '').toLowerCase().includes(q);
   return SETTINGS.flatMap((section) => {
-    const rows = section.groups.flatMap((group) =>
-      group.rows
-        .filter(shown)
-        .filter((row) =>
-          [
-            row.label,
-            row.paletteLabel,
-            row.description,
-            group.title,
-            section.title,
-          ].some((t) => (t ?? '').toLowerCase().includes(q)),
-        )
-        .map((row) => ({ row, group: group.title })),
-    );
-    return rows.length ? [{ section, rows }] : [];
-  });
-}
-
-export type SettingsSearchResults = ReturnType<typeof searchSettings>;
-
-/** A search's hits as one group per group of each section, in registry order. */
-export function searchGroups(results: SettingsSearchResults) {
-  return results.flatMap(({ section, rows }) => {
-    const byGroup = new Map<string, SettingRow[]>();
-    for (const { row, group } of rows) {
-      byGroup.set(group, [...(byGroup.get(group) ?? []), row]);
-    }
-    return [...byGroup].map(([group, groupRows]) => ({
-      section,
-      group,
-      rows: groupRows,
-    }));
+    const groups = section.groups.flatMap((group, index) => {
+      const visible = group.rows.filter(shown);
+      if (visible.length === 0) return [];
+      const hit = !!group.title && matches(group.title);
+      const rows = visible.filter(
+        (row) =>
+          matches(row.label) ||
+          matches(row.paletteLabel) ||
+          matches(row.description),
+      );
+      return hit || rows.length
+        ? [
+            {
+              key: settingsGroupKey(index, group.title),
+              title: group.title,
+              hit,
+              rows,
+            },
+          ]
+        : [];
+    });
+    const hit = matches(section.title);
+    return hit || groups.length ? [{ section, hit, groups }] : [];
   });
 }
 

@@ -1,54 +1,7 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from './Icon';
-import { ModalSheet } from './Sheet';
-import { ToolButton } from './ToolButton';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Settings.module.css';
-
-/**
- * The Settings sheet: a `ModalSheet` sized for Settings, with a × in its
- * top-right corner.
- */
-export function SettingsSheet({
-  testId,
-  sheetRef,
-  label,
-  closeLabel,
-  closeShortcut,
-  onDismiss,
-  children,
-}: {
-  testId?: TestId;
-  sheetRef?: Ref<HTMLDivElement>;
-  label: string;
-  closeLabel: string;
-  closeShortcut?: string;
-  onDismiss: () => void;
-  children: ReactNode;
-}) {
-  const target = testId ?? 'settings-sheet';
-  return (
-    <ModalSheet
-      testId={target}
-      sheetRef={sheetRef}
-      label={label}
-      size="settings"
-      onDismiss={onDismiss}
-    >
-      {children}
-      <span className={styles.close}>
-        <ToolButton
-          testId={testPart(target, 'close')}
-          icon="close"
-          size="header"
-          label={closeLabel}
-          shortcut={closeShortcut}
-          onClick={onDismiss}
-        />
-      </span>
-    </ModalSheet>
-  );
-}
 
 /** The page's 20px title and its one-line description. */
 export function SettingsPageTitle({

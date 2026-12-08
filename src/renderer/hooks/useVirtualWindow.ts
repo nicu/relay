@@ -123,7 +123,7 @@ export function useVirtualWindow({
 }: VirtualWindowOptions): VirtualWindow {
   const [viewport, setViewport] = useState({ top: 0, size: 0 });
   const measured = useRef(new Map<string, number>());
-  const [, setVersion] = useState(0);
+  const [version, setVersion] = useState(0);
 
   const { starts, sizes, totalSize } = rowLayout(
     keys.length,
@@ -209,38 +209,62 @@ export function useVirtualWindow({
     if (followEnd && following.current) toEnd();
   });
 
-  // One observer per list measures every rendered row. Created on first use:
-  // row refs attach during commit, before any effect of this render runs.
+  // A row's real height: kept by key, and a row above the viewport that
+  // changed height keeps the view in place. Whether it changed.
+  const record = useRef<(key: string, size: number) => boolean>(() => false);
+  record.current = (key, size) => {
+    const previous = measured.current.get(key);
+    if (previous === size) return false;
+    const element = scrollRef.current;
+    const index = layout.current.keys.indexOf(key);
+    if (element && index >= 0) {
+      const { scroller, origin } = frameOf(element, outerScroll);
+      const oldSize = previous ?? layout.current.sizes[index];
+      if (
+        origin + layout.current.starts[index] + oldSize <=
+        scroller.scrollTop
+      ) {
+        scroller.scrollTop += size - oldSize;
+      }
+    }
+    measured.current.set(key, size);
+    return true;
+  };
+
+  // One observer per list measures every rendered row as it changes later
+  // (a card's text wrapping on a resize). Created on first use: row refs
+  // attach during commit, before any effect of this render runs.
   const observer = useRef<ResizeObserver | null>(null);
   const onResize = useRef<ResizeObserverCallback>(() => {});
   onResize.current = (entries) => {
     let changed = false;
-    const element = scrollRef.current;
     for (const entry of entries) {
       const key = (entry.target as HTMLElement).dataset.virtualKey;
       if (key === undefined) continue;
       const size = Math.round(
         entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height,
       );
-      const previous = measured.current.get(key);
-      if (previous === size) continue;
-      // A row above the viewport changed height: keep the view in place.
-      const index = layout.current.keys.indexOf(key);
-      if (element && index >= 0) {
-        const { scroller, origin } = frameOf(element, outerScroll);
-        const oldSize = previous ?? layout.current.sizes[index];
-        if (
-          origin + layout.current.starts[index] + oldSize <=
-          scroller.scrollTop
-        ) {
-          scroller.scrollTop += size - oldSize;
-        }
-      }
-      measured.current.set(key, size);
-      changed = true;
+      if (record.current(key, size)) changed = true;
     }
     if (changed) setVersion((version) => version + 1);
   };
+
+  // Rows drawn for the first time are measured before the frame is painted:
+  // laid out at the guess, the observer's size arrives a frame late, and
+  // taller rows (wrapping cards) overlap until then. Re-rendering from a
+  // layout effect lays them out again before anything shows.
+  const rendered = useRef(new Set<HTMLElement>());
+  useLayoutEffect(() => {
+    if (!measure) return;
+    let changed = false;
+    for (const row of rendered.current) {
+      const key = row.dataset.virtualKey;
+      if (key === undefined || measured.current.has(key)) continue;
+      const size = Math.round(row.getBoundingClientRect().height);
+      if (size > 0 && record.current(key, size)) changed = true;
+    }
+    if (changed) setVersion((version) => version + 1);
+  }, [measure, keys, viewport, version]);
   useEffect(
     () => () => {
       observer.current?.disconnect();
@@ -257,7 +281,11 @@ export function useVirtualWindow({
       );
       const current = observer.current;
       current.observe(element);
-      return () => current.unobserve(element);
+      rendered.current.add(element);
+      return () => {
+        current.unobserve(element);
+        rendered.current.delete(element);
+      };
     },
     [measure],
   );

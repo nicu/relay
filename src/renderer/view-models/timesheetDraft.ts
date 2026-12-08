@@ -112,30 +112,3 @@ export function acceptScope(
     },
   };
 }
-
-/**
- * The Timesheet header's Accept (docs/plans/timesheet-steps.md › Phase 1),
- * while the range shows anything to accept (`acceptScope`: the selection,
- * else all in view; a running timer's entry isn't). Creating drafts is the
- * Drafts menu's.
- */
-export interface AcceptTool {
-  id: 'accept-drafts';
-  icon: 'check';
-  label: string;
-  /** Its tooltip's name: what it takes. */
-  title: string;
-  command: 'timesheet.acceptAllDrafts';
-}
-
-export function acceptTool(scope: AcceptScope): AcceptTool | null {
-  const count = scope.accept.ids.length;
-  if (count === 0) return null;
-  return {
-    id: 'accept-drafts',
-    icon: 'check',
-    label: scope.selected ? `Accept ${count} selected` : `Accept ${count}`,
-    title: scope.accept.label,
-    command: 'timesheet.acceptAllDrafts',
-  };
-}

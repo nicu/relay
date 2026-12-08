@@ -11,8 +11,7 @@ Two changes to the Timesheet, each its own phase:
 
 ### Decisions
 
-- **Accept in the header**, before the Drafts menu (`WeekHeaderPresenter`'s `tools`, the GhostButton Activity's Link Repositories… uses; `acceptTool`), only while there's something to accept. A Create drafts button beside it was dropped (Dec 7): the Drafts menu's first row already creates them, and its shortcut.
-  - **Accept N** when the range shows anything to accept (`Accept N selected` while drafts are selected): runs `timesheet.acceptAllDrafts`, so it takes what ⌥⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) and goes through the same overtime check (`useAcceptTime`). Tooltip: the scope's own label (`Accept all 4 in Week of 30 Nov`) and ⌥⇧A.
+- **No draft buttons in the header** (Dec 8): every draft action is the Drafts menu's row and shortcut. A Create drafts button was dropped on Dec 7, and the Accept N button (`acceptTool`) that duplicated "Accept all N in …" (⌥⇧A) on Dec 8. Accepting takes what ⌥⇧A takes (`acceptScope`: the selection, else all in view; stopped timers' entries count, a running one doesn't) through the same overtime check (`useAcceptTime`).
 - **Adjusting is optional and gets nothing new.** Drag, resize, Edit… (↵), Pin, Discard (⌫) and the Signals reason bar already cover it; nothing waits for it, and Accept works straight after Create.
 - **The Drafts menu keeps every row** (create, accept, discard, Auto-fit), so the menu still lists all a range can do. Its first row reads `Create drafts for …` with nothing in view and `Create drafts again for …` with drafts there, since it replaces the unpinned ones.
 - **Out of date**: the Timesheet's summary strip, where its note and Regenerate were, is gone (Dec 1); Create drafts again is the Drafts menu's first row.
@@ -26,7 +25,7 @@ Two changes to the Timesheet, each its own phase:
 - `src/renderer/containers/WeekPageContainer.tsx`: passes it as the header's `tools`, with the scope `useWeekDrafts` already works out (return it beside the menu).
 - `src/renderer/hooks/useDraftMenus.ts`: the first row's label by whether drafts are in view.
 - `docs/plans/activity.md` › Drafts on the Timesheet, everywhere: the header's step tool; `docs/ui-structure.md` if it lists the Timesheet header's tools.
-- `data-testid`: `week-header-accept-drafts` (through `tools`' `week-header-<id>`).
+- `data-testid`: none for drafts in the header (`week-header-accept-drafts` went Dec 8).
 
 ### Tests
 

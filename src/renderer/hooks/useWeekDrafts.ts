@@ -13,8 +13,8 @@ import { useWeekCursor } from './useWeekCursor';
 /**
  * The Timesheet's drafts and timers' entries: the Drafts menu, and
  * accepting or discarding the selected ones (A, ⌫), or (⇧A, ⇧⌫) the
- * selection when there is one, else all the range shows. Answers the menu
- * and what Accept would take (`scope`, the header's step).
+ * selection when there is one, else all the range shows. Answers the menu;
+ * every draft action is its row (the header has no button of its own).
  */
 export function useWeekDrafts({
   drafts,
@@ -106,5 +106,5 @@ export function useWeekDrafts({
     scope.discard.ids.length > 0,
   );
 
-  return { ...menu, scope };
+  return menu;
 }

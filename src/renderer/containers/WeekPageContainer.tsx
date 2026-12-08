@@ -5,7 +5,6 @@ import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
-import { usePlatform } from '../hooks/usePlatform';
 import { usePluginSlot } from '../hooks/usePluginSlot';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import { useWeekDisplayMenu } from '../hooks/useWeekDisplayMenu';
@@ -20,7 +19,6 @@ import { Loader } from '../primitives';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
-import { acceptTool } from '../view-models/timesheetDraft';
 import { PLUGIN_MENU_PRIORITY } from '../view-models/plugins';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
@@ -56,8 +54,6 @@ export function WeekPageContainer() {
     weekStartsOn,
   });
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
-  const accept = acceptTool(draftsMenu.scope);
-  const { shortcutFor } = usePlatform();
   const panelToggle = usePanelToggle();
   const plugins = usePluginSlot('timesheet.header', {
     range,
@@ -133,23 +129,6 @@ export function WeekPageContainer() {
           pluginActions={plugins.actions}
           pluginMenuPriority={PLUGIN_MENU_PRIORITY}
           onPluginAction={plugins.run}
-          // Accept N while there's anything to accept (acceptTool);
-          // creating drafts is the Drafts menu's.
-          tools={
-            accept
-              ? [
-                  {
-                    id: accept.id,
-                    icon: accept.icon,
-                    label: accept.label,
-                    title: accept.title,
-                    shortcut: shortcutFor(accept.command),
-                    onClick: () =>
-                      void runCommand('timesheet.acceptAllDrafts', undefined),
-                  },
-                ]
-              : []
-          }
         />
       }
       body={body}

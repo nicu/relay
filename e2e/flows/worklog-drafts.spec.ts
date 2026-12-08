@@ -62,35 +62,36 @@ test('accept a draft to log it, and undo to have the draft back', async ({
   await expect(waiting(page)).toHaveCount(0);
 });
 
-test('the header offers Accept N once there are drafts, and none before', async ({
+test('the header has no draft buttons: the Drafts menu creates and accepts', async ({
   page,
 }) => {
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-range-week').click();
   await page.getByTestId('week-header-today').click();
-  const accept = page.getByTestId('week-header-accept-drafts');
-  // Nothing drafted yet this week: nothing to accept.
+  // Every draft action is the Drafts menu's: nothing beside it.
+  await expect(page.getByTestId('week-header-accept-drafts')).toHaveCount(0);
+  await expect(page.getByTestId('week-header-create-drafts')).toHaveCount(0);
+  // Accept all: the Drafts menu's row (its ⌥⇧A needs the calendar focused).
+  const acceptAll = async () => {
+    await page.getByTestId('week-header-drafts').click();
+    await pick(page, 'timesheet-accept-all-drafts');
+  };
   if ((await drafts(page).count()) > 0) {
-    await accept.click();
+    await acceptAll();
     await expect(drafts(page)).toHaveCount(0);
   }
-  await expect(accept).toHaveCount(0);
-  // Creating them is the Drafts menu's (and its shortcut).
-  await expect(page.getByTestId('week-header-create-drafts')).toHaveCount(0);
 
   await press(page, 'Mod+Alt+G');
   await expect(drafts(page).first()).toBeVisible();
   const made = await drafts(page).count();
-  await expect(accept).toHaveText(`Accept ${made}`);
+  await expect(page.getByTestId('week-header-accept-drafts')).toHaveCount(0);
 
   // Adjusting is optional: accept straight away, one undo step.
-  await accept.click();
+  await acceptAll();
   await expect(drafts(page)).toHaveCount(0);
-  await expect(accept).toHaveCount(0);
   await press(page, 'Mod+Z');
   await expect(drafts(page)).toHaveCount(made);
-  await expect(accept).toHaveText(`Accept ${made}`);
 });
 
 test('the sidebar counts this week’s drafts, and stops when they’re gone', async ({

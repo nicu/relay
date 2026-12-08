@@ -44,7 +44,13 @@ import {
 } from '../plugins/host';
 import { errorMessage } from '../../shared/errors';
 import { builtPluginCode } from '../plugins/built';
-import { pagePicture, printPdf } from '../windows/print-pdf';
+import {
+  MAX_PICTURED_PAGES,
+  pagePicture,
+  pagePictures,
+  pdfPageCount,
+  printPdf,
+} from '../windows/print-pdf';
 import {
   installedCode,
   installedPlugins,
@@ -253,6 +259,37 @@ export function registerPlugins(
     return filePath;
   };
 
+  // What a plugin exported, by name in its exports folder: the viewer's
+  // Save as…, Show in Finder and Open in Preview. A name is never a path.
+  const exportedPath = async (plugin: string, name: string) => {
+    const manifest = manifestOf(plugin);
+    if (path.basename(name) !== name || name.startsWith('.'))
+      throw new Error(`${manifest.name} exported no ${name}.`);
+    const target = path.join(exportsDir(manifest.id), name);
+    const found = await stat(target).catch(() => null);
+    if (!found?.isFile()) throw new Error(`${name} is gone: make it again.`);
+    return target;
+  };
+  commands.handle('plugins.saveExport', async ({ plugin, name }) => {
+    const source = await exportedPath(plugin, name);
+    const filePath = await pickToSave(
+      { defaultPath: name },
+      BrowserWindow.getFocusedWindow(),
+    );
+    if (!filePath) return { cancelled: true as const };
+    await outbound.writeFiles([
+      { path: filePath, content: await readFile(source), mode: 0o644 },
+    ]);
+    return { saved: filePath };
+  });
+  commands.handle('plugins.revealExport', async ({ plugin, name }) => {
+    outbound.showItemInFolder(await exportedPath(plugin, name));
+  });
+  commands.handle('plugins.openExport', async ({ plugin, name }) => {
+    const error = await outbound.openPath(await exportedPath(plugin, name));
+    if (error) throw new Error(error);
+  });
+
   const hosts = new Map<string, PluginHost>();
   // A plugin's runs a window started (a click, ⌘K), going now: its writes
   // meanwhile are the user's, an undo step each.
@@ -343,9 +380,31 @@ export function registerPlugins(
         ),
       openFile: async (file) => {
         const target = path.join(exportsDir(manifest.id), file.name);
-        await outbound.writeFiles([
-          { path: target, content: await contentOf(file), mode: 0o644 },
-        ]);
+        const content = await contentOf(file);
+        await outbound.writeFiles([{ path: target, content, mode: 0o644 }]);
+        // A PDF a click made opens in Relay's viewer, in that window; from
+        // anywhere else (MCP, automation) in the system's app for it.
+        const run = windowRun.get(manifest.id);
+        if (file.as === 'pdf' && run && !run.window.isDestroyed()) {
+          const pictures = await pagePictures(
+            file.contents,
+            Math.min(pdfPageCount(content as Uint8Array), MAX_PICTURED_PAGES),
+          );
+          void commands.run(
+            'plugins.showExport',
+            {
+              plugin: manifest.id,
+              name: file.name,
+              title: manifest.name,
+              pages: pictures.map(
+                (png) =>
+                  `data:image/png;base64,${Buffer.from(png).toString('base64')}`,
+              ),
+            },
+            run.window,
+          );
+          return '';
+        }
         return outbound.openPath(target);
       },
       saveFile,

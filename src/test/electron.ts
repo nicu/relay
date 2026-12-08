@@ -253,6 +253,8 @@ export const webContents = {
  */
 function printWindow() {
   let page = '';
+  // The CSS main inserted (a later page moved into view), drawn after it.
+  let inserted = '';
   return {
     webContents: {
       loadURL: async (url: string) => {
@@ -262,8 +264,15 @@ function printWindow() {
       },
       printToPDF: async () => Buffer.from(`%PDF-1.7 (test)\n${page}`, 'utf8'),
       setZoomFactor: () => undefined,
+      insertCSS: async (css: string) => {
+        inserted = css;
+        return 'inserted';
+      },
+      removeInsertedCSS: async () => {
+        inserted = '';
+      },
       capturePage: async () => ({
-        toPNG: () => Buffer.from(`PNG (test)\n${page}`, 'utf8'),
+        toPNG: () => Buffer.from(`PNG (test)\n${inserted}\n${page}`, 'utf8'),
       }),
     },
     destroy: () => undefined,

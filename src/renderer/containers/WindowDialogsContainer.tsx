@@ -2,6 +2,7 @@ import type { WindowDialogs } from '../hooks/useWindowDialogs';
 import { AccountSwitchContainer } from './AccountSwitchContainer';
 import { ChangeSetReviewContainer } from './ChangeSetReviewContainer';
 import { EditDialogPresenter } from '../presenters/EditDialogPresenter';
+import { ExportViewerContainer } from './ExportViewerContainer';
 import { DecisionDialogContainer } from './DecisionDialogContainer';
 import { LogTimeContainer } from './LogTimeContainer';
 import { PlaybookRunContainer } from './PlaybookRunContainer';
@@ -22,7 +23,7 @@ export function WindowDialogsContainer({
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
   const { changeReview, decision, playbook, editing } = dialogs;
-  const { pluginSettings } = dialogs;
+  const { pluginSettings, exportView } = dialogs;
   const closeEditing = () => dialogs.setEditing(null);
   return (
     <>
@@ -110,6 +111,14 @@ export function WindowDialogsContainer({
           key={pluginSettings.plugin}
           request={pluginSettings}
           onClose={() => dialogs.setPluginSettings(null)}
+        />
+      )}
+      {/* Over everything: a PDF a plugin made (an invoice, a report). */}
+      {exportView && (
+        <ExportViewerContainer
+          key={exportView.shown}
+          request={exportView}
+          onClose={() => dialogs.setExportView(null)}
         />
       )}
     </>

@@ -123,6 +123,8 @@ export interface TestApp {
   store<K extends StoreId>(id: K): StoreMap[K];
   /** Every `data:changed` main broadcast to windows (the tables written), in order. */
   changed(): Source[][];
+  /** The window commands main ran in the test's window (a dialog it opened), in order. */
+  dispatched(): { id: CommandId; params: unknown }[];
   /** What main handed the system (links, files, notifications…), recorded. */
   outbound(): readonly OutboundRecord[];
   /**
@@ -343,6 +345,10 @@ export async function createTestApp(
       page.sent
         .filter(([channel]) => channel === DATA_IPC.changed)
         .map(([, written]) => written as Source[]),
+    dispatched: () =>
+      page.sent
+        .filter(([channel]) => channel === BUS_IPC.dispatch)
+        .map(([, id, params]) => ({ id: id as CommandId, params })),
     outbound: () => outbound.records(),
     assistant: () => electron.assistantWorkers.at(-1),
     approveNextDialog: () => {

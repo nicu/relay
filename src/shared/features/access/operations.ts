@@ -163,6 +163,43 @@ export const ACCESS_COMMANDS = {
     input: z.object({ plugin: z.string(), key: z.string() }),
     output: typed<{ previews: { choice: string; image: string }[] }>(),
   }),
+  /**
+   * A PDF a plugin made from a click (Invoice's invoice and work report), in
+   * Relay's viewer: each page as a picture (docs/plugins.md › Files), with
+   * Save as…, Show in Finder and Open in Preview. The file is named, never
+   * its path: the plugin's exports folder holds it.
+   */
+  'plugins.showExport': command({
+    host: 'window',
+    title: 'Show exported file',
+    input: z.object({
+      plugin: z.string(),
+      name: z.string(),
+      /** "Invoice": who made it. */
+      title: z.string(),
+      /** Each page's picture, a PNG as a data: URL. */
+      pages: z.array(z.string()),
+    }),
+  }),
+  /** A plugin's exported file, copied where the user picks (the save dialog). */
+  'plugins.saveExport': command({
+    host: 'main',
+    title: 'Save exported file as…',
+    input: z.object({ plugin: z.string(), name: z.string() }),
+    output: typed<{ saved: string } | { cancelled: true }>(),
+  }),
+  /** A plugin's exported file, shown in its folder (Finder, Explorer). */
+  'plugins.revealExport': command({
+    host: 'main',
+    title: 'Show exported file in folder',
+    input: z.object({ plugin: z.string(), name: z.string() }),
+  }),
+  /** A plugin's exported file, opened in the system's app for it (Preview). */
+  'plugins.openExport': command({
+    host: 'main',
+    title: 'Open exported file in default app',
+    input: z.object({ plugin: z.string(), name: z.string() }),
+  }),
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': command({
     host: 'main',

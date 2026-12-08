@@ -68,18 +68,45 @@ const A4 = { width: 794, height: 1123 };
 const SCALE = 2;
 
 /**
- * The page's first A4 as a PNG, twice the pixels (a preview the viewer
- * zooms into).
+ * Each A4 of the page as a PNG, twice the pixels (a preview the viewer zooms
+ * into): page `n` is the page moved up by `n` A4 heights (`insertCSS`, as
+ * the page can run no script), so a page laid out in A4s with no margin
+ * (`@page { size: A4; margin: 0 }`) is drawn as it prints.
  */
-export const pagePicture = (html: string): Promise<Uint8Array> =>
+export const pagePictures = (
+  html: string,
+  count: number,
+): Promise<Uint8Array[]> =>
   drawn(
     html,
     { width: A4.width * SCALE, height: A4.height * SCALE },
     async (contents) => {
       contents.setZoomFactor(SCALE);
-      // Drawn: a frame after it loads, at the zoom just set.
-      await new Promise((done) => setTimeout(done, 150));
-      const image = await contents.capturePage();
-      return image.toPNG();
+      const pictures: Uint8Array[] = [];
+      for (let page = 0; page < Math.max(1, count); page++) {
+        const moved = page
+          ? await contents.insertCSS(
+              `html { translate: 0 -${page * 297}mm !important; }`,
+            )
+          : null;
+        // Drawn: a frame after it loads (or moves), at the zoom just set.
+        await new Promise((done) => setTimeout(done, 150));
+        pictures.push((await contents.capturePage()).toPNG());
+        if (moved) await contents.removeInsertedCSS(moved);
+      }
+      return pictures;
     },
   );
+
+/** The page's first A4 as a PNG (a setting's previews). */
+export const pagePicture = async (html: string): Promise<Uint8Array> =>
+  (await pagePictures(html, 1))[0]!;
+
+/** The most pages a PDF is drawn as pictures for the viewer. */
+export const MAX_PICTURED_PAGES = 20;
+
+/** How many pages a PDF Chromium printed has: its `/Type /Page` objects. */
+export function pdfPageCount(pdf: Uint8Array) {
+  const text = Buffer.from(pdf).toString('latin1');
+  return Math.max(1, text.match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? 1);
+}

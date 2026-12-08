@@ -2,7 +2,7 @@
   "id": "invoice",
   "name": "Invoice",
   "version": "1.0.0",
-  "description": "Bills the whole month of the day, week or month the Timesheet shows: the hours logged at your hourly rate, with VAT, as a printable invoice. Also exports that month's worklog as a CSV.",
+  "description": "Bills the whole month of the day, week or month the Timesheet shows: the hours logged at your hourly rate, with VAT, as a printable invoice. Also makes that month's work report: a PDF table of the time on each issue.",
   "access": "read",
   "files": ["open", "save"],
   "commands": [
@@ -23,8 +23,8 @@
       }
     },
     {
-      "name": "export",
-      "title": "Export Timesheet month as CSV",
+      "name": "report",
+      "title": "Make work report for Timesheet month",
       "palette": "calendar",
       "effect": "read",
       "input": {
@@ -32,7 +32,7 @@
         "properties": {
           "date": {
             "type": "string",
-            "description": "A day in the month to export, as YYYY-MM-DD (2026-11-27)."
+            "description": "A day in the month to report, as YYYY-MM-DD (2026-11-27)."
           }
         },
         "required": ["date"]
@@ -50,13 +50,13 @@
     },
     {
       "slot": "timesheet.header",
-      "command": "export",
-      "title": "Export month as CSV",
-      "icon": "file-down",
+      "command": "report",
+      "title": "Make work report",
+      "icon": "table",
       "priority": "low"
     }
   ],
-  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Export CSV writes the same month's worklog as a CSV (one row per issue with its time, then the total) and needs no settings.",
+  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Make work report lays out the same month's time as a PDF table (one row per issue, [KEY]: summary and its duration, the most first, then the total) and needs no settings. Both open in Relay's viewer, with Save as…, Show in Finder and Open in Preview.",
   "settings": [
     {
       "key": "issuer.name",
@@ -264,7 +264,7 @@
       "kind": "choice",
       "choices": ["PDF", "HTML"],
       "default": "PDF",
-      "description": "HTML opens the filled page in your browser: handy while you edit a template.",
+      "description": "PDF opens in Relay's viewer; HTML opens the filled page in your browser: handy while you edit a template.",
       "tab": "Template"
     },
     {

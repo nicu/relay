@@ -23,5 +23,8 @@
 
 .notice {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
   padding: var(--sp-8) var(--list-pad-r) var(--sp-4) var(--list-pad-l);
 }

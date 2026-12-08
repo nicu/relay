@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
-import { dayOffNotice } from '../../shared/handover';
+import { blockingNotice, dayOffNotice } from '../../shared/handover';
 import { nextSections } from '../../shared/next-up';
 import { useHandover } from '../data/useHandover';
 import { useIssueList } from '../data/useIssueList';
@@ -32,6 +32,14 @@ export function MyWorkContainer() {
   const date = isoDate(new Date(useNow()));
   // From the calendar alone: My work reads no issue for it.
   const notice = dayOffNotice(date, useCalendarPrefs());
+  // An open issue of yours that blocks someone: said here, not as a badge.
+  const blocks = useMemo(
+    () =>
+      blockingNotice(
+        (read.data ?? []).filter((issue) => issue.status.category !== 'done'),
+      ),
+    [read.data],
+  );
   const handover = useHandover(date).data;
   const releases = useUpcomingReleases().data;
   const views = useMyWorkViews('my-work');
@@ -75,10 +83,19 @@ export function MyWorkContainer() {
       tagOf={tagOf}
       ownGrouping={ownGrouping}
       notice={
-        notice && (
-          <Notice testId="handover-notice" icon="calendar" tone="warning">
-            {notice}
-          </Notice>
+        (notice || blocks) && (
+          <>
+            {blocks && (
+              <Notice testId="blocking-notice" icon="warning" tone="warning">
+                {blocks}
+              </Notice>
+            )}
+            {notice && (
+              <Notice testId="handover-notice" icon="calendar" tone="warning">
+                {notice}
+              </Notice>
+            )}
+          </>
         )
       }
       // How long each issue has been yours and in progress.

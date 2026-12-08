@@ -39,18 +39,14 @@ export function sidebarPages(
   },
 ): NavListItem[] {
   const byId = new Map(items.map((item) => [item.id, item]));
-  const blocking = open.filter((issue) => (issue.blocks?.length ?? 0) > 0);
   return WORK_PAGES.flatMap((id) => {
     const item = byId.get(id);
     return item && (assistantOn || id !== 'assistant') ? [item] : [];
   }).map((item) => {
     if (item.id === 'inbox') return { ...item, badge: unread };
     if (item.id === 'my-work') {
-      return {
-        ...item,
-        trailing: String(open.length),
-        ...(blocking.length > 0 ? { badge: blocking.length } : {}),
-      };
+      // What blocks someone is My work's own notice, not a second number.
+      return { ...item, trailing: String(open.length) };
     }
     return item;
   });

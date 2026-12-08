@@ -409,6 +409,25 @@ export function dayOffNotice(
   return absence ? offWhen(absence, date) : null;
 }
 
+/**
+ * My work's notice when an open issue of yours blocks someone else's:
+ * `NW-204 blocks NW-212.`, else `2 of your issues block others: NW-204,
+ * NW-118.` Null when none does.
+ */
+export function blockingNotice(
+  open: readonly { key: string; blocks?: readonly string[] }[],
+): string | null {
+  const blocking = open.filter((issue) => (issue.blocks?.length ?? 0) > 0);
+  if (blocking.length === 0) return null;
+  if (blocking.length === 1) {
+    const [issue] = blocking;
+    return `${issue.key} blocks ${(issue.blocks ?? []).join(', ')}.`;
+  }
+  return `${blocking.length} of your issues block others: ${blocking
+    .map((issue) => issue.key)
+    .join(', ')}.`;
+}
+
 /** Who waits, as the notice says it. */
 function whoWaits(handover: Handover) {
   const people = handover.people.length;

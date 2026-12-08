@@ -37,18 +37,20 @@ describe('settings sections', () => {
     expect(currentSectionId('nope')).toBeUndefined();
   });
 
-  it('groups the nav as App, Work, Connections and Data', () => {
+  it('groups the nav as App, Work, Automation, Connections, Diagnostics and Data', () => {
     expect(SETTINGS_NAV).toEqual([
       {
         name: 'App',
-        sections: ['general', 'appearance', 'keyboard', 'notifications'],
+        items: ['general', 'appearance', 'keyboard', 'notifications'],
       },
-      { name: 'Work', sections: ['schedule', 'timesheet'] },
+      { name: 'Work', items: ['schedule', 'timesheet'] },
+      { name: 'Automation', items: ['rules', 'playbooks', 'skills'] },
       {
         name: 'Connections',
-        sections: ['jira', 'repositories', 'model', 'access', 'plugins'],
+        items: ['jira', 'repositories', 'model', 'access', 'plugins'],
       },
-      { name: 'Data', sections: ['data', 'about'] },
+      { name: 'Diagnostics', items: ['errors', 'captures', 'activity'] },
+      { name: 'Data', items: ['data', 'about'] },
     ]);
   });
 

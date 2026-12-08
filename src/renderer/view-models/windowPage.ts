@@ -20,8 +20,8 @@ export function peekCrumbName(title: PageTitle): string {
 
 /**
  * The sidebar's pages, the work pages in their order (`WORK_PAGES`; Rules,
- * Skills and Playbooks open from ⌘K and their links, Errors is the footer's badge,
- * Captures ⌘K's and the Go menu's): Inbox counts what's new for you (its
+ * Playbooks, Skills, Errors, Captures and Activity are in Settings' sidebar,
+ * docs/settings.md › Pages in Settings): Inbox counts what's new for you (its
  * `unread`, as main counts it), My work everything open on your plate, and
  * as its badge those that block someone's open issue; the Assistant only
  * once a model is set up. The Timesheet's count is `withPageCounts`.

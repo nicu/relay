@@ -5,6 +5,7 @@ import { settingsSectionOf } from '../../../shared/pages';
 import {
   currentSectionId,
   DEFAULT_PREFERENCES,
+  isSettingsPageId,
   SETTINGS,
   type SettingsInfo,
 } from '../../../shared/settings';
@@ -60,6 +61,8 @@ function SettingsAt({
     <SettingsPageContext.Provider
       value={{
         section: shown,
+        sectionShown: true,
+        active: shown,
         query,
         setQuery,
         flash,
@@ -70,6 +73,7 @@ function SettingsAt({
           setShown(currentSectionId(id) ?? 'general');
         },
         showResult: ({ section: to, row }) => {
+          if (isSettingsPageId(to)) return;
           setShown(to);
           setFlash({ row, at: Date.now() });
         },

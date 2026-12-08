@@ -8,11 +8,17 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { settingsPage, settingsSectionOf } from '../../shared/pages';
+import {
+  inSettings,
+  settingsPage,
+  settingsSectionOf,
+} from '../../shared/pages';
 import {
   currentRowId,
   currentSectionId,
+  isSettingsPageId,
   sectionOfRow,
+  type SettingsNavId,
   type SettingsSectionId,
 } from '../../shared/settings';
 import { pageOf } from '../../shared/tabs';
@@ -36,6 +42,10 @@ export interface SettingsFlash {
 /** What the settings sidebar and the settings page share in a window. */
 export interface SettingsPageState {
   section: SettingsSectionId;
+  /** A section's page shows (not Rules, Errors… that live in Settings). */
+  sectionShown: boolean;
+  /** The sidebar's row lit: the section, or a page that lives in Settings. */
+  active: SettingsNavId;
   query: string;
   setQuery: (query: string) => void;
   flash: SettingsFlash | undefined;
@@ -43,6 +53,7 @@ export interface SettingsPageState {
   searchRef: RefObject<HTMLInputElement | null>;
   /** Bumped when the search should take focus (it may not be drawn yet). */
   focusTick: number;
+  /** A sidebar row: its section's page, or the page that lives in Settings. */
   showSection: (id: string) => void;
   /** A search result: its section, at its group or row; the search stays. */
   showResult: (target: SettingsTarget) => void;
@@ -54,7 +65,7 @@ export const SettingsPageContext = createContext<SettingsPageState | null>(
   null,
 );
 
-/** The window's Settings state; only drawn while a settings page shows. */
+/** The window's Settings state; only drawn while the settings sidebar shows. */
 export function useSettingsPageContext() {
   const state = useContext(SettingsPageContext);
   if (!state) throw new Error('Settings drawn outside a settings page');
@@ -69,10 +80,13 @@ let lastSection: SettingsSectionId = 'general';
  * a section in the tab already on Settings, else in a new tab; Back to app
  * (`settings.close`) returns to the page Settings was opened from, closing
  * a tab opened for it. Holds the search and the row a request pulses.
+ * `shown` is the section on screen; `nav` the sidebar's row, set on the
+ * pages that live in Settings too (Rules, Errors…).
  */
 export function useSettingsPage(
   navigation: Navigation,
   shown: SettingsSectionId | null,
+  nav: SettingsNavId | null,
 ): SettingsPageState {
   const [query, setQuery] = useState('');
   const [flash, setFlash] = useState<SettingsFlash>();
@@ -86,8 +100,8 @@ export function useSettingsPage(
   }, [shown]);
   // Leaving Settings drops its search.
   useEffect(() => {
-    if (!shown) setQuery('');
-  }, [shown]);
+    if (!nav) setQuery('');
+  }, [nav]);
   // A request pulses once: a page drawn again later (another tab shown,
   // then this one) doesn't pulse it again.
   useEffect(() => {
@@ -113,7 +127,7 @@ export function useSettingsPage(
         : undefined,
     );
     setFocusTick((tick) => tick + 1);
-    if (shown) return go(page);
+    if (nav) return go(page);
     const open = tabs.tabs.find((tab) => settingsSectionOf(pageOf(tab)));
     if (open) {
       show(open.id);
@@ -129,12 +143,12 @@ export function useSettingsPage(
 
   const back = useCallback(() => {
     const tab = activeTab;
-    if (!tab || !settingsSectionOf(pageOf(tab))) return;
+    if (!tab || !inSettings(pageOf(tab))) return;
     // The page this tab showed before Settings.
     const before = tab.history
       .slice(0, tab.index)
       .reverse()
-      .find((page) => !settingsSectionOf(page));
+      .find((page) => !inSettings(page));
     if (before) return go(before);
     // A tab opened for Settings closes, showing the one it came from.
     const from = openedFrom.current.get(tab.id);
@@ -146,23 +160,28 @@ export function useSettingsPage(
       return;
     }
     // The window's only tab: the page viewed last.
-    const recent = tabs.recent.find((r) => !settingsSectionOf(r.page));
+    const recent = tabs.recent.find((r) => !inSettings(r.page));
     go(recent?.page ?? 'inbox');
   }, [activeTab, tabs, go, show]);
 
-  useCommandHandler('settings.close', back, !!shown);
+  useCommandHandler('settings.close', back, !!nav);
 
   const showSection = useCallback(
     (id: string) => {
       setQuery('');
       setFlash(undefined);
-      go(settingsPage(currentSectionId(id) ?? 'general'));
+      go(
+        isSettingsPageId(id)
+          ? id
+          : settingsPage(currentSectionId(id) ?? 'general'),
+      );
     },
     [go],
   );
 
   const showResult = useCallback(
     ({ section, group, row }: SettingsTarget) => {
+      if (isSettingsPageId(section)) return go(section);
       setFlash({ group, row, at: Date.now() });
       go(settingsPage(section));
     },
@@ -172,6 +191,8 @@ export function useSettingsPage(
   return useMemo(
     () => ({
       section: shown ?? lastSection,
+      sectionShown: shown !== null,
+      active: nav ?? lastSection,
       query,
       setQuery,
       flash,
@@ -181,6 +202,6 @@ export function useSettingsPage(
       showResult,
       back,
     }),
-    [shown, query, flash, focusTick, showSection, showResult, back],
+    [shown, nav, query, flash, focusTick, showSection, showResult, back],
   );
 }

@@ -3,7 +3,7 @@
 // the search, as Linear's.
 
 import { expect, test } from '../app';
-import { palette, press, ready, shownTab } from '../helpers';
+import { palette, press, ready, show, shownTab } from '../helpers';
 
 test('Settings opens in its own tab, swaps the sidebar for its sections, and Back to app closes it', async ({
   page,
@@ -97,4 +97,46 @@ test('a search lists its sections, groups and rows in the sidebar, and a pick sh
   await expect(search).toHaveValue('worklog steps');
   await search.fill('');
   await expect(page.getByTestId('settings-nav-item').first()).toBeVisible();
+});
+
+test('Rules, Errors and the other pages that live in Settings show its sidebar, and Back to app leaves them', async ({
+  page,
+}) => {
+  await ready(page);
+  // Rules from where it always opened: in Settings now, lit under Automation.
+  await show(page, 'rules');
+  await expect(shownTab(page)).toHaveAttribute(
+    'aria-label',
+    'Settings › Rules',
+  );
+  await expect(page.getByTestId('sidebar')).toBeHidden();
+  const item = (id: string) =>
+    page.locator(`[data-testid="settings-nav-item"][data-section-id="${id}"]`);
+  await expect(item('rules')).toHaveAttribute('aria-current', /.+/);
+
+  // Its sidebar goes to the others, and to a section.
+  await item('errors').click();
+  await expect(page.getByTestId('list-page-header-heading')).toHaveText(
+    'Errors',
+  );
+  await expect(shownTab(page)).toHaveAttribute(
+    'aria-label',
+    'Settings › Errors',
+  );
+  await item('jira').click();
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Settings › Jira');
+
+  // A search finds a page by its name or its group.
+  const search = page.getByRole('textbox', { name: 'Search settings' });
+  await search.fill('automation');
+  const playbooks = page.locator(
+    '[data-testid="settings-result"][data-section-id="playbooks"]',
+  );
+  await playbooks.click();
+  await expect(page.getByTestId('playbooks-page')).toBeVisible();
+
+  // Back to app: the page before Settings, the app's sidebar again.
+  await page.getByTestId('settings-back').click();
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Inbox');
+  await expect(page.getByTestId('sidebar')).toBeVisible();
 });

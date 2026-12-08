@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
 import {
   DEFAULT_PREFERENCES,
   rowShown,
@@ -15,7 +16,6 @@ import { SettingsNavPresenter } from '../presenters/SettingsNavPresenter';
 import { SettingsResultsPresenter } from '../presenters/SettingsResultsPresenter';
 import { Kbd, NavRow, SearchField } from '../primitives';
 import {
-  activeSection,
   noSettingsFound,
   settingsNav,
   settingsResults,
@@ -26,13 +26,14 @@ import { SidebarStatusContainer } from './SidebarStatusContainer';
 /**
  * The sidebar while a settings page shows (docs/settings.md › Drawing it),
  * as Linear's: Back to app, the search across every setting, then the
- * sections; while searching, what it found instead: each section, its
+ * sections and the pages that live in Settings (Rules, Errors…); while searching, what it found instead: each section, its
  * matching groups and rows under it, one picked shown on its page (↑ ↓
  * and ↵ from the search too). On the rail: Back and the sections' icons.
  */
 export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
   const {
-    section,
+    active,
+    sectionShown,
     query,
     setQuery,
     searchRef,
@@ -55,8 +56,10 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
       glass: glassSupported(frame),
       theme,
     });
+  // Skills goes with the model, as its page does.
+  const assistantOn = assistantSetUp(prefs.assistant);
   const results = searching
-    ? settingsResults(searchSettings(query, shown))
+    ? settingsResults(searchSettings(query, shown), query, { assistantOn })
     : [];
   // The result picked or under the arrows; a new search starts with none.
   const [cursor, setCursor] = useState<{ query: string; key: string }>();
@@ -66,6 +69,12 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
     showResult(result);
   };
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Esc clears the search first, on any page the sidebar shows with.
+    if (event.key === 'Escape' && searching) {
+      event.preventDefault();
+      setQuery('');
+      return;
+    }
     if (!searching || results.length === 0) return;
     const at = results.findIndex((r) => r.key === activeKey);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -101,6 +110,7 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
           onSelect={back}
         />
       }
+      takesFind={sectionShown}
       search={
         !compact && (
           <SearchField
@@ -124,8 +134,8 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
           />
         ) : (
           <SettingsNavPresenter
-            groups={settingsNav()}
-            activeId={activeSection(section)}
+            groups={settingsNav({ assistantOn })}
+            activeId={active}
             compact={compact}
             onSelect={showSection}
           />

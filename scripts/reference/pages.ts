@@ -15,7 +15,9 @@ import { MUTATION_DEFINITIONS } from '../../src/shared/data/mutations';
 import { QUERY_DEFINITIONS } from '../../src/shared/data/queries';
 import { KEYMAP } from '../../src/shared/keymap';
 import { COMMAND_EFFECTS, COMMAND_LEFT_OUT } from '../../src/shared/reach';
+import { PAGE_NAMES } from '../../src/shared/pages';
 import {
+  isSettingsPageId,
   settingsSection,
   SETTINGS_NAV,
   type SettingControl,
@@ -152,7 +154,13 @@ function settings() {
   const body: string[] = [];
   for (const nav of SETTINGS_NAV) {
     body.push('', `## ${nav.name}`);
-    for (const id of nav.sections) {
+    for (const id of nav.items) {
+      // A page that lives in Settings: its own list, no rows here.
+      if (isSettingsPageId(id)) {
+        body.push('', `### ${PAGE_NAMES[id].title} (${code(id)})`, '');
+        body.push('Its own page, shown with the settings sidebar.');
+        continue;
+      }
       const section = settingsSection(id);
       if (!section) continue;
       body.push('', `### ${section.title} (${code(id)})`, '');

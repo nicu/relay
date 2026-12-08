@@ -150,7 +150,10 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
           tabs.map((tab) => tab.getAttribute('aria-label')),
         ),
     ).toEqual(before);
-    await expect(shownTab(next)).toHaveAttribute('aria-label', 'Rules');
+    await expect(shownTab(next)).toHaveAttribute(
+      'aria-label',
+      'Settings › Rules',
+    );
     await expect(next.getByTestId('rules-page')).toBeVisible();
   } finally {
     await again.close();

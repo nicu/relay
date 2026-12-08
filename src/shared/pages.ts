@@ -10,8 +10,10 @@ import { isNewIssueKey } from './new-issue';
 import { searchPageLabel, searchQueryOfPage } from './search-page';
 import {
   currentSectionId,
+  isSettingsPageId,
   SETTINGS_ICONS,
   settingsSection,
+  type SettingsNavId,
   type SettingsSectionId,
 } from './settings';
 import { issueOfPage } from './tabs';
@@ -45,6 +47,20 @@ export function settingsSectionOf(page: string): SettingsSectionId | null {
   return currentSectionId(page.slice(SETTINGS_PAGE.length)) ?? 'general';
 }
 
+/**
+ * The settings sidebar's row a page lights (Licenses under About), or null
+ * when the page isn't in Settings: a section's page, or a page that lives
+ * there (Rules, Errors…, `SETTINGS_PAGE_IDS`).
+ */
+export function settingsNavOf(page: string): SettingsNavId | null {
+  const section = settingsSectionOf(page);
+  if (section) return section === 'licenses' ? 'about' : section;
+  return isSettingsPageId(page) ? page : null;
+}
+
+/** Whether a page shows the settings sidebar. */
+export const inSettings = (page: string) => settingsNavOf(page) !== null;
+
 const keyAfter = (prefix: string, page: string) =>
   page.startsWith(prefix) ? page.slice(prefix.length) : null;
 
@@ -69,6 +85,8 @@ export interface PageView {
   searchQuery: string | null;
   /** The Settings section shown (`settings:jira`); null for another page. */
   settingsSection: SettingsSectionId | null;
+  /** The settings sidebar's row lit (`settingsNavOf`); null outside Settings. */
+  settingsNav: SettingsNavId | null;
 }
 
 /** `typeOf`: a tab's stored issue type, which tells its epic pages. */
@@ -98,6 +116,7 @@ export function pageView(
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
     searchQuery: searchQueryOfPage(id),
     settingsSection: settingsSectionOf(id),
+    settingsNav: settingsNavOf(id),
   };
 }
 
@@ -413,6 +432,9 @@ export function pageTitle(
   } = {},
 ): PageTitle {
   const fixed = PAGE_NAMES[page];
+  // A page that lives in Settings: `Settings › Rules`, with its own icon.
+  if (fixed && isSettingsPageId(page))
+    return { kind: 'Settings', ...fixed, title: `Settings › ${fixed.title}` };
   if (fixed) return { kind: 'View', ...fixed };
   // `Settings › Jira`, with the section's icon, as Linear's tabs show it.
   const section = settingsSectionOf(page);

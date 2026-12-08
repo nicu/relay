@@ -1,6 +1,6 @@
 # Settings
 
-A page in a tab, as Linear's (visual spec: `reference/settings/`): while it shows, the sidebar is its sections, with Back to app and a search across every setting; each section is a page of single-row settings. Every setting is a row in one registry; the page, its search, ⌘K and (later) MCP all read that registry.
+A page in a tab, as Linear's (visual spec: `reference/settings/`): while it shows, the sidebar is its sections, with Back to app and a search across every setting; each section is a page of single-row settings. Rules, Playbooks and Skills (Automation) and Errors, Captures and Activity (Diagnostics) live there too, each its own page (Pages in Settings). Every setting is a row in one registry; the page, its search, ⌘K and (later) MCP all read that registry.
 
 Every row, with its control and the preference it sets, is in [reference/settings.md](reference/settings.md), made from the registry (`npm run docs:reference`). This page says what each does and why.
 
@@ -84,6 +84,10 @@ Each stays reachable by a command and its ⌘K entry; its preference key stays:
 - On a new branch / On a merge (`branchPlaybook`, `mergePlaybook`): each playbook's "Offered when" on the Playbooks page (`playbooks.setTrigger`, docs/plans/playbooks.md › Triggers).
 - Quick actions (`quickActions`): the composer's Edit quick actions… (`quickActions.edit`, docs/assistant.md).
 - Dropped, defaults kept in code: signal weights; Tabs kept ready (fixed at 1, only the shown tab stays loaded); Answer times; Show in menu bar and Send crash reports (until they exist); About's Version and Errors; Jira's Last sync (the status bar's sync mark); Notifications' link to the Rules page.
+
+## Pages in Settings
+
+Pages that configure or look into Relay rather than hold the day's work live in Settings, as Linear keeps Automations there (`SETTINGS_PAGE_IDS`, `SETTINGS_NAV` in `shared/settings.ts`): Automation lists Rules, Playbooks and Skills (Skills only while a model is set up, as its page), between Work and Connections; Diagnostics lists Errors, Captures and Activity, before Data. Each keeps its id (`rules`), its list and right panel, its commands, shortcuts and links (Rules in Inbox's header, Skills in the Assistant's, the footer's Errors badge); only the frame changes: the settings sidebar instead of the app's, its row lit (`settingsNavOf`, `PageView.settingsNav`), and its tab `Settings › Rules` with its own icon (`pageTitle`). Standup stays My work's. The sidebar's search finds them by name or group (`settingsResults`: "automation" lists all three); a pick opens the page. Back to app leaves them as it leaves a section (`inSettings`). ⌘F there is the page's own find and Esc its own; the search clears on Esc in its field.
 
 ## Opening it
 

@@ -10,10 +10,13 @@ import {
 } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpClient, McpStatus } from '../../shared/mcp';
+import { isAssistantPage, PAGE_NAMES } from '../../shared/pages';
 import {
+  isSettingsPageId,
   SETTINGS_ICONS,
   SETTINGS_NAV,
   settingsSection,
+  type SettingsNavId,
   type Preferences,
   type SettingControl,
   type SettingDetail,
@@ -297,25 +300,37 @@ export const dangerConfirm = (
 
 // ── The modal: its sections, search and page ────────────────────────────
 
-/** The settings sidebar's sections, grouped. */
-export function settingsNav() {
+/** A settings sidebar row: a section's name and icon, or a page's that lives there. */
+function navEntry(id: SettingsNavId): SettingsNavEntry {
+  if (isSettingsPageId(id)) {
+    const page = PAGE_NAMES[id];
+    return { id, label: page.title, icon: page.icon as IconName };
+  }
+  return {
+    id,
+    label: settingsSection(id).title,
+    icon: SETTINGS_ICONS[id] as IconName,
+  };
+}
+
+/** Skills goes with the model, as its page does (`isAssistantPage`). */
+const navShown = (id: SettingsNavId, assistantOn: boolean) =>
+  assistantOn || !isAssistantPage(id);
+
+/** The settings sidebar: its sections and the pages that live in Settings, grouped. */
+export function settingsNav({ assistantOn = true } = {}) {
   return SETTINGS_NAV.map((group) => ({
     name: group.name,
-    items: group.sections.map((id): SettingsNavEntry => ({
-      id,
-      label: settingsSection(id).title,
-      icon: SETTINGS_ICONS[id] as IconName,
-    })),
+    items: group.items.filter((id) => navShown(id, assistantOn)).map(navEntry),
   }));
 }
 
-/** The nav row lit: Licenses under About. */
-export const activeSection = (section: SettingsSectionId) =>
-  section === 'licenses' ? 'about' : section;
-
-/** Where a search result goes: its section, scrolled to its group or row. */
+/**
+ * Where a search result goes: its section, scrolled to its group or row,
+ * or a page that lives in Settings.
+ */
 export interface SettingsTarget {
-  section: SettingsSectionId;
+  section: SettingsNavId;
   /** A group's key on the page (`settingsGroupKey`). */
   group?: string;
   /** A row's id: pulsed once there. */
@@ -332,12 +347,60 @@ export interface SettingsResult extends SettingsTarget {
 }
 
 /**
- * A search's results as the sidebar lists them: each section that matched
- * or holds a match, then under it its groups whose title matched and its
- * rows that did, in page order.
+ * A search's results as the sidebar lists them, in its order: each section
+ * that matched or holds a match, then under it its groups whose title
+ * matched and its rows that did, in page order; and each page that lives
+ * in Settings whose name or group matched.
  */
-export function settingsResults(hits: SettingsSearchHit[]): SettingsResult[] {
-  return hits.flatMap(({ section, groups }) => [
+export function settingsResults(
+  hits: SettingsSearchHit[],
+  query = '',
+  { assistantOn = true } = {},
+): SettingsResult[] {
+  // In the sidebar's order: a page that lives in Settings matches on its
+  // name or its group's (Automation lists Rules, Playbooks and Skills).
+  const text = query.trim().toLowerCase();
+  const bySection = new Map(hits.map((hit) => [hit.section.id, hit]));
+  const order: SettingsNavId[] = [
+    ...SETTINGS_NAV.flatMap((group) =>
+      group.items.filter(
+        (id) =>
+          !isSettingsPageId(id) ||
+          (!!text &&
+            navShown(id, assistantOn) &&
+            (PAGE_NAMES[id].title.toLowerCase().includes(text) ||
+              group.name.toLowerCase().includes(text))),
+      ),
+    ),
+    // Off the sidebar (Licenses): after the rest.
+    ...hits
+      .map((hit) => hit.section.id)
+      .filter((id) => !SETTINGS_NAV.some((g) => g.items.includes(id))),
+  ];
+  return order.flatMap((id): SettingsResult[] => {
+    if (isSettingsPageId(id)) {
+      const entry = navEntry(id);
+      return [
+        {
+          key: id,
+          kind: 'section',
+          section: id,
+          label: entry.label,
+          icon: entry.icon,
+        },
+      ];
+    }
+    const hit = bySection.get(id);
+    return hit ? sectionResults(hit) : [];
+  });
+}
+
+/** One section's results: its heading, then its matching groups and rows. */
+function sectionResults({
+  section,
+  groups,
+}: SettingsSearchHit): SettingsResult[] {
+  return [
     {
       key: section.id,
       kind: 'section' as const,
@@ -365,7 +428,7 @@ export function settingsResults(hits: SettingsSearchHit[]): SettingsResult[] {
         label: row.label,
       })),
     ]),
-  ]);
+  ];
 }
 
 /** A page that fills itself instead of listing rows. */

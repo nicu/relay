@@ -3,7 +3,6 @@ import { searchSettings } from '../../../shared/settings';
 import type { UpdateStatus } from '../../../shared/updates';
 import {
   accountView,
-  activeSection,
   dangerConfirm,
   describedWith,
   sectionPage,
@@ -177,9 +176,26 @@ describe('the settings sidebar', () => {
     expect(ids).not.toContain('licenses');
   });
 
-  it('lights About for Licenses', () => {
-    expect(activeSection('licenses')).toBe('about');
-    expect(activeSection('model')).toBe('model');
+  it('lists Rules, Playbooks and Skills under Automation; Skills only with a model', () => {
+    const automation = (assistantOn: boolean) =>
+      settingsNav({ assistantOn })
+        .find((group) => group.name === 'Automation')!
+        .items.map((item) => item.label);
+    expect(automation(true)).toEqual(['Rules', 'Playbooks', 'Skills']);
+    expect(automation(false)).toEqual(['Rules', 'Playbooks']);
+  });
+
+  it('finds a page that lives in Settings by its name or its group', () => {
+    const pages = (query: string) =>
+      settingsResults(searchSettings(query), query)
+        .filter((r) => r.kind === 'section')
+        .map((r) => r.section);
+    expect(pages('rules')).toContain('rules');
+    expect(pages('diagnostics')).toEqual(
+      expect.arrayContaining(['errors', 'captures', 'activity']),
+    );
+    // Nothing typed: no page.
+    expect(settingsResults([], '')).toEqual([]);
   });
 
   it('lists a search’s sections, each with its matching groups and rows under it', () => {

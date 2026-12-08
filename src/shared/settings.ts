@@ -378,20 +378,43 @@ export interface SettingsSection {
   groups: SettingsGroup[];
 }
 
+/**
+ * Pages of their own that live in Settings (docs/settings.md › Pages in
+ * Settings): each keeps its list and right panel, and shows the settings
+ * sidebar, its tab titled `Settings › Rules`.
+ */
+export const SETTINGS_PAGE_IDS = [
+  'rules',
+  'playbooks',
+  'skills',
+  'errors',
+  'captures',
+  'activity',
+] as const;
+export type SettingsPageId = (typeof SETTINGS_PAGE_IDS)[number];
+
+export const isSettingsPageId = (id: string): id is SettingsPageId =>
+  (SETTINGS_PAGE_IDS as readonly string[]).includes(id);
+
+/** A row of the settings sidebar: a section, or a page that lives there. */
+export type SettingsNavId = SettingsSectionId | SettingsPageId;
+
 export const SETTINGS_NAV: {
   name: string;
-  sections: SettingsSectionId[];
+  items: SettingsNavId[];
 }[] = [
   {
     name: 'App',
-    sections: ['general', 'appearance', 'keyboard', 'notifications'],
+    items: ['general', 'appearance', 'keyboard', 'notifications'],
   },
-  { name: 'Work', sections: ['schedule', 'timesheet'] },
+  { name: 'Work', items: ['schedule', 'timesheet'] },
+  { name: 'Automation', items: ['rules', 'playbooks', 'skills'] },
   {
     name: 'Connections',
-    sections: ['jira', 'repositories', 'model', 'access', 'plugins'],
+    items: ['jira', 'repositories', 'model', 'access', 'plugins'],
   },
-  { name: 'Data', sections: ['data', 'about'] },
+  { name: 'Diagnostics', items: ['errors', 'captures', 'activity'] },
+  { name: 'Data', items: ['data', 'about'] },
 ];
 
 /** Each section's icon: its row in the settings sidebar, and its tab. */

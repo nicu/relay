@@ -15,6 +15,7 @@ import {
   WORK_PAGES,
   pageTitle,
   releasePage,
+  settingsNavOf,
   settingsSectionOf,
   PROJECT_EMPTY,
   projectOfShown,
@@ -347,5 +348,24 @@ describe('a settings page', () => {
       title: 'Settings › Jira',
       icon: 'sync',
     });
+  });
+
+  it('lights its sidebar row: Licenses under About, Rules and Errors as themselves', () => {
+    expect(settingsNavOf('settings:licenses')).toBe('about');
+    expect(settingsNavOf('settings:model')).toBe('model');
+    expect(settingsNavOf('rules')).toBe('rules');
+    expect(settingsNavOf('errors')).toBe('errors');
+    // Standup is My work's: the app's sidebar.
+    expect(settingsNavOf('standup')).toBeNull();
+    expect(settingsNavOf('inbox')).toBeNull();
+    expect(pageView('captures', () => undefined).settingsNav).toBe('captures');
+  });
+
+  it('names a page that lives in Settings as one, with its own icon', () => {
+    expect(pageTitle('rules')).toMatchObject({
+      kind: 'Settings',
+      title: 'Settings › Rules',
+    });
+    expect(pageTitle('inbox')).toMatchObject({ kind: 'View', title: 'Inbox' });
   });
 });

@@ -74,6 +74,20 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `timesheet.draftExcluded` | Drafts › Never draft time for | text | `draftExcluded` |  |
 | `timesheet.draftIgnoredFields` | Drafts › Ignore changes to | text | `draftIgnoredFields` |  |
 
+## Automation
+
+### Rules (`rules`)
+
+Its own page, shown with the settings sidebar.
+
+### Playbooks (`playbooks`)
+
+Its own page, shown with the settings sidebar.
+
+### Skills (`skills`)
+
+Its own page, shown with the settings sidebar.
+
 ## Connections
 
 ### Jira (`jira`)
@@ -124,6 +138,20 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `plugins.installed` | Installed › Plugins | plugin-list |  |  |
 | `plugins.folder` | Installed › Plugins folder | button |  |  |
 | `plugins.refresh` | Installed › Refresh | button |  |  |
+
+## Diagnostics
+
+### Errors (`errors`)
+
+Its own page, shown with the settings sidebar.
+
+### Captures (`captures`)
+
+Its own page, shown with the settings sidebar.
+
+### Activity (`activity`)
+
+Its own page, shown with the settings sidebar.
 
 ## Data
 

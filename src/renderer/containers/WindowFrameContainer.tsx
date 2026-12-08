@@ -48,7 +48,11 @@ export function WindowFrameContainer() {
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
-  const settings = useSettingsPage(navigation, page.settingsSection);
+  const settings = useSettingsPage(
+    navigation,
+    page.settingsSection,
+    page.settingsNav,
+  );
   // A split page with an empty list closes its right side (null: loading).
   const [split, setSplit] = useState<{ page: string; empty: boolean | null }>({
     page: page.id,
@@ -151,7 +155,7 @@ export function WindowFrameContainer() {
               }
               sidebar={
                 // Settings swaps the app's sidebar for its sections (Linear's).
-                page.settingsSection ? (
+                page.settingsNav ? (
                   <SettingsSidebarContainer compact={sidebarMode === 'rail'} />
                 ) : (
                   <SidebarContainer

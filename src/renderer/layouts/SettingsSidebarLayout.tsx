@@ -9,12 +9,15 @@ import styles from './SettingsSidebarLayout.module.css';
 export function SettingsSidebarLayout({
   back,
   search,
+  takesFind,
   nav,
   footer,
 }: {
   back: ReactNode;
   /** None on the rail. */
   search?: ReactNode;
+  /** ⌘F is the search's (a section's page), not the page's own find. */
+  takesFind: boolean;
   nav: ReactNode;
   footer?: ReactNode;
 }) {
@@ -27,10 +30,10 @@ export function SettingsSidebarLayout({
       <div data-testid="settings-sidebar-header" className={styles.header}>
         {back}
         {search && (
-          // ⌘F is this search's while it shows: the page's find waits.
+          // ⌘F is this search's on a section's page: the page's find waits.
           <div
             data-testid="settings-search"
-            data-takes-find=""
+            data-takes-find={takesFind ? '' : undefined}
             className={styles.search}
           >
             {search}

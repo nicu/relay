@@ -7,7 +7,7 @@ interface ListPageLayoutProps {
   toolbar?: ReactNode;
   /** Under the toolbar: a row of filters (the Search page's pills). */
   filters?: ReactNode;
-  /** Over the body, under the toolbar: a notice about the view (a day off). */
+  /** Under the toolbar, over the filter bar: notices about the view (a day off), stacked apart. */
   notice?: ReactNode;
   body: ReactNode;
   /** Under the body: a strip about the list (how the Rules page's rules combine). */
@@ -49,14 +49,14 @@ export function ListPageLayout({
           {toolbar}
         </div>
       )}
-      {filters && (
-        <div data-testid={`${testId}-filters`} className={styles.filters}>
-          {filters}
-        </div>
-      )}
       {notice && (
         <div data-testid={`${testId}-notice`} className={styles.notice}>
           {notice}
+        </div>
+      )}
+      {filters && (
+        <div data-testid={`${testId}-filters`} className={styles.filters}>
+          {filters}
         </div>
       )}
       <div data-testid={`${testId}-body`} className={styles.body}>

@@ -80,7 +80,7 @@ describe('sidebarPages’ My work badge', () => {
     { id: 'my-work', label: 'My work', icon: 'person' },
   ];
 
-  it('badges My work with the open issues that block someone', () => {
+  it('counts My work’s open issues, with no badge for what blocks someone', () => {
     const shown = sidebarPages(items, {
       assistantOn: false,
       unread: 0,
@@ -90,7 +90,8 @@ describe('sidebarPages’ My work badge', () => {
         MockIssue({ blocks: undefined }),
       ],
     });
-    expect(shown[1]).toMatchObject({ trailing: '3', badge: 1 });
+    expect(shown[1]).toMatchObject({ trailing: '3' });
+    expect(shown[1]).not.toHaveProperty('badge');
   });
 
   it('leaves the badge off when nothing blocks anyone', () => {

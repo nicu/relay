@@ -81,13 +81,18 @@ const gnomeCaptionsSide = () => gnomeSide;
 export function resolveWindowFrame(
   preview?: FramePreview,
   windowFrame: Preferences['windowFrame'] = 'auto',
+  /**
+   * The page draws the host's own buttons too (demo mode's guide shots): a
+   * screenshot holds only the page, never what the system draws over it.
+   */
+  drawnOnHost = false,
 ): FrameStyle {
   const host = hostPlatform();
   if (preview === 'linux-native') {
     return { platform: 'linux', captions: 'frame' };
   }
   const platform = preview ?? host;
-  if (platform === host && platform !== 'linux') {
+  if (platform === host && platform !== 'linux' && !drawnOnHost) {
     return { platform, captions: 'overlay', glass: hostHasGlass() };
   }
   if (platform === 'linux' && host === 'linux' && !preview) {

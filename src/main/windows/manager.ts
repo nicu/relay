@@ -62,9 +62,12 @@ export class WindowManager {
     },
   ) {
     this.icon = options.icon;
+    // The demo's frame is drawn by the page even on its own platform, so
+    // the Guide's shots show the traffic lights.
     this.frame = resolveWindowFrame(
       options.framePreview,
       options.windowFrame?.(),
+      options.framePreview !== undefined,
     );
   }
 

@@ -4,6 +4,7 @@ import { dayStart, HOUR_MS, parseIsoDate, WORK_WEEK } from '../calendar';
 import type { IssueStatus } from '../data/models';
 import { formatDay } from '../format';
 import {
+  blockingNotice,
   defaultHandoverComments,
   handoverAbsence,
   handoverDraft,
@@ -369,5 +370,24 @@ describe('handoverMessage', () => {
     expect(defaultHandoverComments(handover).map((c) => c.key)).toEqual([
       'A-2',
     ]);
+  });
+});
+
+describe('blockingNotice', () => {
+  it('names the one issue and what it blocks', () => {
+    expect(blockingNotice([{ key: 'NW-204', blocks: ['NW-212'] }])).toBe(
+      'NW-204 blocks NW-212.',
+    );
+  });
+
+  it('counts several, and says nothing when none blocks', () => {
+    expect(
+      blockingNotice([
+        { key: 'NW-204', blocks: ['NW-212'] },
+        { key: 'NW-118', blocks: ['NW-300', 'NW-301'] },
+        { key: 'NW-1', blocks: [] },
+      ]),
+    ).toBe('2 of your issues block others: NW-204, NW-118.');
+    expect(blockingNotice([{ key: 'NW-1' }])).toBeNull();
   });
 });

@@ -145,8 +145,15 @@ export function useMenuLevel({
   useEffect(() => reveal(), [at, first, lastRow]);
 
   // A row's submenu opens as soon as the pointer is on it, and another row
-  // swaps or closes the open one (`useMenuHover` says when).
-  const whenResting = useMenuHover(!!open);
+  // swaps or closes the open one (`useMenuHover` says when: not while the
+  // pointer heads for the open one across other rows). The open submenu is
+  // the menu panel drawn after this level's.
+  const whenResting = useMenuHover(() => {
+    const own = listRef.current?.closest('[data-float-panel]');
+    if (!open || !own) return undefined;
+    const panels = [...document.querySelectorAll('[data-float-panel]')];
+    return panels[panels.indexOf(own) + 1]?.getBoundingClientRect();
+  });
   const onRest = (index: number) =>
     whenResting(() => {
       const entry = rows[index]?.entry;

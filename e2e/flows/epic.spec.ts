@@ -518,3 +518,51 @@ test('View › Columns hides a column; its box keeps the menu open, its row clos
     page.getByTestId('menu-item-empty-status-columns-toggle'),
   ).toHaveCount(0);
 });
+
+test('a slant from View › Columns into its submenu keeps it open across Burn-up line', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  await page.getByTestId('view-mode-switch-board').click();
+  await page.getByTestId('issue-view-controls-display').click();
+  const columns = page.getByTestId('menu-item-columns');
+  const crossed = page.getByTestId('menu-item-burn-up-line');
+  const done = page.getByTestId('menu-item-done');
+  await columns.hover();
+  await expect(done).toHaveAttribute('aria-checked', 'true');
+
+  // From Columns to the near end of Done in its submenu (on either side),
+  // steeper than wide: the line passes over Burn-up line, a row with a
+  // submenu of its own.
+  const row = await columns.boundingBox();
+  const over = await crossed.boundingBox();
+  const to = await done.boundingBox();
+  if (!row || !over || !to) throw new Error('menu rows not drawn');
+  const left = to.x < over.x;
+  const end = {
+    x: left ? to.x + to.width - 4 : to.x + 4,
+    y: to.y + to.height / 2,
+  };
+  const y0 = row.y + row.height / 2;
+  const inset = (end.y - y0) * 0.6;
+  const start = {
+    x: left ? over.x + inset : over.x + over.width - inset,
+    y: y0,
+  };
+  expect(Math.abs(end.y - start.y)).toBeGreaterThan(Math.abs(end.x - start.x));
+  const y = over.y + over.height / 2;
+  const x = start.x + ((end.x - start.x) * (y - start.y)) / (end.y - start.y);
+  expect(x).toBeGreaterThan(over.x);
+  expect(x).toBeLessThan(over.x + over.width);
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.move(end.x, end.y, { steps: 24 });
+  await page.getByTestId('menu-item-done-toggle').click();
+  await expect(done).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByTestId('board-column-title')).toHaveText([
+    'To Do',
+    'In Progress',
+    'In Review',
+  ]);
+});

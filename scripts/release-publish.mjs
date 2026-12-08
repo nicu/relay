@@ -47,8 +47,11 @@ if (env.RELAY_RELEASE_KEY) {
   let pem;
   try {
     pem = readFileSync(env.RELAY_RELEASE_KEY, 'utf8');
-  } catch {
-    fail(`can't read the release key at ${env.RELAY_RELEASE_KEY}.`);
+  } catch (error) {
+    // JSON shows quotes, spaces or a newline that came in with the path.
+    fail(
+      `can't read the release key at ${JSON.stringify(env.RELAY_RELEASE_KEY)}: ${error.code ?? error.message}.`,
+    );
   }
   env.RELAY_RELEASE_KEY_PASSPHRASE ??= await askHidden(
     'Release key passphrase: ',

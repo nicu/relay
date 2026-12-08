@@ -479,9 +479,11 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `plugins.refresh` | main | no |  | Refresh plugins |
 | `plugins.restart` | main | no |  | Restart plugin |
 | `plugins.run` | main | no |  | Run plugin command |
+| `plugins.saveExport` | main | no |  | Save exported file as… |
 | `plugins.saveSettings` | main | no |  | Save plugin settings |
 | `plugins.setAccess` | main | no |  | Set plugin access |
 | `plugins.settings` | window | no |  | Plugin settings… |
+| `plugins.showExport` | window | no |  | Show exported file |
 
 ## projects
 

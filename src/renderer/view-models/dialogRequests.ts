@@ -32,6 +32,12 @@ export type DecisionRequest =
 /** A plugin's settings dialog (`plugins.settings`): which, and what runs once saved. */
 export type PluginSettingsRequest = CommandParams<'plugins.settings'>;
 
+/** A plugin's PDF shown in the viewer (`plugins.showExport`). */
+export type ExportViewRequest = CommandParams<'plugins.showExport'> & {
+  /** Each showing's own, so the same file made again starts on page 1. */
+  shown: number;
+};
+
 /** A move the dialog makes (`issues.moveWithFields`). */
 export type MoveRequest = CommandParams<'issues.moveWithFields'>;
 

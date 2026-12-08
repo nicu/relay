@@ -44,9 +44,9 @@ describe('plugin slots', () => {
         disabled: false,
       },
       {
-        command: 'invoice.export',
-        title: 'Export month as CSV',
-        icon: 'lucide:file-down',
+        command: 'invoice.report',
+        title: 'Make work report',
+        icon: 'lucide:table',
         priority: -10,
         disabled: false,
       },
@@ -57,7 +57,7 @@ describe('plugin slots', () => {
     const stopped = invoicePlugin('read', null, 'invoice stopped (exit 1)');
     expect(pluginActions(stopped, 'timesheet.header')).toMatchObject([
       { command: 'invoice.make', disabled: true },
-      { command: 'invoice.export', disabled: true },
+      { command: 'invoice.report', disabled: true },
     ]);
     expect(pluginPaletteEntries(stopped, { 'timesheet.header': week })).toEqual(
       [],
@@ -89,9 +89,9 @@ describe('plugin slots', () => {
         context: week,
       },
       {
-        command: 'invoice.export',
-        title: 'Export Timesheet month as CSV',
-        icon: 'lucide:file-down',
+        command: 'invoice.report',
+        title: 'Make work report for Timesheet month',
+        icon: 'lucide:table',
         section: 'calendar',
         context: week,
       },

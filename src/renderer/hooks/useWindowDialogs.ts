@@ -11,6 +11,7 @@ import { selectedText } from '../lib/selectedText';
 import type {
   ChangeSetReviewRequest,
   DecisionRequest,
+  ExportViewRequest,
   MoveRequest,
   NewIssueRequest,
   PluginSettingsRequest,
@@ -48,6 +49,7 @@ export function useWindowDialogs({
   const [playbook, setPlaybook] = useState<PlaybookRunRequest | null>(null);
   const [pluginSettings, setPluginSettings] =
     useState<PluginSettingsRequest | null>(null);
+  const [exportView, setExportView] = useState<ExportViewRequest | null>(null);
   // Controls of a page's own, in a dialog that saves as they change.
   const [editing, setEditing] = useState<
     'quickActions' | 'testingInstructions' | null
@@ -119,6 +121,10 @@ export function useWindowDialogs({
   // A plugin's settings (docs/plugins.md › Settings): its dialog, and
   // what asked for them once saved.
   useCommandHandler('plugins.settings', (params) => setPluginSettings(params));
+  // A PDF a plugin made from a click (an invoice): Relay's viewer.
+  useCommandHandler('plugins.showExport', (params) =>
+    setExportView({ ...params, shown: Date.now() }),
+  );
   // A move whose screen wants something: its dialog.
   useCommandHandler('issues.moveWithFields', (params) => setMove(params));
   // Attach files from disk to the issue asked for, else the one shown.
@@ -193,6 +199,7 @@ export function useWindowDialogs({
     decision,
     playbook,
     pluginSettings,
+    exportView,
     editing,
     setRuleDraft,
     setRecheck,
@@ -203,6 +210,7 @@ export function useWindowDialogs({
     setDecision,
     setPlaybook,
     setPluginSettings,
+    setExportView,
     setEditing,
   };
 }

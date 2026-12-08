@@ -31,13 +31,16 @@ async function refusedCreate(page: Page, jira: FakeJira) {
   expect(refused.status).toBe(400);
 }
 
-/** Invoice's Export CSV runs once, then the plugin's process dies. */
+/** Invoice's Work report runs once, then the plugin's process dies. */
 async function crashedPlugin(app: ElectronApplication, page: Page) {
   // Invoice ships with Relay, off until turned on.
   await pluginOn(page, app, 'invoice');
   await show(page, 'timesheet');
   await page.getByTestId('week-header-export').click();
-  await pick(page, 'export-month-as-csv');
+  await pick(page, 'make-work-report');
+  // It shows in Relay's viewer: Esc closes it.
+  await expect(page.getByTestId('export-viewer')).toBeVisible();
+  await page.keyboard.press('Escape');
   // Its process stays a while after a command: find it and end it.
   await expect
     .poll(() =>

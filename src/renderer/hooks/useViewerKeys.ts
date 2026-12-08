@@ -3,8 +3,8 @@ import { floatingLayerOf, type ViewerZoom } from '../primitives';
 
 /**
  * The viewer's keys (`Viewer`), while it's open: ← and → step, + and − zoom
- * an image, 0 fits it again and 1 shows it at 100%, Esc closes; Space and
- * ⌘C only when given (a video plays, an image copies). No other key reaches
+ * an image, 0 fits it again and 1 shows it at 100%, Esc closes; Space,
+ * ⌘C and ⌘S only when given (a video plays, an image copies, a PDF saves). No other key reaches
  * the page, so list shortcuts don't act on what's underneath; other ⌘ / Ctrl
  * shortcuts (quit, close window) still work.
  */
@@ -14,6 +14,7 @@ export function useViewerKeys(handlers: {
   zoom: RefObject<ViewerZoom | null>;
   togglePlay?: () => void;
   copy?: () => void;
+  save?: () => void;
 }) {
   const keys = useRef(handlers);
   keys.current = handlers;
@@ -23,13 +24,15 @@ export function useViewerKeys(handlers: {
       // A menu or popover over it has the keys.
       if (floatingLayerOf(event.target)) return;
       const { key } = event;
-      const { step, onClose, zoom, togglePlay, copy } = keys.current;
+      const { step, onClose, zoom, togglePlay, copy, save } = keys.current;
       if (event.metaKey || event.ctrlKey) {
-        if (key.toLowerCase() !== 'c' || event.shiftKey || event.altKey) return;
-        if (!copy) return;
+        if (event.shiftKey || event.altKey) return;
+        const letter = key.toLowerCase();
+        const run = letter === 'c' ? copy : letter === 's' ? save : undefined;
+        if (!run) return;
         event.preventDefault();
         event.stopPropagation();
-        copy();
+        run();
         return;
       }
       if (key === 'Tab' || key === 'Enter') return;

@@ -38,8 +38,16 @@ interface ViewerProps {
    * The bar's button before Close: an attachment's Open in Jira (also what
    * a video that can't play offers), a template's Use this one.
    */
-  action: { part: string; icon: IconName; label: string; onClick: () => void };
+  action: ViewerAction;
   onClose: () => void;
+}
+
+/** A button on the viewer's bar. */
+export interface ViewerAction {
+  part: string;
+  icon: IconName;
+  label: string;
+  onClick: () => void;
 }
 
 function ViewerButton({

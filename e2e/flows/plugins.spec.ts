@@ -12,10 +12,12 @@ import {
   toast,
 } from '../helpers';
 
-/** The files demo mode was asked to open (it records them instead). */
-const opened = async (app: ElectronApplication) =>
+/** The PDFs a plugin wrote, newest last. */
+const written = async (app: ElectronApplication) =>
   (await outbound(app))
-    .filter((record) => record.kind === 'openPath')
+    .filter(
+      (record) => record.kind === 'writeFile' && record.target.endsWith('.pdf'),
+    )
     .map((record) => record.target);
 
 /** The Timesheet header's Export: every plugin action there is in its menu. */
@@ -25,16 +27,28 @@ async function exported(page: Page, item: string) {
   await exportMenu(page).click();
   await pick(page, item);
 }
-const exportCsv = (page: Page) => exported(page, 'export-month-as-csv');
+const workReport = (page: Page) => exported(page, 'make-work-report');
+const viewer = (page: Page) => page.getByTestId('export-viewer');
 
-/** The last file opened, once there are `count`, as lines. */
-async function lastCsv(app: ElectronApplication, count: number) {
-  await expect.poll(async () => (await opened(app)).length).toBe(count);
-  const path = (await opened(app)).at(-1)!;
-  return { path, lines: readFileSync(path, 'utf8').trimEnd().split('\n') };
+/** The PDF shown in Relay's viewer, once `count` were written: its name and path. */
+async function shownPdf(app: ElectronApplication, page: Page, count: number) {
+  await expect(viewer(page)).toBeVisible();
+  await expect.poll(async () => (await written(app)).length).toBe(count);
+  const path = (await written(app)).at(-1)!;
+  const name = await page.getByTestId('export-viewer-name').innerText();
+  expect(path.endsWith(name)).toBe(true);
+  const bytes = readFileSync(path);
+  expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  return { name, path };
 }
 
-test('Invoice’s Export CSV: a plugin’s button on the Timesheet exports the month it shows, with no setup', async ({
+/** Esc closes the viewer. */
+async function closeViewer(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(viewer(page)).toHaveCount(0);
+}
+
+test('Invoice’s Work report: a plugin’s button on the Timesheet shows the month it shows in Relay’s viewer, with no setup', async ({
   app,
   page,
 }) => {
@@ -50,34 +64,37 @@ test('Invoice’s Export CSV: a plugin’s button on the Timesheet exports the m
   // Last week is always logged in the seed.
   await page.getByTestId('week-header-previous').click();
   await expect(page.getByTestId('worklog-block').first()).toBeVisible();
-  await exportCsv(page);
+  await workReport(page);
   await expect(toast(page)).toContainText(
-    /Exported [A-Z][a-z]+ \d{4} · \d+ issues? · \d+h/,
+    /Work report · [A-Z][a-z]+ \d{4} · \d+ issues? · \d+h/,
   );
-  const week = await lastCsv(app, 1);
-  expect(week.path).toMatch(/worklogs-\d{4}-\d\d\.csv$/);
-  expect(week.lines[0]).toBe('Issue,Duration');
-  expect(week.lines[1]).toMatch(/^"?\[[A-Z]+-\d+\]: .+,\d+(h|m)/);
-  expect(week.lines.at(-1)).toMatch(/^,\d+h( \d+m)?$/);
+  // Relay's viewer: the page as a picture, the PDF kept beside it.
+  const week = await shownPdf(app, page, 1);
+  expect(week.name).toMatch(/^work-report-\d{4}-\d\d\.pdf$/);
+  await expect(page.getByTestId('export-viewer-meta')).toContainText('Invoice');
+  await expect(viewer(page).locator('img')).toBeVisible();
+  // Its one action: Save as… (the save dialog), on the bar and in its menu.
+  await expect(page.getByTestId('export-viewer-save')).toBeVisible();
+  await closeViewer(page);
 
-  // The day and the month of the same date export the same month.
+  // The day and the month of the same date report the same month.
   await page.getByTestId('week-header-range-day').click();
-  await exportCsv(page);
-  const day = await lastCsv(app, 2);
+  await workReport(page);
+  expect((await shownPdf(app, page, 2)).name).toBe(week.name);
+  await closeViewer(page);
   await page.getByTestId('week-header-range-month').click();
-  await exportCsv(page);
-  const month = await lastCsv(app, 3);
-  expect(day).toEqual(week);
-  expect(month).toEqual(week);
+  await workReport(page);
+  expect((await shownPdf(app, page, 3)).name).toBe(week.name);
+  await closeViewer(page);
 
   // ⌘K offers it while the Timesheet shows.
-  await palette(page, 'Export Timesheet month as CSV');
+  await palette(page, 'Make work report for Timesheet month');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Export Timesheet month as CSV' })
+    .filter({ hasText: 'Make work report for Timesheet month' })
     .first()
     .click();
-  await lastCsv(app, 4);
+  await shownPdf(app, page, 4);
 });
 
 test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
@@ -105,8 +122,8 @@ test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
   // Both of Invoice's actions are rows of the ⋯ menu itself.
   await more.click();
   await expect(page.getByTestId('menu-item-make-invoice')).toBeVisible();
-  await pick(page, 'export-month-as-csv');
-  await lastCsv(app, 1);
+  await pick(page, 'make-work-report');
+  await shownPdf(app, page, 1);
 });
 
 const setting = (page: Page, key: string) =>
@@ -146,19 +163,19 @@ test('Invoice: asks for its settings first, then opens the month’s invoice', a
   await page.getByTestId('plugin-settings-save').click();
   await expect(dialog).toHaveCount(0);
 
-  // Saved, the click goes on: the invoice opens, a PDF the page printed to.
+  // Saved, the click goes on: the invoice, a PDF the page printed to, in
+  // Relay's viewer.
   await expect(toast(page)).toContainText(/Invoice INV-\d{4}-001 · /);
-  await expect.poll(async () => (await opened(app)).length).toBe(1);
-  const [pdf] = await opened(app);
-  expect(pdf).toMatch(/INV-\d{4}-001\.pdf$/);
-  const bytes = readFileSync(pdf);
-  expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
-  expect(bytes.length).toBeGreaterThan(2_000);
+  const pdf = await shownPdf(app, page, 1);
+  expect(pdf.name).toMatch(/^INV-\d{4}-001\.pdf$/);
+  expect(readFileSync(pdf.path).length).toBeGreaterThan(2_000);
+  await closeViewer(page);
 
   // Set up, it asks no more; ⌘K opens its settings, as they were kept.
   await exported(page, 'make-invoice');
-  await expect.poll(async () => (await opened(app)).length).toBe(2);
+  await shownPdf(app, page, 2);
   await expect(dialog).toHaveCount(0);
+  await closeViewer(page);
   await palette(page, 'Invoice settings');
   await page
     .getByTestId('palette-item')

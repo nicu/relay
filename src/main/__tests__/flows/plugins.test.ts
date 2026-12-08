@@ -1,12 +1,14 @@
 // @vitest-environment node
 // A plugin's command, run as a click and as an MCP tool: the plugin's own
 // code in its process, on the channel, reading the month's worklogs through
-// `relay` and opening the CSV it wrote. With no window: e2e/flows/
-// plugins.spec.ts keeps its button and the save dialog.
+// `relay` and showing the PDF it made in the window's viewer (from a click)
+// or opening it (from MCP). With no window: e2e/flows/plugins.spec.ts keeps
+// its button, the viewer and the save dialog.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CommandParams } from '../../../shared/commands';
 import { createTestApp, type TestApp } from '../../../test/app';
 
 vi.mock('electron', () => import('../../../test/electron'));
@@ -18,40 +20,71 @@ afterEach(() => app?.close());
 const lastWeek = () =>
   new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
 
-/** The CSVs the app opened (demo mode records them), newest last. */
+/** The files the app opened (demo mode records them), newest last. */
 const opened = (app: TestApp) =>
   app
     .outbound()
     .filter((record) => record.kind === 'openPath')
     .map((record) => record.target);
 
+/** The PDFs shown in the window's viewer (`plugins.showExport`), newest last. */
+const shown = (app: TestApp) =>
+  app
+    .dispatched()
+    .filter((one) => one.id === 'plugins.showExport')
+    .map((one) => one.params as CommandParams<'plugins.showExport'>);
+
+/** Where a plugin's exported file is kept. */
+const exported = (app: TestApp, name: string) =>
+  path.join(app.folder, 'exports', 'invoice', name);
+
+/** A page's picture as the test app draws it: the page's text. */
+const pictured = (image: string) =>
+  Buffer.from(image.split(',')[1]!, 'base64').toString('utf8');
+
 describe('a plugin', { timeout: 30_000 }, () => {
-  it('Invoice’s Export CSV writes the month and opens it, from a click and from MCP, with no setup', async () => {
+  it('Invoice’s Work report shows the month in the viewer from a click and opens it from MCP, with no setup', async () => {
     app = await createTestApp({ plugins: true });
     // It ships with Relay, off until turned on (which asks first).
     app.approveNextDialog();
     await app.run('plugins.setAccess', { plugin: 'invoice', access: 'read' });
 
-    // The invoice's settings aren't set: the CSV needs none of them.
+    // The invoice's settings aren't set: the report needs none of them.
     await app.run('plugins.run', {
-      command: 'invoice.export',
+      command: 'invoice.report',
       params: { date: lastWeek() },
     });
     await app.settle();
-    const [file] = opened(app);
-    expect(file).toMatch(/worklogs-\d{4}-\d\d\.csv$/);
-    const lines = readFileSync(file, 'utf8').trimEnd().split('\n');
-    expect(lines[0]).toBe('Issue,Duration');
-    expect(lines.at(-1)).toMatch(/^,\d+h( \d+m)?$/);
+    // From a click: the window's viewer, each page a picture; nothing opens.
+    expect(opened(app)).toHaveLength(0);
+    const [report] = shown(app);
+    expect(report).toMatchObject({ plugin: 'invoice', title: 'Invoice' });
+    expect(report!.name).toMatch(/^work-report-\d{4}-\d\d\.pdf$/);
+    expect(report!.pages).toHaveLength(1);
+    const page = pictured(report!.pages[0]!);
+    expect(page).toContain('<th>Issue</th>');
+    expect(page).toMatch(/\[NW-\d+\]: /);
+    expect(page).toMatch(/<td>Total<\/td><td class="duration">\d+h/);
+    // The PDF itself is kept, locked down as the invoice is.
+    const pdf = readFileSync(exported(app, report!.name), 'utf8');
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toContain('Content-Security-Policy');
 
-    // The same command as a tool: its effect is `read`, so Read reaches it.
-    const tool = await app.mcp('invoice_export', { date: lastWeek() }, 'read');
+    // A name is never a path.
+    await expect(
+      app.runInMain('plugins.saveExport', {
+        plugin: 'invoice',
+        name: '../../app.db',
+      }),
+    ).rejects.toThrow(/exported no/);
+
+    // The same command as a tool: its effect is `read`, so Read reaches it;
+    // with no window, the system's app opens the PDF.
+    const tool = await app.mcp('invoice_report', { date: lastWeek() }, 'read');
     expect(tool.ok).toBe(true);
     await app.settle();
-    expect(opened(app)).toHaveLength(2);
-    expect(readFileSync(opened(app)[1], 'utf8')).toBe(
-      readFileSync(file, 'utf8'),
-    );
+    expect(shown(app)).toHaveLength(1);
+    expect(opened(app)).toEqual([exported(app, report!.name)]);
   });
 
   it('Invoice waits for its settings, then numbers each month once', async () => {
@@ -103,10 +136,12 @@ describe('a plugin', { timeout: 30_000 }, () => {
       params: { date: lastWeek() },
     });
     await app.settle();
-    // A PDF of the filled page (the test app's "PDF" is the page it printed).
-    const [file] = opened(app);
-    expect(file.endsWith(`INV-${year}-007.pdf`)).toBe(true);
-    const html = readFileSync(file, 'utf8');
+    // A PDF of the filled page (the test app's "PDF" is the page it
+    // printed), shown in the window's viewer.
+    const [invoice] = shown(app);
+    expect(invoice!.name).toBe(`INV-${year}-007.pdf`);
+    expect(pictured(invoice!.pages[0]!)).toContain(`INV-${year}-007`);
+    const html = readFileSync(exported(app, invoice!.name), 'utf8');
     expect(html.startsWith('%PDF-')).toBe(true);
     expect(html).toContain('Content-Security-Policy');
     expect(html).toContain(`INV-${year}-007`);
@@ -124,11 +159,12 @@ describe('a plugin', { timeout: 30_000 }, () => {
       params: { date: lastWeek() },
     });
     await app.settle();
-    expect(opened(app)[1].endsWith(`INV-${year}-007.html`)).toBe(true);
-    const page = readFileSync(opened(app)[1], 'utf8');
+    // HTML opens outside (a browser), to check a template.
+    expect(opened(app)[0]!.endsWith(`INV-${year}-007.html`)).toBe(true);
+    const page = readFileSync(opened(app)[0]!, 'utf8');
     expect(page).toMatch(/^<!doctype html>/i);
     expect(page).toContain(`INV-${year}-007`);
-    // One page: the worklog goes out only as Export month as CSV.
+    // One page: the worklog goes out only as the work report.
     expect(page.match(/class="page"/g)).toHaveLength(1);
     expect(page).not.toMatch(/NW-\d+/);
 

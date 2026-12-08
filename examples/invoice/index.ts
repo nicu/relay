@@ -1,10 +1,11 @@
 // Invoice (docs/plugins.md › Built-in plugins): the Timesheet header's
 // buttons, for the whole month of the day, week or month it shows. Make
 // invoice bills the hours logged (never drafts) at the hourly rate, filled
-// into the invoice's template, and opens it as a PDF (or the HTML page, to check a template); Relay asks for
-// its settings first (who issues it, who's billed, the rate) until they're
-// set. Export CSV writes the same month's worklog as a CSV (Numbers, Excel:
-// whatever opens a CSV here), with no settings.
+// into the invoice's template, and opens it as a PDF in Relay's viewer (or
+// the HTML page, to check a template); Relay asks for its settings first
+// (who issues it, who's billed, the rate) until they're set. Make work
+// report lays out the same month's time per issue as a PDF table, in the
+// same viewer, with no settings.
 //
 // It reads only through `relay`, so its manifest asks for `read` and to open
 // and save files, nothing more. Its settings and its invoice count
@@ -21,7 +22,7 @@ import {
   invoiceSettingsOf,
   makeInvoice,
 } from './invoice';
-import { buildCsv, duration, fileName, totalsByIssue } from './csv';
+import { duration, reportFileName, reportHtml, totalsByIssue } from './report';
 import { fillTemplate, lockDown } from './template';
 import { OWN_TEMPLATE, templatePreviews, TEMPLATES } from './templates';
 
@@ -115,27 +116,30 @@ export default definePlugin({
         currency: settings.currency,
       };
     },
-    // The month's worklog alone, as a CSV: one row per issue, then the total.
-    async export({ context, params }, relay) {
+    // The month's time per issue, as a PDF table: the most first, the total last.
+    async report({ context, params }, relay) {
       const date = dateOf(
         context,
         params,
-        'Export CSV needs a date in the month to export.',
+        'Work report needs a date in the month to report.',
       );
       const { days, worklogs } = await readMonth(relay, date);
       const totals = totalsByIssue(worklogs, days);
+      if (totals.length === 0) {
+        await relay.toast(`No worklogs in ${monthTitle(date)}`);
+        return { issues: 0 };
+      }
       const outcome = await relay.files.open({
-        name: fileName(date),
-        contents: buildCsv(totals),
+        name: reportFileName(date),
+        contents: lockDown(reportHtml(totals, monthTitle(date))),
+        as: 'pdf',
       });
       if ('cancelled' in outcome) return outcome;
       const saved = 'saved' in outcome ? ` · saved to ${outcome.saved}` : '';
       await relay.toast(
-        totals.length === 0
-          ? `No worklogs in ${monthTitle(date)}${saved}`
-          : `Exported ${monthTitle(date)} · ${plural(totals.length, 'issue')} · ${duration(
-              totals.reduce((sum, total) => sum + total.seconds, 0),
-            )}${saved}`,
+        `Work report · ${monthTitle(date)} · ${plural(totals.length, 'issue')} · ${duration(
+          totals.reduce((sum, total) => sum + total.seconds, 0),
+        )}${saved}`,
       );
       return { ...outcome, issues: totals.length };
     },

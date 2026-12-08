@@ -56,7 +56,7 @@
       "priority": "low"
     }
   ],
-  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Make work report lays out the same month's time as a PDF table (one row per issue, [KEY]: summary and its duration, the most first, then the total) and needs no settings. Both open in Relay's viewer, with Save as…, Show in Finder and Open in Preview.",
+  "about": "Turns the user's logged hours for a month (never drafts) into an invoice: one line with the hours, the hourly rate and their value, the VAT and the total, filled into an HTML template (one of Relay's five, or the user's own template.html, chosen in its settings) and opened to print. Its settings (Settings › Plugins › Invoice › Settings…) hold who issues it, who's billed, the rate, VAT and numbering; until they're set it makes nothing. It reads the worklogs Relay holds; it changes nothing but its own invoice count. Make work report lays out the same month's time as a PDF table (one row per issue, [KEY]: summary and its duration, the most first, then the total) and needs no settings. Both open in Relay's viewer, with Save as….",
   "settings": [
     {
       "key": "issuer.name",

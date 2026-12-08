@@ -474,12 +474,10 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
-| `plugins.openExport` | main | no |  | Open exported file in default app |
 | `plugins.openFolder` | main | no |  | Open plugins folder |
 | `plugins.previews` | main | no |  | Preview plugin setting choices |
 | `plugins.refresh` | main | no |  | Refresh plugins |
 | `plugins.restart` | main | no |  | Restart plugin |
-| `plugins.revealExport` | main | no |  | Show exported file in folder |
 | `plugins.run` | main | no |  | Run plugin command |
 | `plugins.saveExport` | main | no |  | Save exported file as… |
 | `plugins.saveSettings` | main | no |  | Save plugin settings |

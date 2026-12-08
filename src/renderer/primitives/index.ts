@@ -158,7 +158,7 @@ export { TreeFold } from './TreeFold';
 export { SiteMark } from './SiteMark';
 export { SwitcherButton } from './SwitcherButton';
 export { TrafficLight } from './TrafficLight';
-export { Viewer, type ViewerAction, type ViewerZoom } from './Viewer';
+export { Viewer, type ViewerZoom } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
 export { Checkbox, CheckboxBox } from './Checkbox';
 export { ColorDot } from './ColorDot';

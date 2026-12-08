@@ -260,7 +260,7 @@ export function registerPlugins(
   };
 
   // What a plugin exported, by name in its exports folder: the viewer's
-  // Save as…, Show in Finder and Open in Preview. A name is never a path.
+  // Save as…. A name is never a path.
   const exportedPath = async (plugin: string, name: string) => {
     const manifest = manifestOf(plugin);
     if (path.basename(name) !== name || name.startsWith('.'))
@@ -281,13 +281,6 @@ export function registerPlugins(
       { path: filePath, content: await readFile(source), mode: 0o644 },
     ]);
     return { saved: filePath };
-  });
-  commands.handle('plugins.revealExport', async ({ plugin, name }) => {
-    outbound.showItemInFolder(await exportedPath(plugin, name));
-  });
-  commands.handle('plugins.openExport', async ({ plugin, name }) => {
-    const error = await outbound.openPath(await exportedPath(plugin, name));
-    if (error) throw new Error(error);
   });
 
   const hosts = new Map<string, PluginHost>();

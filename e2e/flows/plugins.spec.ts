@@ -12,12 +12,6 @@ import {
   toast,
 } from '../helpers';
 
-/** The files demo mode was asked to open (it records them instead). */
-const opened = async (app: ElectronApplication) =>
-  (await outbound(app))
-    .filter((record) => record.kind === 'openPath')
-    .map((record) => record.target);
-
 /** The PDFs a plugin wrote, newest last. */
 const written = async (app: ElectronApplication) =>
   (await outbound(app))
@@ -79,17 +73,8 @@ test('Invoice’s Work report: a plugin’s button on the Timesheet shows the mo
   expect(week.name).toMatch(/^work-report-\d{4}-\d\d\.pdf$/);
   await expect(page.getByTestId('export-viewer-meta')).toContainText('Invoice');
   await expect(viewer(page).locator('img')).toBeVisible();
-  // Show in Finder and Open in Preview hand that file over (recorded).
-  await page.getByTestId('export-viewer-reveal').click();
-  await expect
-    .poll(async () =>
-      (await outbound(app))
-        .filter((record) => record.kind === 'showItem')
-        .map((record) => record.target),
-    )
-    .toEqual([week.path]);
-  await page.getByTestId('export-viewer-open').click();
-  await expect.poll(() => opened(app)).toEqual([week.path]);
+  // Its one action: Save as… (the save dialog), on the bar and in its menu.
+  await expect(page.getByTestId('export-viewer-save')).toBeVisible();
   await closeViewer(page);
 
   // The day and the month of the same date report the same month.

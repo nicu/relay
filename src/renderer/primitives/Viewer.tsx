@@ -39,8 +39,6 @@ interface ViewerProps {
    * a video that can't play offers), a template's Use this one.
    */
   action: ViewerAction;
-  /** Buttons before `action`: a PDF's Save as… and Show in Finder. */
-  more?: ViewerAction[];
   onClose: () => void;
 }
 
@@ -105,7 +103,6 @@ export function Viewer({
   onPrevious,
   onNext,
   action,
-  more = [],
   onClose,
 }: ViewerProps) {
   const target = testId ?? 'viewer';
@@ -184,15 +181,6 @@ export function Viewer({
             />
           </span>
         )}
-        {more.map((one) => (
-          <ViewerButton
-            key={one.part}
-            testId={testPart(target, one.part)}
-            icon={one.icon}
-            label={one.label}
-            onClick={one.onClick}
-          />
-        ))}
         <ViewerButton
           testId={testPart(target, action.part)}
           icon={action.icon}

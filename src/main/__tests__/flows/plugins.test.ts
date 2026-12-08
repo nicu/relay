@@ -70,24 +70,9 @@ describe('a plugin', { timeout: 30_000 }, () => {
     expect(pdf.startsWith('%PDF-')).toBe(true);
     expect(pdf).toContain('Content-Security-Policy');
 
-    // The viewer's Show in Finder and Open in Preview: that file, by name.
-    await app.run('plugins.revealExport', {
-      plugin: 'invoice',
-      name: report!.name,
-    });
-    await app.run('plugins.openExport', {
-      plugin: 'invoice',
-      name: report!.name,
-    });
-    expect(
-      app.outbound().filter((record) => record.kind === 'showItem'),
-    ).toEqual([
-      expect.objectContaining({ target: exported(app, report!.name) }),
-    ]);
-    expect(opened(app)).toEqual([exported(app, report!.name)]);
     // A name is never a path.
     await expect(
-      app.runInMain('plugins.openExport', {
+      app.runInMain('plugins.saveExport', {
         plugin: 'invoice',
         name: '../../app.db',
       }),
@@ -99,10 +84,7 @@ describe('a plugin', { timeout: 30_000 }, () => {
     expect(tool.ok).toBe(true);
     await app.settle();
     expect(shown(app)).toHaveLength(1);
-    expect(opened(app)).toEqual([
-      exported(app, report!.name),
-      exported(app, report!.name),
-    ]);
+    expect(opened(app)).toEqual([exported(app, report!.name)]);
   });
 
   it('Invoice waits for its settings, then numbers each month once', async () => {

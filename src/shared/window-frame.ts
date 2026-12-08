@@ -23,13 +23,6 @@ export const revealLabel = (platform: Platform) =>
   `Show in ${fileManagerName(platform)}`;
 
 /**
- * A button or menu row that opens a PDF in the system's app for it: "Open
- * in Preview" on macOS, where Preview is the one that comes with it.
- */
-export const openPdfLabel = (platform: Platform) =>
-  platform === 'macos' ? 'Open in Preview' : 'Open in PDF viewer';
-
-/**
  * Who paints the minimize / maximize / close controls.
  * - `overlay`: the OS paints them on top of our title bar (macOS traffic
  *   lights, Windows titleBarOverlay); we only reserve the space.

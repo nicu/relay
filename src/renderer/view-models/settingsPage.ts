@@ -15,6 +15,7 @@ import {
   isSettingsPageId,
   SETTINGS_ICONS,
   SETTINGS_NAV,
+  sectionShown,
   settingsSection,
   type SettingsNavId,
   type Preferences,
@@ -317,11 +318,27 @@ function navEntry(id: SettingsNavId): SettingsNavEntry {
 const navShown = (id: SettingsNavId, assistantOn: boolean) =>
   assistantOn || !isAssistantPage(id);
 
-/** The settings sidebar: its sections and the pages that live in Settings, grouped. */
-export function settingsNav({ assistantOn = true } = {}) {
+/**
+ * The settings sidebar: its sections and the pages that live in Settings,
+ * grouped. A section with no row shown now (`shown`; Trusted sites before
+ * its first site) is left out.
+ */
+export function settingsNav({
+  assistantOn = true,
+  shown = () => true,
+}: {
+  assistantOn?: boolean;
+  shown?: (row: SettingRow) => boolean;
+} = {}) {
   return SETTINGS_NAV.map((group) => ({
     name: group.name,
-    items: group.items.filter((id) => navShown(id, assistantOn)).map(navEntry),
+    items: group.items
+      .filter(
+        (id) =>
+          navShown(id, assistantOn) &&
+          (isSettingsPageId(id) || sectionShown(settingsSection(id), shown)),
+      )
+      .map(navEntry),
   }));
 }
 

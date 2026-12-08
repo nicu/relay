@@ -106,13 +106,15 @@ export const ACCESS_ROWS = [
       'Each app connects with its own key: Add client gives its setup. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
     control: { type: 'access-list' },
   }),
+  // Its own section, Trusted sites, under Automation (until 1.0.4 Access's
+  // Websites).
   settingRow({
-    section: 'access',
-    group: 'access.sites',
+    section: 'sites',
+    group: 'sites.list',
     order: 10,
-    id: 'access.sites',
+    id: 'sites.list',
     label: 'Websites',
-    paletteLabel: 'Access: websites',
+    paletteLabel: 'Trusted sites',
     description:
       'AI apps act in your browser on these sites without asking, as allowed once from the review.',
     control: { type: 'browser-sites' },

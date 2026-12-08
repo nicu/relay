@@ -350,8 +350,9 @@ describe('a settings page', () => {
     });
   });
 
-  it('lights its sidebar row: Licenses under About, Rules and Errors as themselves', () => {
-    expect(settingsNavOf('settings:licenses')).toBe('about');
+  it('lights its sidebar row: Rules and Errors as themselves', () => {
+    // Licenses is a page of its own, off the nav: nothing else lit.
+    expect(settingsNavOf('settings:licenses')).toBe('licenses');
     expect(settingsNavOf('settings:model')).toBe('model');
     expect(settingsNavOf('rules')).toBe('rules');
     expect(settingsNavOf('errors')).toBe('errors');

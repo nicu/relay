@@ -44,7 +44,7 @@ describe('settings sections', () => {
         items: ['general', 'appearance', 'keyboard', 'notifications'],
       },
       { name: 'Work', items: ['schedule', 'timesheet'] },
-      { name: 'Automation', items: ['rules', 'playbooks', 'skills'] },
+      { name: 'Automation', items: ['rules', 'playbooks', 'skills', 'sites'] },
       {
         name: 'Connections',
         items: ['jira', 'repositories', 'model', 'access', 'plugins'],
@@ -141,14 +141,23 @@ describe('rows shown for the provider, platform and frame', () => {
     expect(shown('model.model', prefs('off'))).toBe(false);
   });
 
-  it('shows the MCP port while the server is on, and websites once there is one', () => {
+  it('shows the MCP port while the server is on, and trusted sites once there is one', () => {
     const off = prefs('off');
     expect(shown('access.mcpPort', off)).toBe(false);
     expect(shown('access.mcpPort', { ...off, mcpServer: true })).toBe(true);
-    expect(shown('access.sites', off)).toBe(false);
-    expect(
-      shown('access.sites', { ...off, browserSites: ['github.com'] }),
-    ).toBe(true);
+    expect(shown('sites.list', off)).toBe(false);
+    expect(shown('sites.list', { ...off, browserSites: ['github.com'] })).toBe(
+      true,
+    );
+    // Found by search only once there's one: none, nothing to find.
+    const found = (p: ReturnType<typeof prefs>) =>
+      searchSettings('trusted sites', (r) => rowShown(r, p, mac)).map(
+        (hit) => hit.section.id,
+      );
+    expect(found(off)).toEqual([]);
+    expect(found({ ...off, browserSites: ['github.com'] })).toEqual(['sites']);
+    // Access's old Websites row opens where it went.
+    expect(renamedId('settingsRow', 'access.sites')).toBe('sites.list');
   });
 
   it('offers the system title bar on Linux only', () => {

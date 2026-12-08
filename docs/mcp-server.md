@@ -112,7 +112,7 @@ Settings › Access (docs/settings.md):
 
 - **Who can act on your data**: one level for every client (`access-level`, row `assistants`), **Ask before changes**, **Allow Jira searches**. Every tool is offered as far as the level allows; there's no per-tool switch.
 - **Local MCP server**: On / Off (`mcp-server-switch`) with its listening status beside it; Port, while it's on; then its apps (`SettingsAccessListContainer`): one row per client with its label (renamed in place), reported name and version, and last used. A client's ⋯ (`mcp-client-menu`) holds Copy config, Copy token, Regenerate token… and Remove…; **Add client** is under the list.
-- **Websites**: the sites acted on without asking, each with Remove; shown once there is one.
+- **Trusted sites** (its own section under Automation, docs/settings.md): the sites acted on without asking, each with Remove; listed once there is one.
 - **Config snippets**:
   - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`

@@ -134,7 +134,7 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
           />
         ) : (
           <SettingsNavPresenter
-            groups={settingsNav({ assistantOn })}
+            groups={settingsNav({ assistantOn, shown })}
             activeId={active}
             compact={compact}
             onSelect={showSection}

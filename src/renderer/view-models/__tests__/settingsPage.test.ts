@@ -176,13 +176,30 @@ describe('the settings sidebar', () => {
     expect(ids).not.toContain('licenses');
   });
 
+  it('lists Trusted sites under Automation only once there is one', () => {
+    const automation = (sites: string[]) =>
+      settingsNav({
+        shown: (row) => row.shownWhen !== 'browserSites' || sites.length > 0,
+      })
+        .find((group) => group.name === 'Automation')!
+        .items.map((item) => item.id);
+    expect(automation([])).not.toContain('sites');
+    expect(automation(['github.com'])).toContain('sites');
+  });
+
   it('lists Rules, Playbooks and Skills under Automation; Skills only with a model', () => {
     const automation = (assistantOn: boolean) =>
       settingsNav({ assistantOn })
         .find((group) => group.name === 'Automation')!
         .items.map((item) => item.label);
-    expect(automation(true)).toEqual(['Rules', 'Playbooks', 'Skills']);
-    expect(automation(false)).toEqual(['Rules', 'Playbooks']);
+    // Every row shown here, so Trusted sites too (its own test below).
+    expect(automation(true)).toEqual([
+      'Rules',
+      'Playbooks',
+      'Skills',
+      'Trusted sites',
+    ]);
+    expect(automation(false)).toEqual(['Rules', 'Playbooks', 'Trusted sites']);
   });
 
   it('finds a page that lives in Settings by its name or its group', () => {

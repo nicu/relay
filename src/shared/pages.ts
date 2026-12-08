@@ -48,13 +48,13 @@ export function settingsSectionOf(page: string): SettingsSectionId | null {
 }
 
 /**
- * The settings sidebar's row a page lights (Licenses under About), or null
+ * The settings sidebar's row a page lights (Licenses, off the nav: none), or null
  * when the page isn't in Settings: a section's page, or a page that lives
  * there (Rules, Errors…, `SETTINGS_PAGE_IDS`).
  */
 export function settingsNavOf(page: string): SettingsNavId | null {
   const section = settingsSectionOf(page);
-  if (section) return section === 'licenses' ? 'about' : section;
+  if (section) return section;
   return isSettingsPageId(page) ? page : null;
 }
 

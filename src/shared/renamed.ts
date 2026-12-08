@@ -431,6 +431,7 @@ export const RENAMED: {
     'integrations.claudeCodeIn': { to: 'model.claudeCodeIn', since: '1.0.4' },
     'plugins.list': { to: 'plugins.installed', since: '1.0.4' },
     'model.status': { to: 'model.provider', since: '1.0.4' },
+    'access.sites': { to: 'sites.list', since: '1.0.4' },
   },
   page: {
     // Open to's pages as saved before they moved: the Rules page was Flow,

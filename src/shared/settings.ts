@@ -243,10 +243,12 @@ export type SettingsSectionId =
   | 'repositories'
   | 'model'
   | 'access'
+  /** Trusted sites: listed only once there's one (`browserSites`). */
+  | 'sites'
   | 'plugins'
   | 'data'
   | 'about'
-  /** Opened from About › Licenses; not in the nav. */
+  /** Opened from About › Licenses; a page of its own, not in the nav. */
   | 'licenses';
 
 export interface SettingOption<V = unknown> {
@@ -408,7 +410,7 @@ export const SETTINGS_NAV: {
     items: ['general', 'appearance', 'keyboard', 'notifications'],
   },
   { name: 'Work', items: ['schedule', 'timesheet'] },
-  { name: 'Automation', items: ['rules', 'playbooks', 'skills'] },
+  { name: 'Automation', items: ['rules', 'playbooks', 'skills', 'sites'] },
   {
     name: 'Connections',
     items: ['jira', 'repositories', 'model', 'access', 'plugins'],
@@ -429,10 +431,11 @@ export const SETTINGS_ICONS: Record<SettingsSectionId, string> = {
   repositories: 'repo',
   model: 'sparkle',
   access: 'plug',
+  sites: 'lucide:globe',
   plugins: 'lucide:puzzle',
   data: 'database',
   about: 'info',
-  licenses: 'info',
+  licenses: 'lucide:scale',
 };
 
 /** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
@@ -569,8 +572,14 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
     groups: [
       { id: 'access.who', title: 'Who can act on your data' },
       { id: 'access.mcpServer', title: 'Local MCP server' },
-      { id: 'access.sites', title: 'Websites' },
     ],
+  },
+  {
+    id: 'sites',
+    title: 'Trusted sites',
+    description:
+      'Websites where AI apps act in your browser without asking, as you allowed once from a review.',
+    groups: [{ id: 'sites.list', title: '' }],
   },
   {
     id: 'plugins',
@@ -708,6 +717,17 @@ export interface SettingsSearchHit {
  * groups whose title matches, and its rows that match; with `shown`, only
  * the rows it shows now (`rowShown`), and no group left without one.
  */
+/**
+ * Whether a section has something to show: a row shown now, or it fills
+ * itself (Licenses: no groups). Trusted sites waits for its first site.
+ */
+export const sectionShown = (
+  section: Pick<SettingsSection, 'groups'>,
+  shown: (row: SettingRow) => boolean,
+) =>
+  section.groups.length === 0 ||
+  section.groups.some((group) => group.rows.some(shown));
+
 export function searchSettings(
   query: string,
   shown: (row: SettingRow) => boolean = () => true,
@@ -738,6 +758,8 @@ export function searchSettings(
           ]
         : [];
     });
+    // A section with nothing to show now (Trusted sites, none yet) isn't found.
+    if (!sectionShown(section, shown)) return [];
     const hit = matches(section.title);
     return hit || groups.length ? [{ section, hit, groups }] : [];
   });

@@ -88,6 +88,12 @@ Its own page, shown with the settings sidebar.
 
 Its own page, shown with the settings sidebar.
 
+### Trusted sites (`sites`)
+
+| row | label | control | preference | shown when |
+| --- | --- | --- | --- | --- |
+| `sites.list` |  › Websites | browser-sites |  | `"browserSites"` |
+
 ## Connections
 
 ### Jira (`jira`)
@@ -129,7 +135,6 @@ Its own page, shown with the settings sidebar.
 | `access.mcpServer` | Local MCP server › Local MCP server | mcp-server |  |  |
 | `access.mcpPort` | Local MCP server › Port | number | `mcpPort` | `"mcpServer"` |
 | `access.list` | Local MCP server › Apps | access-list |  |  |
-| `access.sites` | Websites › Websites | browser-sites |  | `"browserSites"` |
 
 ### Plugins (`plugins`)
 

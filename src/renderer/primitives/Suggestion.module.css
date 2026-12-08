@@ -22,6 +22,7 @@
   margin-bottom: var(--sp-4);
   color: var(--sel-ink);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-medium);
 }
 
@@ -42,5 +43,6 @@
   margin-left: auto;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }

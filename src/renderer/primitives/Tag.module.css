@@ -8,5 +8,6 @@
   box-shadow: var(--edge);
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   white-space: nowrap;
 }

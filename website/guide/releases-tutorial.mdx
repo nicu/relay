@@ -1,0 +1,92 @@
+---
+title: 'Tutorial: will 4.2 make it?'
+description: 'Follow Priya, a product manager, through release week: what shipped, what is current, what slips to the next release, and the notes for it.'
+sidebar_label: 'Tutorial: release week'
+---
+
+**Priya** runs the product, and version 4.2 ships Friday across two projects. This tutorial follows her through release week: seeing what's left, moving what won't make it, and writing the release notes.
+
+You won't need a Jira filter for any of it.
+
+## Setup
+
+There's nothing to set up. A release in Relay is a **fix version** from Jira: the version an issue is planned to ship in.
+
+Relay reads your fix versions from Jira and keeps them on your computer, so the Releases page works offline too.
+
+- **Give your versions release dates** in Jira. The dates put releases in order and tell you how many working days are left.
+- **The same version name in several projects is one release.** 4.2 in Northwind and 4.2 in Shipping show up together.
+
+## Everyday
+
+### 1. Where things stand
+
+The Releases page (⌘5) lists every fix version, the soonest first. Each release's header says when it's due and how many of its issues are done.
+
+<Clip
+  name="releases/overview"
+  alt="From My work to the Releases page in the sidebar. Version 4.2's header says it's current, due in 7 working days, with 2 of 7 issues done. Opening 4.2 shows issues from both projects, and SHIP-34 opens in a peek on the right."
+  caption="Open Releases from the sidebar to see how close each version is. Click an issue and press Space to read it on the right without leaving the list."
+/>
+
+### 2. Move what won't make it
+
+Sometimes an issue won't be ready in time. On the board, each release is a column, and one key moves an issue to the next release.
+
+<Clip
+  name="releases/board"
+  alt="The Releases page as a board, one column per release. NW-118 is selected in the 4.2 column and opened in a peek, whose fix version says 4.2. Shift and the right arrow move the card to the 4.3 column, and the peek's fix version changes to 4.3. Command Z puts both back to 4.2."
+  caption="Show releases as a board (⌥⌘B), select an issue, and press ⇧→ to move it to the next release. Its card and its fix version change together, and ⌘Z undoes it."
+/>
+
+### 3. See releases over time
+
+A timeline shows when each release lands. A calendar shows the exact day each one ships.
+
+<Clip
+  name="releases/timeline"
+  alt="The Releases page as a timeline. Version 4.2's bar ends on its release day, and 4.3 is about six weeks out. Opening 4.2 adds a bar for each of its issues, and NW-118's is due today."
+  caption="Switch to the timeline (⌥⌘T) to see each release as a bar up to its day. Open a release to see a bar for each of its issues."
+/>
+
+<Clip
+  name="releases/calendar"
+  alt="The Releases page as a calendar. Version 4.2 sits on its release day, and clicking it opens 4.2's own page in a new tab."
+  caption="The calendar puts each release on the day it ships. Click a release to open its page."
+/>
+
+### 4. A release's own page
+
+Each release has a page of its own. The issues still open come first, since they're the ones that could hold the release up.
+
+<Clip
+  name="releases/release-page"
+  alt="Version 4.2's page, opened with the arrow on its header. The line at the top covers both projects, and the Still open group comes first. NW-118 is selected and moved to 4.3 with Option Command V."
+  caption="Open a release's page with the arrow on its header. Select an issue that won't make it and press ⌥⌘V to move it to the next release."
+/>
+
+### 5. The release notes
+
+Release notes tell people what changed. Relay drafts them from the release's issues, and you reword what needs it.
+
+<Clip
+  name="releases/notes"
+  alt="Version 4.2's notes, drafted from its issues and grouped by epic. SHIP-34's line is reworded for readers, and Shift Option Command L copies all the notes."
+  caption="Click Notes on a release's page to get a draft. Press Enter on a line to reword it, then ⇧⌥⌘L copies the notes as Markdown."
+/>
+
+## Little-known
+
+- **Readiness** groups a release's issues as Blocked, Not started, In review or QA, In progress and Done.
+- **The ↗ arrow** on a release's header opens its page. ⌘-click opens it in a new tab.
+- **Several issues selected?** ⇧→ moves them all, and one ⌘Z undoes them all.
+- **Reworded notes stay on your computer.** Clear a line and it goes back to the issue's summary.
+- **A done issue that isn't really done?** **Reopen** on the release page sends it back to work, through its workflow.
+- **Every move changes the fix version in Jira.** Offline, the change waits in the outbox and goes out when you're back online.
+
+## Edge cases
+
+- **No next release?** Move to next release says so ("No release after 4.2") and changes nothing.
+- **A release across projects** moves each issue to its own project's next release.
+- **Late releases** are marked ⚠ in red.
+- **Add to release** adds a fix version and keeps the ones the issue already has.

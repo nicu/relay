@@ -26,6 +26,7 @@
   background: var(--key-cap-bg);
   color: var(--text);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 
@@ -53,6 +54,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-subtitle);
+  line-height: var(--line-subtitle);
   outline: none;
   user-select: text;
 }
@@ -66,6 +68,7 @@
   padding: var(--sp-8) var(--sp-8) var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-strong);
 }
 
@@ -86,6 +89,7 @@
   border-radius: var(--radius-md);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   cursor: default;
 }
 
@@ -157,6 +161,7 @@
   color: var(--muted);
   font-family: var(--font-keys);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   letter-spacing: var(--tracking-keys);
   white-space: nowrap;
 }
@@ -229,6 +234,7 @@
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -315,11 +321,13 @@
   white-space: nowrap;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 /* Shortens before the label does; what it holds ellipsizes. */

@@ -1,0 +1,115 @@
+---
+title: 'Tutorial: find anything, offline'
+description: 'Follow Alex finding issues and comments: ⌘P to an issue, operators, the Search page and its pills, comments by a person, Search Jira, previews on hover and find in page.'
+sidebar_label: 'Tutorial: search'
+---
+
+Relay keeps a copy of your Jira issues and comments on your computer. Searching that copy is instant, and it works without a connection.
+
+**Alex** remembers a word, a person or an issue number, but never where something was. Here's how they find it in a few keystrokes, on a plane too.
+
+## Setup
+
+There's nothing to set up. Search reads what Relay keeps on your computer, so results appear as you type.
+
+- **Fetch Everything** before a trip downloads every description and comment ([Working offline](working-offline.mdx)).
+- **Search from anywhere** (⌥Space by default, set in Settings › Keyboard) opens the command palette over any app.
+
+## Everyday
+
+### 1. Go to an issue
+
+**Go to issue** (⌘P) is the quickest way to open an issue. It lists the ones you opened recently first, and finds any other by a few words or its number.
+
+<Clip
+  name="search/go-to-issue"
+  alt="From My work, Alex presses ⌘P. Typing “lead times” finds NW-121, Supplier lead times page, and ↵ opens it. Then ⌘P and just “204” opens NW-204."
+  caption="Press ⌘P and type a few words from the title, or just the number."
+/>
+
+### 2. Operators
+
+Operators are short filters written as a word and a colon, like `is:open`. They narrow a search to exactly what you need, and the palette suggests their values as you type.
+
+<Clip
+  name="search/operators"
+  alt="Which open issues depend on NW-204? In the command palette, “is:” offers its values, then “is:open mentioned:NW-204” finds NW-209, the delay banner."
+  caption="Operators like is:open, assignee:me and updated:>7d complete as you type. mentioned: finds issues whose text names a key."
+/>
+
+### 3. The Search page
+
+Go to issue shows the best matches. The **Search page** (⇧⌘K) shows every match, grouped by kind, with pills to narrow them.
+
+<Clip
+  name="search/page"
+  alt="Alex opens the Search page and searches for “lead times”. Matches are grouped into issues, comments and more, each with a count. The Summary pill keeps title matches, and ⌘↵ opens NW-121 in a new tab while the search stays in its own."
+  caption="⇧⌘K shows every match. Pills narrow the results. ↵ opens a result in the tab you're on, ⌘↵ in a new one."
+/>
+
+### 4. What one person wrote
+
+Remember who said something, but not where? The **By** pill keeps only the comments one person wrote.
+
+<Clip
+  name="search/by-person"
+  alt="Who asked about changing carriers? Alex sets the By pill to Tom Becker, then searches for “carrier”. Tom's comment on NW-204 is the match."
+  caption="The By pill finds comments by one person. From finds anything they did: a comment, a worklog, a change."
+/>
+
+### 5. Straight to the comment
+
+A comment you find opens its issue right at that comment. The words you searched for are marked, with the replies around it.
+
+<Clip
+  name="search/found-comment"
+  alt="Alex searches for “price list” and clicks Comments. Their comment on NW-112 is listed; Space opens the issue beside the results, at that comment, the words marked."
+  caption="Open a found comment to see it in its issue, with the words marked and the conversation around it."
+/>
+
+## Little-known
+
+### 6. Search Jira
+
+Relay may not keep every issue your Jira has. **Search Jira** asks Jira itself when Relay's copy has nothing.
+
+<Clip
+  name="search/jira"
+  alt="Is there an issue about tariff codes? Nothing Relay keeps mentions “tariff”. Search Jira for “tariff” finds NW-141 and NW-142 in Jira."
+  caption="Search Jira asks Jira for what Relay doesn't keep. What it finds is kept, so next time it's found offline."
+/>
+
+### 7. Previews on hover
+
+Rest the pointer on any issue key to see a preview. You learn where that issue stands without leaving the one you're on.
+
+<Clip
+  name="search/preview"
+  alt="On NW-209, Alex rests the pointer on NW-204 in the description. A preview shows NW-204's status, fields, description and latest comment."
+  caption="Rest on an issue key for its status, fields, description and latest comment."
+/>
+
+### 8. Find in page
+
+⌘F finds text on the page you're looking at, as in a web browser. It searches the side panel too.
+
+<Clip
+  name="search/find"
+  alt="In My work, Alex presses ⌘F and types “supplier”. Every match is highlighted and counted; ↵ and ⌘G jump to the next one, ⇧↵ back."
+  caption="Press ⌘F to find text on the page. ⌘G and ⇧⌘G step through the matches, and Esc clears them."
+/>
+
+- **More operators**: `by:"Ana Pop"` for comments, `from:me` for anything you did, `mentions:me`, `-is:done` to leave out, `"quoted words"` for a phrase. The full list is in [Search operators](reference/search-operators.md).
+- **Words in any form**: “locations” finds “location”, and accents don't matter.
+- **Issues you worked on** come first among equally good matches.
+- **Recent searches** show on the empty Search page, with their pills. **Clear History** forgets them, and ⌘Z brings them back.
+- **The last row of ⌘K**, Search for “…”, opens the Search page on what you typed.
+- **A search is a page in a tab**, named after it (Search: lead times), so Back and Recently viewed bring it back.
+- **⌫ in an empty search field** removes the last pill.
+
+## Edge cases
+
+- **Offline?** Search Jira needs a connection, but everything Relay keeps is still found.
+- **An issue you've never opened** may not have its comments yet. Go to issue (⌘P) asks Jira once you pause typing, and lists what it adds under **In Jira**.
+- **`due:`** never matches issues without a due date.
+- **Search from anywhere** works only while Relay is running.

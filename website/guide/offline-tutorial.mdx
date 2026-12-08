@@ -1,0 +1,79 @@
+---
+title: 'Tutorial: on call, on a train'
+description: 'Follow Sam through a train ride with a patchy connection: fetch everything before leaving, keep working offline, and deal with what Jira refuses.'
+sidebar_label: 'Tutorial: working offline'
+---
+
+**Sam** is on call and on a train, where the connection comes and goes. Relay keeps Sam's Jira issues on the computer, so the work goes on without a signal.
+
+Every change Sam makes shows at once and waits on the computer. Relay sends it to Jira as soon as it can.
+
+## Setup
+
+There's nothing to set up. Relay keeps your lists and every issue you open, and sends your changes in the background.
+
+- **Before a trip:** run **Fetch everything** once. It downloads the full text of issues you haven't opened yet. [More](working-offline.mdx#before-you-go-fetch-everything)
+- **Where to look:** the sync status, at the foot of the sidebar. It says **Synced**, **Offline** or **Not saved**, with a count of changes waiting.
+
+## Everyday
+
+### 1. Before leaving: fetch everything
+
+<Clip
+  name="offline/fetch-everything"
+  alt="Sam, the evening before a train ride, picks Fetch everything for offline from the View menu on My work. The sync status in the sidebar lists the steps: Epics done, then Issues downloading a batch at a time, then Synced."
+  caption="The evening before a trip, Fetch everything downloads every issue's text, so tomorrow each one opens without a signal."
+/>
+
+### 2. Offline: keep working
+
+<Clip
+  name="offline/keep-working"
+  alt="On a train with no signal, the sidebar's sync status says Offline. Sam lowers an issue's priority and adds a comment; the comment shows at once with a small arrow, a sync mark, and the sidebar counts two changes waiting for Jira."
+  caption="No signal is no reason to stop. Each change shows at once, with a small mark until Jira has it."
+/>
+
+### 3. Check what waits, then get back online
+
+<Clip
+  name="offline/outbox"
+  alt="Sam clicks the sync status and sees the two waiting changes in order: the priority, then the comment. Sam discards the priority change and the issue's priority goes back. When the signal returns, the comment is sent and the status says Synced."
+  caption="Before anything goes, you can see what waits and discard what you no longer mean. Only the rest reaches Jira, in order."
+/>
+
+### 4. When Jira says no
+
+<Clip
+  name="offline/refused"
+  alt="Sam lowers an issue's priority and the sync status says Not saved. Clicked, it shows Jira's reason: priority is locked while the release is frozen. Sam discards the change and the priority is back to what Jira has."
+  caption="Relay never hides a refusal. You see Jira's reason, and discarding the change puts the issue back as Jira has it."
+/>
+
+### 5. Retry from the Errors page
+
+<Clip
+  name="offline/errors-retry"
+  alt="Sam creates a new issue from My work and Jira turns it away. A warning in the sidebar opens the Errors page, which shows Jira's message. Retry change sends the issue again and the error is marked resolved."
+  caption="When Jira turns something away, nothing you wrote is lost. The Errors page says why, and Retry change sends it again."
+/>
+
+## Little-known
+
+- **Try now**, in the sync status's list, sends everything at once instead of waiting. **Send changes to Jira now** in ⌘K does the same.
+- **Changes not in Jira…** in ⌘K opens that same list from any page.
+- **Undo** a change that hasn't been sent yet with ⌘Z, as if it never happened.
+- **Fetch for offline** in ⌘K runs a single step on its own: Epics, Issues, Links, Images, Avatars or Older issues.
+- **Stop**, in the list, ends Fetch everything after the current request. What it already downloaded stays.
+- **Copy text** on a refused comment or worklog keeps what you wrote before you discard it.
+
+## Edge cases
+
+<Clip
+  name="offline/rate-limit"
+  alt="Sam gives the release checklist for 4.2 a new assignee. Jira is busy and asks Relay to slow down: the sync status says Paused by Jira, with the time sending resumes, and the change waits in the list."
+  caption="Sometimes Jira is busy and asks Relay to pause. There's nothing to do: the change goes by itself afterwards."
+/>
+
+- **Someone else changed the same thing?** Your change is Not saved, with **Keep mine** or **Keep theirs** to choose.
+- **Signed out of Jira** works like being offline. Changes wait until you sign in again.
+- **An issue you never opened** shows in lists offline, but without its description or comments, unless Fetch everything downloaded them.

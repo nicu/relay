@@ -11,7 +11,7 @@
   box-shadow: var(--raised-sm-only);
   color: var(--text);
   font-size: var(--text-small);
-  line-height: 1.35;
+  line-height: var(--line-small);
 }
 
 /* One line, at the top as a tall block's key is, however tall the block. */
@@ -82,7 +82,7 @@
 .selected,
 .selected:hover {
   background: var(--sel-soft);
-  box-shadow: inset 0 0 0 1.5px var(--sel);
+  box-shadow: inset 0 0 0 var(--stroke) var(--sel);
 }
 
 .focused,

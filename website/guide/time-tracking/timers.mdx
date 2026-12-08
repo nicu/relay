@@ -1,0 +1,62 @@
+---
+title: 'Tutorial: timers, when you want them'
+description: 'Follow Dana as two AI agents work on two issues, each with its own timer; then keep one, stop the rest, and accept them on the Timesheet.'
+sidebar_label: 'Tutorial: timers'
+---
+
+**Dana** doesn't need timers most days, because [drafts](tutorial.mdx) suggest her hours from her work. But when she hands issues to AI agents, like Claude Code, she wants to know how long each one took.
+
+A **timer** counts the time you spend on one Jira issue. When you're done, you accept it on the Timesheet, Relay's calendar of your hours, and it becomes a worklog in Jira.
+
+## Setup
+
+Nothing to set up. Timers stay on your computer until you accept them, so they work offline too.
+
+Accepted timers round up to your step. Change it in **Settings › Timesheet › Worklog steps**.
+
+## Everyday
+
+### 1. One timer per agent
+
+When an AI app connected to Relay picks up an issue, it starts a timer on that issue, and stops it when it's done. Two agents on two issues means two timers, so each issue counts only its own time.
+
+You can start one yourself too: the **Start timer** button in an issue's header, or its right-click menu in any list.
+
+<Clip
+  name="timers/start"
+  alt="Two AI agents pick up NW-118 and NW-112; a timer for each appears in the sidebar and both run side by side. The agent on NW-112 finishes and its timer stops, keeping its time."
+  caption="Each agent starts its own timer on the issue it works on, and stops it when it's done. Both show in the sidebar, from any page."
+/>
+
+### 2. Keep one, stop the rest
+
+When you move on to one issue, right-click its timer and pick **Stop other timers**. Each timer in the sidebar also has its own Start and Stop buttons.
+
+<Clip
+  name="timers/switch"
+  alt="Right-click NW-112's timer › Stop other timers stops NW-118; then NW-118's Start and Stop buttons in the sidebar resume and end it."
+  caption="Dana keeps the timer for the call she's on and stops the other, which keeps its time. Later she resumes it, then stops it for the day."
+/>
+
+### 3. Onto the Timesheet
+
+A timer shows on the Timesheet as a block, at the time it ran. Select it, press Space to open it beside the calendar, and pick **Accept** to log it.
+
+<Clip
+  name="timers/timesheet"
+  alt="The Timesheet with NW-118's timer as a block where it ran; selected, Space opens a panel that says how long it ran, and Accept makes it a worklog."
+  caption="At the end of the day, Dana finds her timer on the Timesheet and accepts it. It becomes a worklog, rounded up to her 15-minute step."
+/>
+
+## Little-known
+
+- **Forgot to start one?** **Add timer time…** on an issue adds the time you didn't time.
+- **Drag a timer's block** on the Timesheet to fix when it started or how long it ran. A running timer carries on from there.
+- **Playbooks start and stop timers.** A playbook is a saved set of steps: **Start work** starts a timer, **Done** stops it. [More](../playbooks.mdx)
+- **Stop every timer at once** with **Stop all timers** in ⌘K, the command search.
+
+## Edge cases
+
+- **Left one running overnight?** Relay never ends it for you. It suggests a sensible end instead, such as "End at 16:40".
+- **Still running?** Stop it first. Only a stopped timer can be accepted.
+- **Offline?** Accepted timers wait on your computer, then go to Jira when you're back.

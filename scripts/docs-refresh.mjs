@@ -120,6 +120,11 @@ if (!skipPackage)
     tool('@electron-forge/cli/dist/electron-forge.js'),
     'package',
   ]);
+// The shots start the Guide's own copy of it (scripts/guide-build.mjs).
+step('Copying the Guide’s build', process.execPath, [
+  path.join(repo, 'scripts/guide-build.mjs'),
+  '--skip-package',
+]);
 
 // Every shot made fresh: one a script no longer takes shows as removed.
 rmSync(path.join(repo, SHOTS), { recursive: true, force: true });
@@ -128,6 +133,7 @@ step('Taking the screenshots (e2e/guides/)', process.execPath, [
   'test',
   '-c',
   'playwright.guides.config.ts',
+  '--project=shots',
 ]);
 
 step('Building the site', process.execPath, [npm, 'run', 'build'], site);

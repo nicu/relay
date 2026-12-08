@@ -14,6 +14,7 @@ import {
 } from '../../shared/data/read-worker';
 import { SYNC_WINDOW } from '../../shared/settings';
 import type { AppContext } from '../core/context';
+import { DEMO_CLOCK } from '../demo';
 import { errorRefs } from '../errors/log';
 import { createReadWorker, type ReadProcess } from '../reads/host';
 import type { ReadContext } from '../reads/registry';
@@ -64,6 +65,11 @@ export function registerReadWorker(
     fork: () =>
       utilityProcess.fork(path.join(__dirname, 'read-worker.cjs'), [], {
         serviceName: 'Relay Data',
+        // The demo's clock: the worker's "today" is main's, as a window's is
+        // (a release due before the real today isn't left behind).
+        ...(DEMO_CLOCK && {
+          env: { ...process.env, RELAY_DEMO_NOW_MS: String(Date.now()) },
+        }),
       }) as unknown as ReadProcess,
     file: dbFile,
     context: contextNow(),

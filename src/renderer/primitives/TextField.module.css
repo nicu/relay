@@ -7,6 +7,7 @@
 
 .label {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-medium);
   color: var(--muted);
 }
@@ -20,6 +21,7 @@
   box-shadow: var(--sunken);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   outline: none;
   user-select: text;
 }
@@ -36,6 +38,7 @@
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 /* Skills: the multiline variant (a prompt), growing with its text. */
@@ -45,6 +48,6 @@
   padding: var(--sp-4) var(--sp-8);
   field-sizing: content;
   font-family: inherit;
-  line-height: var(--leading);
+  line-height: var(--line-base);
   resize: none;
 }

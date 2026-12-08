@@ -10,6 +10,7 @@
   box-shadow: var(--edge);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   text-align: left;
 }
 
@@ -38,7 +39,7 @@
 .detail {
   color: var(--faint);
   font-size: var(--text-small);
-  line-height: 1.45;
+  line-height: var(--line-small);
 }
 
 .tile {

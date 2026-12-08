@@ -10,6 +10,7 @@
   box-shadow: var(--elev-2);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   white-space: nowrap;
   pointer-events: auto;
   animation: enter var(--dur-slow) var(--ease-out);
@@ -37,6 +38,7 @@
   background: transparent;
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 

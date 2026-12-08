@@ -28,4 +28,5 @@
   height: var(--size-12);
   padding: 0 var(--sp-3);
   font-size: var(--text-nano);
+  line-height: var(--line-nano);
 }

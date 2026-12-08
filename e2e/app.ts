@@ -32,23 +32,36 @@ function launch(
   folder: string,
   env: Record<string, string>,
   switches: string[],
+  motion: Motion = 'reduce',
 ) {
   return electron.launch({
     args: [
-      '.vite/build/main.cjs',
-      '--force-prefers-reduced-motion',
+      // The Guide's runs start their own copy (playwright.guides.config.ts).
+      process.env.RELAY_E2E_MAIN ?? '.vite/build/main.cjs',
+      ...(motion === 'reduce' ? ['--force-prefers-reduced-motion'] : []),
       ...switches,
     ],
     env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
+    // The system's light or dark, as a person's app follows it: Playwright
+    // says light unless told. A test about themes sets its own.
+    colorScheme: null,
   });
 }
 
+/**
+ * Whether the app animates: reduced for tests (nothing waits to leave), full
+ * for the Guide's clips (e2e/guides/clips.ts), which show the app as it moves.
+ */
+export type Motion = 'reduce' | 'full';
+
 /** Its main window, ready to drive. */
-async function windowOf(app: ElectronApplication) {
+async function windowOf(app: ElectronApplication, motion: Motion = 'reduce') {
   const page = await mainWindow(app);
   // The switch above reduces motion in every window; this holds for the
   // main one even where it's not honoured.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({
+    reducedMotion: motion === 'reduce' ? 'reduce' : 'no-preference',
+  });
   // A control that isn't there in this long isn't coming.
   page.setDefaultTimeout(10_000);
   return page;
@@ -80,6 +93,8 @@ export const test = base.extend<{
   env: Record<string, string>;
   /** Chromium switches for the app (the Guide's shots fix size and language). */
   switches: string[];
+  /** Reduced for tests; full for the Guide's clips. */
+  motion: Motion;
   app: ElectronApplication;
   page: Page;
 }>({
@@ -93,13 +108,15 @@ export const test = base.extend<{
   env: async ({}, use) => use({}),
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern.
   switches: async ({}, use) => use([]),
-  app: async ({ folder, env, switches }, use) => {
-    const app = await launch(folder, env, switches);
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern.
+  motion: async ({}, use) => use('reduce'),
+  app: async ({ folder, env, switches, motion }, use) => {
+    const app = await launch(folder, env, switches, motion);
     await use(app);
     // A test that restarts the app has closed this one already.
     await app.close().catch(() => undefined);
   },
-  page: async ({ app }, use) => use(await windowOf(app)),
+  page: async ({ app, motion }, use) => use(await windowOf(app, motion)),
 });
 
 export { expect } from '@playwright/test';

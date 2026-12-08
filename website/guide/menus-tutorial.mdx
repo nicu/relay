@@ -1,0 +1,110 @@
+---
+title: 'Tutorial: ⌘K and menus you type in'
+description: 'Follow Alex through the command palette and menus: run anything with ⌘K, type in any menu, change fields with a key, checklists, commands only, quick actions and shortcuts of your own.'
+sidebar_label: 'Tutorial: ⌘K and menus'
+---
+
+Everything you can do in Relay, from changing an issue's status to opening a page, has a name. The **command palette** (⌘K) is a search box that finds any of them, so you can type what you want instead of hunting for a button.
+
+**Alex** likes every action to be a few keys away. Here's how the palette and the menus get there without a mouse.
+
+## Setup
+
+There's nothing to set up. ⌘K lists every action, each with its keyboard shortcut beside it, so you learn them as you go.
+
+- **Change a shortcut** in Settings › Keyboard (step 7).
+- **Search from anywhere** (⌥Space by default, set in Settings › Keyboard) opens the palette over any app while Relay is running.
+
+## Everyday
+
+### 1. ⌘K runs anything
+
+Select an issue, open the palette, and type what you want to do. The chip at the top shows which issue the command will act on.
+
+<Clip
+  name="menus/palette"
+  alt="Alex selects NW-118 in My work and presses ⌘K. A chip in the palette names NW-118. Typing “status” finds Change status; in the list of statuses, “rev” and ↵ move NW-118 to In Review."
+  caption="⌘K finds every command, page and setting. With an issue selected, its commands act on that issue."
+/>
+
+<Shot
+  name="getting-started/command-palette"
+  alt="The command palette with “status” typed: Change status for the selected issue, and the settings that match."
+/>
+
+### 2. Type in any menu
+
+Menus can be long, with options tucked inside submenus. Open any menu and start typing: the search looks inside the submenus too.
+
+<Clip
+  name="menus/type-to-find"
+  alt="Alex right-clicks NW-118 to open its menu and types “review”. In Review turns up from inside the Status submenu, without opening it, and ↵ moves the issue."
+  caption="Open any menu and type. A match inside a submenu shows where it lives, like Status › In Review."
+/>
+
+### 3. Fields from the keyboard
+
+With an issue selected, a single letter opens one of its fields. Type a few letters of the value you want and press ↵.
+
+<Clip
+  name="menus/keyboard-fields"
+  alt="NW-118 is selected in My work. Alex presses S, types “rev” and ↵ to move it to In Review, then A, “tom” and ↵ to assign it to Tom Becker, which takes it off Alex's My work."
+  caption="On a selected issue: S for status, A for assignee, P for priority, L for labels, I to assign it to yourself. Each change is one ⌘Z."
+/>
+
+### 4. Checklists stay open
+
+Some menus are checklists, like the board's columns. Ticking a box keeps the menu open, so you can change several things at once.
+
+<Clip
+  name="menus/checklist"
+  alt="On the Supplier portal epic's board, Alex opens View › Columns and unticks In Review. The column disappears and the menu stays open for the next box."
+  caption="Tick a box to change it and keep the menu open. Click the option's name instead to pick it and close the menu."
+/>
+
+## Little-known
+
+### 5. Commands only
+
+The palette finds issues as well as commands. Start what you type with `>` to see commands only.
+
+<Clip
+  name="menus/commands-only"
+  alt="In the palette, “release” finds the release checklist issue, NW-220. With “>release”, only the Releases command is listed, and ↵ opens the Releases page."
+  caption="Start with > in ⌘K to list commands only, with no issues in the way."
+/>
+
+### 6. Quick actions
+
+Quick actions are jobs Relay's AI Assistant can do on an issue, like writing release notes or testing instructions. They sit one click away in every issue's menu.
+
+<Clip
+  name="menus/quick-actions"
+  alt="Alex opens the palette, runs “>Edit quick actions”, and sees the list of quick actions an issue can offer. One is unticked, then Done saves the list."
+  caption="Edit quick actions… chooses which Assistant jobs every issue's menu offers, and in what order."
+/>
+
+### 7. A shortcut of your own
+
+Any command can have the keys that suit you. Settings › Keyboard lists every shortcut, and you can search them by name.
+
+<Clip
+  name="menus/rebind"
+  alt="In Settings › Keyboard, Alex searches for “sidebar”, clicks the keys of Show or hide sidebar, and presses ⇧⌘Y. The new shortcut is saved, with Reset beside it."
+  caption="Search for a command, click its keys and press new ones. Reset puts the original back."
+/>
+
+- **The same menu everywhere.** An issue's menu is the same on a list row, a board card, a tab or a calendar block.
+- **⇧F10 or the Menu key** opens the menu of the row the cursor is on.
+- **Esc** first clears what you typed, then closes the menu. **⇥** closes every level at once.
+- **People menus** (Assignee, Reporter) open with their search field ready, and find anyone in Jira.
+- **⌫ in an empty Go to issue (⌘P)** switches it to the command palette.
+- **Several issues selected?** The palette's chip says how many, and its commands act on all of them.
+
+## Edge cases
+
+- **Keys already taken?** Settings names the command that has them, and offers **Replace** or **Cancel**.
+- **A single letter** can't be a shortcut for the whole window: add ⌘. Single letters only work in a list or on an issue.
+- **⌘C, ⌘V, ⌘X, ⌘A and ⌘Q** can't be changed.
+- **Menu search reaches two levels deep.** It doesn't look inside Link to issue: open that one and type there.
+- **An option with no box** picks and closes the menu.

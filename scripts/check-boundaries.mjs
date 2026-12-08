@@ -24,6 +24,9 @@
 // - presenters and primitives import only types from view-models/: a
 //   container computes the values and passes them (VIEW_MODEL_EXCEPTIONS
 //   lists today's exceptions, each with why).
+// - the renderer is drawn for 1x (docs/ui-structure.md): no fractional px,
+//   no line height as a ratio (a `--line-*` token, or 0 or 1), and a rule
+//   that sets a font size sets its line height with it.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -387,7 +390,29 @@ for (const file of files('src/renderer')) {
     ) {
       problems.push(`${at}: a colour belongs in tokens.css: ${line.trim()}`);
     }
+    if (/\b\d+\.\d+px\b/.test(line)) {
+      problems.push(`${at}: whole pixels only, for 1x: ${line.trim()}`);
+    }
+    if (/line-height:\s*(\d*\.\d+|[2-9]\d*)\s*;|--leading/.test(line)) {
+      problems.push(
+        `${at}: a line height is a --line-* token, never a ratio: ${line.trim()}`,
+      );
+    }
   });
+  if (file.endsWith('.css') && !file.endsWith('styles/tokens.css')) {
+    for (const block of source.matchAll(/\{([^{}]*)\}/g)) {
+      const body = block[1];
+      if (
+        /font-size:\s*var\(--text-/.test(body) &&
+        !/line-height:/.test(body)
+      ) {
+        const line = source.slice(0, block.index).split('\n').length;
+        problems.push(
+          `${file}:${line}: a rule that sets a font size sets its --line-* too`,
+        );
+      }
+    }
+  }
 }
 for (const warning of warnings) console.warn(`warning: ${warning}`);
 if (warnings.length > 0)

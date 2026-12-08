@@ -27,11 +27,45 @@
 .shot {
   margin: 1.5rem 0;
 }
-.shot img {
+.shot img,
+.shot video {
   display: block;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 10px;
   box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
+}
+
+/* A clip fills the column, as a full-window shot does. */
+.clip {
+  position: relative;
+}
+.clip video {
+  width: 100%;
+  height: auto;
+}
+
+/* A voiced clip's Sound button, over its top right corner. */
+.clip-sound {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(22 22 28 / 75%);
+  font: 600 0.8rem/1.2 var(--ifm-font-family-base);
+  cursor: pointer;
+}
+.clip-sound:hover {
+  background: rgb(22 22 28 / 90%);
+}
+
+/* A clip's one line: what to watch for. */
+.clip figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ifm-color-emphasis-700);
 }
 
 /* Keys as the app draws them in its menus. */

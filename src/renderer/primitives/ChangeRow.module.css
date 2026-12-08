@@ -7,6 +7,7 @@
   padding: var(--sp-4) var(--sp-12);
   border-top: var(--hairline) solid var(--line);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .row:hover {
@@ -42,6 +43,7 @@
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .text {
@@ -67,6 +69,7 @@
 .time {
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .actions {
@@ -90,6 +93,7 @@
   color: var(--muted);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .action:hover {
@@ -101,5 +105,5 @@
   padding-left: calc(var(--icon-sm) + var(--sp-8));
   color: var(--muted);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
 }

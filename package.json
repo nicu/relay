@@ -33,7 +33,9 @@
     "audit": "npm audit --audit-level=high",
     "docs": "npm --prefix website start",
     "docs:build": "npm --prefix website run build",
-    "docs:shots": "playwright test -c playwright.guides.config.ts",
+    "docs:shots": "playwright test -c playwright.guides.config.ts --project=shots",
+    "docs:build-app": "node scripts/guide-build.mjs",
+    "docs:clips": "playwright test -c playwright.guides.config.ts --project=clips",
     "docs:reference": "node scripts/docs-reference.mjs",
     "docs:refresh": "node scripts/docs-refresh.mjs",
     "docs:deploy": "node scripts/docs-deploy.mjs"

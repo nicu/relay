@@ -15,7 +15,7 @@
   box-shadow: var(--raised);
   color: var(--text);
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--line-base);
   overflow-wrap: anywhere;
 }
 
@@ -28,6 +28,7 @@
   box-shadow: none;
   color: var(--sel-ink);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: 500;
 }
 
@@ -44,6 +45,7 @@
   gap: var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .mark {
@@ -61,6 +63,7 @@
   margin-right: var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .action {
@@ -75,6 +78,7 @@
   color: var(--faint);
   font: inherit;
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .action:hover {

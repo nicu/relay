@@ -1,0 +1,163 @@
+---
+title: 'Tutorial: an Inbox that only holds what matters'
+description: 'Follow Sam, on call, through a morning in Inbox: read, done, snooze, act on several at once, then tune the rules that decide what shows.'
+sidebar_label: 'Tutorial: Inbox and rules'
+---
+
+**Sam** is on call this week. Jira sends a notice for almost every change, and Sam can't read them all, but can't miss the one that matters either.
+
+Relay's **Inbox** solves that. It lists only the Jira changes that one of your **rules** says need you; everything else is kept out of the way, never deleted.
+
+A rule is a simple check Relay runs on each change from Jira, like "someone mentioned me" or "an issue was assigned to me". You can switch rules on and off, change them, or write your own.
+
+## Setup
+
+There's nothing to set up. Relay comes with rules for the usual cases: mentions, assignments, reviews you're asked for, work gone quiet, and a day not fully logged.
+
+You can change any of them later. To choose what sends you a desktop notification, open **Settings › Notifications**. [More](inbox-and-rules.mdx#notifications)
+
+## Everyday
+
+### 1. Work through your Inbox
+
+Open Inbox from the sidebar, or press ⌘1 from anywhere. Click an item to read the issue in a panel beside the list, then mark it done when you've dealt with it.
+
+<Clip
+  name="inbox/work-through"
+  alt="From My work, Inbox opens from the sidebar with six items. NW-118, where Priya mentioned you, opens in a panel beside the list. Marking it done with E leaves five; ⌘Z brings it back."
+  caption="Inbox holds only what your rules sent. Open an item beside the list, press E to mark it done, and ⌘Z to undo."
+/>
+
+Every item says why it's there. It opens at the comment or change that put it in your Inbox, so you don't have to dig through the thread.
+
+<Clip
+  name="inbox/opens-at-cause"
+  alt="NW-118 opened from Inbox: a note says Here because: Mentioned you, and Priya's comment mentioning you sits right below."
+  caption="Each item opens at its reason: the rule that sent it, and the comment or change itself."
+/>
+
+### 2. Snooze what can wait
+
+Snoozing hides an item until a time you pick, then puts it back in Inbox by itself. Use it for things that matter, just not today.
+
+<Clip
+  name="inbox/snooze"
+  alt="NW-112 snoozed until tomorrow with the Snooze button and leaves Inbox. The View menu's Show snoozed lists it, and Bring back returns it to Inbox."
+  caption="Snooze (H) until later, tomorrow, Monday, or until someone comments. View › Show snoozed lets you bring one back early."
+/>
+
+### 3. Clear several at once
+
+Some items need nothing from you. Tick their boxes and act on all of them in one go.
+
+<Clip
+  name="inbox/bulk"
+  alt="NW-215 and NW-209 ticked; the bar that appears marks both done and four items are left. One ⌘Z brings both back."
+  caption="Tick rows (or press X, ⇧-click for a range), and the bar acts on all of them. One ⌘Z undoes the lot."
+/>
+
+### 4. Hide a kind of change you never need
+
+If a kind of change keeps showing up and never matters, Relay can write the rule that hides it for you.
+
+<Clip
+  name="inbox/hide-like-this"
+  alt="Right-click NW-112, where Priya commented, and choose Hide changes like this. A rule named Hide comments by Priya Nair is filled in, and Create rule saves it."
+  caption="Right-click an item › Hide changes like this… drafts a rule from that very change. One click, and that kind of noise stays out."
+/>
+
+### 5. Turn a rule off, and see Inbox change now
+
+Rules live on the **Rules** page, opened from the button at the top of Inbox. Switching one off stops it for new changes; Relay then offers to apply it to what's already in Inbox.
+
+<Clip
+  name="rules/turn-off"
+  alt="Rules opened from Inbox's header. The Mentioned me rule is switched off, Relay says what that would take out of Inbox, and Apply does it. Back in Inbox, Priya's mention on NW-118 is gone."
+  caption="A rule's switch (Space) applies to new changes. Apply also takes out what's already in Inbox. Hidden, not deleted."
+/>
+
+### 6. Write your own rule
+
+A rule reads like a sentence: when something happens, on which issues, then what to do. It runs on your computer and decides the same way every time.
+
+<Clip
+  name="rules/new"
+  alt="On the Rules page, New rule starts a blank one. It's named Comments on my work, set to match a comment, and saved into the list beside the built-in rules."
+  caption="New rule (⌘N) starts a blank rule. It stays a draft until you save it (⌘S)."
+/>
+
+### 7. Rules that change Jira ask first
+
+A rule can also move an issue, comment or set a field for you. It never does that on its own: it asks, and waits for your answer.
+
+<Clip
+  name="rules/ask"
+  alt="A rule asks to move NW-220 to Done. The request names the rule that asked; Approve makes the move and sends it to Jira."
+  caption="Approve lets the change through, Dismiss drops it. Either one can be undone."
+/>
+
+### 8. Go through Inbox issue by issue
+
+When one issue collects several changes, group the list by issue. Everything that happened on it then sits under one header.
+
+<Clip
+  name="inbox/group-by-issue"
+  alt="Inbox's View menu › Grouping › Issue: each issue gets a header, with its changes listed underneath."
+  caption="View › Grouping: Type, Epic, Issue or None. By issue, each issue shows once with everything on it."
+/>
+
+### 9. Choose what notifies you
+
+You decide which Inbox items ping you, and when Relay stays quiet.
+
+<Clip
+  name="inbox/notifications"
+  alt="The unread count beside Inbox in the sidebar, then Settings › Notifications: Notify for, Quiet hours and Morning digest; and General › Dock badge."
+  caption="Pick what sends a notification, hold them during quiet hours, or get one morning digest. The Dock badge counts unread, all of Inbox, or nothing."
+/>
+
+### 10. Get told when one issue moves
+
+Waiting on someone else's work? Ask Relay to tell you the moment a single issue reaches a status.
+
+<Clip
+  name="rules/notify-me"
+  alt="On My work, right-click NW-118 and choose Notify me when…. A rule for just that issue opens; picking In Review updates its name, and Create rule saves it."
+  caption="Notify me when… on any issue's menu makes a rule for just that issue."
+/>
+
+## Little-known
+
+- **Re-check Inbox** runs every rule again over the last 30 days. Right-click Inbox in the sidebar, or find it with ⌘K.
+
+<Clip
+  name="rules/recheck"
+  alt="The Mentioned me rule is off, but an older mention on NW-118 stayed. Re-check Inbox, from the sidebar's Inbox menu, says what would move, and Apply takes NW-118 out."
+  caption="Switched a rule off without applying it? Re-check Inbox applies it later, and ⌘Z undoes it."
+/>
+
+- **Drag rules** to reorder them. They run from top to bottom.
+- A rule's **heads-up** note warns you when it never matches, repeats another rule, or a rule above stops it first.
+
+<Clip
+  name="rules/heads-up"
+  alt="The Mentioned me rule duplicated with ⌘D; the copy's heads-up note says another rule already does exactly this."
+  caption="⌘D duplicates a rule. The copy's heads-up says another rule already does this, until you change it."
+/>
+
+- **Mark unread from here:** right-click any change in an issue's Activity tab to make its Inbox item unread again from that point.
+
+<Clip
+  name="inbox/mark-unread-from"
+  alt="NW-118, already read. On its Activity tab, right-click a change and choose Mark unread from here; its Inbox item is unread again."
+  caption="Right-click a change › Mark unread from here, to come back to it later."
+/>
+
+- **Import and export** rules. Before an import, Relay shows what each rule adds or replaces.
+- Hidden isn't deleted. Every change stays in the issue's activity.
+
+## Edge cases
+
+- **Built-in rules** can't be deleted, only reset to how they came.
+- **Offline:** rules still run on your computer. An approved change waits until you're back online, then goes to Jira.
+- **No AI model needed.** Rules are plain checks and decide the same way every time.

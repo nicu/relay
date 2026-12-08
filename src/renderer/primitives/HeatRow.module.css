@@ -30,7 +30,7 @@
 
 button.dot:hover {
   outline: var(--hairline) solid var(--muted);
-  outline-offset: 1.5px;
+  outline-offset: var(--hairline);
 }
 
 .selected,
@@ -38,8 +38,8 @@ button.selected:hover {
   /* Over the next row, which would cover the ring's lower half. */
   position: relative;
   z-index: var(--z-sticky);
-  outline: 1.5px solid var(--text);
-  outline-offset: 1.5px;
+  outline: var(--stroke) solid var(--text);
+  outline-offset: var(--hairline);
 }
 
 /* The busiest: a ring inside, as a densest bin is outlined. */
@@ -113,6 +113,7 @@ button.selected:hover {
 .axis {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   color: var(--faint);
 }
 

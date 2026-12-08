@@ -10,6 +10,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .iconOnly {

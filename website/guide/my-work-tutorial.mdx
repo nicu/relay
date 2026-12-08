@@ -1,0 +1,164 @@
+---
+title: 'Tutorial: My work, Triage and Standup'
+description: 'Follow Theo, a tech lead, through his lists in Relay: My work as a list, board and timeline, filters, changing many issues at once, Triage, Standup, the handover and draft issues.'
+sidebar_label: 'Tutorial: My work and lists'
+---
+
+**Theo** has ten Jira issues on his plate, teammates waiting on some of them, and a standup at 9:30. He needs to know what to do first.
+
+This page follows his morning. Each short video shows one thing he needs and how Relay gets him there.
+
+## Setup
+
+There's nothing to set up. **My work** (⌘2) is the list of every Jira issue assigned to you, kept on your computer so it opens instantly, even offline.
+
+- **Days off**, in **Settings › Schedule**, are the days the handover and Standup skip.
+- Every list in Relay works the same way as My work: Inbox, an epic, a project or a release.
+
+## Everyday
+
+### 1. Decide what to do first
+
+My work puts the issues someone is waiting on at the top, in a group called **Others wait on you**. Start there.
+
+You can see the same issues as a list, a board (⌥⌘B) or a timeline (⌥⌘T). Whichever you pick, who's waiting on you comes first.
+
+<Clip
+  name="my-work/views"
+  alt="My work: the Others wait on you group comes first; ⌥⌘B shows the same issues as a board with the groups as columns, ⌥⌘T as a timeline, ⌥⌘L the list again."
+  caption="Who's waiting on you comes first, as a list, a board (⌥⌘B) or a timeline (⌥⌘T)."
+/>
+
+### 2. Arrange the list your way
+
+Click **View**, at the top of the list, to change how issues are grouped and ordered, and which columns a board shows. Press ⇧⌘O to reverse the order.
+
+Relay remembers your choice, even after a restart.
+
+<Clip
+  name="my-work/view-options"
+  alt="View, Grouping, Status regroups My work by status, with To Do on top; ⇧⌘O reverses the order."
+  caption="Click View to group and order the list your way. Your last choice sticks."
+/>
+
+### 3. Show only what matters right now
+
+Click **Filter** (⇧⌘F) to narrow the list by status, priority, type, dates and more. The bar above the list shows your filters and how many issues still show.
+
+Click **Clear** to see everything again.
+
+<Clip
+  name="my-work/filters"
+  alt="Filter, Priority, High leaves only the high-priority issues; the bar shows the filter and counts how many still show."
+  caption="Filter (⇧⌘F) to see only some issues. Clear brings back the rest."
+/>
+
+### 4. Move an issue on the board
+
+When your issues are grouped by status, the board has a column for each Jira status. Drag a card to another column to move the issue there.
+
+Columns it can't move to fade out while you drag. Press ⌘Z if you change your mind.
+
+<Clip
+  name="my-work/board-drag"
+  alt="NW-118's pull request is ready: its card is dragged from In Progress to In Review on My work's board."
+  caption="Drag a card to another column to change its status, or press ⇧→ and ⇧←."
+/>
+
+### 5. Change several issues at once
+
+Hold ⌘ and click to select several issues, or press X on each. Then press S, A or P to change the status, assignee or priority of all of them.
+
+It's one change, so one ⌘Z undoes it all.
+
+<Clip
+  name="my-work/bulk"
+  alt="NW-112, NW-118 and NW-121 selected with ⌘-click; P, High and Enter make all three High in one step."
+  caption="Select several issues with ⌘-click, then press S, A or P to change them all."
+/>
+
+### 6. Sort out new work with Triage
+
+**Triage** (⌘3) lists new issues nobody has picked up yet: no assignee and no epic. A sparkle on a row means Relay has a suggestion for it, with the reason.
+
+Click **Accept** to take the suggestion, or **Dismiss** to drop it.
+
+<Clip
+  name="my-work/triage"
+  alt="From My work, ⌘3 opens Triage; NW-310's sparkle suggests the Refunds v2 epic, where its linked issues are; Accept puts it there and takes it off Triage."
+  caption="Triage (⌘3) lists new work nobody has. Accept a suggestion to file an issue in one click."
+/>
+
+### 7. Get your standup written for you
+
+**Standup** is a view at the top of My work. Relay writes it from what it saw you do: what you did yesterday, what's next today and what's blocking you.
+
+Press ⇧⌘S to copy it from anywhere, ready to paste into the team chat.
+
+<Clip
+  name="my-work/standup"
+  alt="My work switched to its Standup view, written from what you did; ⇧⌘S copies it."
+  caption="Standup writes itself from your work. ⇧⌘S copies it, from anywhere in Relay."
+/>
+
+### 8. Hand over before a day off
+
+Before time off, check who's waiting on you. My work shows it in a notice at the top and in tags on the rows.
+
+Then run **Copy handover** from ⌘K, Relay's search for actions, for one message to your team.
+
+<Clip
+  name="my-work/handover"
+  alt="Away tomorrow: My work's notice says NW-204 blocks Tom's NW-212, and NW-112's tag says Sam waits for a review; ⌘K, then Copy handover."
+  caption="See who's waiting on you, then Copy handover (⌘K) for one message to your team."
+/>
+
+### 9. Write down a new issue as a draft
+
+Press ⌘N to start a new issue from anywhere. **Create** (⌘↵) sends it to Jira at once.
+
+Not ready to share it? **Save as draft** (⇧⌘↵) keeps it on your computer only, with a key like D-1.
+
+<Clip
+  name="draft-issues/new-issue"
+  alt="⌘N, a title, the Supplier portal epic and High priority, then Save as draft: the issue opens as D-1, on your computer only."
+  caption="Write an issue down the moment it comes up, and save it as a draft until it's ready."
+/>
+
+### 10. Publish a draft when it's ready
+
+Drafts wait at the top of My work. Open one and click **Publish** to send it to Jira, where it gets its real key.
+
+Comments and files you added to the draft follow it.
+
+<Clip
+  name="draft-issues/publish"
+  alt="Drafts at the top of My work; D-1 opened beside the list; Publish turns it into a Northwind issue with its real key."
+  caption="Publish sends a draft to Jira when it's ready, with its comments and files."
+/>
+
+## Little-known
+
+**Sticky group headers:** in a long list, each group's header stays at the top while its rows scroll under it. You always know which group you're in.
+
+<Clip
+  name="my-work/sticky-headers"
+  alt="The Northwind project's long list scrolled; the header of the group being read stays at the top."
+  caption="In a long list, the group's header stays in view as you scroll."
+/>
+
+- **A dot after a title** means someone else changed the issue since you last opened it.
+- **Triage keys:** ⌥Y accepts, ⇧⌥E takes the epic, ⇧⌥O the assignee, ⇧⌥D dismisses, ⇧⌥Y accepts everything on Triage.
+- **More ways to start:** press **C** on a list for a new issue. Press **G** then **M** to go to My work.
+- **Right-click a selection** to change all of it: assignee, status, labels, or discard several drafts.
+- **On the timeline:** ⌥⌘= and ⌥⌘- zoom, ⌥⌘0 fits everything, ⌥⌘N scrolls to today.
+- **Standup in Inbox:** a built-in rule puts your standup in Inbox each weekday.
+- **Drafts from elsewhere:** the Assistant and apps connected through MCP can make drafts too. Only you publish them.
+
+## Edge cases
+
+- **Off tomorrow?** On your last working day before time off, My work reminds you: **You're off tomorrow**.
+- **Dragging on the board** works when it's grouped by status. If Jira's workflow has no way there, Relay says why.
+- **Some issues can't take a change?** When you move several, Relay says how many can (2 of 3, say) and moves those.
+- **Jira refuses a draft?** It stays your draft, on its own page, with Jira's reason. Fix it and publish again.
+- **Offline?** A new issue waits in the outbox, Relay's queue of changes, as **New**. It takes its Jira key once you're back online.

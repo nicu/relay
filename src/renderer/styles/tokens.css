@@ -76,8 +76,8 @@
   /* Icons: a glyph's box. A row's and a chevron follow the font size. */
   --icon-xs: 8px;
   --icon-sm: 12px;
-  --icon-row: 13px;
-  --icon-disclosure: 11px;
+  --icon-row: 14px;
+  --icon-disclosure: 12px;
   --icon-md: 16px;
   --icon-hero: 40px;
 
@@ -93,6 +93,9 @@
    * Type. Base text size follows the preference fontSize (12 · 14, set as
    * data-font-size on <html>); these are the 12px values (the mockups are
    * drawn at 13), and the `data-font-size='14'` block restates them at 14.
+   * Drawn for 1x: whole-pixel sizes, and each size its own whole-pixel line
+   * (--line-*, even, so text and icons centre on the same pixel). A rule
+   * that sets a font size sets its line with it; never a ratio.
    */
   --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
@@ -106,16 +109,23 @@
   --text-display: 26px;
   --text-title: 20px;
   --text-subtitle: 14px;
-  --text-heading: 12.5px;
+  --text-heading: 12px;
   --text-base: 12px;
   --text-small: 11px;
   --text-micro: 10px;
-  --text-nano: 8.5px;
-  --leading: 1.45;
+  --text-nano: 9px;
+  --line-display: 34px;
+  --line-title: 28px;
+  --line-subtitle: 20px;
+  --line-heading: 18px;
+  --line-base: 18px;
+  --line-small: 16px;
+  --line-micro: 14px;
+  --line-nano: 12px;
   /* Reading text (a lead paragraph, an answer). */
-  --leading-loose: 1.55;
+  --line-base-loose: 20px;
   /* A title wrapped onto several lines (an issue's). */
-  --leading-tight: 1.25;
+  --line-title-tight: 24px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
@@ -126,7 +136,7 @@
   /* Lines: a hairline, a thin stroke (a ring, a chart's), a stroke (a bar, a
      drop line, an underline). */
   --hairline: 1px;
-  --stroke-thin: 1.5px;
+  --stroke-thin: 1px;
   --stroke: 2px;
 
   /* Opacity. */
@@ -213,7 +223,7 @@
   /* Smaller: a segment or tab that's on, a chip (`-only`: nothing where
      the others have no edge); a well a control sits in (a segmented
      group, a switch's track); a switch's knob. */
-  --raised-sm: 0 0 0 0.5px var(--wline);
+  --raised-sm: 0 0 0 1px var(--wline);
   --raised-sm-only: none;
   --well: none;
   --knob-shadow: none;
@@ -283,7 +293,7 @@
      advance at --text-small to fit the list's longest key
      (IssueRowPresenter's keyTrack). */
   --key-w: 68px;
-  --key-char-w: 6.5px;
+  --key-char-w: 7px;
   /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
   --row-tag-max-w: 160px;
   /* An issue row's title keeps this much in a narrow list: its chips give
@@ -304,7 +314,7 @@
   --avatar: 44px;
   --avatar-sm: var(--size-20);
   --text-avatar-sm: 9px;
-  --text-avatar-xs: 6.5px;
+  --text-avatar-xs: 7px;
   --app-icon: 64px;
   --spinner-ring: 3px;
   --strength-bar-w: 3px;
@@ -324,8 +334,8 @@
   --side-heading-h: var(--size-40);
   --side-heading-h-rail: var(--size-16);
   /* The sidebar's epic swatch and tree chevron: they follow the font size. */
-  --side-swatch: 9px;
-  --side-disclosure: 13px;
+  --side-swatch: 8px;
+  --side-disclosure: 12px;
   /* The right panel and its drag bounds; main keeps at least --main-min-w. */
   --inspector-w: 300px;
   --inspector-w-wide: 380px;
@@ -745,21 +755,31 @@
   --text-display: 30px;
   --text-title: 23px;
   --text-subtitle: 16px;
-  --text-heading: 14.5px;
+  --text-heading: 14px;
   --text-small: 13px;
   --text-micro: 12px;
-  --text-nano: 9.5px;
+  --text-nano: 10px;
+  --line-display: 38px;
+  --line-title: 30px;
+  --line-subtitle: 22px;
+  --line-heading: 20px;
+  --line-base: 20px;
+  --line-small: 18px;
+  --line-micro: 16px;
+  --line-nano: 14px;
+  --line-base-loose: 22px;
+  --line-title-tight: 28px;
   --row-h: 32px;
-  --icon-row: 15px;
-  --icon-disclosure: 13px;
+  --icon-row: 16px;
+  --icon-disclosure: 14px;
   --list-row-h: 41px;
   --group-header-h: 37px;
-  --key-char-w: 7.5px;
+  --key-char-w: 8px;
   --inbox-row-h: 58px;
   --text-avatar-sm: 10px;
-  --text-avatar-xs: 7.5px;
-  --side-swatch: 11px;
-  --side-disclosure: 15px;
+  --text-avatar-xs: 8px;
+  --side-swatch: 10px;
+  --side-disclosure: 14px;
   --entry-row-min-h: 47px;
 }
 
@@ -922,8 +942,8 @@
   /* Elevation: a card on the page (1), a bar or answer floating over it (2),
      a menu or popover (3), the palette, a sheet, a dialog (4); a scrim
      under a dialog, a stronger one under a sheet. */
-  --elev-1: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
-  --elev-2: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --elev-1: 0 0 0 1px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --elev-2: 0 0 0 1px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
   --elev-3:
     0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
   --elev-4:
@@ -948,7 +968,7 @@
   --row-chosen: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
-  --frag-line: inset 0 0 0 0.5px var(--wline);
+  --frag-line: inset 0 0 0 1px var(--wline);
   /* The chat's bubble: lighter than the panel. */
   --chat-bubble-bg: var(--widget-hi);
 }
@@ -1092,8 +1112,8 @@
       )
       max(0, c + 0.0013 * min(1, c / 0.0013)) h
   );
-  --elev-1: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --elev-2: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
+  --elev-1: 0 0 0 1px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --elev-2: 0 0 0 1px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
   --elev-3: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
   --elev-4:
     0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),

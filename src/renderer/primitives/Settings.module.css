@@ -9,6 +9,7 @@
 .h1 {
   margin: 0;
   font-size: var(--text-title);
+  line-height: var(--line-title);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }
@@ -17,6 +18,7 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .groupTitle {
@@ -24,12 +26,14 @@
   align-items: baseline;
   gap: var(--sp-8);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-strong);
 }
 
 .crumb {
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-regular);
 }
 
@@ -68,12 +72,13 @@
   align-items: center;
   gap: var(--sp-8);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .description {
   color: var(--muted);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
 }
 
 .mark {
@@ -94,6 +99,7 @@
   box-shadow: var(--edge);
   color: var(--muted);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   white-space: nowrap;
 }
 
@@ -143,6 +149,7 @@
   background: transparent;
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   text-align: left;
 }
 
@@ -277,6 +284,7 @@
 
 .identityName {
   font-size: var(--text-heading);
+  line-height: var(--line-heading);
   font-weight: var(--weight-medium);
 }
 
@@ -284,6 +292,7 @@
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -294,6 +303,7 @@
   gap: var(--sp-4);
   color: var(--ok);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 /* Empty search */
@@ -306,12 +316,13 @@
   padding: var(--settings-empty-pad) 0;
   color: var(--muted);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .note {
   color: var(--faint);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
 }
 
 .licenseText {
@@ -319,7 +330,7 @@
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;

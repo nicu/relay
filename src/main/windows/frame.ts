@@ -104,6 +104,11 @@ export function resolveWindowFrame(
     if (system) return { platform, captions: 'frame' };
     return { platform, captions: 'drawn', captionsSide: gnomeCaptionsSide() };
   }
+  // The host's own frame drawn by the page (the Guide's demo) keeps the
+  // host's glass, so its window settings and their shots are the real ones.
+  if (drawnOnHost && platform === host) {
+    return { platform, captions: 'drawn', glass: hostHasGlass() };
+  }
   return { platform, captions: 'drawn' };
 }
 

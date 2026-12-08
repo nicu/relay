@@ -22,6 +22,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-base);
+  line-height: var(--line-base);
   text-align: left;
 }
 
@@ -42,6 +43,7 @@
   margin-left: auto;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 

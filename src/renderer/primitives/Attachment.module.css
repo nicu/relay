@@ -57,6 +57,7 @@
 .name {
   overflow: hidden;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -64,6 +65,7 @@
 .meta {
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 /* Image: inside rich text, at its own size up to a height. */
@@ -106,6 +108,7 @@
   color: var(--faint);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   vertical-align: top;
   cursor: pointer;
 }
@@ -149,6 +152,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   vertical-align: middle;
   cursor: pointer;
 }

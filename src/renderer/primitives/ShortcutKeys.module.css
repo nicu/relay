@@ -41,6 +41,7 @@
   color: var(--text);
   font-family: var(--font-keys);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   letter-spacing: var(--tracking-keys);
 }
 
@@ -48,6 +49,7 @@
   padding: 0 var(--sp-4);
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .recording .placeholder {

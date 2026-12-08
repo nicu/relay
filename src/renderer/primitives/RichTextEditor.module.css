@@ -6,7 +6,7 @@
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  line-height: var(--leading);
+  line-height: var(--line-base);
 }
 
 .well {
@@ -57,12 +57,14 @@
 .content :global(h6) {
   margin: var(--sp-4) 0 0;
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-strong);
 }
 
 .content :global(h1),
 .content :global(h2) {
   font-size: var(--text-heading);
+  line-height: var(--line-heading);
 }
 
 .content :global(ul),
@@ -90,7 +92,7 @@
 
 .content :global(ul[data-type='taskList'] li > label) {
   flex: none;
-  margin-top: calc((1em * var(--leading) - var(--icon-sm)) / 2);
+  margin-top: calc((var(--line-base) - var(--icon-sm)) / 2);
 }
 
 .content :global(ul[data-type='taskList'] li > div) {
@@ -132,6 +134,7 @@
   box-shadow: 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   overflow-wrap: normal;
 }
 
@@ -141,6 +144,7 @@
   background: var(--inset);
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .content :global(pre code) {
@@ -169,6 +173,7 @@
   background: var(--widget);
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   user-select: none;
 }
 

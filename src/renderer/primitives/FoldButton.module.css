@@ -9,6 +9,7 @@
   background: transparent;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-align: left;
 }
 

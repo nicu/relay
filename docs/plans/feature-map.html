@@ -1,0 +1,2896 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relay feature map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #f6f6f8;
+        --card: #fff;
+        --ink: #1b1b22;
+        --mute: #6b6b78;
+        --line: #e3e3ea;
+        --accent: #4f6bed;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16161b;
+          --card: #202028;
+          --ink: #ececf2;
+          --mute: #9a9aa8;
+          --line: #2e2e38;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 -apple-system,
+          system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        padding: 14px 20px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .stats {
+        color: var(--mute);
+      }
+      .stats b {
+        color: var(--ink);
+      }
+      input[type='search'] {
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--ink);
+        min-width: 240px;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 4px 10px 4px 4px;
+        cursor: pointer;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      button.on {
+        outline: 2px solid var(--c, var(--accent));
+      }
+      button.plain {
+        padding: 4px 10px;
+      }
+      i {
+        font-style: normal;
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--c);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .heads,
+      .row {
+        display: grid;
+        grid-template-columns: 170px repeat(4, 1fr);
+        gap: 10px;
+        padding: 0 20px;
+      }
+      .heads {
+        position: sticky;
+        top: 62px;
+        z-index: 1;
+        background: var(--bg);
+        padding-top: 12px;
+        padding-bottom: 8px;
+      }
+      .heads div {
+        font-weight: 700;
+      }
+      .heads small {
+        display: block;
+        font-weight: 400;
+        color: var(--mute);
+      }
+      .row {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+      .row h2 {
+        font-size: 14px;
+        margin: 0;
+      }
+      .row h2 small {
+        display: block;
+        color: var(--mute);
+        font-weight: 400;
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 4px solid #c9c9d4;
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .card.shot {
+        border-left-color: #e0a63a;
+      }
+      .card.scripted {
+        border-left-color: #8fd3ad;
+        border-left-style: dashed;
+      }
+      .card.clip {
+        border-left-color: #3aa76d;
+      }
+      .card.jira {
+        box-shadow: inset 0 0 0 1px rgb(79 107 237 / 0.35);
+      }
+      .card p {
+        margin: 4px 0 6px;
+        color: var(--mute);
+        font-size: 12.5px;
+      }
+      .card footer {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        font-size: 11px;
+        color: var(--mute);
+      }
+      .card footer .m {
+        margin-left: auto;
+      }
+      .card .vs {
+        background: rgb(79 107 237 / 0.14);
+        color: var(--accent);
+        border-radius: 4px;
+        padding: 0 5px;
+      }
+      kbd {
+        font:
+          11px ui-monospace,
+          monospace;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0 4px;
+        color: var(--mute);
+      }
+      .hidden {
+        display: none !important;
+      }
+      .journeys {
+        padding: 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 12px;
+      }
+      .journey {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--c);
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+      .journey h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .journey i {
+        background: var(--c);
+      }
+      .journey ol {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--mute);
+      }
+      .journey li {
+        margin: 2px 0;
+      }
+      h2.part {
+        padding: 20px 20px 0;
+        margin: 0;
+        font-size: 16px;
+      }
+      .legend {
+        display: flex;
+        gap: 12px;
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .legend span::before {
+        content: '';
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        margin-right: 4px;
+        vertical-align: -1px;
+        background: var(--k);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Relay feature map</h1>
+      <span class="stats"
+        ><b>148</b> features · <b>5</b> with a clip · <b>121</b> clip scripted ·
+        <b>4</b> with a screenshot · <b>18</b> to record · <b>87</b> not in
+        Jira</span
+      >
+      <input type="search" id="q" placeholder="Filter features…" />
+      <button data-persona="dana" style="--c: #3aa76d">
+        <i>D</i>Dana, freelancer</button
+      ><button data-persona="sam" style="--c: #e05d5d">
+        <i>S</i>Sam, on call</button
+      ><button data-persona="alex" style="--c: #4f6bed">
+        <i>A</i>Alex, keyboard</button
+      ><button data-persona="priya" style="--c: #c07a1e">
+        <i>P</i>Priya, product</button
+      ><button data-persona="theo" style="--c: #8a5cd6">
+        <i>T</i>Theo, tech lead
+      </button>
+      <button class="plain" id="todo">Only to record</button>
+      <button class="plain" id="jira">Only not in Jira</button>
+      <span class="legend"
+        ><span style="--k: #3aa76d">clip</span
+        ><span style="--k: #e0a63a">shot</span
+        ><span style="--k: #c9c9d4">nothing yet</span></span
+      >
+    </header>
+    <h2 class="part">Journeys: how each persona will show it</h2>
+    <div class="journeys">
+      <div class="journey" style="--c: #3aa76d">
+        <h3><i>D</i>Dana, freelancer · A month, invoiced</h3>
+        <ol>
+          <li>Worklogs on a calendar, not a list</li>
+          <li>Link a repository</li>
+          <li>Create drafts (⌥⌘G)</li>
+          <li>Why a draft is there (Space › Signals)</li>
+          <li>Drag and resize drafts</li>
+          <li>Accept all, ⌘Z</li>
+          <li>Log time by hand, timers</li>
+          <li>Days off and a calendar feed</li>
+          <li>Over the day: Log overtime</li>
+          <li>Invoice and work report PDFs</li>
+        </ol>
+      </div>
+      <div class="journey" style="--c: #e05d5d">
+        <h3><i>S</i>Sam, on call · An Inbox that holds only what matters</h3>
+        <ol>
+          <li>Inbox: why each item is there</li>
+          <li>U, E, ⌥N, ⌘Z</li>
+          <li>Snooze and bring back</li>
+          <li>Several at once</li>
+          <li>Hide changes like this</li>
+          <li>Turn a rule off, Apply to these</li>
+          <li>Write a rule</li>
+          <li>A rule that asks before changing Jira</li>
+          <li>Notifications, quiet hours</li>
+          <li>Offline: the outbox, refused changes</li>
+        </ol>
+      </div>
+      <div class="journey" style="--c: #4f6bed">
+        <h3><i>A</i>Alex, keyboard · Never touch the mouse</h3>
+        <ol>
+          <li>⌘P go to issue, a bare number</li>
+          <li>⌘K and &gt; for commands</li>
+          <li>Type in any menu</li>
+          <li>Search pills and operators</li>
+          <li>by:&quot;Ana&quot; comments, from:, mentions:</li>
+          <li>Search from anywhere (⌥Space)</li>
+          <li>Tabs: pin, reorder, close others, ⇧⌘T</li>
+          <li>Hover previews, ⌘F</li>
+          <li>Rebind shortcuts</li>
+          <li>MCP: Claude reads your Jira</li>
+        </ol>
+      </div>
+      <div class="journey" style="--c: #c07a1e">
+        <h3><i>P</i>Priya, product · Is the release going to make it?</h3>
+        <ol>
+          <li>Epic page: progress and burn-up</li>
+          <li>Pace band and target</li>
+          <li>Epic timeline (Gantt), zoom</li>
+          <li>Project Roadmap: at-risk epics</li>
+          <li>Burn-up status line</li>
+          <li>Releases: board, timeline, calendar</li>
+          <li>Release page by readiness</li>
+          <li>Move to next release, notes</li>
+          <li>Bulk updates, one undo</li>
+          <li>Triage suggestions, draft issues</li>
+        </ol>
+      </div>
+      <div class="journey" style="--c: #8a5cd6">
+        <h3><i>T</i>Theo, tech lead · From branch to review</h3>
+        <ol>
+          <li>Development on the issue</li>
+          <li>A new branch offers Start work (playbook)</li>
+          <li>Standup writes itself</li>
+          <li>Ask about an issue (⌘J), its code</li>
+          <li>Skills: Testing instructions</li>
+          <li>Post a draft as a comment</li>
+          <li>Open in Claude Code / Codex</li>
+          <li>Handover before a day off</li>
+          <li>Activity heatmap</li>
+          <li>Chrome captures attached to an issue</li>
+        </ol>
+      </div>
+    </div>
+    <h2 class="part">Every feature, from basic to hidden gems</h2>
+    <div class="heads">
+      <div></div>
+      <div>Basic<small>What everyone uses on day one</small></div>
+      <div>Everyday<small>The common flows</small></div>
+      <div>Power<small>Advanced flows and setups</small></div>
+      <div>Hidden gems<small>Little-known, and what Jira can’t do</small></div>
+    </div>
+    <section class="row">
+      <h2>Getting started<small>5</small></h2>
+      <div class="cell">
+        <div
+          class="card shot"
+          data-text="connect to jira sign in with the browser (oauth) or an api token; first sync fills relay "
+          data-personas="dana sam alex priya theo"
+          data-media="shot"
+        >
+          <b>Connect to Jira</b>
+          <p>
+            Sign in with the browser (OAuth) or an API token; first sync fills
+            Relay
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">▣ shot</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="the window sidebar, tabs, page, and a side panel that shows one thing at a time "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>The window</b>
+          <p>
+            Sidebar, tabs, page, and a side panel that shows one thing at a time
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="undo anything every change is one named undo step: a move, a bulk edit, a playbook run, a closed tab ⌘z ⇧⌘z"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Undo anything</b> <kbd>⌘Z ⇧⌘Z</kbd>
+          <p>
+            Every change is one named undo step: a move, a bulk edit, a playbook
+            run, a closed tab
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="several jira accounts account switcher in the sidebar header; each account keeps its own data, assistant and calendar feed "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Several Jira accounts</b>
+          <p>
+            Account switcher in the sidebar header; each account keeps its own
+            data, Assistant and calendar feed
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card none jira"
+          data-text="where you left off restart reopens your tabs, pages, selection and window size and position "
+          data-personas="alex"
+          data-media="none"
+        >
+          <b>Where you left off</b>
+          <p>
+            Restart reopens your tabs, pages, selection and window size and
+            position
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Time tracking &amp; Timesheet<small>20</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="worklogs on a real calendar your time drawn on a day, week or month calendar, with a now line and daily totals ⌥⌘e ⌥⌘w ⌥⌘m"
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Worklogs on a real calendar</b> <kbd>⌥⌘E ⌥⌘W ⌥⌘M</kbd>
+          <p>
+            Your time drawn on a day, week or month calendar, with a now line
+            and daily totals
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="log time by hand log, edit or delete a worklog, offline, each undoable ⇧⌘l"
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Log time by hand</b> <kbd>⇧⌘L</kbd>
+          <p>Log, edit or delete a worklog, offline, each undoable</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="drag worklogs move a block to another time or day, drag its edge to log longer, drag a month chip to another day drag"
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Drag worklogs</b> <kbd>drag</kbd>
+          <p>
+            Move a block to another time or day, drag its edge to log longer,
+            drag a month chip to another day
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card clip jira"
+          data-text="create drafts drafts fill each workday from your commits, comments and status moves ⌥⌘g"
+          data-personas="dana"
+          data-media="clip"
+        >
+          <b>Create drafts</b> <kbd>⌥⌘G</kbd>
+          <p>
+            Drafts fill each workday from your commits, comments and status
+            moves
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">▶ clip</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card clip jira"
+          data-text='why a draft is there "drafted because: 1 commit, 1 comment", then signals with every piece of evidence space'
+          data-personas="dana"
+          data-media="clip"
+        >
+          <b>Why a draft is there</b> <kbd>Space</kbd>
+          <p>
+            &quot;Drafted because: 1 commit, 1 comment&quot;, then Signals with
+            every piece of evidence
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">▶ clip</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card clip jira"
+          data-text="adjust drafts move or resize a draft; it's pinned so creating drafts again keeps it drag"
+          data-personas="dana"
+          data-media="clip"
+        >
+          <b>Adjust drafts</b> <kbd>drag</kbd>
+          <p>
+            Move or resize a draft; it's pinned so creating drafts again keeps
+            it
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">▶ clip</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card clip jira"
+          data-text="accept drafts accept one, a day, or everything in view; ⌘z takes it all back ⌥a ⌥⇧a"
+          data-personas="dana"
+          data-media="clip"
+        >
+          <b>Accept drafts</b> <kbd>⌥A ⌥⇧A</kbd>
+          <p>Accept one, a day, or everything in view; ⌘Z takes it all back</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">▶ clip</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="timesheet panel month and week totals, a bar by epic against hours owed, drafts hatched ⌘i"
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Timesheet panel</b> <kbd>⌘I</kbd>
+          <p>
+            Month and week totals, a bar by epic against hours owed, drafts
+            hatched
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card clip jira"
+          data-text="invoice export › make invoice: a pdf of the month from five templates or your own "
+          data-personas="dana"
+          data-media="clip"
+        >
+          <b>Invoice</b>
+          <p>
+            Export › Make invoice: a PDF of the month from five templates or
+            your own
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">▶ clip</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="work report the month's time per issue as a pdf table, in relay's viewer "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Work report</b>
+          <p>The month's time per issue as a PDF table, in Relay's viewer</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="auto-fit drafts shorten a draft and the day's other drafts share out the time "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Auto-fit drafts</b>
+          <p>Shorten a draft and the day's other drafts share out the time</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="timers several timers side by side in the sidebar; drawn on the calendar; idle and sleep marked start/stop"
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Timers</b> <kbd>start/stop</kbd>
+          <p>
+            Several timers side by side in the sidebar; drawn on the calendar;
+            idle and sleep marked
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="days off mark a day off from its header; a private calendar feed (ical) adds your out-of-office days "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Days off</b>
+          <p>
+            Mark a day off from its header; a private calendar feed (iCal) adds
+            your out-of-office days
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="working hours and steps working days, hours, break, worklog step (15 min) in settings › schedule and timesheet "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Working hours and steps</b>
+          <p>
+            Working days, hours, break, worklog step (15 min) in Settings ›
+            Schedule and Timesheet
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="link your repositories your commits become the strongest draft evidence; relay only reads, never pushes "
+          data-personas="dana theo"
+          data-media="scripted"
+        >
+          <b>Link your repositories</b>
+          <p>
+            Your commits become the strongest draft evidence; Relay only reads,
+            never pushes
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="log overtime accepting past a day's hours stops and offers log overtime "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Log overtime</b>
+          <p>Accepting past a day's hours stops and offers Log overtime</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="stack worklogs view option packs each day's worklogs from 09:00, ignoring start times "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Stack worklogs</b>
+          <p>
+            View option packs each day's worklogs from 09:00, ignoring start
+            times
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="only my worklogs an issue's worklogs tab shows yours by default ⌥⌘y"
+          data-personas="dana"
+          data-media="none"
+        >
+          <b>Only my worklogs</b> <kbd>⌥⌘Y</kbd>
+          <p>An issue's Worklogs tab shows yours by default</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="never draft time for… exclude projects or issues, ignore fields like rank or sprint "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Never draft time for…</b>
+          <p>Exclude projects or issues, ignore fields like Rank or Sprint</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="carried-over days a workday with no signals carries the latest earlier open issues, and says so "
+          data-personas="dana"
+          data-media="none"
+        >
+          <b>Carried-over days</b>
+          <p>
+            A workday with no signals carries the latest earlier open issues,
+            and says so
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Calendars, timelines &amp; charts<small>11</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="epic burn-up done filled, scope line, red target, a pace band between slowest and fastest weeks, hover readouts "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Epic burn-up</b>
+          <p>
+            Done filled, scope line, red target, a pace band between slowest and
+            fastest weeks, hover readouts
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="epic timeline (gantt) bars from start or sprint to due or resolution, by week, under the burn-up ⌥⌘t"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Epic timeline (Gantt)</b> <kbd>⌥⌘T</kbd>
+          <p>
+            Bars from start or sprint to due or resolution, by week, under the
+            burn-up
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="project roadmap the project's burn-up over a capsule per epic, start to target, red past the target "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Project Roadmap</b>
+          <p>
+            The project's burn-up over a capsule per epic, start to target, red
+            past the target
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="roadmap groups at risk, on track, no dates, not enough progress, not started, done; at-risk count in the header "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Roadmap groups</b>
+          <p>
+            At risk, On track, No dates, Not enough progress, Not started, Done;
+            at-risk count in the header
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="release timeline a row per epic holding the release's issues, folding out to issues "
+          data-personas="priya"
+          data-media="none"
+        >
+          <b>Release timeline</b>
+          <p>
+            A row per epic holding the release's issues, folding out to issues
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="releases timeline and calendar each release a bar to its day; or releases on a calendar, a click opens one "
+          data-personas="priya"
+          data-media="none"
+        >
+          <b>Releases timeline and calendar</b>
+          <p>
+            Each release a bar to its day; or releases on a calendar, a click
+            opens one
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="my work timeline how long each issue has been yours and in progress "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>My work timeline</b>
+          <p>How long each issue has been yours and in progress</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="burn-up status line view › burn-up line adds a line for issues that reached a status you pick "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Burn-up status line</b>
+          <p>
+            View › Burn-up line adds a line for issues that reached a status you
+            pick
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="honest pace a pace date only shows with enough recent done work, and says what it rests on "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Honest pace</b>
+          <p>
+            A pace date only shows with enough recent done work, and says what
+            it rests on
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="timeline zoom pinch or ⌘-scroll, fit, scroll to today ⌥⌘= ⌥⌘− ⌥⌘0 ⌥⌘n"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Timeline zoom</b> <kbd>⌥⌘= ⌥⌘− ⌥⌘0 ⌥⌘N</kbd>
+          <p>Pinch or ⌘-scroll, fit, scroll to today</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card shot jira"
+          data-text="activity heatmap 13 weeks of your jira and git activity as dots, the busiest day ringed "
+          data-personas="theo"
+          data-media="shot"
+        >
+          <b>Activity heatmap</b>
+          <p>
+            13 weeks of your Jira and git activity as dots, the busiest day
+            ringed
+          </p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">▣ shot</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Search &amp; finding<small>13</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="go to issue recent first, then your work; a bare number jumps (404 → pay-404) ⌘p"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Go to issue</b> <kbd>⌘P</kbd>
+          <p>
+            Recent first, then your work; a bare number jumps (404 → PAY-404)
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="local full-text search every stored issue, description and comment, offline, in milliseconds "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Local full-text search</b>
+          <p>
+            Every stored issue, description and comment, offline, in
+            milliseconds
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="search page kind chips with counts; ↵ opens here, ⌘↵ in a new tab ⇧⌘k"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Search page</b> <kbd>⇧⌘K</kbd>
+          <p>Kind chips with counts; ↵ opens here, ⌘↵ in a new tab</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="search pills narrow ⌘p to comments, description, summary, by, from, assignee, mentions, not done, in tabs, pinned "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Search pills</b>
+          <p>
+            Narrow ⌘P to Comments, Description, Summary, By, From, Assignee,
+            Mentions, Not done, In tabs, Pinned
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text='search operators comment:, from:, by:, mentions:, assignee:, field:"…", quoted phrases, -negation; complete as you type '
+          data-personas="alex priya"
+          data-media="scripted"
+        >
+          <b>Search operators</b>
+          <p>
+            comment:, from:, by:, mentions:, assignee:, field:&quot;…&quot;,
+            quoted phrases, -negation; complete as you type
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text='comments by a person finds what someone wrote; from: covers anything they did by:"ana pop"'
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Comments by a person</b> <kbd>by:&quot;Ana Pop&quot;</kbd>
+          <p>Finds what someone wrote; from: covers anything they did</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="found comment opens at the comment the issue opens scrolled to the comment, the words marked "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Found comment opens at the comment</b>
+          <p>The issue opens scrolled to the comment, the words marked</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="search jira for what isn't stored: jira's text search, results kept for offline "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Search Jira</b>
+          <p>
+            For what isn't stored: Jira's text search, results kept for offline
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card none jira"
+          data-text="search from anywhere a global shortcut opens go to issue over any app ⌥space"
+          data-personas="alex"
+          data-media="none"
+        >
+          <b>Search from anywhere</b> <kbd>⌥Space</kbd>
+          <p>A global shortcut opens Go to issue over any app</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="hover previews rest on an issue key anywhere: a card with title, chips, description, latest comment "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Hover previews</b>
+          <p>
+            Rest on an issue key anywhere: a card with title, chips,
+            description, latest comment
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="find in page finds text in the page and side panel, even comment rows off screen ⌘f ⌘g"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Find in page</b> <kbd>⌘F ⌘G</kbd>
+          <p>
+            Finds text in the page and side panel, even comment rows off screen
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="worked-on ranking among similar matches, issues you worked on come first "
+          data-personas="alex"
+          data-media="none"
+        >
+          <b>Worked-on ranking</b>
+          <p>Among similar matches, issues you worked on come first</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="mentioned:key issues whose text names a key "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>mentioned:KEY</b>
+          <p>Issues whose text names a key</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Menus &amp; palette<small>7</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="command palette every action with its shortcut; prefilled with the selection ⌘k"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Command palette</b> <kbd>⌘K</kbd>
+          <p>Every action with its shortcut; prefilled with the selection</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="type in any menu every menu filters as you type, across its submenus, showing the path "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Type in any menu</b>
+          <p>
+            Every menu filters as you type, across its submenus, showing the
+            path
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="right-click menus the same menu for an issue everywhere: rows, cards, tabs, calendar blocks "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Right-click menus</b>
+          <p>
+            The same menu for an issue everywhere: rows, cards, tabs, calendar
+            blocks
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="commands only a leading &gt; lists only commands, like vs code ⌘k &gt;"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Commands only</b> <kbd>⌘K &gt;</kbd>
+          <p>A leading &gt; lists only commands, like VS Code</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="checklist menus labels, fix versions, columns: space ticks and stays open, ↵ ticks and closes space"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Checklist menus</b> <kbd>Space</kbd>
+          <p>
+            Labels, fix versions, columns: Space ticks and stays open, ↵ ticks
+            and closes
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="quick actions pick your own actions for the issue menu "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Quick actions</b>
+          <p>Pick your own actions for the issue menu</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="rebind shortcuts settings › keyboard records new keys, searchable by name or keys "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Rebind shortcuts</b>
+          <p>
+            Settings › Keyboard records new keys, searchable by name or keys
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Inbox<small>9</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="inbox only what a rule sends there, each item saying why ⌘1"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Inbox</b> <kbd>⌘1</kbd>
+          <p>Only what a rule sends there, each item saying why</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="read, done, not mine keys on the item; ⌘z brings it back u e ⌥n"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Read, done, not mine</b> <kbd>U E ⌥N</kbd>
+          <p>Keys on the item; ⌘Z brings it back</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="snooze later today, tomorrow, monday, next sprint, or until a comment or status change h"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Snooze</b> <kbd>H</kbd>
+          <p>
+            Later today, tomorrow, Monday, next sprint, or until a comment or
+            status change
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="several at once a bar marks read, snoozes, dones; one undo x ⇧-click"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Several at once</b> <kbd>X ⇧-click</kbd>
+          <p>A bar marks read, snoozes, dones; one undo</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="opens at the cause an item opens at the comment or change that put it there, with a new divider "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Opens at the cause</b>
+          <p>
+            An item opens at the comment or change that put it there, with a New
+            divider
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="group by issue a header per issue, its events under it "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Group by issue</b>
+          <p>A header per issue, its events under it</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="notifications inbox items, rules only, or nothing; sound, quiet hours, morning digest "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Notifications</b>
+          <p>
+            Inbox items, rules only, or nothing; sound, quiet hours, morning
+            digest
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="mark unread from here on any event in the thread "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Mark unread from here</b>
+          <p>On any event in the thread</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="dock badge counts unread inbox items; a dot on the windows taskbar "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Dock badge</b>
+          <p>Counts unread Inbox items; a dot on the Windows taskbar</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Rules<small>11</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card shot jira"
+          data-text="rules page rules as sentences in run order, a switch each, filters for inbox, hide, act for me "
+          data-personas="sam"
+          data-media="shot"
+        >
+          <b>Rules page</b>
+          <p>
+            Rules as sentences in run order, a switch each, filters for Inbox,
+            Hide, Act for me
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">▣ shot</span><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="turn a rule off, apply now relay says what changes in inbox now: apply to these space"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Turn a rule off, apply now</b> <kbd>Space</kbd>
+          <p>Relay says what changes in Inbox now: Apply to these</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="write a rule when, if, then; a draft until save ⌘n ⌘s"
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Write a rule</b> <kbd>⌘N ⌘S</kbd>
+          <p>When, if, then; a draft until Save</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="hide changes like this right-click an item: a rule prefilled from that change "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Hide changes like this</b>
+          <p>Right-click an item: a rule prefilled from that change</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="rules that change jira move, comment, set a field, add to release; asks first in the review "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Rules that change Jira</b>
+          <p>
+            Move, comment, set a field, add to release; asks first in the review
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="notify me when… on any issue's menu: a rule for just that issue, ending when it's done "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Notify me when…</b>
+          <p>
+            On any issue's menu: a rule for just that issue, ending when it's
+            done
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="heads-up warns when a rule never matches, is covered by another, or is too noisy "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Heads-up</b>
+          <p>
+            Warns when a rule never matches, is covered by another, or is too
+            noisy
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="re-check inbox runs every rule again over the last 30 days "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Re-check Inbox</b>
+          <p>Runs every rule again over the last 30 days</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="import / export rules shows what each imported rule adds or replaces first "
+          data-personas="sam"
+          data-media="none"
+        >
+          <b>Import / export rules</b>
+          <p>Shows what each imported rule adds or replaces first</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="work gone quiet issues untouched for 60 working days reach inbox; projects pin them "
+          data-personas="sam"
+          data-media="none"
+        >
+          <b>Work gone quiet</b>
+          <p>
+            Issues untouched for 60 working days reach Inbox; projects pin them
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="ask about a rule a rule's chat: why didn't this fire? explain. suggest improvements. "
+          data-personas="sam"
+          data-media="none"
+        >
+          <b>Ask about a rule</b>
+          <p>
+            A rule's chat: Why didn't this fire? Explain. Suggest improvements.
+          </p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>The issue<small>15</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="peek and open one issue view at two sizes, the same header space, double-click"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Peek and open</b> <kbd>Space, double-click</kbd>
+          <p>One issue view at two sizes, the same header</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="change status, assignee, priority letter keys on any row or issue; only moves the workflow allows s a p i"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Change status, assignee, priority</b> <kbd>S A P I</kbd>
+          <p>Letter keys on any row or issue; only moves the workflow allows</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="comment mentions, images, files; reply under a comment; edit and delete yours ⌥r"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Comment</b> <kbd>⌥R</kbd>
+          <p>
+            Mentions, images, files; reply under a comment; edit and delete
+            yours
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="chips under the title status, assignee, priority, epic, sprint, link; more fields for the rest "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Chips under the title</b>
+          <p>
+            Status, assignee, priority, epic, sprint, Link; More fields for the
+            rest
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="development branches, pull requests with review state, commits, checks "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Development</b>
+          <p>Branches, pull requests with review state, commits, checks</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="link issues blocked by, any link; linked work grouped by relation ⌘l ⌥b"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Link issues</b> <kbd>⌘L ⌥B</kbd>
+          <p>Blocked by, any link; Linked work grouped by relation</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="attach files drop on the issue or a comment; kept for offline, undoable ⇧⌘u"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Attach files</b> <kbd>⇧⌘U</kbd>
+          <p>Drop on the issue or a comment; kept for offline, undoable</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card none jira"
+          data-text="status routes the status menu lists statuses several moves away; relay walks them in jira "
+          data-personas="dana sam alex priya theo"
+          data-media="none"
+        >
+          <b>Status routes</b>
+          <p>
+            The status menu lists statuses several moves away; Relay walks them
+            in Jira
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="move dialog when jira wants fields or log work for a move, one dialog asks "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Move dialog</b>
+          <p>When Jira wants fields or Log work for a move, one dialog asks</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="blocks banner a red blocks pill and a banner saying whom it blocks "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Blocks banner</b>
+          <p>A red Blocks pill and a banner saying whom it blocks</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="connections (backlinks) issues that mention this key, with excerpts; link moves one into linked work "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Connections (backlinks)</b>
+          <p>
+            Issues that mention this key, with excerpts; Link moves one into
+            Linked work
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="image viewer zoom to 8×, pan, previous/next, copy image; videos play here 0 1"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Image viewer</b> <kbd>0 1</kbd>
+          <p>Zoom to 8×, pan, previous/next, Copy Image; videos play here</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="word diff description changes in activity show struck and added words "
+          data-personas="dana sam alex priya theo"
+          data-media="none"
+        >
+          <b>Word diff</b>
+          <p>Description changes in Activity show struck and added words</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="record as decision on a comment: kept locally as a decision "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Record as decision</b>
+          <p>On a comment: kept locally as a decision</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="copy branch name in every issue menu "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Copy branch name</b>
+          <p>In every issue menu</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Lists, boards &amp; views<small>11</small></h2>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="my work your issues by what's next: others wait on you, in progress, up next, later ⌘2"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>My work</b> <kbd>⌘2</kbd>
+          <p>
+            Your issues by what's next: Others wait on you, In progress, Up
+            next, Later
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="list, board, timeline same issues, three ways, on every list ⌥⌘l ⌥⌘b ⌥⌘t"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>List, board, timeline</b> <kbd>⌥⌘L ⌥⌘B ⌥⌘T</kbd>
+          <p>Same issues, three ways, on every list</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="view options group, order, reverse (⇧⌘o), columns; last used sticks "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>View options</b>
+          <p>Group, order, reverse (⇧⌘O), columns; last used sticks</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="filters assignee, status, type, priority, dates, worked on, pull request… ⇧⌘f ⌥m"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Filters</b> <kbd>⇧⌘F ⌥M</kbd>
+          <p>
+            Assignee, status, type, priority, dates, Worked on, pull request…
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="board drag drag a card or a whole selection to another column; dead columns dim drag ⇧→"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Board drag</b> <kbd>drag ⇧→</kbd>
+          <p>
+            Drag a card or a whole selection to another column; dead columns dim
+          </p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="bulk updates change many issues in one step, one undo x then s a p"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Bulk updates</b> <kbd>X then S A P</kbd>
+          <p>Change many issues in one step, one undo</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="triage unassigned, epic-less issues with suggested epic and assignee, with evidence ⌘3"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Triage</b> <kbd>⌘3</kbd>
+          <p>
+            Unassigned, epic-less issues with suggested epic and assignee, with
+            evidence
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="standup yesterday, today, blockers written from your activity; copy as markdown ⇧⌘s"
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Standup</b> <kbd>⇧⌘S</kbd>
+          <p>
+            Yesterday, Today, Blockers written from your activity; copy as
+            Markdown
+          </p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="handover who waits on you, and copy handover before a day off "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Handover</b>
+          <p>Who waits on you, and Copy handover before a day off</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="sticky group headers stay put while rows scroll under them "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Sticky group headers</b>
+          <p>Stay put while rows scroll under them</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card none jira"
+          data-text="changed since you looked a dot on rows someone else changed since you opened them "
+          data-personas="dana sam alex priya theo"
+          data-media="none"
+        >
+          <b>Changed since you looked</b>
+          <p>A dot on rows someone else changed since you opened them</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Projects, epics &amp; releases<small>9</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="epic page progress, status, lead, target; list, board, timeline "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Epic page</b>
+          <p>Progress, status, lead, target; list, board, timeline</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="project page everything in the project, its figures, and its roadmap "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Project page</b>
+          <p>Everything in the project, its figures, and its Roadmap</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="releases shipped, current, next; list, board, timeline, calendar ⌘5"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Releases</b> <kbd>⌘5</kbd>
+          <p>Shipped, current, next; list, board, timeline, calendar</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="release page one release across projects, grouped by readiness "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Release page</b>
+          <p>One release across projects, grouped by readiness</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="release notes edit notes per issue, copy them ⌥⇧⌘l"
+          data-personas="priya"
+          data-media="none"
+        >
+          <b>Release notes</b> <kbd>⌥⇧⌘L</kbd>
+          <p>Edit notes per issue, copy them</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="move to next release what won't make it, moved in one step ⌥⌘v"
+          data-personas="priya"
+          data-media="none"
+        >
+          <b>Move to next release</b> <kbd>⌥⌘V</kbd>
+          <p>What won't make it, moved in one step</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="filter by person on an epic, choose people, always with unassigned ⌥⌘f"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Filter by person</b> <kbd>⌥⌘F</kbd>
+          <p>On an epic, choose people, always with Unassigned</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="pin and hide projects pin first in the sidebar; hidden projects leave triage "
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Pin and hide projects</b>
+          <p>Pin first in the sidebar; hidden projects leave Triage</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card none"
+          data-text="draft epics publish first a story published into a draft epic publishes the epic first "
+          data-personas="priya"
+          data-media="none"
+        >
+          <b>Draft epics publish first</b>
+          <p>A story published into a draft epic publishes the epic first</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">○ to record</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>New &amp; draft issues<small>2</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="new issue project, type, epic, assignee (automatic), priority, labels, release ⌘n"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>New issue</b> <kbd>⌘N</kbd>
+          <p>
+            Project, type, epic, assignee (Automatic), priority, labels, release
+          </p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="draft issues issues that live on your computer as d-1 until you publish ⇧⌘↵"
+          data-personas="priya"
+          data-media="scripted"
+        >
+          <b>Draft issues</b> <kbd>⇧⌘↵</kbd>
+          <p>Issues that live on your computer as D-1 until you publish</p>
+          <footer>
+            <i style="--c: #c07a1e" title="Priya, product">P</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </section>
+    <section class="row">
+      <h2>Tabs &amp; navigation<small>9</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="tabs any page in a tab, each with its own back and forward ⌘t ⌘w"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Tabs</b> <kbd>⌘T ⌘W</kbd>
+          <p>Any page in a tab, each with its own Back and Forward</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="back and forward per tab; swipe or mouse buttons too ⌘[ ⌘]"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Back and forward</b> <kbd>⌘[ ⌘]</kbd>
+          <p>Per tab; swipe or mouse buttons too</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="pin tabs pinned tabs go first, icon only ⌥⌘p"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Pin tabs</b> <kbd>⌥⌘P</kbd>
+          <p>Pinned tabs go first, icon only</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="reopen closed tabs more than once, where they were, with their history ⇧⌘t"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Reopen closed tabs</b> <kbd>⇧⌘T</kbd>
+          <p>More than once, where they were, with their history</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="drag to reorder drop a tab where you want it "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Drag to reorder</b>
+          <p>Drop a tab where you want it</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="close others / all from a tab's menu "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Close others / all</b>
+          <p>From a tab's menu</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="recently viewed every page you looked at ⇧⌘h"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Recently viewed</b> <kbd>⇧⌘H</kbd>
+          <p>Every page you looked at</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card none jira"
+          data-text="tabs survive restarts order, pins and the shown tab come back "
+          data-personas="alex"
+          data-media="none"
+        >
+          <b>Tabs survive restarts</b>
+          <p>Order, pins and the shown tab come back</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="sidebar keys linear-style: g i for inbox, / to search g then a letter"
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Sidebar keys</b> <kbd>G then a letter</kbd>
+          <p>Linear-style: G I for Inbox, / to search</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Assistant &amp; AI apps<small>7</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="ask about an issue answers from the issue, its comments and its code ⌘j"
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Ask about an issue</b> <kbd>⌘J</kbd>
+          <p>Answers from the issue, its comments and its code</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="drafts you post comments, release notes, summaries wait for post "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Drafts you post</b>
+          <p>Comments, release notes, summaries wait for Post</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="skills saved prompts: testing instructions, release notes, reproduce… /"
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Skills</b> <kbd>/</kbd>
+          <p>Saved prompts: Testing instructions, Release notes, Reproduce…</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="your model local, api key, or claude code / codex asking in the chat before changes "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Your model</b>
+          <p>
+            Local, API key, or Claude Code / Codex asking in the chat before
+            changes
+          </p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="open in another app claude code, claude, codex, chatgpt, prompt prefilled ⇧⌘j"
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Open in another app</b> <kbd>⇧⌘J</kbd>
+          <p>Claude Code, Claude, Codex, ChatGPT, prompt prefilled</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="chats as status-bar tabs a floating chat that follows you across pages "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Chats as status-bar tabs</b>
+          <p>A floating chat that follows you across pages</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="weekly summary a starter that writes your week "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Weekly summary</b>
+          <p>A starter that writes your week</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Playbooks<small>3</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="playbooks start work in one go: move, assign, start a timer "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Playbooks</b>
+          <p>Start work in one go: move, assign, start a timer</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="branch triggers a new branch offers start work; a merge offers ready for review "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Branch triggers</b>
+          <p>A new branch offers Start work; a merge offers Ready for review</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="rules run playbooks a rule's action can run a playbook, asking first "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Rules run playbooks</b>
+          <p>A rule's action can run a playbook, asking first</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>MCP, plugins &amp; browser<small>5</small></h2>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="mcp server claude code, claude desktop and other ai apps read and change jira through relay "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>MCP server</b>
+          <p>
+            Claude Code, Claude Desktop and other AI apps read and change Jira
+            through Relay
+          </p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="access levels off, read, read &amp; write per client; ask before changes "
+          data-personas="alex"
+          data-media="scripted"
+        >
+          <b>Access levels</b>
+          <p>Off, read, read &amp; write per client; Ask before changes</p>
+          <footer>
+            <i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="plugins turned on by you, held to what you grant: invoice, status walk "
+          data-personas="dana"
+          data-media="scripted"
+        >
+          <b>Plugins</b>
+          <p>Turned on by you, held to what you grant: Invoice, Status walk</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card none jira"
+          data-text="chrome extension screenshots, recordings and videos of a tab, saved as captures "
+          data-personas="theo"
+          data-media="none"
+        >
+          <b>Chrome extension</b>
+          <p>Screenshots, recordings and videos of a tab, saved as Captures</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">○ to record</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="captures screenshots, network recordings, videos; attach to an issue "
+          data-personas="theo"
+          data-media="scripted"
+        >
+          <b>Captures</b>
+          <p>Screenshots, network recordings, videos; attach to an issue</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Offline &amp; sync<small>5</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="works offline every change shows at once and waits in the outbox "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Works offline</b>
+          <p>Every change shows at once and waits in the outbox</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="outbox sending list from the sidebar footer: retry, discard, keep mine "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Outbox</b>
+          <p>Sending list from the sidebar footer: retry, discard, keep mine</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="refused changes jira's reason, in errors, retry or discard "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Refused changes</b>
+          <p>Jira's reason, in Errors, Retry or Discard</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted jira"
+          data-text="fetch everything everything the rules look at, kept for offline "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Fetch everything</b>
+          <p>Everything the rules look at, kept for offline</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted jira"
+          data-text="rate limits a pause jira asks for waits itself out, try now to push "
+          data-personas="sam"
+          data-media="scripted"
+        >
+          <b>Rate limits</b>
+          <p>A pause Jira asks for waits itself out, Try now to push</p>
+          <footer>
+            <i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><span class="m">◐ clip scripted</span
+            ><span class="vs">not in Jira</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Settings &amp; appearance<small>4</small></h2>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="settings in its own tab, with a search that jumps to the row ⌘,"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Settings</b> <kbd>⌘,</kbd>
+          <p>In its own tab, with a search that jumps to the row</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="themes light, dark, backgrounds per mode, contrast, custom colours "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Themes</b>
+          <p>Light, dark, backgrounds per mode, contrast, custom colours</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="glass window frame opacity with tinted glass over the desktop "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Glass window</b>
+          <p>Frame opacity with tinted glass over the desktop</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+        <div
+          class="card scripted"
+          data-text="font size and zoom 12 or 14 px; window zoom ⌘+ ⌘−"
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Font size and zoom</b> <kbd>⌘+ ⌘−</kbd>
+          <p>12 or 14 px; window zoom</p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <section class="row">
+      <h2>Diagnostics<small>2</small></h2>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div
+          class="card scripted"
+          data-text="errors  "
+          data-personas="dana sam alex priya theo"
+          data-media="scripted"
+        >
+          <b>Errors</b>
+          <p></p>
+          <footer>
+            <i style="--c: #3aa76d" title="Dana, freelancer">D</i
+            ><i style="--c: #e05d5d" title="Sam, on call">S</i
+            ><i style="--c: #4f6bed" title="Alex, keyboard">A</i
+            ><i style="--c: #c07a1e" title="Priya, product">P</i
+            ><i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">◐ clip scripted</span>
+          </footer>
+        </div>
+      </div>
+      <div class="cell">
+        <div
+          class="card shot"
+          data-text="activity page your signals, day by day, for checking drafts "
+          data-personas="theo"
+          data-media="shot"
+        >
+          <b>Activity page</b>
+          <p>Your signals, day by day, for checking drafts</p>
+          <footer>
+            <i style="--c: #8a5cd6" title="Theo, tech lead">T</i
+            ><span class="m">▣ shot</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <script>
+      const q = document.getElementById('q');
+      let who = null,
+        todo = false,
+        jira = false;
+      function apply() {
+        const text = q.value.trim().toLowerCase();
+        for (const card of document.querySelectorAll('.card')) {
+          const show =
+            (!text || card.dataset.text.includes(text)) &&
+            (!who || card.dataset.personas.split(' ').includes(who)) &&
+            (!todo || card.dataset.media === 'none') &&
+            (!jira || card.classList.contains('jira'));
+          card.classList.toggle('hidden', !show);
+        }
+        for (const row of document.querySelectorAll('.row'))
+          row.classList.toggle(
+            'hidden',
+            !row.querySelector('.card:not(.hidden)'),
+          );
+        for (const j of document.querySelectorAll('.journey'))
+          j.classList.toggle(
+            'hidden',
+            !!who &&
+              !j.textContent.includes(
+                document.querySelector('[data-persona="' + who + '"]')
+                  .textContent,
+              ),
+          );
+      }
+      q.addEventListener('input', apply);
+      for (const b of document.querySelectorAll('[data-persona]'))
+        b.addEventListener('click', () => {
+          who = who === b.dataset.persona ? null : b.dataset.persona;
+          for (const o of document.querySelectorAll('[data-persona]'))
+            o.classList.toggle('on', o.dataset.persona === who);
+          apply();
+        });
+      document.getElementById('todo').addEventListener('click', (e) => {
+        todo = !todo;
+        e.currentTarget.classList.toggle('on', todo);
+        apply();
+      });
+      document.getElementById('jira').addEventListener('click', (e) => {
+        jira = !jira;
+        e.currentTarget.classList.toggle('on', jira);
+        apply();
+      });
+    </script>
+  </body>
+</html>

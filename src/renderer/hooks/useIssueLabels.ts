@@ -16,7 +16,8 @@ import { useStatusActions } from './useStatusActions';
 /**
  * An issue's chips, shaped once (`issueLabelsView`) for every place that
  * draws them: the row under an issue's title (at both sizes), the
- * hover preview, an epic's page. Each opens its field's menu once the
+ * hover preview, an epic's page. A fix version's chip opens its release.
+ * Each opens its field's menu once the
  * details are in, by the rail's rule (`fieldChanges`: not a field the
  * issue's edit screen turns down); none before the issue is known.
  */
@@ -59,6 +60,8 @@ export function useIssueLabels(
       : undefined,
     epic: epic ? epicView(epic) : undefined,
     sprint: data?.sprint,
+    fixVersions: data?.fixVersions,
+    onFixVersion: (name) => void runCommand('releases.open', { name }),
     blockers,
     onBlockedBy:
       blockers[0] &&

@@ -25,7 +25,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  line-height: var(--leading);
+  line-height: var(--line-base);
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }

@@ -9,6 +9,7 @@
   color: var(--cap-ink, var(--muted));
   font-family: var(--font-keys);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-keys);
 }
@@ -28,5 +29,6 @@
   color: var(--cap-ink, var(--muted));
   font-family: var(--font-keys);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   letter-spacing: var(--tracking-keys);
 }

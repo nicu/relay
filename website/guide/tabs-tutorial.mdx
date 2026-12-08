@@ -1,0 +1,121 @@
+---
+title: 'Tutorial: tabs from the keyboard'
+description: 'Follow Alex, who keeps their hands on the keys: issues in tabs, Back and Forward per tab, pinned tabs, closing and bringing back, Recently viewed and the G keys.'
+sidebar_label: 'Tutorial: tabs'
+---
+
+Relay keeps pages open in **tabs**, like a web browser: an issue in one, your list of work in another, the Timesheet in a third. You switch between them without losing your place in any.
+
+**Alex** follows three things at once and rarely touches the mouse. Here's how tabs keep each one where they left it.
+
+## Setup
+
+There's nothing to set up. Every window starts with one tab, showing the page chosen under **Open to** in Settings › General.
+
+- **Open to: Where you left off** (the default) brings back the tab you were on after a restart.
+- [Keyboard shortcuts](reference/keyboard-shortcuts.md) lists every key used below.
+
+## Everyday
+
+### 1. Open an issue in a new tab
+
+You want to read an issue without leaving the list you're working through. Open it in a tab of its own, and the list waits in the first tab, exactly as it was.
+
+<Clip
+  name="tabs/open"
+  alt="Alex is in My work and wants to read NW-121. Holding ⌘ and clicking its key opens it in a second tab, while My work waits in the first. ⌘T adds an empty third tab, and ⇧⌘[ and ⇧⌘] step between the tabs."
+  caption="Hold ⌘ and click an issue's key (or middle-click it) to open it in a new tab. ⌘T opens an empty tab."
+/>
+
+### 2. Back and forward, per tab
+
+Each tab remembers the pages it has shown, like a browser's Back button. Going back in one tab never changes the others.
+
+<Clip
+  name="tabs/back-forward"
+  alt="From My work, Alex double-clicks NW-118 to open it in the same tab. ⌘[ goes back to My work and ⌘] forward to NW-118 again. The Back and Forward arrows at the top do the same."
+  caption="Press ⌘[ to go back and ⌘] to go forward, in the tab you're on only."
+/>
+
+### 3. Pin what you come back to
+
+A pinned tab moves to the front of the row and stays when you close the others. It's for the issue you'll keep returning to all day.
+
+<Clip
+  name="tabs/pin"
+  alt="NW-118 is due today. Alex shows its tab and presses ⌥⌘P to pin it: the tab moves to the front and shrinks to its icon. In Go to issue (⌘P), the Pinned filter lists NW-118 alone."
+  caption="Press ⌥⌘P to pin the tab you're on. Go to issue (⌘P) has a Pinned filter that lists only your pinned issues."
+/>
+
+### 4. Close the rest
+
+When tabs pile up, close everything except the one you need. Pinned tabs always stay.
+
+<Clip
+  name="tabs/close-others"
+  alt="Alex right-clicks the Timesheet tab, types “close” to find the closing options, and picks Close other tabs. The pinned release checklist, NW-220, stays. ⌘Z brings the closed tab back."
+  caption="Right-click a tab for Close, Close other tabs and Close all tabs. Pinned tabs stay, and ⌘Z undoes it."
+/>
+
+### 5. Closed one by mistake
+
+Closing a tab is never a risk. Relay remembers the tabs you closed, so you can bring them back one by one.
+
+<Clip
+  name="tabs/reopen"
+  alt="Tidying up, Alex presses ⌘W twice and closes one tab too many. ⇧⌘T, pressed twice, reopens the Timesheet and the tab before it, each with its own Back and Forward."
+  caption="Press ⇧⌘T to reopen the last tab you closed. Press it again for the one before."
+/>
+
+### 6. Put them in order
+
+Drag tabs into the order that suits you. Relay keeps that order after a restart.
+
+<Clip
+  name="tabs/reorder"
+  alt="Alex drags the Timesheet tab to the left, in front of the Inbox tab, so it leads the row."
+  caption="Drag a tab to where you want it. The order stays after a restart."
+/>
+
+### 7. Where was that?
+
+Recently viewed lists every page you've looked at lately, newest first. It's under the clock button at the top of the window.
+
+<Clip
+  name="tabs/recent"
+  alt="Alex had the Timesheet open a moment ago. Recently viewed (⇧⌘H) lists the recent pages, the Timesheet among them. Typing “time” and pressing ↵ shows the Timesheet again."
+  caption="Open Recently viewed with the clock button or ⇧⌘H, then type a few letters to find a page."
+/>
+
+### 8. Go anywhere with two keys
+
+Each page in the sidebar has a two-key shortcut: G, then a letter. You don't need to click anything.
+
+<Clip
+  name="tabs/sidebar-keys"
+  alt="Starting from Inbox, Alex presses G then M for My work, G then T for the Timesheet, and G then I for Inbox. The / key opens Search, ready to type."
+  caption="G then I opens Inbox, M My work, T Timesheet, A Activity and R Releases. Press / to search."
+/>
+
+## Little-known
+
+- **Tabs survive restarts.** Their order, pins, Back and Forward, and the last 50 pages you viewed come back, for each Jira account.
+- **A tab reopens as you left it**, with the same item open and scrolled to the same place.
+- **⌘1 to ⌘5** show the sidebar's first pages in the tab you're on.
+- **⌥⌘↵ in Go to issue (⌘P)** opens the highlighted issue in a background tab. You can open several in a row.
+- **Opening, closing, pinning and moving a tab** can each be undone with ⌘Z. Moving between pages inside a tab can't.
+- **The star in an issue's header** pins its tab too.
+- **The G keys and /** work whenever you aren't typing in a field.
+
+## Edge cases
+
+- **The last tab** has no close button. A window always keeps one tab.
+- **Close all tabs** keeps your pinned tabs. With none pinned, it keeps the one you're on.
+- **A draft issue's tab** switches to the new key once the draft is published. A discarded draft's tab closes.
+- **Lots of tabs?** They get narrower, then the row scrolls sideways. The tab you're on always stays in view.
+- **After a restart, ⌘Z starts fresh.** The undo history isn't kept.
+
+<Shot
+  name="tabs/strip"
+  alt="The top of the window: the sidebar button, the Recently viewed clock, Back and Forward, then a pinned tab and three tabs."
+/>

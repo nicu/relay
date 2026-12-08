@@ -9,6 +9,7 @@
   border-bottom: var(--hairline) solid var(--line);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .item {
@@ -22,6 +23,7 @@
   background: var(--area);
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .item:hover {

@@ -4,6 +4,7 @@
   color: inherit;
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-decoration: none;
   outline: none;
   cursor: pointer;

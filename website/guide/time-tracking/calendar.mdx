@@ -1,0 +1,124 @@
+---
+title: 'Tutorial: your worklogs on a calendar'
+description: 'Follow Dana through the Timesheet: day, week and month, time logged by hand, blocks dragged into place, days off, and the settings drafts follow.'
+sidebar_label: 'Tutorial: your worklogs on a calendar'
+---
+
+**Dana** bills by the hour, so she wants to see her time the way she lived it: on a calendar, not as a list of numbers. That's the **Timesheet**, Relay's page for your worklogs.
+
+A **worklog** is time logged on a Jira issue. On the Timesheet each one is a block, on the day and at the time it happened, so a missing day or a wrong hour is easy to spot.
+
+## Setup
+
+Two minutes, once. Relay can suggest your hours as **drafts** (worklogs it proposes from your work), and these settings make the suggestions fit your real week.
+
+### Your schedule
+
+Tell Relay which days and hours you work, how time should round, and what never to bill.
+
+<Clip
+  name="time-tracking/setup-schedule"
+  alt="Settings › Schedule: working days and hours; then Settings › Timesheet: the 15-minute worklog step, and SUPPORT typed into Never draft time for."
+  caption="Dana sets her working days and hours, the 15-minute step her time rounds to, and the internal support work Relay should never draft."
+/>
+
+### Your repositories
+
+Your commits are the best record of what you did and when. Link the folders where your code lives, and Relay reads them for evidence.
+
+<Clip
+  name="time-tracking/setup-repos"
+  alt="Settings › Repositories: the Northwind code folder already linked, the Add a repository… button, and Your commit emails."
+  caption="Dana's Northwind code is linked, and Add a repository… links each client's code. Relay only reads it, and never fetches or pushes."
+/>
+
+## Everyday
+
+### 1. Day, week or month
+
+The Timesheet shows a day, a week or a month. Switch with ⌥⌘E, ⌥⌘W and ⌥⌘M, and come back to today with ⌥⌘N.
+
+<Clip
+  name="time-tracking/calendar"
+  alt="Last week's worklogs as blocks, with Friday's column empty; the Day view, stepped to Friday, shows that day alone; then the month, with issues as chips, the week again, and today."
+  caption="Dana checks last week and spots an empty Friday. She opens that day alone, then the whole month, where every day lists its issues."
+/>
+
+### 2. What you owe, beside it
+
+The panel on the right adds up your hours against what your working days call for. Hide it with ⌘I when you need room.
+
+<Clip
+  name="time-tracking/panel"
+  alt="The panel's week total, 32h logged of 40h with 8h missing, the month split by epic below it, and ⌘I hiding and showing the panel."
+  caption="Before billing, Dana sees she logged 32 of 40 hours last week. The missing eight are Friday's, and the month below is split by epic."
+/>
+
+### 3. Log time by hand
+
+Know how long something took? **Log time** (⇧⌘L) on any issue adds a worklog in seconds, even offline.
+
+<Clip
+  name="time-tracking/log-by-hand"
+  alt="On NW-118, ⇧⌘L opens Log time; 1h 30m and a note, then Log; the new block on today's Timesheet is deleted with ⌫ and brought back with ⌘Z."
+  caption="Dana logs an hour and a half on the issue she's reading, and finds it on today's Timesheet. A mistake? Delete it, and undo brings it back."
+/>
+
+### 4. Drag it into place
+
+Fix a worklog right on the calendar. Drag a block to another day or time, or drag its bottom edge to change its length.
+
+<Clip
+  name="time-tracking/drag-worklog"
+  alt="A worklog dragged to the next day and an hour later, then its bottom edge dragged an hour down."
+  caption="Dana logged a worklog on the wrong day. She drags it to the right day and time, then makes it an hour longer."
+/>
+
+### 5. Mark a day off
+
+Took a day off? Right-click its header and pick **Mark as day off**. That day owes no hours and gets no drafts.
+
+<Clip
+  name="time-tracking/days-off"
+  alt="Right-click yesterday's header › Mark as day off; Drafts › Create drafts fills today and leaves yesterday empty; Days off in Settings… shows the calendar feed."
+  caption="Dana marks yesterday as a day off, and new drafts skip it. In Settings, a calendar feed can mark her out-of-office days for her."
+/>
+
+## Little-known
+
+- **Stack worklogs.** **View › Stack worklogs** packs each day from the start of your working hours, so a column's height is its total.
+
+<Clip
+  name="time-tracking/stack"
+  alt="Last week's worklogs; View › Stack worklogs packs each day from 09:00, then turning it off puts them back at their times."
+  caption="Gaps between worklogs hide how full a day was. Stacked, each day starts at 9:00 and a short day stands out."
+/>
+
+- **Drag on the month too.** Drag a chip to another day. **View › Size entries by time** draws each chip as long as its time.
+- **Edit a block in a form.** Double-click it, or right-click › **Edit worklog…**, to open the Log time form.
+- **Only my worklogs** (⌥⌘Y). An issue's Worklogs tab then lists only yours, while its total still counts everyone's.
+- **A calendar feed.** In **Settings › Schedule**, paste your calendar's private iCal address. Its out-of-office days count as days off, read every hour or with **Refresh calendar feed**.
+- **Auto-fit drafts.** Turn it on in the Drafts menu. Shorten one draft and the day's other drafts take up its time.
+
+<Clip
+  name="time-tracking/auto-fit"
+  alt="Drafts › Auto-fit turned on, then a draft's bottom edge dragged up, and the day's other drafts growing to fill the time."
+  caption="Dana shortens one draft with Auto-fit on, and the day's other drafts grow to take up the time, so the day still adds up."
+/>
+
+- **Never draft time for**, in **Settings › Timesheet**, takes a project (`SUPPORT`) or one issue (`PAY-12`). **Ignore changes to** skips fields like `Rank, Sprint` when looking for evidence.
+
+## Edge cases
+
+- **Over a day's hours?** Accepting stops, logs nothing and offers **Log overtime**. Or shorten a draft and accept again.
+
+<Clip
+  name="time-tracking/overtime"
+  alt="A draft made two hours longer; Drafts › Accept all stops with a message, and its Log overtime button logs the day."
+  caption="Dana worked late and stretched a draft past her day. Relay logs nothing until she confirms with Log overtime."
+/>
+
+- **A day off from your calendar feed** says **Off from your calendar** in its menu. Change it in your calendar, not in Relay.
+- **A working day with no activity** gets drafts carried over from the latest earlier day whose issues are still open. The draft says **Carried over from** that day.
+- **Time rounds to your step** (**Settings › Timesheet › Worklog steps**, 15 minutes by default), never past the working day. Worklogs already in Jira keep their time.
+- **Offline?** Logged, moved and deleted worklogs wait on your computer and go to Jira later. [More](../working-offline.mdx)

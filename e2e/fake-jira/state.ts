@@ -114,6 +114,8 @@ export interface Version {
   released: boolean;
   archived: boolean;
   projectId: number;
+  /** YYYY-MM-DD, as Jira gives it; none when the release has no day. */
+  releaseDate?: string;
 }
 
 /** A field a transition's screen asks for (`expand=transitions.fields`). */
@@ -313,7 +315,18 @@ export function loadState(folder: string): State {
       return { id: String(10000 + index), key, name: named?.name ?? key };
     });
     // The fake's own releases, one of them out; the demo's issues ship in 4.1
-    // and 4.2.
+    // and 4.2. Each has the day the demo gave the release of its name (4.1
+    // shipped five days ago, 4.2 in ten, 4.3 in forty), so the Releases
+    // page and its calendar show what the demo alone does.
+    type Dated = Record<string, { name: string; releaseDate?: string }[]>;
+    const days = new Map<string, string>();
+    for (const list of [
+      setting<Dated>('jira.versions', {}),
+      setting<Dated>('jira.releasedVersions', {}),
+    ])
+      for (const [key, dated] of Object.entries(list))
+        for (const one of dated)
+          if (one.releaseDate) days.set(`${key}:${one.name}`, one.releaseDate);
     const versions = new Map<string, Version[]>(
       projects.map((project) => [
         project.key,
@@ -321,11 +334,15 @@ export function loadState(folder: string): State {
           { id: '10200', name: '4.1', released: true },
           { id: '10201', name: '4.2', released: false },
           { id: '10202', name: '4.3', released: false },
-        ].map((version) => ({
-          ...version,
-          archived: false,
-          projectId: Number(project.id),
-        })),
+        ].map((version) => {
+          const releaseDate = days.get(`${project.key}:${version.name}`);
+          return {
+            ...version,
+            archived: false,
+            projectId: Number(project.id),
+            ...(releaseDate && { releaseDate }),
+          };
+        }),
       ]),
     );
 

@@ -5,6 +5,7 @@
 // writes, never reaches Jira, and holds no secrets.
 
 import type { MessagePortMain } from 'electron';
+import { shiftClock } from '../../shared/demo-clock';
 import type { PortRead } from '../../shared/data/read-worker';
 import { parentPort, processEnd } from '../core/channel';
 import { openReadConnection } from '../db/database';
@@ -15,6 +16,11 @@ import {
   type ReadContext,
 } from './registry';
 import { serveRead } from './serve';
+
+// The demo's clock (RELAY_DEMO_NOW): main's "now" as it forked this, so
+// what's due today here is what's due in main and its windows.
+const demoNow = Number(process.env.RELAY_DEMO_NOW_MS);
+if (demoNow > 0) shiftClock(demoNow, globalThis);
 
 let context: ReadContext = DEFAULT_READ_CONTEXT;
 let queries: ReturnType<typeof createWorkerQueries> | null = null;

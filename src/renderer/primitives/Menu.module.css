@@ -49,6 +49,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-base);
+  line-height: var(--line-base);
   outline: none;
   user-select: text;
 }
@@ -98,4 +99,5 @@
   padding: var(--sp-4) var(--sp-8);
   color: var(--faint);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }

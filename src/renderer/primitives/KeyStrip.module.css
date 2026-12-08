@@ -10,6 +10,7 @@
   border-top: var(--hairline) solid var(--line);
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 

@@ -27,11 +27,13 @@
   background: var(--rule-tok);
   color: var(--text);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 
 .status {
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .needs {

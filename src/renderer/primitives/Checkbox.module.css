@@ -6,6 +6,7 @@
   min-width: 0;
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .disabled {

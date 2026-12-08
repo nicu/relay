@@ -208,7 +208,7 @@ export function SettingsThemeCard({
   );
 }
 
-/** The account's name (13.5px) above its site line. */
+/** The account's name above its site line. */
 export function SettingsIdentity({
   testId,
   name,

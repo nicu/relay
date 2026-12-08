@@ -1,0 +1,119 @@
+---
+title: 'Tutorial: playbooks, MCP and plugins'
+description: 'Follow Theo, a tech lead: start work in one go with a playbook, have a new branch offer it, let Claude Code use Relay through its MCP server, and turn on a plugin.'
+sidebar_label: 'Tutorial: automation'
+---
+
+This tutorial is about letting Relay do routine work for you, and letting your AI apps in on your terms. It follows **Theo**, a tech lead who makes the same few clicks on every issue he starts and does half his work in Claude Code.
+
+Three ideas come up along the way:
+
+- A **playbook** is a few routine steps Relay runs on an issue in one go, like moving it to In Progress and starting its timer.
+- The **MCP server** lets AI apps such as Claude Code read and change your Jira data through Relay, only as far as you allow.
+- A **plugin** adds a feature to Relay, such as making invoices, and stays off until you turn it on.
+
+## Setup
+
+- **Link your code** in **Settings › Repositories**, so that making a branch can offer a playbook. [More](playbooks.mdx#your-own)
+- **Playbooks need nothing else.** Relay comes with three: **Start work**, **Ready for review** and **Done**.
+- **AI apps and plugins are off** until you turn them on, as shown below.
+
+## Everyday
+
+### 1. Start work in one go
+
+Picking up an issue usually means a few clicks: change its status, assign it, start a timer. The **Start work** playbook does them all at once.
+
+<Clip
+  name="playbooks/run"
+  alt="My work: right-clicking NW-121 › Run a playbook › Start work; the playbook's ticked steps; Run, then NW-121 In Progress with its timer running; ⌘Z undoes the whole run."
+  caption="Right-click an issue › Run a playbook. Untick a step to skip it this once, and one ⌘Z undoes the whole run."
+/>
+
+### 2. Make it yours
+
+Every playbook can be changed on the **Playbooks** page (⌘K › Playbooks). A step can move the issue, post a comment, run a skill, open an outside app or run another playbook.
+
+<Clip
+  name="playbooks/edit"
+  alt="The Playbooks page: Start work gets a comment step with {key} in it; after Save, it has 4 steps."
+  caption="Add a comment step to Start work. {key} is replaced by the issue's key each time the playbook runs."
+/>
+
+### 3. Let git offer it
+
+If you start work by making a branch, Relay can notice. A new branch named for an issue offers to run **Start work** on that issue.
+
+<Clip
+  name="playbooks/branch"
+  alt="On My work, a new branch for NW-121 appears; a message offers Start work and is clicked; NW-121 goes In Progress with its timer running."
+  caption="Make a branch named for the issue, and Relay offers Start work. One click, and Jira catches up."
+/>
+
+### 4. Let a rule run it
+
+A **rule** is an automation you set up in Relay: when something happens, it acts. One of the things a rule can do is run a playbook, and it can ask you first.
+
+<Clip
+  name="playbooks/rule"
+  alt="On My work, a rule asks to run Start work on NW-121; Approve is clicked; NW-121's timer starts running."
+  caption="A rule can run a playbook for you. It asks first, and runs only when you approve."
+/>
+
+### 5. Turn on the MCP server
+
+**MCP** is how AI apps like Claude Code connect to other tools. Turn on Relay's MCP server in **Settings › Access**, then add each app that may connect.
+
+<Clip
+  name="connect/mcp-server"
+  alt="Settings › Access: the MCP server switched on, then Add client › Claude Code, and Claude Code listed as a client."
+  caption="Turn on the MCP server and add Claude Code. Its setup is copied for you to paste into Claude Code once."
+/>
+
+### 6. Decide what AI apps may do
+
+One **access level** covers every AI app: Off, Read, or Read & write. With **Ask before changes** on, every change an AI app wants to make waits for your OK.
+
+<Clip
+  name="connect/access"
+  alt="Settings › Access: AI apps set to Read & write, with Ask before changes on; back on NW-118, Claude Code's comment waits for review, is approved with ↵, and appears on the issue."
+  caption="Let AI apps change issues, but see each change first. An approved change still undoes with ⌘Z."
+/>
+
+### 7. Turn on a plugin
+
+Plugins live in **Settings › Plugins**, each off until you turn it on. The **Invoice** plugin turns the hours you logged into PDFs.
+
+<Clip
+  name="connect/plugins"
+  alt="Settings › Plugins: Invoice switched on; the Timesheet's new Export menu with Make invoice and Make work report; the work report opens as a PDF inside Relay."
+  caption="Invoice adds an Export menu to the Timesheet. Make work report gives the month's time on each issue as a PDF."
+/>
+
+### 8. What the browser caught
+
+Relay's Chrome extension lets AI apps use pages in your browser, and keeps recordings of what happened. The **Captures** page (⌘K › Captures) lists them.
+
+<Clip
+  name="connect/captures"
+  alt="The Captures page: a recording of a booking page shows a failed request and the console error behind it, then its menu offers Attach to issue…"
+  caption="See what failed in the browser and why, then attach the recording to an issue for whoever fixes it."
+/>
+
+## Little-known
+
+- **Run a playbook from ⌘K:** **Run a playbook on NW-121…**, or **Run “Start work” on NW-121**.
+- **Status routes:** a step that needs several status changes goes along the issue's route. The Status menu offers it under **Further, along its route**.
+- **Export playbooks…** saves them to a file; **Import playbooks…** reads one back.
+- **Copy branch name** in ⌘K copies a branch name for the issue you're on.
+- **Each MCP client's menu** has **Copy config**, **Copy token**, **Regenerate token…** and **Remove…**.
+- **⌥⌘A** opens the review of everything AI apps, plugins and rules asked to do.
+- **Plugins act like AI apps:** their commands are in ⌘K, and AI apps can use them as tools. [More](using-plugins.mdx)
+
+## Edge cases
+
+- **A status named differently** in another project? The playbook asks which one it is, with **Remember for NW**.
+- **Relay closed?** An AI app's Relay tools answer "Open Relay to use its tools."
+- **ChatGPT in the browser** can't reach a server on your computer. [More](mcp-and-access.mdx)
+- **A plugin stopped?** Its row in Settings says why, with **Restart**.
+- **Unanswered requests** in the review expire after 24 hours.

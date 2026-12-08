@@ -11,13 +11,18 @@
 // (npm run docs:refresh says which did).
 
 import type { Locator, Page } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { expect, test as online } from '../fake-jira';
 import { run } from '../helpers';
 
 const SHOTS = path.resolve('website/static/shots');
+
+// The Guide's build (npm run docs:build-app), out of npm start's reach.
+const MAIN = process.env.RELAY_E2E_MAIN ?? '.vite/build/main.cjs';
+if (!existsSync(MAIN))
+  throw new Error(`No ${MAIN}: run \`npm run docs:build-app\` first.`);
 
 /** The moment every shot shows: a Wednesday morning, local time. */
 const NOW = '2026-10-28T10:30';

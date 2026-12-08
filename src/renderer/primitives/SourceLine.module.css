@@ -5,7 +5,7 @@
   min-width: 0;
   color: var(--faint);
   font-size: var(--text-small);
-  line-height: 1.4;
+  line-height: var(--line-small);
 }
 
 .text {
@@ -18,6 +18,7 @@
 .code {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .show {
@@ -52,13 +53,14 @@
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
-  line-height: 1.4;
+  line-height: var(--line-micro);
   white-space: nowrap;
 }
 
 .plain {
   font-family: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .item {

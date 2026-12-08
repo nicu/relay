@@ -13,6 +13,7 @@
   background: linear-gradient(135deg, var(--avatar-from), var(--avatar-to));
   color: var(--on-solid);
   font-size: var(--text-subtitle);
+  line-height: var(--line-subtitle);
   font-weight: var(--weight-strong);
 }
 
@@ -25,10 +26,12 @@
   width: var(--avatar-sm);
   height: var(--avatar-sm);
   font-size: var(--text-avatar-sm);
+  line-height: 1;
 }
 
 .xs {
   width: var(--size-12);
   height: var(--size-12);
   font-size: var(--text-avatar-xs);
+  line-height: 1;
 }

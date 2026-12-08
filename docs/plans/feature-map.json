@@ -1,0 +1,1833 @@
+{
+  "personas": [
+    {
+      "id": "dana",
+      "name": "Dana, freelancer",
+      "color": "#3aa76d"
+    },
+    {
+      "id": "sam",
+      "name": "Sam, on call",
+      "color": "#e05d5d"
+    },
+    {
+      "id": "alex",
+      "name": "Alex, keyboard",
+      "color": "#4f6bed"
+    },
+    {
+      "id": "priya",
+      "name": "Priya, product",
+      "color": "#c07a1e"
+    },
+    {
+      "id": "theo",
+      "name": "Theo, tech lead",
+      "color": "#8a5cd6"
+    }
+  ],
+  "areas": [
+    {
+      "id": "start",
+      "name": "Getting started"
+    },
+    {
+      "id": "time",
+      "name": "Time tracking & Timesheet"
+    },
+    {
+      "id": "charts",
+      "name": "Calendars, timelines & charts"
+    },
+    {
+      "id": "search",
+      "name": "Search & finding"
+    },
+    {
+      "id": "menus",
+      "name": "Menus & palette"
+    },
+    {
+      "id": "inbox",
+      "name": "Inbox"
+    },
+    {
+      "id": "rules",
+      "name": "Rules"
+    },
+    {
+      "id": "issue",
+      "name": "The issue"
+    },
+    {
+      "id": "lists",
+      "name": "Lists, boards & views"
+    },
+    {
+      "id": "plan",
+      "name": "Projects, epics & releases"
+    },
+    {
+      "id": "draft",
+      "name": "New & draft issues"
+    },
+    {
+      "id": "tabs",
+      "name": "Tabs & navigation"
+    },
+    {
+      "id": "ai",
+      "name": "Assistant & AI apps"
+    },
+    {
+      "id": "auto",
+      "name": "Playbooks"
+    },
+    {
+      "id": "connect",
+      "name": "MCP, plugins & browser"
+    },
+    {
+      "id": "offline",
+      "name": "Offline & sync"
+    },
+    {
+      "id": "settings",
+      "name": "Settings & appearance"
+    },
+    {
+      "id": "diag",
+      "name": "Diagnostics"
+    }
+  ],
+  "features": [
+    {
+      "area": "start",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Connect to Jira",
+      "keys": null,
+      "what": "Sign in with the browser (OAuth) or an API token; first sync fills Relay",
+      "shots": ["getting-started/my-work"],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "start",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "The window",
+      "keys": null,
+      "what": "Sidebar, tabs, page, and a side panel that shows one thing at a time",
+      "shots": ["getting-started/my-work"],
+      "clips": ["start/window"],
+      "vsJira": false
+    },
+    {
+      "area": "start",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Undo anything",
+      "keys": "⌘Z ⇧⌘Z",
+      "what": "Every change is one named undo step: a move, a bulk edit, a playbook run, a closed tab",
+      "shots": ["bulk/changed"],
+      "clips": ["issue/undo"],
+      "vsJira": true
+    },
+    {
+      "area": "start",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Several Jira accounts",
+      "keys": null,
+      "what": "Account switcher in the sidebar header; each account keeps its own data, Assistant and calendar feed",
+      "shots": [],
+      "clips": ["start/accounts"],
+      "vsJira": true
+    },
+    {
+      "area": "start",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Where you left off",
+      "keys": null,
+      "what": "Restart reopens your tabs, pages, selection and window size and position",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "basic",
+      "personas": ["dana"],
+      "name": "Worklogs on a real calendar",
+      "keys": "⌥⌘E ⌥⌘W ⌥⌘M",
+      "what": "Your time drawn on a day, week or month calendar, with a now line and daily totals",
+      "shots": ["timesheet/week", "timesheet/month"],
+      "clips": ["time-tracking/calendar"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "basic",
+      "personas": ["dana"],
+      "name": "Log time by hand",
+      "keys": "⇧⌘L",
+      "what": "Log, edit or delete a worklog, offline, each undoable",
+      "shots": [],
+      "clips": ["time-tracking/log-by-hand"],
+      "vsJira": false
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Drag worklogs",
+      "keys": "drag",
+      "what": "Move a block to another time or day, drag its edge to log longer, drag a month chip to another day",
+      "shots": [],
+      "clips": ["time-tracking/drag-worklog"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Create drafts",
+      "keys": "⌥⌘G",
+      "what": "Drafts fill each workday from your commits, comments and status moves",
+      "shots": ["time-tracking/drafts-week", "time-tracking/drafts-month"],
+      "clips": ["time-tracking/generate"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Why a draft is there",
+      "keys": "Space",
+      "what": "\"Drafted because: 1 commit, 1 comment\", then Signals with every piece of evidence",
+      "shots": ["time-tracking/draft-why", "time-tracking/draft-signals"],
+      "clips": ["time-tracking/why"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Adjust drafts",
+      "keys": "drag",
+      "what": "Move or resize a draft; it's pinned so creating drafts again keeps it",
+      "shots": [],
+      "clips": ["time-tracking/adjust"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Accept drafts",
+      "keys": "⌥A ⌥⇧A",
+      "what": "Accept one, a day, or everything in view; ⌘Z takes it all back",
+      "shots": ["showcase/accepted"],
+      "clips": ["time-tracking/accept"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Timesheet panel",
+      "keys": "⌘I",
+      "what": "Month and week totals, a bar by epic against hours owed, drafts hatched",
+      "shots": ["time-tracking/drafts-week"],
+      "clips": ["time-tracking/panel"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "power",
+      "personas": ["dana"],
+      "name": "Auto-fit drafts",
+      "keys": null,
+      "what": "Shorten a draft and the day's other drafts share out the time",
+      "shots": [],
+      "clips": ["time-tracking/auto-fit"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "power",
+      "personas": ["dana"],
+      "name": "Timers",
+      "keys": "start/stop",
+      "what": "Several timers side by side in the sidebar; drawn on the calendar; idle and sleep marked",
+      "shots": [],
+      "clips": ["timers/start", "timers/switch", "timers/timesheet"],
+      "vsJira": false
+    },
+    {
+      "area": "time",
+      "tier": "power",
+      "personas": ["dana"],
+      "name": "Days off",
+      "keys": null,
+      "what": "Mark a day off from its header; a private calendar feed (iCal) adds your out-of-office days",
+      "shots": [],
+      "clips": ["time-tracking/days-off"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "power",
+      "personas": ["dana"],
+      "name": "Working hours and steps",
+      "keys": null,
+      "what": "Working days, hours, break, worklog step (15 min) in Settings › Schedule and Timesheet",
+      "shots": ["time-tracking/settings"],
+      "clips": ["time-tracking/setup-schedule"],
+      "vsJira": false
+    },
+    {
+      "area": "time",
+      "tier": "power",
+      "personas": ["dana", "theo"],
+      "name": "Link your repositories",
+      "keys": null,
+      "what": "Your commits become the strongest draft evidence; Relay only reads, never pushes",
+      "shots": ["time-tracking/repositories"],
+      "clips": ["time-tracking/setup-repos"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "gem",
+      "personas": ["dana"],
+      "name": "Log overtime",
+      "keys": null,
+      "what": "Accepting past a day's hours stops and offers Log overtime",
+      "shots": [],
+      "clips": ["time-tracking/overtime"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "gem",
+      "personas": ["dana"],
+      "name": "Stack worklogs",
+      "keys": null,
+      "what": "View option packs each day's worklogs from 09:00, ignoring start times",
+      "shots": [],
+      "clips": ["time-tracking/stack"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "gem",
+      "personas": ["dana"],
+      "name": "Only my worklogs",
+      "keys": "⌥⌘Y",
+      "what": "An issue's Worklogs tab shows yours by default",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "time",
+      "tier": "gem",
+      "personas": ["dana"],
+      "name": "Never draft time for…",
+      "keys": null,
+      "what": "Exclude projects or issues, ignore fields like Rank or Sprint",
+      "shots": ["time-tracking/settings"],
+      "clips": ["time-tracking/setup-schedule"],
+      "vsJira": false
+    },
+    {
+      "area": "time",
+      "tier": "gem",
+      "personas": ["dana"],
+      "name": "Carried-over days",
+      "keys": null,
+      "what": "A workday with no signals carries the latest earlier open issues, and says so",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Invoice",
+      "keys": null,
+      "what": "Export › Make invoice: a PDF of the month from five templates or your own",
+      "shots": ["plugins/settings"],
+      "clips": ["invoice/first-invoice"],
+      "vsJira": true
+    },
+    {
+      "area": "time",
+      "tier": "everyday",
+      "personas": ["dana"],
+      "name": "Work report",
+      "keys": null,
+      "what": "The month's time per issue as a PDF table, in Relay's viewer",
+      "shots": [],
+      "clips": ["invoice/work-report"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "Epic burn-up",
+      "keys": null,
+      "what": "Done filled, scope line, red target, a pace band between slowest and fastest weeks, hover readouts",
+      "shots": ["epics/burnup"],
+      "clips": ["epics/burnup"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "Epic timeline (Gantt)",
+      "keys": "⌥⌘T",
+      "what": "Bars from start or sprint to due or resolution, by week, under the burn-up",
+      "shots": ["epics/timeline"],
+      "clips": ["epics/gantt"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Project Roadmap",
+      "keys": null,
+      "what": "The project's burn-up over a capsule per epic, start to target, red past the target",
+      "shots": ["projects/roadmap"],
+      "clips": ["projects/roadmap"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Roadmap groups",
+      "keys": null,
+      "what": "At risk, On track, No dates, Not enough progress, Not started, Done; at-risk count in the header",
+      "shots": ["projects/roadmap"],
+      "clips": ["projects/roadmap"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Release timeline",
+      "keys": null,
+      "what": "A row per epic holding the release's issues, folding out to issues",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Releases timeline and calendar",
+      "keys": null,
+      "what": "Each release a bar to its day; or releases on a calendar, a click opens one",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "My work timeline",
+      "keys": null,
+      "what": "How long each issue has been yours and in progress",
+      "shots": [],
+      "clips": ["projects/my-work-timeline"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "gem",
+      "personas": ["priya"],
+      "name": "Burn-up status line",
+      "keys": null,
+      "what": "View › Burn-up line adds a line for issues that reached a status you pick",
+      "shots": [],
+      "clips": ["epics/status-line"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "gem",
+      "personas": ["priya"],
+      "name": "Honest pace",
+      "keys": null,
+      "what": "A pace date only shows with enough recent done work, and says what it rests on",
+      "shots": ["epics/burnup"],
+      "clips": ["epics/burnup"],
+      "vsJira": true
+    },
+    {
+      "area": "charts",
+      "tier": "gem",
+      "personas": ["priya"],
+      "name": "Timeline zoom",
+      "keys": "⌥⌘= ⌥⌘− ⌥⌘0 ⌥⌘N",
+      "what": "Pinch or ⌘-scroll, fit, scroll to today",
+      "shots": [],
+      "clips": ["epics/gantt"],
+      "vsJira": false
+    },
+    {
+      "area": "charts",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Activity heatmap",
+      "keys": null,
+      "what": "13 weeks of your Jira and git activity as dots, the busiest day ringed",
+      "shots": ["time-tracking/activity"],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Go to issue",
+      "keys": "⌘P",
+      "what": "Recent first, then your work; a bare number jumps (404 → PAY-404)",
+      "shots": ["getting-started/go-to-issue", "go-to-issue/recent"],
+      "clips": ["search/go-to-issue"],
+      "vsJira": false
+    },
+    {
+      "area": "search",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Local full-text search",
+      "keys": null,
+      "what": "Every stored issue, description and comment, offline, in milliseconds",
+      "shots": ["search/page"],
+      "clips": ["search/page"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Search page",
+      "keys": "⇧⌘K",
+      "what": "Kind chips with counts; ↵ opens here, ⌘↵ in a new tab",
+      "shots": ["search/page"],
+      "clips": ["search/page"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Search pills",
+      "keys": null,
+      "what": "Narrow ⌘P to Comments, Description, Summary, By, From, Assignee, Mentions, Not done, In tabs, Pinned",
+      "shots": ["go-to-issue/filters", "go-to-issue/search"],
+      "clips": ["search/page"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "power",
+      "personas": ["alex", "priya"],
+      "name": "Search operators",
+      "keys": null,
+      "what": "comment:, from:, by:, mentions:, assignee:, field:\"…\", quoted phrases, -negation; complete as you type",
+      "shots": [],
+      "clips": ["search/operators"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Comments by a person",
+      "keys": "by:\"Ana Pop\"",
+      "what": "Finds what someone wrote; from: covers anything they did",
+      "shots": [],
+      "clips": ["search/by-person"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Found comment opens at the comment",
+      "keys": null,
+      "what": "The issue opens scrolled to the comment, the words marked",
+      "shots": [],
+      "clips": ["search/found-comment"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Search Jira",
+      "keys": null,
+      "what": "For what isn't stored: Jira's text search, results kept for offline",
+      "shots": [],
+      "clips": ["search/jira"],
+      "vsJira": false
+    },
+    {
+      "area": "search",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Search from anywhere",
+      "keys": "⌥Space",
+      "what": "A global shortcut opens Go to issue over any app",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Hover previews",
+      "keys": null,
+      "what": "Rest on an issue key anywhere: a card with title, chips, description, latest comment",
+      "shots": [],
+      "clips": ["search/preview"],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Find in page",
+      "keys": "⌘F ⌘G",
+      "what": "Finds text in the page and side panel, even comment rows off screen",
+      "shots": [],
+      "clips": ["search/find"],
+      "vsJira": false
+    },
+    {
+      "area": "search",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Worked-on ranking",
+      "keys": null,
+      "what": "Among similar matches, issues you worked on come first",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "search",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "mentioned:KEY",
+      "keys": null,
+      "what": "Issues whose text names a key",
+      "shots": [],
+      "clips": ["search/operators"],
+      "vsJira": true
+    },
+    {
+      "area": "menus",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Command palette",
+      "keys": "⌘K",
+      "what": "Every action with its shortcut; prefilled with the selection",
+      "shots": ["getting-started/command-palette"],
+      "clips": ["menus/palette"],
+      "vsJira": true
+    },
+    {
+      "area": "menus",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Type in any menu",
+      "keys": null,
+      "what": "Every menu filters as you type, across its submenus, showing the path",
+      "shots": ["menus/row-menu-search", "menus/assignee"],
+      "clips": ["menus/type-to-find", "menus/keyboard-fields"],
+      "vsJira": true
+    },
+    {
+      "area": "menus",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Right-click menus",
+      "keys": null,
+      "what": "The same menu for an issue everywhere: rows, cards, tabs, calendar blocks",
+      "shots": ["menus/row-menu"],
+      "clips": ["menus/type-to-find"],
+      "vsJira": false
+    },
+    {
+      "area": "menus",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Commands only",
+      "keys": "⌘K >",
+      "what": "A leading > lists only commands, like VS Code",
+      "shots": [],
+      "clips": ["menus/commands-only"],
+      "vsJira": true
+    },
+    {
+      "area": "menus",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Checklist menus",
+      "keys": "Space",
+      "what": "Labels, fix versions, columns: Space ticks and stays open, ↵ ticks and closes",
+      "shots": [],
+      "clips": ["menus/checklist"],
+      "vsJira": false
+    },
+    {
+      "area": "menus",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Quick actions",
+      "keys": null,
+      "what": "Pick your own actions for the issue menu",
+      "shots": [],
+      "clips": ["menus/quick-actions"],
+      "vsJira": true
+    },
+    {
+      "area": "menus",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Rebind shortcuts",
+      "keys": null,
+      "what": "Settings › Keyboard records new keys, searchable by name or keys",
+      "shots": [],
+      "clips": ["menus/rebind"],
+      "vsJira": false
+    },
+    {
+      "area": "inbox",
+      "tier": "basic",
+      "personas": ["sam"],
+      "name": "Inbox",
+      "keys": "⌘1",
+      "what": "Only what a rule sends there, each item saying why",
+      "shots": ["inbox/inbox"],
+      "clips": ["inbox/work-through"],
+      "vsJira": true
+    },
+    {
+      "area": "inbox",
+      "tier": "basic",
+      "personas": ["sam"],
+      "name": "Read, done, not mine",
+      "keys": "U E ⌥N",
+      "what": "Keys on the item; ⌘Z brings it back",
+      "shots": [],
+      "clips": ["inbox/work-through"],
+      "vsJira": false
+    },
+    {
+      "area": "inbox",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Snooze",
+      "keys": "H",
+      "what": "Later today, tomorrow, Monday, next sprint, or until a comment or status change",
+      "shots": [],
+      "clips": ["inbox/snooze"],
+      "vsJira": true
+    },
+    {
+      "area": "inbox",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Several at once",
+      "keys": "X ⇧-click",
+      "what": "A bar marks read, snoozes, dones; one undo",
+      "shots": [],
+      "clips": ["inbox/bulk"],
+      "vsJira": false
+    },
+    {
+      "area": "inbox",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Opens at the cause",
+      "keys": null,
+      "what": "An item opens at the comment or change that put it there, with a New divider",
+      "shots": [],
+      "clips": ["inbox/opens-at-cause"],
+      "vsJira": true
+    },
+    {
+      "area": "inbox",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Group by issue",
+      "keys": null,
+      "what": "A header per issue, its events under it",
+      "shots": [],
+      "clips": ["inbox/group-by-issue"],
+      "vsJira": false
+    },
+    {
+      "area": "inbox",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Notifications",
+      "keys": null,
+      "what": "Inbox items, rules only, or nothing; sound, quiet hours, morning digest",
+      "shots": [],
+      "clips": ["inbox/notifications"],
+      "vsJira": true
+    },
+    {
+      "area": "inbox",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Mark unread from here",
+      "keys": null,
+      "what": "On any event in the thread",
+      "shots": [],
+      "clips": ["inbox/mark-unread-from"],
+      "vsJira": false
+    },
+    {
+      "area": "inbox",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Dock badge",
+      "keys": null,
+      "what": "Counts unread Inbox items; a dot on the Windows taskbar",
+      "shots": [],
+      "clips": ["inbox/notifications"],
+      "vsJira": false
+    },
+    {
+      "area": "rules",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Rules page",
+      "keys": null,
+      "what": "Rules as sentences in run order, a switch each, filters for Inbox, Hide, Act for me",
+      "shots": ["inbox/rule"],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Turn a rule off, apply now",
+      "keys": "Space",
+      "what": "Relay says what changes in Inbox now: Apply to these",
+      "shots": [],
+      "clips": ["rules/turn-off"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Write a rule",
+      "keys": "⌘N ⌘S",
+      "what": "When, if, then; a draft until Save",
+      "shots": [],
+      "clips": ["rules/new"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Hide changes like this",
+      "keys": null,
+      "what": "Right-click an item: a rule prefilled from that change",
+      "shots": [],
+      "clips": ["inbox/hide-like-this"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Rules that change Jira",
+      "keys": null,
+      "what": "Move, comment, set a field, add to release; asks first in the review",
+      "shots": ["inbox/ask"],
+      "clips": ["rules/ask"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Notify me when…",
+      "keys": null,
+      "what": "On any issue's menu: a rule for just that issue, ending when it's done",
+      "shots": [],
+      "clips": ["rules/notify-me"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Heads-up",
+      "keys": null,
+      "what": "Warns when a rule never matches, is covered by another, or is too noisy",
+      "shots": [],
+      "clips": ["rules/heads-up"],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Re-check Inbox",
+      "keys": null,
+      "what": "Runs every rule again over the last 30 days",
+      "shots": [],
+      "clips": ["rules/recheck"],
+      "vsJira": false
+    },
+    {
+      "area": "rules",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Import / export rules",
+      "keys": null,
+      "what": "Shows what each imported rule adds or replaces first",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "rules",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Work gone quiet",
+      "keys": null,
+      "what": "Issues untouched for 60 working days reach Inbox; projects pin them",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "rules",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Ask about a rule",
+      "keys": null,
+      "what": "A rule's chat: Why didn't this fire? Explain. Suggest improvements.",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Peek and open",
+      "keys": "Space, double-click",
+      "what": "One issue view at two sizes, the same header",
+      "shots": ["getting-started/my-work"],
+      "clips": ["issue/peek-open"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Change status, assignee, priority",
+      "keys": "S A P I",
+      "what": "Letter keys on any row or issue; only moves the workflow allows",
+      "shots": ["menus/assignee"],
+      "clips": ["issue/change-fields"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Comment",
+      "keys": "⌥R",
+      "what": "Mentions, images, files; reply under a comment; edit and delete yours",
+      "shots": [],
+      "clips": ["issue/comment"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Chips under the title",
+      "keys": null,
+      "what": "Status, assignee, priority, epic, sprint, Link; More fields for the rest",
+      "shots": [],
+      "clips": ["issue/chips"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "everyday",
+      "personas": ["theo"],
+      "name": "Development",
+      "keys": null,
+      "what": "Branches, pull requests with review state, commits, checks",
+      "shots": ["issues/development", "issues/development-page"],
+      "clips": ["issue/development"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Link issues",
+      "keys": "⌘L ⌥B",
+      "what": "Blocked by, any link; Linked work grouped by relation",
+      "shots": [],
+      "clips": ["issue/link"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Attach files",
+      "keys": "⇧⌘U",
+      "what": "Drop on the issue or a comment; kept for offline, undoable",
+      "shots": ["offline/attachments"],
+      "clips": ["issue/attach"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "power",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Status routes",
+      "keys": null,
+      "what": "The status menu lists statuses several moves away; Relay walks them in Jira",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "power",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Move dialog",
+      "keys": null,
+      "what": "When Jira wants fields or Log work for a move, one dialog asks",
+      "shots": [],
+      "clips": ["issue/move-dialog"],
+      "vsJira": false
+    },
+    {
+      "area": "issue",
+      "tier": "power",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Blocks banner",
+      "keys": null,
+      "what": "A red Blocks pill and a banner saying whom it blocks",
+      "shots": ["my-work/next"],
+      "clips": ["issue/blocks"],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Connections (backlinks)",
+      "keys": null,
+      "what": "Issues that mention this key, with excerpts; Link moves one into Linked work",
+      "shots": [],
+      "clips": ["issue/connections"],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Image viewer",
+      "keys": "0 1",
+      "what": "Zoom to 8×, pan, previous/next, Copy Image; videos play here",
+      "shots": ["offline/comment-image"],
+      "clips": ["issue/image-viewer"],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Word diff",
+      "keys": null,
+      "what": "Description changes in Activity show struck and added words",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Record as decision",
+      "keys": null,
+      "what": "On a comment: kept locally as a decision",
+      "shots": [],
+      "clips": ["issue/decision"],
+      "vsJira": true
+    },
+    {
+      "area": "issue",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Copy branch name",
+      "keys": null,
+      "what": "In every issue menu",
+      "shots": [],
+      "clips": ["issue/copy-branch"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "basic",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "My work",
+      "keys": "⌘2",
+      "what": "Your issues by what's next: Others wait on you, In progress, Up next, Later",
+      "shots": ["my-work/next"],
+      "clips": ["my-work/views"],
+      "vsJira": true
+    },
+    {
+      "area": "lists",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "List, board, timeline",
+      "keys": "⌥⌘L ⌥⌘B ⌥⌘T",
+      "what": "Same issues, three ways, on every list",
+      "shots": ["views/list", "views/board", "epics/board"],
+      "clips": ["my-work/views"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "View options",
+      "keys": null,
+      "what": "Group, order, reverse (⇧⌘O), columns; last used sticks",
+      "shots": ["views/view-menu"],
+      "clips": ["my-work/view-options"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Filters",
+      "keys": "⇧⌘F ⌥M",
+      "what": "Assignee, status, type, priority, dates, Worked on, pull request…",
+      "shots": ["views/filter", "views/filtered"],
+      "clips": ["my-work/filters"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Board drag",
+      "keys": "drag ⇧→",
+      "what": "Drag a card or a whole selection to another column; dead columns dim",
+      "shots": ["epics/board"],
+      "clips": ["my-work/board-drag"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Bulk updates",
+      "keys": "X then S A P",
+      "what": "Change many issues in one step, one undo",
+      "shots": ["bulk/selection", "bulk/changed"],
+      "clips": ["my-work/bulk"],
+      "vsJira": true
+    },
+    {
+      "area": "lists",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Triage",
+      "keys": "⌘3",
+      "what": "Unassigned, epic-less issues with suggested epic and assignee, with evidence",
+      "shots": ["my-work/triage"],
+      "clips": ["my-work/triage"],
+      "vsJira": true
+    },
+    {
+      "area": "lists",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Standup",
+      "keys": "⇧⌘S",
+      "what": "Yesterday, Today, Blockers written from your activity; copy as Markdown",
+      "shots": ["my-work/standup"],
+      "clips": ["my-work/standup"],
+      "vsJira": true
+    },
+    {
+      "area": "lists",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Handover",
+      "keys": null,
+      "what": "Who waits on you, and Copy handover before a day off",
+      "shots": ["my-work/next"],
+      "clips": ["my-work/handover"],
+      "vsJira": true
+    },
+    {
+      "area": "lists",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Sticky group headers",
+      "keys": null,
+      "what": "Stay put while rows scroll under them",
+      "shots": [],
+      "clips": ["my-work/sticky-headers"],
+      "vsJira": false
+    },
+    {
+      "area": "lists",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Changed since you looked",
+      "keys": null,
+      "what": "A dot on rows someone else changed since you opened them",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "plan",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "Epic page",
+      "keys": null,
+      "what": "Progress, status, lead, target; list, board, timeline",
+      "shots": ["epics/overview", "epics/head"],
+      "clips": ["epics/overview"],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "Project page",
+      "keys": null,
+      "what": "Everything in the project, its figures, and its Roadmap",
+      "shots": ["projects/roadmap"],
+      "clips": ["projects/roadmap", "projects/list"],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "Releases",
+      "keys": "⌘5",
+      "what": "Shipped, current, next; list, board, timeline, calendar",
+      "shots": ["releases/page"],
+      "clips": [
+        "releases/overview",
+        "releases/board",
+        "releases/timeline",
+        "releases/calendar"
+      ],
+      "vsJira": true
+    },
+    {
+      "area": "plan",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Release page",
+      "keys": null,
+      "what": "One release across projects, grouped by readiness",
+      "shots": ["projects/release"],
+      "clips": ["releases/release-page", "releases/notes"],
+      "vsJira": true
+    },
+    {
+      "area": "plan",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Release notes",
+      "keys": "⌥⇧⌘L",
+      "what": "Edit notes per issue, copy them",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Move to next release",
+      "keys": "⌥⌘V",
+      "what": "What won't make it, moved in one step",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Filter by person",
+      "keys": "⌥⌘F",
+      "what": "On an epic, choose people, always with Unassigned",
+      "shots": [],
+      "clips": ["epics/people"],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "gem",
+      "personas": ["priya"],
+      "name": "Pin and hide projects",
+      "keys": null,
+      "what": "Pin first in the sidebar; hidden projects leave Triage",
+      "shots": [],
+      "clips": ["projects/pin-hide"],
+      "vsJira": false
+    },
+    {
+      "area": "plan",
+      "tier": "gem",
+      "personas": ["priya"],
+      "name": "Draft epics publish first",
+      "keys": null,
+      "what": "A story published into a draft epic publishes the epic first",
+      "shots": [],
+      "clips": [],
+      "vsJira": false
+    },
+    {
+      "area": "draft",
+      "tier": "everyday",
+      "personas": ["priya"],
+      "name": "New issue",
+      "keys": "⌘N",
+      "what": "Project, type, epic, assignee (Automatic), priority, labels, release",
+      "shots": ["draft-issues/new-issue"],
+      "clips": ["draft-issues/new-issue"],
+      "vsJira": false
+    },
+    {
+      "area": "draft",
+      "tier": "power",
+      "personas": ["priya"],
+      "name": "Draft issues",
+      "keys": "⇧⌘↵",
+      "what": "Issues that live on your computer as D-1 until you publish",
+      "shots": [
+        "draft-issues/my-work",
+        "draft-issues/draft-page",
+        "draft-issues/publish",
+        "draft-issues/published"
+      ],
+      "clips": ["draft-issues/publish"],
+      "vsJira": true
+    },
+    {
+      "area": "tabs",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Tabs",
+      "keys": "⌘T ⌘W",
+      "what": "Any page in a tab, each with its own Back and Forward",
+      "shots": ["tabs/strip"],
+      "clips": ["tabs/open"],
+      "vsJira": true
+    },
+    {
+      "area": "tabs",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Back and forward",
+      "keys": "⌘[ ⌘]",
+      "what": "Per tab; swipe or mouse buttons too",
+      "shots": [],
+      "clips": ["tabs/back-forward"],
+      "vsJira": false
+    },
+    {
+      "area": "tabs",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Pin tabs",
+      "keys": "⌥⌘P",
+      "what": "Pinned tabs go first, icon only",
+      "shots": ["tabs/quick-open-pinned"],
+      "clips": ["tabs/pin"],
+      "vsJira": false
+    },
+    {
+      "area": "tabs",
+      "tier": "everyday",
+      "personas": ["alex"],
+      "name": "Reopen closed tabs",
+      "keys": "⇧⌘T",
+      "what": "More than once, where they were, with their history",
+      "shots": [],
+      "clips": ["tabs/reopen"],
+      "vsJira": true
+    },
+    {
+      "area": "tabs",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Drag to reorder",
+      "keys": null,
+      "what": "Drop a tab where you want it",
+      "shots": [],
+      "clips": ["tabs/reorder"],
+      "vsJira": false
+    },
+    {
+      "area": "tabs",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Close others / all",
+      "keys": null,
+      "what": "From a tab's menu",
+      "shots": ["tabs/tab-menu"],
+      "clips": ["tabs/close-others"],
+      "vsJira": false
+    },
+    {
+      "area": "tabs",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Recently viewed",
+      "keys": "⇧⌘H",
+      "what": "Every page you looked at",
+      "shots": ["tabs/recent"],
+      "clips": ["tabs/recent"],
+      "vsJira": false
+    },
+    {
+      "area": "tabs",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Tabs survive restarts",
+      "keys": null,
+      "what": "Order, pins and the shown tab come back",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "tabs",
+      "tier": "gem",
+      "personas": ["alex"],
+      "name": "Sidebar keys",
+      "keys": "G then a letter",
+      "what": "Linear-style: G I for Inbox, / to search",
+      "shots": [],
+      "clips": ["tabs/sidebar-keys"],
+      "vsJira": false
+    },
+    {
+      "area": "ai",
+      "tier": "everyday",
+      "personas": ["theo"],
+      "name": "Ask about an issue",
+      "keys": "⌘J",
+      "what": "Answers from the issue, its comments and its code",
+      "shots": ["assistant/issue-start", "assistant/issue-answer"],
+      "clips": ["assistant/ask"],
+      "vsJira": true
+    },
+    {
+      "area": "ai",
+      "tier": "everyday",
+      "personas": ["theo"],
+      "name": "Drafts you post",
+      "keys": null,
+      "what": "Comments, release notes, summaries wait for Post",
+      "shots": ["assistant/draft", "assistant/posted"],
+      "clips": ["assistant/draft"],
+      "vsJira": true
+    },
+    {
+      "area": "ai",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Skills",
+      "keys": "/",
+      "what": "Saved prompts: Testing instructions, Release notes, Reproduce…",
+      "shots": [
+        "skills/page",
+        "assistant/slash-skills",
+        "skills/testing-instructions"
+      ],
+      "clips": ["assistant/draft"],
+      "vsJira": true
+    },
+    {
+      "area": "ai",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Your model",
+      "keys": null,
+      "what": "Local, API key, or Claude Code / Codex asking in the chat before changes",
+      "shots": ["assistant/settings-model"],
+      "clips": ["assistant/model"],
+      "vsJira": true
+    },
+    {
+      "area": "ai",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Open in another app",
+      "keys": "⇧⌘J",
+      "what": "Claude Code, Claude, Codex, ChatGPT, prompt prefilled",
+      "shots": ["skills/open-in", "skills/handoff"],
+      "clips": ["assistant/open-in"],
+      "vsJira": true
+    },
+    {
+      "area": "ai",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Chats as status-bar tabs",
+      "keys": null,
+      "what": "A floating chat that follows you across pages",
+      "shots": [],
+      "clips": ["assistant/status-bar"],
+      "vsJira": false
+    },
+    {
+      "area": "ai",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Weekly summary",
+      "keys": null,
+      "what": "A starter that writes your week",
+      "shots": ["skills/weekly-summary"],
+      "clips": ["assistant/weekly-summary"],
+      "vsJira": false
+    },
+    {
+      "area": "auto",
+      "tier": "everyday",
+      "personas": ["theo"],
+      "name": "Playbooks",
+      "keys": null,
+      "what": "Start work in one go: move, assign, start a timer",
+      "shots": ["playbooks/run"],
+      "clips": ["playbooks/run", "playbooks/edit"],
+      "vsJira": true
+    },
+    {
+      "area": "auto",
+      "tier": "power",
+      "personas": ["theo"],
+      "name": "Branch triggers",
+      "keys": null,
+      "what": "A new branch offers Start work; a merge offers Ready for review",
+      "shots": [],
+      "clips": ["playbooks/branch"],
+      "vsJira": true
+    },
+    {
+      "area": "auto",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Rules run playbooks",
+      "keys": null,
+      "what": "A rule's action can run a playbook, asking first",
+      "shots": [],
+      "clips": ["playbooks/rule"],
+      "vsJira": true
+    },
+    {
+      "area": "connect",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "MCP server",
+      "keys": null,
+      "what": "Claude Code, Claude Desktop and other AI apps read and change Jira through Relay",
+      "shots": ["mcp/access"],
+      "clips": ["connect/mcp-server"],
+      "vsJira": true
+    },
+    {
+      "area": "connect",
+      "tier": "power",
+      "personas": ["alex"],
+      "name": "Access levels",
+      "keys": null,
+      "what": "Off, read, read & write per client; Ask before changes",
+      "shots": ["mcp/access"],
+      "clips": ["connect/access"],
+      "vsJira": false
+    },
+    {
+      "area": "connect",
+      "tier": "power",
+      "personas": ["dana"],
+      "name": "Plugins",
+      "keys": null,
+      "what": "Turned on by you, held to what you grant: Invoice, Status walk",
+      "shots": ["plugins/settings"],
+      "clips": ["connect/plugins"],
+      "vsJira": true
+    },
+    {
+      "area": "connect",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Chrome extension",
+      "keys": null,
+      "what": "Screenshots, recordings and videos of a tab, saved as Captures",
+      "shots": [],
+      "clips": [],
+      "vsJira": true
+    },
+    {
+      "area": "connect",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Captures",
+      "keys": null,
+      "what": "Screenshots, network recordings, videos; attach to an issue",
+      "shots": [],
+      "clips": ["connect/captures"],
+      "vsJira": false
+    },
+    {
+      "area": "offline",
+      "tier": "everyday",
+      "personas": ["sam"],
+      "name": "Works offline",
+      "keys": null,
+      "what": "Every change shows at once and waits in the outbox",
+      "shots": ["sync/pending", "sync/pending-list"],
+      "clips": ["offline/keep-working"],
+      "vsJira": true
+    },
+    {
+      "area": "offline",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Outbox",
+      "keys": null,
+      "what": "Sending list from the sidebar footer: retry, discard, keep mine",
+      "shots": [
+        "sync/pending-list",
+        "sync/pending-comment",
+        "sync/pending-worklog"
+      ],
+      "clips": ["offline/outbox"],
+      "vsJira": true
+    },
+    {
+      "area": "offline",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Refused changes",
+      "keys": null,
+      "what": "Jira's reason, in Errors, Retry or Discard",
+      "shots": ["sync/refused", "diagnostics/errors"],
+      "clips": ["offline/refused", "offline/errors-retry"],
+      "vsJira": false
+    },
+    {
+      "area": "offline",
+      "tier": "power",
+      "personas": ["sam"],
+      "name": "Fetch everything",
+      "keys": null,
+      "what": "Everything the rules look at, kept for offline",
+      "shots": ["offline/fetch-everything"],
+      "clips": ["offline/fetch-everything"],
+      "vsJira": true
+    },
+    {
+      "area": "offline",
+      "tier": "gem",
+      "personas": ["sam"],
+      "name": "Rate limits",
+      "keys": null,
+      "what": "A pause Jira asks for waits itself out, Try now to push",
+      "shots": [],
+      "clips": ["offline/rate-limit"],
+      "vsJira": true
+    },
+    {
+      "area": "settings",
+      "tier": "everyday",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Settings",
+      "keys": "⌘,",
+      "what": "In its own tab, with a search that jumps to the row",
+      "shots": ["settings/page", "settings/search"],
+      "clips": ["settings/search"],
+      "vsJira": false
+    },
+    {
+      "area": "settings",
+      "tier": "power",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Themes",
+      "keys": null,
+      "what": "Light, dark, backgrounds per mode, contrast, custom colours",
+      "shots": [],
+      "clips": ["settings/themes"],
+      "vsJira": false
+    },
+    {
+      "area": "settings",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Glass window",
+      "keys": null,
+      "what": "Frame opacity with tinted glass over the desktop",
+      "shots": [],
+      "clips": ["settings/glass"],
+      "vsJira": false
+    },
+    {
+      "area": "settings",
+      "tier": "gem",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Font size and zoom",
+      "keys": "⌘+ ⌘−",
+      "what": "12 or 14 px; window zoom",
+      "shots": [],
+      "clips": ["settings/font-size"],
+      "vsJira": false
+    },
+    {
+      "area": "diag",
+      "tier": "power",
+      "personas": ["dana", "sam", "alex", "priya", "theo"],
+      "name": "Errors",
+      "keys": null,
+      "what": "",
+      "shots": ["diagnostics/errors"],
+      "clips": ["offline/errors-retry"],
+      "vsJira": false
+    },
+    {
+      "area": "diag",
+      "tier": "gem",
+      "personas": ["theo"],
+      "name": "Activity page",
+      "keys": null,
+      "what": "Your signals, day by day, for checking drafts",
+      "shots": ["time-tracking/activity"],
+      "clips": [],
+      "vsJira": false
+    }
+  ],
+  "journeys": [
+    {
+      "persona": "dana",
+      "title": "A month, invoiced",
+      "steps": [
+        "Worklogs on a calendar, not a list",
+        "Link a repository",
+        "Create drafts (⌥⌘G)",
+        "Why a draft is there (Space › Signals)",
+        "Drag and resize drafts",
+        "Accept all, ⌘Z",
+        "Log time by hand, timers",
+        "Days off and a calendar feed",
+        "Over the day: Log overtime",
+        "Invoice and work report PDFs"
+      ]
+    },
+    {
+      "persona": "sam",
+      "title": "An Inbox that holds only what matters",
+      "steps": [
+        "Inbox: why each item is there",
+        "U, E, ⌥N, ⌘Z",
+        "Snooze and bring back",
+        "Several at once",
+        "Hide changes like this",
+        "Turn a rule off, Apply to these",
+        "Write a rule",
+        "A rule that asks before changing Jira",
+        "Notifications, quiet hours",
+        "Offline: the outbox, refused changes"
+      ]
+    },
+    {
+      "persona": "alex",
+      "title": "Never touch the mouse",
+      "steps": [
+        "⌘P go to issue, a bare number",
+        "⌘K and > for commands",
+        "Type in any menu",
+        "Search pills and operators",
+        "by:\"Ana\" comments, from:, mentions:",
+        "Search from anywhere (⌥Space)",
+        "Tabs: pin, reorder, close others, ⇧⌘T",
+        "Hover previews, ⌘F",
+        "Rebind shortcuts",
+        "MCP: Claude reads your Jira"
+      ]
+    },
+    {
+      "persona": "priya",
+      "title": "Is the release going to make it?",
+      "steps": [
+        "Epic page: progress and burn-up",
+        "Pace band and target",
+        "Epic timeline (Gantt), zoom",
+        "Project Roadmap: at-risk epics",
+        "Burn-up status line",
+        "Releases: board, timeline, calendar",
+        "Release page by readiness",
+        "Move to next release, notes",
+        "Bulk updates, one undo",
+        "Triage suggestions, draft issues"
+      ]
+    },
+    {
+      "persona": "theo",
+      "title": "From branch to review",
+      "steps": [
+        "Development on the issue",
+        "A new branch offers Start work (playbook)",
+        "Standup writes itself",
+        "Ask about an issue (⌘J), its code",
+        "Skills: Testing instructions",
+        "Post a draft as a comment",
+        "Open in Claude Code / Codex",
+        "Handover before a day off",
+        "Activity heatmap",
+        "Chrome captures attached to an issue"
+      ]
+    }
+  ]
+}

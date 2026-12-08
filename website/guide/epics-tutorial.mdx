@@ -1,0 +1,131 @@
+---
+title: 'Tutorial: planning a quarter'
+description: 'Follow Priya, a product manager, through her epics and projects: where each stands, whether it will make its target, who is on it, and the Roadmap across them.'
+sidebar_label: 'Tutorial: planning a quarter'
+---
+
+**Priya** runs the product, and a new quarter starts Monday. This tutorial follows her as she checks where each epic stands, whether it will make its date, and how each project looks as a whole.
+
+An **epic** is a big piece of work in Jira, made of smaller issues.
+
+## Setup
+
+There's nothing to set up. Relay reads your projects and epics from Jira and keeps them on your computer, so their pages work offline once read.
+
+- **Give epics a due date** in Jira. It's the target the burn-up chart and the Roadmap measure against.
+- **Story points help.** When issues have points, progress counts points; otherwise it counts issues.
+- **Too many projects?** Settings › Appearance › **Show projects and epics in the sidebar** turns the section off.
+
+## Everyday
+
+### 1. An epic at a glance
+
+Every epic has its own page. The top says who leads it, when it's due and how far along it is.
+
+<Clip
+  name="epics/overview"
+  alt="From My work, the Supplier portal epic opens from the sidebar. Its page shows Priya as its lead, a target about three weeks away, and one of six issues done. As a board, two issues are in progress."
+  caption="Click an epic in the sidebar to open its page. Show its issues as a list, or as a board with a column per status (⌥⌘B)."
+/>
+
+### 2. Will it make its target?
+
+A burn-up chart shows the work done climbing toward the total. Relay predicts a finish date only when the recent pace gives it enough to go on.
+
+<Clip
+  name="epics/burnup"
+  alt="Supplier portal's timeline (Option Command T) opens on its burn-up chart: the scope line, the done line and the red target line. Hovering a week shows its numbers, and the pace says too little was done lately to give a date."
+  caption="Switch an epic to its timeline (⌥⌘T) to see the burn-up chart. The pace gives a date when enough was done lately, and otherwise says why not."
+/>
+
+### 3. Add a line for review
+
+Done can move slowly. A third line shows how much work has at least reached a status you pick, like In Review.
+
+<Clip
+  name="epics/status-line"
+  alt="From the View menu, Burn-up line and In Review add a third line to Supplier portal's burn-up chart, with its count in the legend."
+  caption="View › Burn-up line adds a line for a status you choose: the issues that reached it, or got past it."
+/>
+
+### 4. Every issue's dates
+
+Under the burn-up chart, each issue has a bar from its start to its due date. Zoom in for detail, or fit the whole epic on screen.
+
+<Clip
+  name="epics/gantt"
+  alt="Supplier portal's bars, one per issue. Option Command equals zooms in, Option Command N scrolls to today, where NW-118 is due, and Option Command 0 fits the whole epic again."
+  caption="Each issue is a bar from start to due date. Zoom with ⌥⌘= and ⌥⌘−, jump to today with ⌥⌘N, and fit it all with ⌥⌘0."
+/>
+
+### 5. Who's on it
+
+Filter an epic's issues by person to see who has what. One key shows only your own.
+
+<Clip
+  name="epics/people"
+  alt="Option Command F filters by Sam: 1 of 6 issues, NW-127, the audit events. With the filter cleared, a click on an issue and Option M show only your issues, 4 of 6, and Option M again shows everyone's."
+  caption="Filter by person with ⌥⌘F; Unassigned is always offered. With the list focused, press ⌥M to switch between only your issues and everyone's."
+/>
+
+### 6. The project's Roadmap
+
+A project's page opens on its **Roadmap**: a timeline of all its epics, grouped by how they're doing. Each epic is a capsule from its start to its target.
+
+<Clip
+  name="projects/roadmap"
+  alt="From My work, Northwind's page opens from the sidebar: a summary line, a burn-up chart for the whole project, and its epics grouped by how they're doing. The Supplier portal epic unfolds into a bar for each of its issues."
+  caption="Click a project in the sidebar to open its Roadmap: a burn-up for the whole project, and a capsule for each epic."
+/>
+
+### 7. What nobody is looking at
+
+As a list, a project's page puts forgotten work first. Unclaimed issues have no one and no epic, and Gone quiet ones haven't been touched in 60 working days or more.
+
+<Clip
+  name="projects/list"
+  alt="Northwind as a list (Option Command L). The Gone quiet group comes first, with Tom's NW-150 untouched for months, opened in a peek beside the list with Space."
+  caption="Show a project as a list (⌥⌘L) to see Unclaimed and Gone quiet issues first. Press Space to read one beside the list."
+/>
+
+### 8. Your sidebar, your projects
+
+Not every project is yours to plan. Hide the ones you don't need, and pin the ones you use most.
+
+<Clip
+  name="projects/pin-hide"
+  alt="Right-clicking the Shipping project in the sidebar shows Pin project and Hide project. Hidden, Shipping waits under Hidden in the sidebar."
+  caption="Right-click a project. Hide project moves it under Hidden and out of Triage; Pin project keeps it at the top."
+/>
+
+### 9. How long has it been yours?
+
+My work, the page of issues assigned to you, has a timeline too. It shows how long you've been holding each issue.
+
+<Clip
+  name="projects/my-work-timeline"
+  alt="My work as a timeline. NW-118's bar starts when it became yours, a tick marks when work started, and a note at the end says how long it's been yours."
+  caption="Switch My work to its timeline: a bar from when each issue became yours, a tick when work started, and its age at the end."
+/>
+
+## Little-known
+
+- **Honest pace.** A date needs at least 3 issues done in the last 4 weeks. Hover the pace to see what it rests on.
+- **The pace's range.** The band ahead of today runs from the fastest to the slowest of those weeks: `24 Nov (18 Nov – 2 Dec)`.
+- **Filtered, it's their pace.** With people chosen it reads **At your pace** or **At their pace**, counting only their issues.
+- **Past the target**, the chart is hatched red.
+- **Burn-up line** is on a project's and a release's timeline too. It reads changelogs from Jira only while a status is chosen.
+- **Zoom with your hands.** Pinch, or ⌘-scroll, zooms around the pointer; ⇧-scroll moves through the weeks.
+- **Roadmap groups:** At risk, On track, No dates, Not enough progress, Not started, Done.
+- **At risk N** in a project's header lists the epics projected past their target (**Epics at risk…** in ⌘K).
+- **Draft epics publish first.** Publish a draft story in a draft epic and the epic goes to Jira before it.
+- **Each epic keeps its own filters**; the layout you pick (list, board, timeline) is shared by every epic.
+- **Standup** has the same Timeline as My work.
+
+## Edge cases
+
+- **"Too little done lately to give a date"**: fewer than 3 issues done in 4 weeks. **"Nothing done in the last 4 weeks"**: none.
+- **A filter that leaves no epics** on the Roadmap says "No epics match these filters".
+- **Drafts** sit in a Drafts group on their epic's page, but stay out of its progress and burn-up until published.
+- **A hidden project** leaves Triage and Relay stops reading its issues. Your own issues in it still show everywhere.
+- **A Burn-up line offline** uses each issue's resolution or last update until Relay has read its history.

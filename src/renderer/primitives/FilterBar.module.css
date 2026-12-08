@@ -12,6 +12,7 @@
   background: var(--area-seen);
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 

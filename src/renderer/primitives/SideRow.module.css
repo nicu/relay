@@ -10,6 +10,7 @@
   /* Unselected rows recede; hover and the selection bring them forward. */
   color: var(--muted);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   cursor: default;
   /* The sidebar's glyphs a step up from a list's: its chevron (Disclosure),
      an issue's type and status, an epic's swatch. */
@@ -91,6 +92,7 @@
 .issue {
   gap: var(--sp-8);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 /* A group's or project's row: one step in, a chevron's slot and a gap. */
@@ -105,12 +107,14 @@
   margin-right: calc(-1 * var(--badge-pad));
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .trailing {
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   color: var(--muted);
 }
 
@@ -161,6 +165,7 @@
 
 .group .label {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
@@ -168,6 +173,7 @@
   align-items: flex-end;
   padding: 0;
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-strong);
   color: var(--faint);
 }
@@ -220,6 +226,7 @@
   background: transparent;
   color: var(--faint);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-regular);
 }
 

@@ -37,6 +37,7 @@
 
 .open .title {
   font-size: var(--text-subtitle);
+  line-height: var(--line-subtitle);
   letter-spacing: -0.01em;
 }
 
@@ -64,6 +65,7 @@
 
 .title {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-strong);
 }
 
@@ -71,6 +73,7 @@
   overflow: hidden;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -78,6 +81,7 @@
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .close {
@@ -111,6 +115,7 @@
   overflow: auto;
   scrollbar-gutter: stable;
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .footer {

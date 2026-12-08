@@ -71,7 +71,7 @@ export function seedAcmeAccount(accounts: Accounts, secrets: Secrets) {
         project: { key: 'ACME', name: ACME_SITE.name },
         assignee: { accountId: ME.id, displayName: ME.name },
         reporter: { accountId: ME.id, displayName: ME.name },
-        priority: { name: 'Medium' },
+        priority: { id: '3', name: 'Medium' }, // With its id, as Jira gives it (seed.ts PRIORITIES).
         labels: [],
         created: new Date(now - (10 + index) * DAY).toISOString(),
         updated: new Date(now - index * 3_600_000).toISOString(),

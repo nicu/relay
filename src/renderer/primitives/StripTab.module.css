@@ -15,6 +15,7 @@
      text on its pill. */
   color: var(--faint);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   cursor: default;
   user-select: none;
   -webkit-app-region: no-drag;

@@ -1,0 +1,89 @@
+---
+title: 'Tutorial: the Assistant, beside your code'
+description: 'Follow Theo, a tech lead: ask about an issue and its branch, post a draft only when it is right, run skills with /, pick a model, hand an issue to Claude Code, and get a weekly summary.'
+sidebar_label: 'Tutorial: the Assistant'
+---
+
+The **Assistant** is an AI chat built into Relay. It reads the issue you're on, its comments and the code written for it, and answers your questions or writes text for you.
+
+Nothing it writes reaches Jira until you read it and press a button. This tutorial follows **Theo**, a tech lead who lives in git and wants answers without leaving Relay.
+
+## Setup
+
+- **Pick a model.** The Assistant needs an AI model to answer: one running on your computer, or Claude or OpenAI with your own API key. Choose it in **Settings › AI model**; until then, the Assistant stays hidden. [More](assistant.mdx#choosing-a-model)
+- **Link your code.** In **Settings › Repositories › Add a repository…**, point Relay at the folder with your project's code. The Assistant then reads the branch named for an issue, and never changes it. [More](assistant.mdx#linking-your-code)
+
+<Clip
+  name="assistant/model"
+  alt="Settings › AI model: the Provider row, the Test button and its Connected result, then the What leaves this computer row."
+  caption="Choose where the model runs, and press Test to check it answers. What leaves this computer says exactly what is sent, and to whom."
+/>
+
+## Everyday
+
+### 1. Ask about an issue
+
+You're on an issue and want to know where it stands. Press **⌘J** to open the Assistant beside it, and ask in plain words.
+
+<Clip
+  name="assistant/ask"
+  alt="On issue NW-118, the Assistant opens beside it; a question about what's left before review, the answer from the issue's branch, and the list of steps the Assistant took."
+  caption="The Assistant answers from the issue, its comments and its code, and shows each step it took. Asking changes nothing."
+/>
+
+### 2. A draft you post
+
+A **skill** is a job the Assistant knows how to do, like writing release notes. Type **/** in the chat's message box to see them; what a skill writes is a **draft**, text for you to read before it goes anywhere.
+
+<Clip
+  name="assistant/draft"
+  alt="On NW-118, the Assistant's / menu lists skills; Release notes writes a draft, then Post as comment adds it to the issue."
+  caption="The Release notes skill writes a draft. It reaches Jira only when you press Post as comment, and ⌘Z takes it back."
+/>
+
+### 3. Keep working while it writes
+
+Some answers take a while. Fold the chat away and carry on: it waits in the **status bar** along the bottom of the window.
+
+<Clip
+  name="assistant/status-bar"
+  alt="A question asked on NW-118, the chat folded away, then My work; the chat waits in the status bar, and one click brings back its answer."
+  caption="Ask and carry on with other work. One click on the chat in the status bar brings its answer back, on any page."
+/>
+
+### 4. Hand it to Claude Code
+
+Some work is better done in a coding app. **Open in…** passes the chat's subject to an outside AI app such as Claude Code, with a short prompt already written.
+
+<Clip
+  name="assistant/open-in"
+  alt="NW-118 with the Assistant beside it; the command menu (⌘K) finds Open this chat in Claude Code; Claude Code opens with a short prompt."
+  caption="Claude Code opens with a short prompt about the issue, and reads the rest through Relay. The prompt goes only when you send it."
+/>
+
+### 5. Your week, written
+
+The **Assistant page** (**⌘6**) keeps all your chats in one place. A new chat there is about your work as a whole, not one issue.
+
+<Clip
+  name="assistant/weekly-summary"
+  alt="The Assistant page, a new chat, and the Weekly summary skill; the week grouped by epic, ending with next week's plan."
+  caption="Weekly summary writes up your week from your activity and your issues, grouped by epic and ready to paste."
+/>
+
+## Little-known
+
+- **Keys for a draft:** ⇧⌘↵ posts it, ⇧⌘E edits it, ⇧⌘⌫ discards it, and ⌥⌘R writes it again.
+- **⌘. stops** an answer while it's being written.
+- **⇧⌘J** opens the issue in your default outside app, set in **Settings › AI model › Default app**.
+- **⇧⌘A** moves a chat between the floating panel and the Assistant page.
+- **In the message box,** `@` mentions a person and `#` brings in another issue.
+- **The ⌄ beside Ask** sends what you wrote to an outside app instead.
+- **Changes ask first.** When the Assistant wants to change something, the chat offers **Allow**, **Allow for this chat** or **Deny**. [More](assistant.mdx#what-it-can-change)
+
+## Edge cases
+
+- **No model yet?** ⌘J opens **Settings › AI model** instead, so you can pick one.
+- **Several repositories?** The Assistant reads the ones whose branches or commits name the issue. When it can't tell, it asks you.
+- **The outside app can't read Relay?** Open in… says so first, with **Set up in Settings › Access…**, and still opens the app. [MCP and access](mcp-and-access.mdx)
+- **App not installed?** Relay copies the prompt for you to paste wherever you like.

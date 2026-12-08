@@ -214,7 +214,7 @@ function rawOf(
       project: { key: 'NW', name: 'Northwind' },
       assignee: issue.assignee ? user(issue.assignee) : null,
       reporter: user(issue.reporter),
-      priority: { name: 'Medium' },
+      priority: { id: '3', name: 'Medium' }, // With its id, as Jira gives it (seed.ts PRIORITIES).
       labels: [],
       components: (issue.components ?? []).map((name) => ({ name })),
       fixVersions: [],

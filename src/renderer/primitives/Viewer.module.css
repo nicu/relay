@@ -48,12 +48,14 @@
 
 .name {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
 .meta {
   color: var(--viewer-muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .stage {
@@ -129,6 +131,7 @@
   color: var(--viewer-ink);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -144,6 +147,7 @@
 .message {
   color: var(--viewer-muted);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 /* A video whose metadata is still loading: laid out, not shown. */
@@ -168,6 +172,7 @@
   color: var(--viewer-ink);
   font: inherit;
   font-size: var(--text-base);
+  line-height: var(--line-base);
   cursor: pointer;
 }
 

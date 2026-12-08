@@ -7,11 +7,12 @@
   box-shadow: 0 0 0 var(--hairline) transparent;
   color: var(--text);
   font-size: var(--text-base);
-  line-height: var(--leading-loose);
+  line-height: var(--line-base-loose);
 }
 
 .roomy {
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .main {
@@ -28,7 +29,7 @@
   min-width: 0;
   color: var(--faint);
   font-size: var(--text-small);
-  line-height: 1.4;
+  line-height: var(--line-small);
 }
 
 .mark {

@@ -15,6 +15,7 @@
   height: var(--size-24);
   padding: 0 var(--sp-4);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .xs.primary {
@@ -25,6 +26,7 @@
   height: var(--control-h);
   padding: 0 var(--sp-8);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .md {
@@ -32,6 +34,7 @@
   padding: 0 var(--sp-16);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .control {
@@ -39,6 +42,7 @@
   padding: 0 var(--sp-12);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .default {

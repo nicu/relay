@@ -4,7 +4,7 @@
   box-shadow: inset var(--stroke) 0 0 var(--line);
   color: var(--muted);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
   overflow-wrap: anywhere;
 }
 

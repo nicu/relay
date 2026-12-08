@@ -601,7 +601,11 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
       project: projectOf(issue.key),
       assignee: user(issue.assignee),
       reporter: user(PRIYA),
-      priority: { name: index % 3 === 0 ? 'High' : 'Medium' },
+      // With its id, as Jira gives it: an undone priority change puts this
+      // one back, by its id.
+      priority: PRIORITIES.find(
+        (one) => one.name === (index % 3 === 0 ? 'High' : 'Medium'),
+      ),
       labels: issue.type === 'Bug' ? ['customer-reported'] : [],
       fixVersions: (issue.fixVersions ?? []).map((name) => ({
         id: VERSION_IDS[name],

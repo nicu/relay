@@ -3,7 +3,7 @@
 .icon {
   display: flex;
   align-items: center;
-  height: max(calc(var(--text-base) * var(--leading)), var(--icon-row));
+  height: max(var(--line-base), var(--icon-row));
 }
 
 .body {

@@ -28,6 +28,7 @@
   padding: 0 var(--sp-12);
   border-bottom: var(--hairline) solid var(--line);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
@@ -64,6 +65,7 @@
   box-shadow: var(--edge);
   color: var(--muted);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-regular);
 }
 
@@ -83,6 +85,7 @@
 
 .label {
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .off .label {
@@ -92,7 +95,7 @@
 .description {
   color: var(--muted);
   font-size: var(--text-small);
-  line-height: 1.4;
+  line-height: var(--line-small);
 }
 
 .size {
@@ -101,6 +104,7 @@
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .presets {
@@ -113,6 +117,7 @@
   margin-right: var(--sp-4);
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .preset {
@@ -124,6 +129,7 @@
   color: var(--muted);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   cursor: pointer;
 }
 

@@ -19,6 +19,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   white-space: nowrap;
   /* A key in a segment's label is the segment's colour. */
   --key-ink: currentColor;
@@ -51,6 +52,7 @@
   background: transparent;
   box-shadow: none;
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
   cursor: default;
 }

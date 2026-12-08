@@ -19,6 +19,7 @@
 
 .count {
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-regular);
   color: var(--faint);
 }
@@ -40,6 +41,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-regular);
 }
 
@@ -54,12 +56,14 @@
   gap: var(--sp-8);
   min-height: var(--size-28);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .fieldLabel {
   flex: 0 0 var(--issue-side-label-w);
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .fieldValue {
@@ -107,6 +111,7 @@
   border-radius: var(--radius-md);
   color: var(--text);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   text-align: left;
   cursor: default;
 }
@@ -153,6 +158,7 @@
   overflow: hidden;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -168,6 +174,7 @@
   overflow: hidden;
   color: var(--faint);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 
@@ -181,6 +188,7 @@
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 /* A label's marked piece (a mention's key). */
@@ -206,6 +214,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .itemAction:hover {
@@ -234,7 +243,7 @@
   padding-top: var(--sp-4);
   color: var(--faint);
   font-size: var(--text-small);
-  line-height: var(--leading);
+  line-height: var(--line-small);
 }
 
 .pill {
@@ -247,6 +256,7 @@
   padding: 0 var(--sp-4);
   border-radius: var(--radius-round);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-medium);
 }
 
@@ -296,6 +306,7 @@
   border-radius: var(--radius-md);
   color: var(--on-solid);
   font-size: var(--text-nano);
+  line-height: var(--line-nano);
   font-weight: var(--weight-strong);
 }
 

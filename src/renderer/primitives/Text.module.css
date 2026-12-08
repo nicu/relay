@@ -3,29 +3,34 @@
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-regular);
 }
 
 .display {
   font-size: var(--text-display);
+  line-height: var(--line-display);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }
 
 .page {
   font-size: var(--text-title);
+  line-height: var(--line-title);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }
 
 .title {
   font-size: var(--text-title);
+  line-height: var(--line-title);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }
 
 .heading {
   font-size: var(--text-heading);
+  line-height: var(--line-heading);
   font-weight: var(--weight-strong);
 }
 
@@ -35,22 +40,26 @@
 
 .meta {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--muted);
 }
 
 .status {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--muted);
 }
 
 .code {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--muted);
 }
 
 .label {
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-label);
   color: var(--faint);
@@ -58,79 +67,92 @@
 
 .subtitle {
   font-size: var(--text-subtitle);
+  line-height: var(--line-subtitle);
   font-weight: var(--weight-strong);
 }
 
 .lead {
   font-size: var(--text-heading);
-  line-height: var(--leading-loose);
+  line-height: var(--line-base-loose);
   color: var(--muted);
 }
 
 .detail {
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .detailMuted {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   color: var(--muted);
 }
 
 .detailFaint {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   color: var(--faint);
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .figure {
   font-family: var(--font-mono);
   font-size: var(--text-title);
+  line-height: var(--line-title);
   letter-spacing: var(--tracking-tight);
 }
 
 .figureNote {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--sel-ink);
 }
 
 .error {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   color: var(--bad);
 }
 
 .windowTitle {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   font-weight: var(--weight-medium);
   color: var(--muted);
 }
 
 .viewTitle {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-strong);
 }
 
 .count {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--faint);
 }
 
 .groupTitle {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
 .rowTitle {
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .cardTitle {
   font-size: var(--text-base);
-  line-height: var(--leading);
+  line-height: var(--line-base);
   /* A long identifier in a title (`CalculateCancellationOutcome`) breaks
      inside the card instead of running past it. */
   overflow-wrap: anywhere;
@@ -139,6 +161,7 @@
 .issueKey {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  line-height: var(--line-small);
   /* A key in bold text (an answer's **PAY-12**) stays a key. */
   font-weight: var(--weight-regular);
   /* Quiet in rows; a control that holds a key (a tab) sets `--key-ink` so
@@ -156,6 +179,7 @@
 
 .age {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -163,6 +187,7 @@
 
 .sideHeading {
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-strong);
   color: var(--faint);
 }
@@ -176,11 +201,13 @@
 
 .dayLabel {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
 .dayLabelToday {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
   color: var(--sel-ink);
 }
@@ -188,12 +215,14 @@
 .hourLabel {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   color: var(--faint);
 }
 
 .total {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   color: var(--faint);
   white-space: nowrap;
 }
@@ -201,36 +230,43 @@
 .blockKey {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
 .blockTitle {
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .blockMeta {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .entryTitle {
   font-size: var(--text-base);
+  line-height: var(--line-base);
 }
 
 .entryTitleUnread {
   font-size: var(--text-base);
+  line-height: var(--line-base);
   font-weight: var(--weight-medium);
 }
 
 .entryActor {
   font-size: var(--text-small);
+  line-height: var(--line-small);
 }
 
 .entryText {
   font-size: var(--text-small);
+  line-height: var(--line-small);
   color: var(--muted);
 }
 

@@ -12,12 +12,14 @@
   color: var(--muted);
   font: inherit;
   font-size: var(--text-small);
+  line-height: var(--line-small);
   white-space: nowrap;
 }
 
 /* Sizes: the smallest text, the default, a target's height. */
 .sm {
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .lg {
@@ -42,6 +44,7 @@
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
+  line-height: var(--line-micro);
 }
 
 .text {

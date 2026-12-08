@@ -1,0 +1,184 @@
+---
+title: 'Tutorial: a day on issues'
+description: 'Follow Theo, a tech lead, through a day of Jira issues in Relay: check one without leaving your list, change fields, reply, link, attach, see the pull request, and undo a mistake.'
+sidebar_label: 'Tutorial: a day on issues'
+---
+
+**Theo** leads a small team, and his day is made of Jira issues. He checks where they stand, answers questions on them and keeps them up to date.
+
+This page follows him through that day. Each short video shows one thing he needs and how Relay gets him there.
+
+## Setup
+
+There's nothing to set up. Relay copies your Jira issues to your computer, so everything below works offline too.
+
+- **Branch names** that Relay copies for you follow the pattern in **Settings › Repositories**.
+- **Development** (branches, pull requests, checks) shows what GitHub tells Jira. To see it, connect GitHub to Jira itself, not to Relay.
+
+## Everyday
+
+### 1. Check an issue without leaving your list
+
+**My work** is the list of every Jira issue assigned to you. Press Space on a row to open that issue in a panel on the right, which Relay calls a **peek**.
+
+Your list stays where it was, so you can check one issue after another. Press Enter when you want the full page.
+
+<Clip
+  name="issue/peek-open"
+  alt="On My work, Space opens NW-118 in a panel beside the list; the chips under its title show status, assignee and priority; the down arrow moves the panel to the next issue, NW-204; Enter opens it on its own page."
+  caption="Press Space to open an issue beside your list, the arrows to move on, and Enter to open it full size."
+/>
+
+### 2. Change status and priority from the keyboard
+
+You don't need a form to update an issue. Select its row and press a single letter: **S** for status, **A** assignee, **P** priority, **L** labels, **I** to assign it to yourself.
+
+Relay only offers the moves your Jira workflow allows, and sends each change to Jira for you.
+
+<Clip
+  name="issue/change-fields"
+  alt="NW-121 is due today and still To Do: S moves it to In Progress and P with High raises its priority, right from My work."
+  caption="Select an issue and press S for its status or P for its priority. No form to fill in."
+/>
+
+### 3. Reply where you were asked
+
+When someone asks you something in a comment, answer right under it. Your reply mentions them, so Jira lets them know.
+
+Your reply shows at once. A small mark beside it means Jira hasn't saved it yet.
+
+<Clip
+  name="issue/comment"
+  alt="On NW-118, Priya asks for some error wording to be checked; Reply answers under her comment, and the reply appears at once."
+  caption="Click Reply on a comment, or press ⌥R, to answer in the same thread."
+/>
+
+### 4. Change any field from under the title
+
+The small labels under an issue's title are called **chips**: status, assignee, priority, epic and so on. Click one to change that field.
+
+A field without a chip yet is in the chip with three dots, **More fields**.
+
+<Clip
+  name="issue/chips"
+  alt="NW-250, a supplier bug, has no epic; the dots chip under its title opens every other field, and choosing Epic › Supplier portal adds an epic chip."
+  caption="Click a chip under the title to change that field. The dots chip has all the others."
+/>
+
+### 5. See the pull request without leaving the issue
+
+The **Development** section, beside the issue, shows what GitHub has told Jira. You see the pull request's review, the branch's commits and whether the checks passed.
+
+Click a row to open it on GitHub.
+
+<Clip
+  name="issue/development"
+  alt="NW-118's Development section: pull request 44 still waiting for a review, two commits on its branch, and its checks passed."
+  caption="Is the pull request moving? Development shows its review, commits and checks."
+/>
+
+Starting on an issue? Right-click it and choose **Copy branch name**. The issue's key is in the name, so Jira links the branch back to the issue.
+
+<Clip
+  name="issue/copy-branch"
+  alt="Starting work on NW-121: right-click its row, choose Copy branch name, and a message says it was copied."
+  caption="Right-click an issue and choose Copy branch name, named by your pattern in Settings."
+/>
+
+### 6. Show what an issue is waiting on
+
+When one issue can't finish before another, link them. Click **Link to issue** (⌘L), choose how they relate, then choose the other issue.
+
+The link goes to Jira too, so everyone sees it.
+
+<Clip
+  name="issue/link"
+  alt="NW-118 can't finish before NW-121: Link to issue, Blocked by, NW-121, and Linked work lists it under Blocked by."
+  caption="Link to issue (⌘L), or Blocked by (⌥B): everyone sees what an issue waits on, here and in Jira."
+/>
+
+### 7. Attach screenshots and files
+
+Click the paperclip at the top of an issue (⇧⌘U), or drop files onto it or onto a comment. They're attached in Jira for the whole team.
+
+Relay keeps a copy on your computer, so they open offline. ⌘Z takes an attachment back.
+
+<Clip
+  name="issue/attach"
+  alt="Two screenshots of an error screen attached to NW-118 with the paperclip at the top; both appear on the issue."
+  caption="Attach files with the paperclip (⇧⌘U), or drop them on the issue."
+/>
+
+### 8. Close an issue when Jira needs more details
+
+Some Jira workflows ask for more before a move, such as a root cause or the time you spent. Relay asks for all of it in one dialog.
+
+Everything then goes to Jira in a single request.
+
+<Clip
+  name="issue/move-dialog"
+  alt="NW-118 set to Done; a dialog asks for a root cause and the time spent; once filled in, the issue is Done."
+  caption="When Jira needs fields for a move, one dialog asks for them before anything is sent."
+/>
+
+### 9. See who's waiting on you
+
+A red label on a row in My work means someone else's issue is waiting on yours. Open the issue, and a banner at the top says whose.
+
+<Clip
+  name="issue/blocks"
+  alt="On My work, NW-204's red label says it blocks another issue; opened beside the list, a banner says Tom's NW-212 is waiting on it."
+  caption="A red label on the row, and a banner on the issue: finish what blocks someone first."
+/>
+
+### 10. Undo a mistake
+
+Changed the wrong issue? Press ⌘Z to take back the last change, and again for the one before.
+
+Press ⇧⌘Z to redo.
+
+<Clip
+  name="issue/undo"
+  alt="NW-118 moved to In Review and set to Low by mistake; ⌘Z takes back the priority, then the status, and it's In Progress again."
+  caption="Every change is one step you can undo with ⌘Z."
+/>
+
+## Little-known
+
+**Connections** lists issues that mention this one in their text, but aren't linked to it. Click **Link** to make it a real Jira link.
+
+<Clip
+  name="issue/connections"
+  alt="NW-112's Connections: NW-221, a bug about invoice totals, names the import in its description; Link moves it into Linked work."
+  caption="Connections finds issues that mention this one without a link. Link adds one."
+/>
+
+**Record as decision**, in a comment's menu, keeps what that comment settled. It notes who decided, on which issue and when, and stays in Relay only.
+
+<Clip
+  name="issue/decision"
+  alt="Priya's comment 'Design is final', then its menu's Record as decision: the dialog notes who decided and where, then it's saved."
+  caption="Record as decision keeps what a comment settled. ⌘Z takes it back."
+/>
+
+**The image viewer** opens when you click an image on an issue. Press **1** for actual size, **0** to fit, **+** and **−** to zoom, the arrows for the issue's other images and **⌘C** to copy one. Videos play here too.
+
+<Clip
+  name="issue/image-viewer"
+  alt="An attached screenshot opened over the window: 1 shows it at actual size, 0 fits it, the right arrow moves to the next image, Escape closes."
+  caption="Click an image to check it without downloading it. Escape closes the viewer."
+/>
+
+- **Statuses further away:** the status menu's **Further, along its route** lists statuses several moves away. Relay makes each move in Jira for you.
+- **What changed in a description:** the issue's activity shows the words removed and added.
+- **Oldest or newest first:** ⌘⌥O reverses the comments and activity.
+- **Open in the browser:** ⌘↵ opens the issue on Jira's site, ⌘⌥↵ in a new Relay tab.
+- **Find mentions:** type **mentioned:NW-112** in ⌘K to find every issue that names NW-112.
+- **Pick up where you left off:** with **Settings › General › Open to: Where you left off** (the default), Relay reopens your tabs after a restart.
+
+## Edge cases
+
+- **Offline?** Every change shows at once, with a small mark until Jira has it. It waits in the outbox, Relay's queue of changes, and goes when you're back online.
+- **Undo after a restart?** The undo history starts fresh each time Relay opens.
+- **A move your workflow can't make** isn't offered. While a status change still waits for Jira, the status menu says so.
+- **Deleting someone else's comment** asks first. Undo, in the message that follows, brings it back.

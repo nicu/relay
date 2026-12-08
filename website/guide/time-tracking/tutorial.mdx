@@ -1,0 +1,107 @@
+---
+title: 'Tutorial: a month, invoiced'
+description: 'Follow Dana, a freelancer, from an empty week to accepted worklogs, an invoice and a work report: create drafts, see why, adjust, accept, undo.'
+sidebar_label: 'Tutorial: a month, invoiced'
+---
+
+**Dana** freelances for two clients and bills them by the hour. She hates timers, and by Wednesday she rarely remembers what she did on Monday.
+
+This tutorial follows her from an empty week to an invoice. Relay suggests her hours from the work she already did, she checks them, and the invoice writes itself.
+
+A few words you'll meet:
+
+- A **worklog** is time logged on a Jira issue: "1h 30m on NW-118, Tuesday morning".
+- The **Timesheet** is Relay's page for your worklogs, drawn on a calendar.
+- A **draft** is a worklog Relay suggests from your commits, comments and status changes. It stays on your computer until you accept it.
+
+## Setup
+
+Drafts are only as good as what Relay can see, so two one-time steps help.
+
+- **Link your code.** In **Settings › Repositories**, use **Add a repository…**. Your commits are the strongest evidence of what you worked on. [More](setup.mdx#your-repositories)
+- **Set your week.** In **Settings › Schedule**, set your working days and hours. Drafts fill only those. [More](setup.mdx#your-working-days)
+
+## Everyday
+
+### 1. Create drafts
+
+When days are blank, let Relay fill them. **Drafts › Create drafts** (⌥⌘G) turns what you did into suggested worklogs.
+
+<Clip
+  name="time-tracking/generate"
+  alt="Dana opens the Timesheet from the sidebar. Yesterday and today are empty columns; Drafts › Create drafts fills them with dashed draft blocks."
+  caption="Dana hasn't logged anything since Monday. Create drafts fills yesterday and today from her commits and comments, and nothing goes to Jira yet."
+/>
+
+### 2. Ask why
+
+Never bill for time you can't explain. Select a draft and press Space to open it in a panel beside the calendar, with the reason at the top.
+
+<Clip
+  name="time-tracking/why"
+  alt="A draft on NW-118 is selected; Space opens a panel whose top line says “Drafted because…”, then Signals lists the evidence."
+  caption="Dana wonders why Relay drafted time on NW-118. The panel says why in one line, and Signals lists every commit, comment and status change behind it."
+/>
+
+### 3. Adjust
+
+A draft is a guess, so fix what's off. Drag its bottom edge to change its length, or drag the whole block to move it.
+
+<Clip
+  name="time-tracking/adjust"
+  alt="The longest draft is made an hour shorter by dragging its bottom edge up, then dragged an hour later, and is now pinned."
+  caption="One draft is an hour too long and starts too early. Dana fixes both by dragging, and the draft is pinned so creating drafts again won't undo it."
+/>
+
+### 4. Accept, or take it back
+
+Accepting turns drafts into real worklogs and sends them to Jira. Right-click one to accept it, or use **Drafts › Accept all** (⌥⇧A) for the rest.
+
+<Clip
+  name="time-tracking/accept"
+  alt="One draft accepted from its right-click menu, the rest with Drafts › Accept all, then ⌘Z bringing them all back."
+  caption="Dana accepts one draft, then all the rest at once. Changed your mind? Undo (⌘Z) brings every draft back in one step."
+/>
+
+### 5. Invoice the month
+
+Once a month is logged, bill it. On the Timesheet's month view, **Export › Make invoice** builds a PDF invoice from that month's worklogs.
+
+<Clip
+  name="invoice/first-invoice"
+  alt="On September's month, Export › Make invoice asks once for who it's from, who it's for and the hourly rate, then the invoice PDF opens inside Relay, with Save as…."
+  caption="Dana bills September. The first time, Relay asks who the invoice is from, who it's for and her rate, then shows the PDF ready to save."
+/>
+
+### 6. Or a work report
+
+Clients often ask where the hours went. **Export › Make work report** answers with a PDF table of each issue and its time.
+
+<Clip
+  name="invoice/work-report"
+  alt="Export › Make work report: a PDF table of September's issues and their hours, the biggest first and the total last, inside Relay, with Save as…."
+  caption="Dana's client asks where September's hours went. The work report lists each issue and its time, ready to send with the invoice."
+/>
+
+:::note
+Make invoice and Make work report come from the **Invoice** plugin, which is off until you turn it on. Find it in **Settings › Plugins**. [More](../using-plugins.mdx)
+:::
+
+## Little-known
+
+- **Edit a draft in a form.** Select it and press ↵ to open it in the Log time form, where you change its issue, length or start.
+- **Pin a draft** to keep it as it is when you create drafts again. Moving or resizing a draft pins it for you.
+- **Auto-fit**, in the Drafts menu, keeps a day adding up. Shorten one draft and the day's other drafts take up the time.
+- **Right-click a day's header** to accept or discard only that day's drafts.
+- **The sidebar counts your drafts.** The Timesheet row shows how many are waiting this week.
+- **Accepted drafts are ordinary worklogs.** Offline, they wait on your computer and go to Jira when you're back.
+
+## Edge cases
+
+- **More than a day's hours?** Accepting stops and offers **Log overtime**. Or shorten a draft and accept again.
+- **Time already logged** is left alone. Drafts fill only what's left of the day.
+- **Days off**, yours or from your calendar feed, get no drafts.
+- **A working day with no activity** gets drafts carried over from the latest earlier day whose issues are still open. The draft says so.
+- **No repositories linked?** Drafts still come from your Jira activity, just with less certainty.
+- **Drafts out of date** after more work? **Drafts › Create drafts again** redraws them, and pinned drafts stay. [More](drafts.mdx#when-drafts-go-out-of-date)
+- **Jira refuses a worklog**, on a closed issue for example? It shows on the **Errors** page, where you retry or discard it. [More](../diagnostics.mdx)

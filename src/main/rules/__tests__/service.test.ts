@@ -4,6 +4,7 @@ import { emptyState } from '../../db/inbox';
 import { buildInbox } from '../../data/inbox';
 import { describe, expect, it } from 'vitest';
 import { standingReleases } from '../../../shared/release-lanes';
+import { CLEANUP_AFTER } from '../../../shared/settings';
 import { BUILT_IN_RULES } from '../../../shared/rules/builtins';
 import type { AssistantTurn } from '../../../shared/assistant';
 import type { RunResult } from '../../../shared/rules/run';
@@ -1020,10 +1021,10 @@ describe('after a sync', () => {
     expect(world.runLog().map((r) => r.trigger)).toEqual(['sync']);
   });
 
-  it('prunes logs and notifications past the keep window', () => {
-    const world = synced({ keepDays: 1 });
+  it('prunes logs and notifications older than CLEANUP_AFTER', () => {
+    const world = synced();
     world.notifications.add([
-      { at: NOW - 3 * DAY, batch: 1, title: 'Old' },
+      { at: NOW - CLEANUP_AFTER - DAY, batch: 1, title: 'Old' },
       { at: NOW, batch: 2, title: 'New' },
     ]);
     world.service.afterSync([]);

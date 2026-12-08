@@ -21,18 +21,21 @@ export const ATTACHMENT_COMMANDS = {
   'attachments.clearOld': command({
     host: 'main',
     title: 'Clear attachments older than 7 days',
+    palette: { section: 'app', keywords: 'cache images storage space' },
     input: noInput,
   }),
   /** Deletes cached images over 5 MB. */
   'attachments.clearLarge': command({
     host: 'main',
     title: 'Clear attachments over 5 MB',
+    palette: { section: 'app', keywords: 'cache images storage space' },
     input: noInput,
   }),
   /** Deletes every cached image. */
   'attachments.clearAll': command({
     host: 'main',
     title: 'Clear attachment cache',
+    palette: { section: 'app', keywords: 'cache images storage space' },
     input: noInput,
   }),
 };

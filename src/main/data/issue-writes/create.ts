@@ -49,7 +49,12 @@ export const creationMutations = (
       const epic = epicKey ? deps.issues.byKeys([epicKey]).get(epicKey) : null;
       const me = deps.me();
       // Named, nobody, or Jira's to choose: shown as its default till then.
-      const choice = params.assignToMe ? me : (params.assignee ?? 'automatic');
+      // `null` is Unassigned: only a missing assignee is Jira's to choose.
+      const choice = params.assignToMe
+        ? me
+        : params.assignee === undefined
+          ? 'automatic'
+          : params.assignee;
       const automatic = choice === 'automatic';
       const fields: Record<string, FieldValue> = {};
       if (params.priorityId) {

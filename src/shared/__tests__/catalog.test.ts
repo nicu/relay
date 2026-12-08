@@ -35,6 +35,8 @@ const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
     'e2e specs seed demo data through it (registered in demo mode only)',
   'actions.run':
     'the one executor by name (docs/actions.md); the write tools and a rule running a playbook call it next',
+  'settings.clearData':
+    'headless since Settings offers only Download Jira data again: MCP, plugins and automation clear chosen targets with it',
   'issues.moveNow':
     'a plugin moves an issue with it through `relay.run` (examples/status-walk), outside src/',
 };

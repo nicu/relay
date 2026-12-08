@@ -22,7 +22,7 @@ Every query and mutation (docs/data-layer.md): what an outside caller may do wit
 | `issueDetails` | read | `event_levels`, `inbox_events`, `issue_attachments`, `issue_comments`, `issue_details`, `issue_development`, `issue_local_links`, `issue_remote_links`, `issue_seen`, `issue_transitions`, `issue_worklogs`, `issues`, `outbox`, `outbox_ids`, `settings`, `sync_state` | yes |
 | `issueFieldAssistant` | left out: window | `conversation_messages`, `conversations` |  |
 | `issueFields` | read | `issue_seen`, `issue_transitions`, `issues`, `outbox`, `settings`, `sync_state` | yes |
-| `issueList` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `settings`, `sync_state` | yes |
+| `issueList` | read | `inbox_events`, `issue_development`, `issue_lists`, `issue_seen`, `issues`, `outbox`, `settings`, `sync_state` | yes |
 | `issueMentions` | read | `issue_comments`, `issue_details`, `issue_mentions`, `issues` | yes |
 | `issueRichFields` | read | `issue_details`, `outbox` | yes |
 | `issueTimes` | read | `activity_events`, `inbox_events`, `issues`, `project_statuses`, `settings`, `sync_state` | yes |
@@ -33,7 +33,7 @@ Every query and mutation (docs/data-layer.md): what an outside caller may do wit
 | `projectPage` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `settings`, `sync_state` | yes |
 | `projectStatuses` | read | `project_statuses`, `sync_state` | yes |
 | `releaseLanes` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `settings`, `sync_state` | yes |
-| `releasePage` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `release_notes`, `settings`, `sync_state` | yes |
+| `releasePage` | read | `inbox_events`, `issue_development`, `issue_lists`, `issue_seen`, `issues`, `outbox`, `release_notes`, `settings`, `sync_state` | yes |
 | `releaseReadiness` | read | `issue_development`, `issue_lists`, `issues`, `outbox`, `release_notes`, `settings`, `sync_state` | yes |
 | `releaseRoadmap` | read | `issue_development`, `issue_lists`, `issue_seen`, `issues`, `outbox`, `settings`, `sync_state` | yes |
 | `releases` | read | `settings` | yes |

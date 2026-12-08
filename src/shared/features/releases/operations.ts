@@ -71,9 +71,12 @@ export const RELEASE_QUERIES = {
     access: 'read',
     input: z.object({ release }),
     output: typed<ReleasePage>(),
+    // inbox_events and issue_seen: a row's changed-since-seen dot.
     reads: [
+      'inbox_events',
       'issue_development',
       'issue_lists',
+      'issue_seen',
       'issues',
       'outbox',
       'release_notes',

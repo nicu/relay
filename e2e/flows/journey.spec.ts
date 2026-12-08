@@ -12,6 +12,7 @@ import {
   paletteIssue,
   press,
   ready,
+  run,
   show,
   sidebarStatus,
   toast,
@@ -42,6 +43,10 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
   // In Progress less it, In Review with it, Done (issue.spec.ts has them
   // before: 3, 5, 1, 1).
   await show(page, 'myWork');
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'status' },
+  });
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
     '4',
@@ -77,8 +82,12 @@ test('a change made on one page shows on every page that has the issue', async (
     boardColumn(page, 'In Progress').locator(issueCard(page, 'NW-121')),
   ).toHaveCount(1);
 
-  // My work.
+  // My work, by status: To Do less it.
   await show(page, 'myWork');
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'status' },
+  });
   await expect(
     issueRow(page, 'NW-121').getByTestId('issue-row-status-mark'),
   ).toBeVisible();

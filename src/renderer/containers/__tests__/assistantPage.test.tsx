@@ -1,5 +1,11 @@
 import { ChatPanelKey } from '../../hooks/useChatPanelKey';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_PREFERENCES,
@@ -11,6 +17,7 @@ import {
   MockDetail,
   MockMessage,
 } from '../../../test/conversations';
+import { NEW_CHAT_AFTER_MS } from '../../../shared/conversations';
 import { renderApp } from '../../../test/render';
 import {
   CHAT_START,
@@ -20,7 +27,7 @@ import type { QueryParams } from '../../../shared/data/queries';
 import { pageView } from '../../../shared/pages';
 import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
-import { selectConversation } from '../../hooks/useConversationCursor';
+import { useConversationCursor } from '../../hooks/useConversationCursor';
 import { usePaletteContext } from '../../hooks/usePaletteContext';
 import { useWindowChatControl } from '../../hooks/useWindowChatControl';
 import { AssistantPageContainer } from '../AssistantPageContainer';
@@ -37,6 +44,10 @@ const assistant: Preferences['assistant'] = {
   provider: 'anthropic',
   model: 'claude-test',
 };
+
+/** A chat left just now: the page opens on it (`opensOnNewChat`). */
+const recentChat = (id: string, title: string) =>
+  MockChatSummary({ conversation: { id, title, updatedAt: Date.now() } });
 
 function answerChats(
   chats: ReturnType<typeof MockChatSummary>[],
@@ -81,15 +92,18 @@ function answerChats(
 beforeEach(() => {
   globalThis.fakeBridge.setPreferences({ assistant });
   globalThis.fakeBridge.setStore('assistant.turns', {});
-  selectConversation(null);
+  // No chat open and none being started (a new chat outlives its test).
+  const { result, unmount } = renderHook(() => useConversationCursor());
+  act(() => result.current[1]({ current: null, composing: false }));
+  unmount();
   updateAssistantChat(CHAT_START);
 });
 
 describe('the Assistant page', () => {
   it('opens the newest chat, its title dropping every chat', async () => {
     const chats = [
-      MockChatSummary({ conversation: { id: 'c1', title: 'First chat' } }),
-      MockChatSummary({ conversation: { id: 'c2', title: 'Older chat' } }),
+      recentChat('c1', 'First chat'),
+      recentChat('c2', 'Older chat'),
     ];
     answerChats(chats, MockDetail([MockMessage()]));
     // The page, and the window's menus (Chats opens there).
@@ -112,11 +126,27 @@ describe('the Assistant page', () => {
     );
   });
 
+  it('opens on a new chat when the newest was left over an hour ago', async () => {
+    answerChats(
+      [
+        MockChatSummary({
+          conversation: {
+            id: 'c1',
+            title: 'Yesterday’s chat',
+            updatedAt: Date.now() - NEW_CHAT_AFTER_MS - 60_000,
+          },
+        }),
+      ],
+      MockDetail([MockMessage()]),
+    );
+    renderApp(<AssistantPageContainer />);
+    const title = await screen.findByTestId('chat-header-chats');
+    await waitFor(() => expect(title).toHaveTextContent('New chat'));
+  });
+
   it('searches every chat, not only those read so far', async () => {
     const chats = Array.from({ length: 120 }, (_, n) =>
-      MockChatSummary({
-        conversation: { id: `c${n}`, title: `Chat ${n}` },
-      }),
+      recentChat(`c${n}`, `Chat ${n}`),
     );
     answerChats(chats, MockDetail());
     // The page, and the window's menus (Chats opens there).
@@ -147,10 +177,7 @@ describe('the Assistant page', () => {
   });
 
   it('deletes the open chat and moves on to the next', async () => {
-    const chats = [
-      MockChatSummary({ conversation: { id: 'c1', title: 'One' } }),
-      MockChatSummary({ conversation: { id: 'c2', title: 'Two' } }),
-    ];
+    const chats = [recentChat('c1', 'One'), recentChat('c2', 'Two')];
     answerChats(chats, MockDetail());
     const { bridge } = renderApp(<AssistantPageContainer />);
     await waitFor(() =>

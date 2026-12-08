@@ -569,6 +569,8 @@ function createIssue(state: State, body: Fields) {
     if (id === 'project' || id === 'issuetype') continue;
     setField(state, issue, id, value);
   }
+  // No assignee named: the project's default, as Jira (its lead, the user).
+  if (!('assignee' in fields)) issue.fields.assignee = userJson(state.me);
   issue.fields.created = now;
   issue.fields.updated = now;
   state.issues.set(issue.key, issue);
@@ -1110,6 +1112,21 @@ export const routes: Route[] = [
       })),
     },
   })),
+
+  // A project's default assignee is its lead, the user (New issue's
+  // Automatic; createIssue applies it).
+  route('GET', `${API}/project/{key}`, ({ state, params }) => {
+    const project = state.projects.find((one) => one.key === params[0]);
+    if (!project) throw jiraError(404, ['No project could be found with key.']);
+    return {
+      body: {
+        ...project,
+        projectTypeKey: 'software',
+        assigneeType: 'PROJECT_LEAD',
+        lead: userJson(state.me),
+      },
+    };
+  }),
 
   route('GET', `${API}/project/{key}/statuses`, ({ state, params }) => {
     const statuses = state.statuses.get(params[0]);

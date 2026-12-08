@@ -56,9 +56,12 @@ export const ISSUE_QUERIES = {
     access: 'read',
     input: z.object({ view }),
     output: typed<Issue[]>(),
+    // inbox_events and issue_seen: a row's changed-since-seen dot.
     reads: [
+      'inbox_events',
       'issue_development',
       'issue_lists',
+      'issue_seen',
       'issues',
       'outbox',
       'settings',

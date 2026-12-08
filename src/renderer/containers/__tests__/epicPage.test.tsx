@@ -61,23 +61,21 @@ describe('an epic’s page', () => {
     expect(rows).toEqual(['A draft', 'A story']);
   });
 
-  it('keeps its layout per epic', async () => {
+  it('shows every epic in the layout last picked on one', async () => {
     const list = () =>
       screen
         .getByTestId('epic-page-body')
         .querySelector('[data-testid="list-issues"]');
-    // Kept by main, per page (store `views`).
-    globalThis.fakeBridge.setStore('views', {
-      'epic:APP-1': { layout: 'board' },
-    });
+    // Kept by main for the kind (store `views`, `viewKind`): every epic.
+    globalThis.fakeBridge.setStore('views', { 'epic:*': { layout: 'board' } });
     const { unmount } = epicPage('APP-1');
     expect(await screen.findByText('A story')).toBeTruthy();
     expect(list()).toBeNull();
     unmount();
-    // Another epic opens in its own layout, the list.
+    // Another epic opens on the board too.
     epicPage('APP-9');
     expect(await screen.findByText('A story')).toBeTruthy();
-    expect(list()).not.toBeNull();
+    expect(list()).toBeNull();
   });
 
   it('says so when the epic has no issues', async () => {

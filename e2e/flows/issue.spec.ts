@@ -430,6 +430,11 @@ test('a status change moves the row to its group', async ({ page }) => {
   await expect(issueStatus(page)).toHaveText('Done');
 
   await show(page, 'myWork');
+  // By status: To Do less it, Done with it (the first test has them before).
+  await run(page, 'issues.setDisplay', {
+    view: 'my-work',
+    change: { grouping: 'status' },
+  });
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '2',
     '5',

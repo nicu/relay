@@ -838,7 +838,9 @@ test.describe('the frame of a page', () => {
     await page.getByTestId('quick-open-input').fill('NW-204');
     // Its rows for what's typed, not the palette's last ones going away.
     await expect(item).toContainText('NW-204');
-    expect(await look(item)).toEqual(inPalette);
+    // Measured once its rows settle: a row redrawn as results arrive is
+    // detached for a moment (no size, no font).
+    await expect.poll(() => look(item)).toEqual(inPalette);
   });
 
   test('dialogs share one surface', async ({ page }) => {

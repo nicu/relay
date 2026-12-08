@@ -116,7 +116,8 @@ describe('the read worker’s queries', () => {
     expect(keys().sort()).toEqual(['NW-1', 'NW-2']);
     issues.replaceList('assigned', [toIssueRow(issueDto('NW-3'))!]);
     expect(keys()).toEqual(['NW-3']);
-    expect(worker.people({}).data.map((p) => p.name)).toEqual([]);
+    // NW-1 and NW-2 stay stored, and so do the people on them.
+    expect(worker.people({}).data.map((p) => p.name)).toEqual(['Ana']);
   });
 
   it('find comments, descriptions and decisions for the Search page', () => {

@@ -8,7 +8,7 @@ const row = (key: string, fields: Partial<IssueRow> = {}) =>
   MockIssueRow({ key, ...fields });
 
 describe('issues on a real schema', () => {
-  it('keeps a list as replaced, and drops what no list holds', () => {
+  it('keeps a list as replaced, and the issues it left stored', () => {
     const issues = createIssueRepository(testDatabase());
     issues.upsertRows([row('NW-1'), row('NW-2')]);
     issues.replaceList('assigned', [row('NW-1'), row('NW-2')]);
@@ -21,7 +21,8 @@ describe('issues on a real schema', () => {
 
     issues.replaceList('assigned', [row('NW-2')]);
     expect(issues.list('assigned').map((one) => one.key)).toEqual(['NW-2']);
-    expect(issues.row('NW-1')).toBeNull();
+    // Stored issues are never deleted: NW-1 is still found by key.
+    expect(issues.row('NW-1')?.key).toBe('NW-1');
   });
 });
 

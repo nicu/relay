@@ -1,0 +1,34 @@
+---
+title: Errors, captures and activity
+description: 'The Diagnostics pages in Settings: every error Relay kept, the screenshots and recordings taken in your browser, and the signals behind your timesheet.'
+---
+
+Three pages under **Settings › Diagnostics** show what's going on underneath. Each is a page of its own: open it from Settings or from ⌘K by name.
+
+## Errors
+
+Every error Relay meets, a change Jira refused, a read that failed, a plugin that stopped, is kept on the **Errors** page, newest first. The sidebar's footer shows a warning badge with how many; click it to open the page.
+
+Select an error and its panel says what happened, with what you can do about it: **Open issue**, **Retry change** or **Discard change** for a change that didn't reach Jira, **Restart plugin**, **Copy error details** (⌘C) to send to whoever helps you, and **Delete** (⌘⌫). **Clear error log** in ⌘K empties it.
+
+Passwords, tokens and keys are taken out of every error before it's kept, so what you copy is safe to share.
+
+<Shot
+  name="diagnostics/errors"
+  alt="Settings › Errors: a refused change listed, its details beside it with Retry change, Discard change and Copy error details."
+/>
+
+## Captures
+
+A **capture** is a screenshot, a video or a network recording of a page in your browser, taken through Relay's Chrome extension: by you from the extension's menu (**Record video**), or by an AI app or the Assistant while it works in your browser. Each says who took it ("You, in the extension"). They're kept on your computer only.
+
+The **Captures** page lists them, filtered by **All**, **Screenshots**, **Videos** or **Network**. ↵ opens one; ⌘C copies a screenshot; **Attach to issue…** adds its files to an issue; ⌘⌫ deletes it, and ⌘Z brings it back. **Connect Chrome extension** in ⌘K sets the extension up.
+
+## Activity
+
+The **Activity** page shows your signals: the changes you made in Jira and your commits in the repositories you've linked, thirteen weeks at a glance, then the day you pick, half hour by half hour. It's what your [timesheet drafts](time-tracking/signals.mdx) are made from, so it's where to look when a draft surprises you. It reads your repositories again when you open it, or on ⌘R.
+
+<Shot
+  name="time-tracking/activity"
+  alt="Activity: thirteen weeks of Jira events and commits as squares, Wednesday's signals as dots per half hour, and the day's signals listed by issue."
+/>

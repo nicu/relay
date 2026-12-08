@@ -792,9 +792,18 @@ export const INBOX_PILL_LABELS: Readonly<
   summary: { shipped: 'Summary', label: 'Summarise' },
 };
 
-/** The skills a side panel offers, by what it's about. */
-export function skillsPlaceOf(scope: AssistantScope | null): QuickActionPlace {
+/**
+ * The skills a chat offers, by what it's about: its side panel's scope, or,
+ * once asked, the issues it tags (a chat about an issue is stored with the
+ * issue as a tag, not a scope), so `/` keeps the issue's skills after the
+ * first question.
+ */
+export function skillsPlaceOf(
+  scope: AssistantScope | null,
+  tags: readonly string[] = [],
+): QuickActionPlace {
   if (scope?.kind === 'inboxItem') return 'inbox';
+  if (tags.length > 0) return 'issue';
   return !scope || scope.kind === 'rule' || scope.kind === 'project'
     ? 'general'
     : 'issue';

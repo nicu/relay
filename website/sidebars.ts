@@ -1,12 +1,20 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 
-// The Guide: Relay's two reasons to exist first (time tracking without
-// timers, and the Inbox), then getting started, then what a user does by
-// theme, then the reference pages made from the app (scripts/reference.ts).
-// Every page is an entry, so the one shown is always marked.
+// The Guide: what Relay does that Jira can't first (bulk updates,
+// timesheets that fill themselves, local search, an Inbox of rules), then
+// getting started, then what a user does by page and theme, then the
+// reference pages made from the app (scripts/reference.ts). Every page is
+// an entry, so the one shown is always marked.
 const sidebars: SidebarsConfig = {
   guide: [
     'index',
+    {
+      type: 'category',
+      label: 'Highlights',
+      collapsed: false,
+      items: ['relay-vs-jira', 'timesheets-and-inbox', 'bulk-updates'],
+    },
+    'getting-started',
     {
       type: 'category',
       label: 'Time tracking without timers',
@@ -21,24 +29,35 @@ const sidebars: SidebarsConfig = {
       ],
     },
     'inbox-and-rules',
-    'getting-started',
-    {
-      type: 'category',
-      label: 'Finding your way',
-      collapsed: false,
-      items: ['go-to-issue', 'menus', 'tabs'],
-    },
     {
       type: 'category',
       label: 'Your issues',
       collapsed: false,
-      items: ['views-and-filters', 'epics', 'draft-issues'],
+      items: [
+        'my-work-and-triage',
+        'views-and-filters',
+        'projects-epics-releases',
+        'releases',
+        'draft-issues',
+      ],
     },
     {
       type: 'category',
-      label: 'The Assistant',
+      label: 'Finding your way',
       collapsed: false,
-      items: ['assistant', 'skills'],
+      items: ['finding-issues', 'menus', 'tabs'],
+    },
+    {
+      type: 'category',
+      label: 'Automation and AI',
+      collapsed: false,
+      items: [
+        'playbooks',
+        'assistant',
+        'skills',
+        'mcp-and-access',
+        'using-plugins',
+      ],
     },
     {
       type: 'category',
@@ -46,6 +65,8 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: ['offline-and-sync', 'working-offline'],
     },
+    'settings',
+    'diagnostics',
     'privacy-and-security',
     {
       type: 'category',

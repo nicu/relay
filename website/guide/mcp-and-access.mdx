@@ -1,0 +1,50 @@
+---
+title: MCP and access
+description: Let AI apps such as Claude Code, Claude Desktop, Codex and Cursor read and change your Jira through Relay, offline too, with one level of access and every change reviewed first.
+---
+
+Relay can be a tool for the AI apps you already use. Its **MCP server** lets Claude Code, Claude Desktop, Codex / ChatGPT, Cursor and other MCP apps read your issues, comments, worklogs, inbox and releases, and, if you allow it, change them. They work from what Relay keeps on your computer, so they're fast and work offline, and their changes go through the same queue as yours.
+
+## One level for every AI app
+
+**Settings › Access › AI apps** sets what every connected app may do:
+
+- **Off**: they can't use Relay.
+- **Read**: they read, and make drafts and proposals that wait for you.
+- **Read & write**: they may also change issues, rules and pages.
+
+**Ask before changes** (on by default) makes every change they'd make wait for your approval first. Relay's own Assistant isn't one of them: it asks in its chat before each change ([The Assistant](assistant.mdx#what-it-can-change)). **Allow Jira searches** (off by default) lets them ask Jira for what Relay doesn't keep; otherwise they read only what's on your computer. Giving more access asks you first.
+
+## Connecting an app
+
+1. In **Settings › Access**, turn on **Local MCP server**. It listens on your own computer only (port 47824 unless you change it), never on the network.
+2. Click **Add client** and pick the app: Claude Code, Claude Desktop, Codex / ChatGPT, Cursor or Other.
+3. **Copy config** and paste it where the app reads it: Claude Code gets a `claude mcp add …` command, Codex an entry for its `config.toml`, Cursor and Other a snippet with the address and a token, Claude Desktop a command that runs Relay's bridge.
+
+<Shot
+  name="mcp/access"
+  alt="Settings › Access: AI apps set to Read, Ask before changes on, the Local MCP server on, and a Claude Code client listed with when it was last used."
+/>
+
+Each app has its own token, kept in your computer's keychain; it leaves Relay only when you copy it, and the clipboard forgets it after a minute. Each row's menu can **Copy config**, **Copy token**, **Regenerate token…** or **Remove…** it, and shows when the app last used Relay. An app belongs to the Jira account shown when you added it. Relay has to be running for its tools to answer; when it isn't, they say "Open Relay to use its tools."
+
+ChatGPT in the browser can't reach a server on your computer; Settings says so.
+
+## What they can do
+
+The tools come in groups, each named for what it covers: issues and their changes, comments, releases, Inbox, worklogs and the Timesheet, draft issues, rules, tabs, the Assistant, decisions, timers, playbooks, the browser and the app. They call the same commands as Relay's own buttons, so a tool that moves an issue moves it as you would: on your computer first, then to Jira. Plugins you turn on add their commands as tools too ([Plugins](using-plugins.mdx)).
+
+An AI app can save [draft issues](draft-issues.mdx) without approval, since nothing leaves your computer; publishing one is a change to Jira.
+
+## Reviewing what they ask
+
+A change an AI app (or a plugin, or a rule) wants to make waits in the **review**, which opens as the request arrives, never in Inbox: Inbox stays for what happened in Jira. The sidebar's footer says **1 to review**; click it, press **⌥⌘A**, or run **Review proposed changes** in ⌘K. Each request says what it would do; ↵ approves it, dismissing it drops it, and Esc closes the review without deciding. An approved change can be undone with ⌘Z. Requests nobody answers expire after 24 hours.
+
+<Shot
+  name="inbox/ask"
+  alt="A change waiting in the review: Move to Done on NW-220, with Dismiss and Approve."
+/>
+
+## Open in another AI app
+
+To hand an issue or a chat to an AI app instead, with a prompt ready, use **Open in…**: see [The Assistant › Open in another AI app](assistant.mdx#open-in-another-ai-app). The app then reads the rest through these same tools.

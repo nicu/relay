@@ -1,0 +1,70 @@
+---
+title: My work, Standup and Triage
+description: 'My work puts first what others wait on you for, then what you have in progress and what is next. Standup writes itself from what you did. Triage is new work nobody has picked up.'
+---
+
+## My work
+
+**My work** (⌘2) is the issues assigned to you. It's a list, a board or a timeline like any issue page ([Lists, boards and filters](views-and-filters.mdx)), and it starts grouped by **Next**: the order to work in.
+
+| Group                  | What's in it                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Others wait on you** | Issues someone is waiting on: one that blocks their open issue, a review they asked of you, a mention since you last answered, a release due soon. |
+| **In progress**        | What you've started.                                                                                                                               |
+| **Up next**            | To do, in a release that hasn't shipped yet.                                                                                                       |
+| **Later**              | Everything else.                                                                                                                                   |
+
+Each issue is in the first group that fits, and empty groups still show, so a board keeps its columns. **View › Grouping** offers Status, Status Group, Epic, Project, Release, Priority or None instead, and Relay remembers your pick. [Draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
+
+<Shot
+  name="my-work/next"
+  alt="My work grouped by Next: Others wait on you with NW-204 marked Blocks NW-212 and NW-112 asked your review, then In progress, Up next and Later."
+/>
+
+### Who waits on you
+
+Jira tells you what's assigned to you; Relay tells you **who is waiting**. On every row and card of My work:
+
+- a red **Blocks NW-212** says your issue holds up someone else's;
+- a pill names anyone else waiting: who **asked your review**, who **mentioned you**, a release due while you're away.
+
+Pick an issue that blocks someone and a red banner over it says whom (**Blocks NW-212 (Tom Becker)**), the blocked issue a link. On your last working day before a day off, My work says so (**You're off tomorrow**), and **Copy handover** in ⌘K copies one message about everything others wait on you for, ready to paste in your team's chat.
+
+## Standup
+
+Switch My work's header from **My work** to **Standup** (or **My work view › Standup** in ⌘K): your standup, written from what you did, with no model and no typing.
+
+- **Yesterday**, or Friday on a Monday, skipping your days off: each issue you worked on, the busiest first and those you finished on top, with what happened at the end of its row (`Moved to In Review, 2 commits · 4h 30m`).
+- **Today**: yesterday's open issues first, then anything you did today and your other work in progress.
+- **Blockers**: your open issues blocked by another open issue, or in a Blocked status.
+
+Each issue says what happened to it in one word: **Finished**, **Closed**, **Worked on**, **Raised**, **Handed off**, **Started**, **Discussed** or **Updated**; today's untouched ones say **In progress**, blockers **Blocked**. Pick an issue to see what you did on it, and **Signals** lists each thing, as a timesheet draft's does. Standup weighs your [signals](time-tracking/signals.mdx) as drafts do, so your standup and your timesheet always agree.
+
+**Copy Standup Notes** (⇧⌘S from anywhere, or ⌘K) puts it on the clipboard as Markdown. The built-in rule **Standup in Inbox** puts it in Inbox each weekday at 9:00; turn it off, or change the time, on the Rules page.
+
+<Shot
+  name="my-work/standup"
+  alt="Standup: Yesterday with NW-118 Worked on, 2 commits · 4h 30m, then Today and Blockers."
+/>
+
+## Triage
+
+**Triage** (⌘3) is new work nobody has picked up: open issues in your site's projects with no assignee, no epic and no parent. An issue leaves it as soon as it's assigned or put in an epic. It's grouped by project when it spans several, and hidden projects stay out.
+
+Relay suggests where each issue belongs: a row marked **✦** has suggestions. Pick it and **Suggested** over the issue lists them, an **Epic** or an **Assignee**, each with why (similar issues, who worked on them), with **Accept** and **Dismiss**. **Similar issues** under it can be linked as duplicates.
+
+| Key | Does                                           |
+| --- | ---------------------------------------------- |
+| ⌥Y  | Accept the suggestions                         |
+| ⇧⌥E | Accept the suggested epic                      |
+| ⇧⌥O | Accept the suggested assignee                  |
+| ⇧⌥D | Dismiss the suggestions (they don't come back) |
+| ⇧⌥Y | Accept all suggestions on Triage               |
+| I   | Assign to me                                   |
+
+They act on the issue under the cursor, or on every selected one ([Bulk updates](bulk-updates.mdx)).
+
+<Shot
+  name="my-work/triage"
+  alt="Triage grouped by project, an issue picked and its Suggested epic and assignee over it, with Accept and Dismiss."
+/>

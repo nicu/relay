@@ -1,0 +1,72 @@
+---
+title: Automatic timesheets and an Inbox that's yours
+description: 'Step by step: a month of worklogs drafted from what you did, adjusted and accepted in a minute; then an Inbox where only what your rules send shows up.'
+---
+
+Two things Relay does that Jira never did, as they work today, step by step.
+
+## A timesheet from what you did
+
+### 1. Create drafts
+
+Open the **Timesheet** (⌘4), show the month (⌥⌘M), and pick **Drafts › Create drafts** (⌥⌘G). Relay reads what you did that month, your commits in the repositories you've linked, the comments you wrote, the issues you moved, created and picked up, and shares each working day out between those issues, by what each did weighs. A day is filled to your working hours, less what you already logged; days off, weekends and vacations from your calendar are skipped.
+
+<Shot
+  name="showcase/drafts-menu"
+  alt="The Timesheet's Drafts menu: Create drafts for the month ⌥⌘G, Accept all, Discard all, and Auto-fit timesheet drafts."
+/>
+
+The drafts are drawn dashed, beside the time you've logged, and the panel beside the calendar shows what they'd make the month.
+
+<Shot
+  name="time-tracking/drafts-month"
+  alt="October on the Timesheet: weeks already logged, a vacation week, and dashed drafts on the days not logged yet."
+/>
+
+### 2. Check why, adjust what's off
+
+Select a draft and Relay says why it's there: **Drafted because: 1 commit, 1 comment, 1 status move**. **Signals** shows each one, down to the commit.
+
+<Shot
+  name="time-tracking/draft-why"
+  alt="A selected draft on NW-118: “Drafted because: 1 commit, 1 comment, 1 status move”, with Accept, Edit… and Discard."
+/>
+
+If one is off, fix it: **↵** opens it to change its issue, its length or its start; drag it to another time or resize it; **⌫** discards it. A draft you've changed stays as it is when you create drafts again, and with **Auto-fit** on, the rest of its day re-shares itself around it.
+
+### 3. Accept
+
+**Drafts › Accept all** (⌥⇧A) logs every draft the Timesheet shows. They become worklogs at once and go to Jira in the background, offline too. It's one step: ⌘Z makes them drafts again.
+
+<Shot
+  name="showcase/accepted"
+  alt="The same week after accepting: every day logged as solid blocks, coloured by epic, and the month's hours met."
+/>
+
+That's the whole of it: no timer started, none forgotten, no Friday afternoon trying to remember Tuesday. → [Time tracking without timers](time-tracking/index.mdx)
+
+## An Inbox of only what needs you
+
+### 1. Rules decide what reaches it
+
+Every change from Jira, every issue's state and every workday is checked against your **rules**, on your computer. Relay comes with rules for the usual cases (mentioned, assigned, a review asked of you, an issue gone quiet, a day not fully logged); Inbox shows only what a rule sends there. Everything else is kept in the issue's history, never in your list or your badge.
+
+<Shot
+  name="inbox/inbox"
+  alt="Inbox grouped by why each item is there, with a mention open beside the list, ready to answer."
+/>
+
+### 2. Act on it there
+
+Each item says why it's there, with the issue beside it: answer the comment, move it, assign it. **E** marks it done, **H** snoozes it until later or until something changes, **⌥N** says it's not yours. Select several to do the same to all of them.
+
+### 3. Make it yours
+
+Too much of something? **Hide changes like this…** on an item writes the rule for you. Want to hear about something Jira wouldn't tell you? **Notify me when…** on any issue. Each rule reads like a sentence, **when**, **if**, **then**, and before you save it, Relay shows what it would have done with what's already there.
+
+<Shot
+  name="inbox/rule"
+  alt="The Rules page with the Mentioned me rule open: when, conditions and actions."
+/>
+
+A rule can also act for you, moving an issue, commenting, adding it to a release, running a playbook; a change to Jira waits for your approval first. → [Inbox and rules](inbox-and-rules.mdx)

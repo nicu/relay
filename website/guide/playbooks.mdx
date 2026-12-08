@@ -1,0 +1,53 @@
+---
+title: Playbooks and timers
+description: 'Run the steps of starting or finishing work in one go: move the issue (along its route if it takes several moves), assign it, start or stop a timer, comment, and more.'
+---
+
+Starting work on an issue is rarely one change. It's a move to In Progress (sometimes through two statuses Jira won't skip), assigning it to yourself, starting a timer. A **playbook** is those steps, named, run on an issue in one go.
+
+## The playbooks Relay comes with
+
+- **Start work**: move it to In Progress, assign it to you if nobody has it, start its timer.
+- **Ready for review**: stop its timer, move it to In Review.
+- **Done**: stop its timer, move it to Done.
+
+## Running one
+
+Right-click an issue › **Run playbook**, or **Run a playbook on NW-118…** in ⌘K. A dialog shows its steps, each ticked: untick an optional one to skip it this time. When a project names a status differently, Relay asks which it is, with **Remember for NW**. With nothing to choose, it just runs, and a message says how it went.
+
+A run is one step: ⌘Z takes all of it back.
+
+<Shot
+  name="playbooks/run"
+  alt="Running Start work on NW-118: Move to In Progress, Assign to me and Start timer, each ticked."
+/>
+
+## Your own
+
+The **Playbooks** page (Settings › Playbooks, or **Playbooks** in ⌘K) lists them. **⌘N** makes one, **⌘D** duplicates, **⌘S** saves and **⌘⌫** deletes. A step can:
+
+- move the issue to a status, along its route when it takes several moves;
+- assign it to you;
+- start or stop its timer;
+- add a comment;
+- run a [skill](skills.mdx) of the Assistant, or open it in an outside AI app;
+- run another playbook.
+
+A step can be optional (a tick in the run dialog) and can depend on the issue, such as "only when unassigned".
+
+**Offered when** makes Relay offer a playbook at the right moment: **Offer on a new branch** and **Offer on a merge**. When a repository you've linked (Settings › Repositories) gets a branch naming an issue, Relay says so, for example "NW-118 has a new branch… Run “Start work”?". Rules can run playbooks too ([Inbox and rules](inbox-and-rules.mdx)). **Copy Branch Name** in ⌘K copies a branch name for the issue you're on.
+
+## Status routes
+
+Some workflows won't let an issue jump from To Do to In Progress. Relay learns the moves it sees, and when a status takes several, the Status menu offers it under **Further, along its route**, each saying the way it goes (“via Selected for development”). Dropping a card on a board column one move can't reach offers the route too.
+
+## Timers
+
+When you'd rather time something than wait for [drafts](time-tracking/drafts.mdx), start a timer:
+
+- **Start timer** and **Stop timer** are in every issue's menu and header, and in ⌘K (**Start timer on NW-118**).
+- Any number can run at once. **Stop all timers** stops them; **Stop other timers, keep NW-118 running** keeps one.
+- The sidebar's **Timers** shows what ran today, each with Stop, Start and ×.
+- Starting an issue again the same day carries on its time: there's no pause to forget.
+
+A timer's time shows on the Timesheet as a block of its own, ready to accept as a worklog, rounded to your worklog step. Relay never ends a forgotten timer by itself: it suggests where to end it instead ("End at 16:40").

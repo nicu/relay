@@ -36,7 +36,7 @@ export function useChatStarters(chat: WindowChat) {
   const questions = scope?.kind === 'rule' ? RULE_QUESTIONS : PROJECT_QUESTIONS;
   const general = !scope && !conversation;
   const skills = useAssistantSkills({
-    place: skillsPlaceOf(scope),
+    place: skillsPlaceOf(scope, conversation?.tags),
     issueKey,
     conversation,
     onStarted: keepShown,

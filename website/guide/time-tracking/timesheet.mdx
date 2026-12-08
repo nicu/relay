@@ -3,7 +3,7 @@ title: The Timesheet
 description: The time you logged and the drafts you haven't accepted yet, by day, week or month.
 ---
 
-The Timesheet (⌘3) shows your time: a day, a week or a month at a time. Logged time is solid, coloured by its epic; [drafts](drafts.mdx) are dashed beside it. The panel beside it adds up the month you're in: what you logged, on a bar coloured by epic, with the drafts striped after it, against your working hours (your days off taken out), then where the time went, epic by epic. On a week or a day, that week's or day's comes first, so you can see what's left for the rest of the month.
+The Timesheet (⌘4) shows your time: a day, a week or a month at a time. Logged time is solid, coloured by its epic; [drafts](drafts.mdx) are dashed beside it. The panel beside it adds up the month you're in: what you logged, on a bar coloured by epic, with the drafts striped after it, against your working hours (your days off taken out), then where the time went, epic by epic. On a week or a day, that week's or day's comes first, so you can see what's left for the rest of the month.
 
 <Shot
   name="timesheet/week"
@@ -12,9 +12,14 @@ The Timesheet (⌘3) shows your time: a day, a week or a month at a time. Logged
 
 ## Moving around
 
-- **Today** (⌥T) comes back to now; ⌥← and ⌥→ step a day, week or month.
-- **Day** (⌥D), **Week** (⌥W) and **Month** (⌥M) switch the view.
+- **Today** (⌥⌘N) comes back to now; ⌥← and ⌥→ step a day, week or month.
+- **Day** (⌥⌘E), **Week** (⌥⌘W) and **Month** (⌥⌘M) switch the view, as does the switch in the header.
 - **View** sets what the calendar shows.
+- ⌘I shows or hides the panel beside it.
+
+## The header
+
+From the left: **Today** and the arrows, the range's title; then **Drafts**, the menu of every draft action ([Reviewing and accepting](review.mdx)), **View**, the Day | Week | Month switch and the panel's toggle. With the [Invoice plugin](../using-plugins.mdx) on, an **Export** menu comes first, for a CSV or an invoice of the month.
 
 <Shot
   name="timesheet/month"
@@ -23,4 +28,4 @@ The Timesheet (⌘3) shows your time: a day, a week or a month at a time. Logged
 
 ## Logging time by hand
 
-You don't have to wait for drafts: log time on an issue from its page or from a row's menu. Like every change, it shows at once, reaches Jira in the background and can be undone with ⌘Z. Drafts made later count it, and fill only what's left of the day.
+You don't have to wait for drafts: log time on an issue with **Log time…** (⇧⌘L), from its page or a row's menu, or run a [timer](../playbooks.mdx#timers). Like every change, it shows at once, reaches Jira in the background and can be undone with ⌘Z. Drafts made later count it, and fill only what's left of the day.

@@ -8,7 +8,7 @@ sidebar_position: 6
 
 Relay keeps your issues in a database on your computer and talks to Jira directly: there's no Relay server in between. Your Jira sign-in and any model API keys are kept in your computer's keychain, never in Relay's files.
 
-Settings › Data shows how much is stored and lets you clear it.
+Settings › Data & privacy shows how much is stored and lets you clear it.
 
 ## What Relay sends, and where
 
@@ -29,7 +29,9 @@ Anyone in your Jira site can write a description or a comment, so Relay treats w
 
 - The Assistant reads an issue and, if you link one, a repository on your computer, read-only. It never reads secret files such as keys and `.env` files, and nothing it writes reaches Jira until you post it.
 - The MCP server lets an AI app on your computer use your Jira data through Relay. It's off until you turn it on, only accepts apps on your computer that hold its token, and can't change anything unless you allow it.
-- Turning access up (letting the Assistant or MCP apps change things, or no longer asking first) always asks you to confirm.
+- The Assistant asks in its chat before every change it makes. Turning MCP apps' access up (letting them change things, or no longer asking first) always asks you to confirm. See [MCP and access](mcp-and-access.mdx).
+- Plugins run in a process of their own with no network, and reach only what you granted. See [Plugins](using-plugins.mdx).
+- AI apps act in your browser, through Relay's Chrome extension, only on sites you allowed from a review; they're listed under Settings › Trusted sites, where you can remove them.
 
 ## Updates
 

@@ -41,6 +41,11 @@ test('asks about the issue beside it and shows the answer', async ({
   expect(asked && said(asked)).toContain('What’s left before this can go');
   expect(asked && said(asked)).toContain('NW-118');
   expect(model.pending).toBe(0);
+
+  // The chat its question made tags the issue: / still offers its skills.
+  await ask(page, '/');
+  await page.getByTestId('menu-item-skills').hover();
+  await expect(page.getByTestId('menu-item-release-notes')).toBeVisible();
 });
 
 test('a skill drafts a comment, and only Post sends it to Jira', async ({

@@ -1,0 +1,71 @@
+---
+title: Settings
+description: 'Settings is a page in its own tab: its own sidebar, a search that finds any setting, and the pages for automation and diagnostics.'
+---
+
+Settings is a page like any other: it opens in a tab of its own, and while it shows, the app's sidebar gives way to Settings' own.
+
+## Opening it
+
+- **⌘,** (Ctrl+, on Windows and Linux), **Settings…** in the app menu or your account's menu, or **Settings** in ⌘K. ⌘, goes back to a tab already on Settings, or opens one on the section you looked at last.
+- **Any setting from ⌘K**: every row has an entry of its own, such as **Settings › Worklog steps**, which opens its section on that row.
+
+The tab is named after what it shows (**Settings › General**, **Settings › Rules**), and Back and Forward step between the sections you visited.
+
+<Shot
+  name="settings/page"
+  alt="Settings in its own tab: Back to app and the search over the sidebar's groups (App, Work, Automation, Connections, Diagnostics, Data), with General shown."
+/>
+
+## The sidebar
+
+**Back to app** comes first: it shows what the tab showed before, or closes the tab if it was opened for Settings. **Esc** does the same.
+
+The sections are in groups:
+
+| Group           | Sections                                      |
+| --------------- | --------------------------------------------- |
+| **App**         | General, Appearance, Keyboard, Notifications  |
+| **Work**        | Schedule, Timesheet                           |
+| **Automation**  | Rules, Playbooks, Skills, Trusted sites       |
+| **Connections** | Jira, Repositories, AI model, Access, Plugins |
+| **Diagnostics** | Errors, Captures, Activity                    |
+| **Data**        | Data & privacy, About                         |
+
+A section with nothing to show is left out: **Skills** shows once an AI model is set up, and **Trusted sites** once you've trusted a site.
+
+## Searching settings
+
+The search at the top of the sidebar is focused when Settings opens. Type, and the sidebar becomes what matches: each section found, with the groups and rows that matched under it. It looks at a row's name, its description and its group, so `automation` finds Rules, Playbooks and Skills, and `hours` finds Working hours.
+
+↑ ↓ move through the results and ↵ opens one: the page scrolls to the row, which pulses once so you see it. **Esc** clears the search; Esc again goes back to the app. On a section, **⌘F** comes back to the search.
+
+<Shot
+  name="settings/search"
+  alt="“hours” typed in the settings search: Schedule with Working hours, and Notifications with Quiet hours."
+/>
+
+## What each section holds
+
+- **General**: what Relay does at login and which page it opens to; updates and the version.
+- **Appearance**: theme, colour, font size, the window's frame, and what the sidebar shows.
+- **Keyboard**: **Search from anywhere** (⌥Space by default) and every shortcut, each one changeable: click it, then press the new keys.
+- **Notifications**: what notifies you, the sound, quiet hours and the morning digest.
+- **Schedule**: your week's start, time format, working days and hours, break, days off and a calendar feed. Drafts fill these hours.
+- **Timesheet**: how [drafts](time-tracking/drafts.mdx) are made: worklog steps, auto-fit, what never gets time, and which field changes don't count.
+- **Rules**, **Playbooks** and **Skills**: the pages of those names (see [Inbox and rules](inbox-and-rules.mdx), [Playbooks and timers](playbooks.mdx) and [Skills](skills.mdx)).
+- **Trusted sites**: websites where AI apps may act in your browser without asking each time. A site gets here only when you allow it from a review; **Remove** takes it away.
+- **Jira**: your account and how often Relay syncs.
+- **Repositories**: the clones whose commits count toward your timesheet, your commit emails, and whether the Assistant reads their code.
+- **AI model**: the Assistant's model (an API, a server you run, or Claude Code or Codex on your computer), and **Open in** for outside AI apps (see [The Assistant](assistant.mdx)).
+- **Access**: what connected AI apps and plugins may do, and the local MCP server (see [MCP and access](mcp-and-access.mdx)).
+- **Plugins**: the plugins on your computer, each On or Off (see [Plugins](using-plugins.mdx)).
+- **Errors**, **Captures** and **Activity**: the diagnostics pages (see [Errors, captures and activity](diagnostics.mdx)).
+- **Data & privacy**: the database, reading everything from Jira again, resetting settings, and signing out with all data removed.
+- **About**: release notes, logs, reporting an issue, and **Licenses**, a page of its own (**Settings › Licenses**) listing the open-source packages Relay is made of.
+
+Every setting, row by row, is in [Settings reference](reference/settings.md).
+
+## Pages that live in Settings
+
+Rules, Playbooks, Skills, Errors, Captures and Activity are pages of their own, with their own commands and keys, shown with the Settings sidebar and their row lit. Their tabs read **Settings › Rules** and so on. Open them from Settings, from ⌘K by name, or from where they belong: **Rules** in Inbox's header, **Errors** from the sidebar's warning badge. On these pages ⌘F finds in the page itself.

@@ -47,7 +47,7 @@ test('signals, drafts, and why each is there', async ({ page, shot }) => {
   // How drafts share out a day: Settings › Timesheet.
   await palette(page, 'Worklog steps');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Signal weights')).toBeVisible();
+  await expect(page.getByText('Never draft time for')).toBeVisible();
   await shot('time-tracking/settings');
   await press(page, 'Escape');
 

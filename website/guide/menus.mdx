@@ -9,9 +9,9 @@ Every menu in Relay works the same way: a row's right-click menu, the menu of a 
 
 - **Right-click** an issue row, a card, a tab in the sidebar or an Inbox item. ⇧F10 or the Menu key opens the same menu for the row under the cursor.
 - **Click** a field: the chips under an issue's title, or a row of its **Details**.
-- **Press a field's key** on the row under the cursor in My work, Inbox or an epic: **⌥S** for status, **⌥A** for assignee, **⌥P** for priority.
+- **Press a field's key** on the row under the cursor in any list or board, or Inbox: **S** for status, **A** for assignee, **P** for priority, **L** for labels, **⌥E** for epic. On a selection, the menu changes all of it ([Bulk updates](bulk-updates.mdx)).
 
-An issue's menu is the same everywhere you open it. Its fields come first, each a submenu: Status, Priority, Assignee, Epic, Sprint, Fix versions, Reporter and the rest. Then Open in tab, Open in browser, Peek, Copy key, Copy link and Ask the Assistant, and after them what belongs to the place you opened it from.
+An issue's menu is the same everywhere you open it. Its fields come first, each a submenu: Status, Priority, Assignee, Epic, Sprint, Fix versions, Reporter and the rest. Then Open in tab, Open in browser, Peek, Copy key, Copy link, Run playbook, Ask the Assistant and Open in…, and after them what belongs to the place you opened it from.
 
 Each row shows its shortcut beside it, so a menu also teaches you the keys.
 
@@ -62,9 +62,9 @@ Assignee and Reporter have their search field from the start, so you type straig
 Change an issue's status and assignee without touching the mouse:
 
 1. In My work, move to the issue with ↑ ↓.
-2. Press **⌥S**, type `rev`, press ↵. The issue moves to In Review.
-3. Press **⌥A**, type `tom`, press ↵. It's Tom Becker's now.
+2. Press **S**, type `rev`, press ↵. The issue moves to In Review.
+3. Press **A**, type `tom`, press ↵. It's Tom Becker's now.
 
 Each change is a step you can undo with ⌘Z. On an issue's own page, ⌘K offers the same menus: **Change status of NW-118…**, **Change assignee of NW-118…**.
 
-The Status menu lists only the statuses Jira allows the issue to move to, grouped like the board's columns. [Keyboard shortcuts](reference/keyboard-shortcuts.md) lists every field's key.
+The Status menu lists only the statuses Jira allows the issue to move to, grouped like the board's columns, then those it can reach in several moves under **Further, along its route** ([Status routes](playbooks.mdx#status-routes)). [Keyboard shortcuts](reference/keyboard-shortcuts.md) lists every field's key.

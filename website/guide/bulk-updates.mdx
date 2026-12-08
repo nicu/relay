@@ -1,0 +1,59 @@
+---
+title: Bulk updates
+description: Select several issues on any list or board and change their status, assignee, priority, epic, release or labels at once, with one ⌘Z to take it all back.
+---
+
+Jira makes you open a bulk-change wizard for this. In Relay, select the issues on any list or board and change them, from the keyboard or their menu, the same way you change one. It's one step: **⌘Z puts every one of them back**.
+
+## Selecting
+
+On My work, Triage, Releases, a project, an epic or a release, as a list or a board:
+
+- **X** adds the issue under the cursor to the selection, or takes it out. **⌘-click** does the same with the mouse.
+- **⇧-click**, or **⇧↑ ⇧↓**, selects a range.
+- **⌘A** selects everything shown, after your filters.
+- **Esc**, or a click on the empty space around the rows, clears the selection.
+
+A plain click or ↑ ↓ shows an issue without selecting it, so you can look before you pick. ⌘K shows what you've selected in a chip, such as **3 selected**, and its commands act on all of them.
+
+<Shot
+  name="bulk/selection"
+  alt="My work with three issues selected and their menu open: Status, Priority, Assignee, Epic, Sprint, Fix versions and Labels for all three."
+/>
+
+## Changing them
+
+With a row of the selection under the cursor, the keys you use on one issue change all of them:
+
+| Key | Changes             |
+| --- | ------------------- |
+| S   | Status              |
+| A   | Assignee            |
+| I   | Assigns them to you |
+| P   | Priority            |
+| ⌥E  | Epic                |
+| L   | Labels              |
+
+Right-click the selection for the same and more: **Status**, **Priority**, **Assignee**, **Epic**, **Sprint**, **Fix versions** and **Labels**, then **Open N issues in tabs**, copying their keys (⌘C) or links (⇧⌘C), and opening them in the browser (⌘↵). Type in the menu to find a value at once: right-click, type `review`, ↵, and every selected issue moves to In Review.
+
+<Shot
+  name="bulk/changed"
+  alt="The three issues set to High priority together, with the toast offering Undo ⌘Z."
+/>
+
+**On a board**, drag one selected card and the selection moves with it, or press **⇧→ ⇧←**. On the Releases page, that moves their release.
+
+## How it goes
+
+- **Each issue on its own terms.** A status move follows each issue's workflow: an issue already there stays put, and one its workflow can't move says so. When a move needs more fields, the Move dialog asks, as it would for one issue.
+- **Labels and fix versions** add or take away the value you picked and leave each issue's others as they are.
+- **What can't change says why**, and the rest still go: a message lists each one that didn't, with its reason, and **Undo** for the rest.
+- **One step.** The toast names what changed ("Assigned 3 issues to Sam Okafor"), and ⌘Z takes all of it back, wherever you are: Relay goes back to the page you made it on.
+- **Offline too.** Every change shows at once, waits with your other changes, and reaches Jira when you're back online ([Offline and sync](offline-and-sync.mdx)).
+
+## Elsewhere
+
+- **Inbox** has its own selection, with a bar for **Mark as read**, **Snooze**, **Done** and **Not mine** on every selected item.
+- **Drafts on the Timesheet**: select several and **⌥A** accepts them, **⌫** discards them ([Reviewing and accepting](time-tracking/review.mdx)).
+- **Draft issues**: select several and **Publish Draft** publishes each ([Draft issues](draft-issues.mdx)).
+- **Triage**: accept the suggestions of every selected issue at once ([My work and Triage](my-work-and-triage.mdx#triage)).

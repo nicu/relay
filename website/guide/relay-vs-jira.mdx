@@ -1,0 +1,89 @@
+---
+title: Relay and Jira
+description: 'What Relay does that Jira can’t, and everything you do in Jira that you can do straight from Relay.'
+---
+
+Relay isn't a second place to keep your work: your issues stay in Jira, and Relay keeps a copy on your computer that it reads from and writes back to. So you get everything Jira does, and a lot it can't.
+
+## What only Relay does
+
+### Bulk updates, with one undo
+
+Select issues on any list or board, press **S**, **A** or **P**, type, ↵: they all change. In Jira that's a bulk-change wizard of four screens. In Relay it's the same keys as for one issue, each issue moving the way its own workflow allows, and **⌘Z takes all of it back** in one step. → [Bulk updates](bulk-updates.mdx)
+
+<Shot
+  name="bulk/changed"
+  alt="Three issues set to High priority together, with the toast offering Undo ⌘Z."
+/>
+
+### Timesheets that fill themselves
+
+Jira has you log time by hand, or start a timer and remember to stop it. Relay proposes the whole month from what you did, your commits, comments and status moves, filled to your working hours, skipping your days off, each draft saying why. **Accept all** and it's in Jira. → [Automatic timesheets and Inbox](timesheets-and-inbox.mdx)
+
+<Shot
+  name="time-tracking/drafts-month"
+  alt="October on the Timesheet: weeks already logged, a vacation week, and dashed drafts on the days not logged yet."
+/>
+
+### Instant search, offline
+
+Jira's search asks the server, and needs one. Relay searches every issue, description and comment it keeps, on your computer: results as you type, in milliseconds, on a plane too. **Search Jira** is there for the rest. → [Search, ⌘P and ⌘K](finding-issues.mdx)
+
+### An Inbox run by your rules
+
+Jira notifies you of everything you watch. Relay checks every change, every issue's state and every workday against your rules, and Inbox shows only what a rule sends there, each item saying why. Rules can also act for you, asking first before they change Jira. They run on your computer, the same way every time, with no AI. → [Inbox and rules](inbox-and-rules.mdx)
+
+### Offline first, with an outbox
+
+Every change shows the moment you make it, is marked until Jira has it, and waits in an outbox when you're offline: move, assign, comment, log time, attach files, create issues. Back online, it all goes, in order. Jira's site does nothing without a connection. → [Offline and sync](offline-and-sync.mdx), [Working offline](working-offline.mdx)
+
+### Who waits on you
+
+Jira tells you what's assigned to you. Relay tells you who's waiting: the issue that blocks someone else's, the review asked of you, the mention since you last answered, the release due while you're away. My work puts those first, and **Copy handover** writes the message before your day off. **Standup** writes itself from what you did yesterday. → [My work, Standup and Triage](my-work-and-triage.mdx)
+
+<Shot
+  name="my-work/next"
+  alt="My work grouped by Next: Others wait on you first, then In progress, Up next and Later."
+/>
+
+### The Assistant, and your AI apps
+
+The Assistant answers questions about an issue, its comments and **its code** (it reads the repositories you link), and drafts comments, release notes and summaries; nothing reaches Jira until you post it. It runs on a model you choose: a local one, an API key, or the Claude Code or Codex already on your computer, asking in the chat before any change. Your other AI apps, Claude Code, Claude Desktop, Codex, Cursor, can read and change your Jira through Relay's MCP server, every change waiting for your approval. → [The Assistant](assistant.mdx), [MCP and access](mcp-and-access.mdx)
+
+### Plugins
+
+Add commands and buttons with plugins, each turned on by you and held to what you grant: an invoice or a CSV of your month, a walk through a long workflow. → [Plugins](using-plugins.mdx)
+
+### Keyboard first, everything a command
+
+Every action is in ⌘K with its shortcut beside it, every menu filters as you type, every list takes the same keys, and every change can be undone with ⌘Z, a selection, a playbook or a closed tab alike. Tabs keep your places, with their own Back and Forward. → [Menus you can type in](menus.mdx), [Tabs](tabs.mdx), [Keyboard shortcuts](reference/keyboard-shortcuts.md)
+
+### And more
+
+- **Draft issues**: notes and plans that live on your computer until you publish them. → [Draft issues](draft-issues.mdx)
+- **Playbooks**: start work in one go, moving through statuses Jira won't skip, assigning it and starting a timer. → [Playbooks and timers](playbooks.mdx)
+- **Triage suggestions**: the epic and assignee each new issue likely belongs to. → [Triage](my-work-and-triage.mdx#triage)
+- **Release readiness**: what still stands between a release and shipping, across projects. → [Releases](releases.mdx)
+
+## What Relay does straight from Jira
+
+Everything below is Jira's own data, read into Relay and written back to Jira. Each change shows at once, works offline, and can be undone with ⌘Z.
+
+| In Jira you…                   | In Relay                                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Move an issue                  | **S** on a row, the status chip, or drag a card on a board. Only the moves its workflow allows; fields it asks for in the Move dialog.                               |
+| Assign it                      | **A**, or **I** to take it yourself. Type any name in Jira.                                                                                                          |
+| Set its priority               | **P**.                                                                                                                                                               |
+| Edit fields                    | The chips under its title and **Details**: epic (⌥E), labels (L), sprint, fix versions, due date, story points, components and your site's custom fields.            |
+| Write its description          | In place, rich text, with images and mentions.                                                                                                                       |
+| Comment                        | Under the issue, with mentions, images and files. Edit and delete yours.                                                                                             |
+| Log work                       | **Log time…** (⇧⌘L), or accept [drafts](time-tracking/index.mdx). Edit or delete a worklog on the Timesheet.                                                         |
+| Link issues                    | **⌥B** for what blocks it, **⌘L** for any other link.                                                                                                                |
+| Attach files                   | **⇧⌘U**, or drop files on the issue or a comment. Files are kept for offline.                                                                                        |
+| Create an issue                | **⌘N**: project, type, epic, assignee (Automatic by default, as Jira would pick), priority, labels, release. Or **Save as draft** to keep it on your computer first. |
+| Plan an epic                   | Its page: progress, issues as a list, board or timeline, its pace against its target.                                                                                |
+| Track a release                | **Releases** (⌘5) and each release's page: what shipped, what's current, what's ready.                                                                               |
+| Browse a project               | Its page in the sidebar: everything in it, and its roadmap.                                                                                                          |
+| Search with JQL                | Search operators (`assignee:me status:review updated:>7d`), offline, or **Search Jira** for the rest.                                                                |
+| See branches and pull requests | **Development** on the issue: branches, pull requests, commits and checks from GitHub or Bitbucket.                                                                  |
+| Open it in Jira                | **⌘↵** on any issue opens it in your browser.                                                                                                                        |

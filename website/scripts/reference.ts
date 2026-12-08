@@ -14,11 +14,7 @@ import {
   SEARCH_OPERATORS,
   type SearchOperatorGroup,
 } from '../../src/shared/issue-search';
-import {
-  settingsSection,
-  SETTINGS_NAV,
-  type SettingRow,
-} from '../../src/shared/settings';
+import { SETTINGS, SETTINGS_NAV } from '../../src/shared/settings';
 import {
   SHORTCUT_GROUPS,
   shortcutLabel,
@@ -128,23 +124,25 @@ function searchOperators() {
   );
 }
 
-/** A row the Settings window shows (not one that's coming soon). */
-const shown = (row: SettingRow) => row.available !== false;
-
 function settings() {
   const body = [
     `${MADE} Open Settings with ⌘, (Ctrl+, on Windows and Linux), or find any of these in ⌘K by its name.`,
   ];
   for (const nav of SETTINGS_NAV) {
+    // Pages such as Rules or Errors sit in the sidebar too: only sections
+    // have settings.
+    const sections = nav.items.flatMap(
+      (id) => SETTINGS.find((section) => section.id === id) ?? [],
+    );
+    if (sections.length === 0) continue;
     body.push('', `## ${nav.name}`);
-    for (const id of nav.sections) {
-      const section = settingsSection(id);
-      if (!section) continue;
+    for (const section of sections) {
       body.push('', `### ${section.title}`, '', section.description);
       for (const group of section.groups) {
-        const rows = group.rows.filter(shown);
+        const rows = group.rows;
         if (rows.length === 0) continue;
-        body.push('', `**${group.title}**`, '');
+        if (group.title) body.push('', `**${group.title}**`);
+        body.push('');
         for (const row of rows) {
           body.push(
             row.description
@@ -160,7 +158,7 @@ function settings() {
     {
       title: 'Settings',
       description:
-        'Every setting in Relay, section by section, as the Settings window shows them.',
+        'Every setting in Relay, section by section, as the Settings page shows them.',
       position: 3,
     },
     body,

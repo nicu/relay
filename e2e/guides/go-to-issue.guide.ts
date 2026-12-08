@@ -1,4 +1,4 @@
-// Go to issue (website/guide/go-to-issue.mdx): ⌘P with your recent issues
+// Go to issue (website/guide/finding-issues.mdx): ⌘P with your recent issues
 // first, a search across what's stored and Jira, and the filters.
 
 import type { Page } from '@playwright/test';

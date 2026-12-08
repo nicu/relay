@@ -63,7 +63,7 @@ The skill runs in the issue's chat, and its answer arrives like any other: a dra
   alt="Testing instructions for NW-118 in the chat beside the issue: preconditions, steps with what to expect, edge cases and open questions, with Post as comment."
 />
 
-**Quick actions**, the skills one click away, are yours to pick: **Settings › Assistant › Quick actions** lists the issue skills to tick and drag into order. In Inbox, an item's chat offers its own: Why is this here?, Summarise, Draft a reply and Was it shipped?.
+**Quick actions**, the skills one click away, are yours to pick: **Edit quick actions…** in the Ask the Assistant menu lists the issue skills to tick and drag into order. In Inbox, an item's chat offers its own: Why is this here?, Summarise, Draft a reply and Was it shipped?.
 
 Skills about your work in general start a chat on the Assistant page (⌘6, then ⌘N): pick one of the cards, or type `/`.
 
@@ -74,7 +74,7 @@ Skills about your work in general start a chat on the Assistant page (⌘6, then
 
 ## Writing your own
 
-**Skills** in ⌘K, in the Assistant page's header, or **Skills** beside Chats in the status bar opens the Skills page: every skill, filtered by **All**, **Issue** or **General**, in the order menus show them (drag to reorder). Pick one to change it in the editor on the right.
+**Skills** in ⌘K or the Assistant page's header, or **Settings › Skills**, opens the Skills page: every skill, filtered by **All**, **Issue** or **General**, in the order menus show them (drag to reorder). Pick one to change it in the editor on the right.
 
 <Shot
   name="skills/page"
@@ -111,24 +111,4 @@ With **When › Every … at …**, it runs on a schedule. A rule that lists wha
 
 When it's done, Inbox says so ("What’s blocked? ready", or "Release notes ready to review" for a draft), and opening the item opens the chat. The rule never posts anything: a draft waits for you there. Chats a scheduled rule starts are under **Scheduled** on the Assistant page. See [Inbox and rules](inbox-and-rules.mdx) for how rules work.
 
-## Open in another AI app
-
-An issue, or any chat's subject, can also go to an outside AI app instead of Relay's own Assistant: **Claude Code**, **Claude**, **Codex / ChatGPT** or **ChatGPT (web)**. The app opens with a short prompt already written (the issue and, if you picked one, a skill's job), and **nothing is sent until you send it there**. Apps that work in a folder, Claude Code and Codex, open in the issue's repository.
-
-- An issue's menu: **Open in ▸**, then the app: the issue as it is, or with one of your skills.
-- **⇧⌘J** opens the issue in your default app, set in **Settings › MCP & integrations › Open in**, where you also choose whether Claude Code opens in Claude Desktop or a terminal.
-- In any Assistant chat, the **⌄** beside **Ask** sends what you write to an outside app instead; Ask then reads "Ask Claude Code", and skills picked with `/` go there too.
-
-<Shot
-  name="skills/open-in"
-  alt="NW-118's menu: Open in, Claude Code, with NW-118 as it is, the quick action skills and More skills."
-/>
-
-The prompt stays short because the app reads the issue itself, through Relay's MCP tools. Turn on Relay's MCP server in **Settings › MCP & integrations › Local MCP server**, and add the app under **Clients** once. If an app isn't installed, Relay copies the prompt for you to paste.
-
-The chat keeps a note of what went where, with **Open again**, **Copy prompt** and **Show prompt**. Open in works without a model set up.
-
-<Shot
-  name="skills/handoff"
-  alt="NW-118's chat after Open in Claude Code: the handoff to Claude Code in the northwind repository, with Open again, Copy prompt and Show prompt."
-/>
+To send an issue and a skill to an outside AI app instead, see [Open in another AI app](assistant.mdx#open-in-another-ai-app).

@@ -1,6 +1,6 @@
 ---
-title: "Search operators"
-description: "What you can type in ⌘K and Go to issue to find issues: words, people, fields, state and dates."
+title: 'Search operators'
+description: 'What you can type in ⌘K and Go to issue to find issues: words, people, fields, state and dates.'
 sidebar_position: 2
 ---
 
@@ -40,7 +40,6 @@ A rich-text field, by any part of its name, holding the query’s plain words; a
 
 Try: `field:"Testing instructions" devtools`, `field:release`.
 
-
 ## People
 
 A name, any word of it (“pop” finds Ana Pop), or me.
@@ -74,7 +73,6 @@ Try: `assignee:me is:open`, `assignee:none`.
 Reported by them.
 
 Try: `reporter:me`.
-
 
 ## Fields
 
@@ -144,7 +142,6 @@ Its description, a comment or a rich-text field names that issue’s key (its ba
 
 Try: `mentioned:PAY-12`, `mentioned:PAY-12 -has:link`.
 
-
 ## State
 
 ### `is:state`
@@ -163,10 +160,9 @@ Values: `attachment`, `comment`, `description`, `assignee`, `epic`, `parent`, `l
 
 Try: `has:attachment`, `is:open -has:comment`.
 
-
 ## Dates
 
->7d since 7 days ago, <7d before then, 2026-10-21 or today that day, 2026-10 that month, +7d ahead. Units: h, d, w, m (months), y. Also >= and <=.
+> 7d since 7 days ago, <7d before then, 2026-10-21 or today that day, 2026-10 that month, +7d ahead. Units: h, d, w, m (months), y. Also >= and <=.
 
 ### `updated:when`
 
@@ -191,4 +187,3 @@ Try: `due:<today is:open`, `due:<+7d`.
 When it was resolved.
 
 Try: `resolved:>7d`.
-

@@ -1,0 +1,36 @@
+---
+title: Plugins
+description: Add commands and buttons to Relay with plugins, each turned on by you and held to the access you grant, like an AI app.
+---
+
+A plugin adds **commands** to Relay, and buttons in places Relay already draws: never screens of its own. Its commands are in ⌘K, can be run by AI apps as tools, and act through Relay itself, so they work offline and their changes can wait for your review. Every plugin is off until you turn it on.
+
+How to write one is in the [Plugin guide](/plugins).
+
+## The plugins Relay ships
+
+- **Invoice** adds an **Export** menu to the Timesheet's header:
+  - **Export month as CSV** (⌘K: **Export Timesheet month as CSV**): the month's worklogs as a spreadsheet, with no setup.
+  - **Make invoice** (⌘K: **Make invoice for Timesheet month**): an invoice for the month as a PDF (or HTML). The first time, it asks for your details and a template: Modern, Classic, Bold, Minimal or Ledger, each with a preview, or a `template.html` of your own.
+- **Status walk** adds a small button beside an issue's status that walks it one status at a time through your workflow to Construction, waiting for Jira after each move and asking when a move needs fields. It's a small example of what a plugin can do.
+
+<Shot
+  name="plugins/settings"
+  alt="Settings › Plugins: Invoice on and Status walk off, each saying what it does and what it may reach, with Settings…, and the plugins folder with Open folder and Refresh."
+/>
+
+## Turning one on
+
+In **Settings › Plugins**, set a plugin **On**. Relay asks first, naming what the plugin may do:
+
+- **Read**: it reads your data, and makes drafts and proposals.
+- **Read & write**: it may also change issues and the rest.
+- **Files**: whether it may open a file it made, or save one where you choose.
+
+On gives a plugin everything it asks for, and nothing more. With **Ask before changes** on (Settings › Access), a change it wants to make waits in the review, as an AI app's does ([MCP and access](mcp-and-access.mdx)). A plugin has no network: it can't send your data anywhere.
+
+A plugin with settings has **Settings…** on its row, and its own entry in ⌘K while it's on, such as **Invoice settings…**. If one stops, its row says why, with **Restart**.
+
+## Your own plugins
+
+A plugin someone gives you is a folder: **Open folder** (⌘K: **Open plugins folder**) shows where Relay looks, copy it there, then **Refresh** (⌘K: **Refresh plugins**). It's listed after the ones Relay ships, off until you turn it on.

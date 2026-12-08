@@ -1,23 +1,39 @@
 ---
 title: Inbox and rules
-description: How Relay decides what reaches your Inbox, and how to change it with rules.
+description: How Relay decides what reaches your Inbox, how to work through it, and how to change it with rules.
 sidebar_position: 3
 ---
 
 Inbox exists to hide what doesn't need you. Every change from Jira, every issue's state and every workday is checked against your **rules**, and only what a rule sends to Inbox shows in the list. Everything else is hidden: kept, and visible in the issue's activity, but never in the list or the badge.
 
-Relay comes with rules that cover the usual cases (mentions, assignments, reviews you're asked for). You can turn them off, change them, or add your own on the Rules page.
+Relay comes with rules that cover the usual cases (mentions, assignments, reviews you're asked for, an issue in progress gone quiet, a day not fully logged, your standup each morning). You can turn them off, change them, or add your own. For a walk through both, see [Automatic timesheets and an Inbox that's yours](timesheets-and-inbox.mdx).
 
 ## Working through Inbox
 
-- Open an item to see what changed, with the issue beside it.
-- Mark it read, snooze it until later, or clear it when you're done.
-- Act on the issue right there: move it, reply, assign it. Each change can be undone with ⌘Z.
+Inbox (⌘1) groups items by why each is there. Open one to see what changed, with the issue beside it, and act on it right there: reply, move it, assign it. Each change can be undone with ⌘Z.
 
 <Shot
   name="inbox/inbox"
   alt="Inbox grouped by why each item is there, with a mention open beside the list."
 />
+
+| Key | Does                   |
+| --- | ---------------------- |
+| E   | Done: it leaves Inbox  |
+| H   | Snooze…                |
+| ⌥N  | Not mine               |
+| ⌥C  | Comment on the issue   |
+| U   | Mark as read or unread |
+| ⌥⇧U | Mark all as read       |
+| ⌥⌘⌫ | Clear what's read      |
+
+**Snooze** until **Later today**, **Tomorrow**, **Monday** or **Next sprint**, or until something changes: **until someone comments**, **until its status changes**, **until anything changes**. Show snoozed items from the header to bring one back early.
+
+Select several items (X, ⇧-click) and a bar offers **Mark as read**, **Snooze**, **Done** and **Not mine** for all of them.
+
+## Notifications
+
+**Settings › Notifications** sets what notifies you (Inbox items, only rules that say Notify, or nothing) and its sound. **Quiet hours** hold notifications and deliver one summary when they end; the **morning digest** starts your day with one summary instead of overnight pings.
 
 ## What a rule says
 
@@ -25,20 +41,32 @@ A rule reads like a sentence: **when** something happens, **if** the issue is a 
 
 - **When**: a change arrives (a comment, a status change, a mention), an issue is in a certain state (in progress with no update for three working days), or a workday is a certain way (time not logged).
 - **If**: conditions on the issue or the change: project, status, who did it, what field changed.
-- **Then**: send it to Inbox, hide it, notify you, snooze it, ask the Assistant, or change the issue in Jira (move it, comment, set a field, add it to a release). A rule's change to Jira asks you first: it waits in the review (the sidebar's **1 to review**, with MCP requests and proposed changes) until you approve or dismiss it. Inbox stays for what happened in Jira.
+- **Then**: send it to Inbox, hide it, notify you, snooze it, ask the Assistant, run a [playbook](playbooks.mdx), or change the issue in Jira (move it, comment, set a field, add it to a release).
+
+A rule's change to Jira asks you first: it waits in the review, which opens as the change arrives and stays in the sidebar's **1 to review** (with AI apps' requests) until you approve or dismiss it. Inbox stays for what happened in Jira.
 
 <Shot
   name="inbox/ask"
   alt="A rule's change waiting in the review: Move to Done on NW-220, with Dismiss and Approve."
 />
 
-Rules run on your computer, the same way every time, and need no model. Before you save a rule, its preview shows what it would have done with what's already stored.
+## The Rules page
+
+Open it from Inbox's header (**Rules**), from **Settings › Rules**, or from ⌘K. It lists your rules in the order they run, each read as a sentence, with a switch to turn it on or off (Space), and filters for **All**, **Inbox**, **Hide** and **Act for me**. Drag a rule to change its order.
 
 <Shot
   name="inbox/rule"
   alt="The Rules page with the Mentioned me rule open: when, conditions and actions."
 />
 
+- **New rule** (⌘N), or start from where you are: **Hide changes like this…** on an Inbox item, or **Notify me when…** on any issue.
+- A rule opens beside the list to edit. Changes stay a draft until **Save** (⌘S); **Restore** drops them. ⌘D duplicates, ⌘⌫ deletes (built-in rules can only be reset to their default).
+- Under a rule, a **heads-up** says when something's off: it never matches, another rule above it stops it first, it would have sent too many changes.
+
+Rules run on your computer, the same way every time, and need no model.
+
 ## Changing your mind
 
-Changed rules apply to what arrives from then on. To apply them to what's already stored, save with "Re-check" or run **Re-check Inbox** from ⌘K.
+Changed rules apply to what arrives from then on. When you save one that would change what's already in Inbox, Relay says how ("Also changes Inbox now: 3 come in, 1 leaves") with **Apply to these**. **Re-check Inbox**, in the Rules page's ⋯ menu or ⌘K, runs every rule again over the last 30 days. Both are one step you can undo.
+
+The ⋯ menu also imports and exports rules, showing what each imported rule would add or replace before it does.

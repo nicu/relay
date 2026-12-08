@@ -115,7 +115,10 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   await press(page, 'Mod+N');
   await expect(page.getByTestId('chat-start')).toBeVisible();
   await shot('assistant/new-chat');
+  // A turn starts with a few toolsets: the week's activity is the
+  // Timesheet's, loaded first, its tools offered from the next step.
   model.answer(
+    { calls: [{ name: 'load_toolset', input: { name: 'timesheet' } }] },
     {
       calls: [
         { name: 'get_activity', input: { from: '2026-10-21' } },

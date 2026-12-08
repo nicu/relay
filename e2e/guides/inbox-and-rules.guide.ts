@@ -1,7 +1,7 @@
 // Inbox and rules (website/guide/inbox-and-rules.mdx): working through
 // Inbox, a rule's change waiting for approval, the Rules page and a rule.
 
-import { inboxRow, ready, ruleAsks, show, sidebarStatus } from '../helpers';
+import { inboxRow, ready, ruleAsks, show } from '../helpers';
 import { expect, test } from './shots';
 
 const rule = (page: import('@playwright/test').Page, name: string) =>
@@ -17,8 +17,7 @@ test('Inbox, an ask, and the rules', async ({ page, shot }) => {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
-  // It waits in the review, not Inbox.
-  await sidebarStatus(page).getByTestId('review-status').click();
+  // It waits in the review, not Inbox, which opens by itself as it arrives.
   await expect(page.getByTestId('rule-ask-dialog')).toBeVisible();
   await shot('inbox/ask');
   await page.keyboard.press('Escape');

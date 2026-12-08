@@ -1,4 +1,4 @@
-// Epics (website/guide/epics.mdx): an epic's overview from the sidebar, its
+// Epics (website/guide/projects-epics-releases.mdx): an epic's overview from the sidebar, its
 // head and progress over its issues, the board, and the timeline with the
 // burn-up and the Gantt.
 

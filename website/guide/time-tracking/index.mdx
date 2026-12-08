@@ -8,12 +8,12 @@ sidebar_label: How it works
 
 <Shot
   name="time-tracking/drafts-month"
-  alt="October on the Timesheet: weeks already logged, a vacation week, and dashed drafts on the days not logged yet, with “11 drafts · 24h → 112h of 128h if accepted” and Accept All."
+  alt="October on the Timesheet: weeks already logged, a vacation week, and dashed drafts on the days not logged yet, with what they'd make the month beside the calendar."
 />
 
 :::tip Connect your repositories first
 
-Your commits are the strongest evidence of your work, and Relay can only count them once it knows where your code is. In **Settings › Repositories**, click **Add a repository…** and pick the folder of a local clone (add as many as you work in). Relay then reads their git history on your computer, for the last three months, and the Activity page and your drafts include every commit of yours. It never changes a repository. See [Your repositories](setup.mdx#your-repositories).
+Your commits are the strongest evidence of your work, and Relay can only count them once it knows where your code is. In **Settings › Repositories**, click **Add a repository…** and pick the folder of a local clone (add as many as you work in). Relay then reads their git history on your computer, for the last three months, and your drafts include every commit of yours. It never changes a repository. See [Your repositories](setup.mdx#your-repositories).
 
 Without one, drafts still work, from your Jira activity alone. See [Setting it up](setup.mdx).
 
@@ -29,8 +29,8 @@ Without one, drafts still work, from your Jira activity alone. See [Setting it u
 
 ## How it works
 
-1. **Signals.** Relay keeps what you did, from Jira and from the git history of the repositories you connect, by time and by issue. See it on the Activity page. → [Signals](signals.mdx)
-2. **Drafts.** ⇧⌘G turns a month of signals into drafts: each working day shared out between the issues you worked on, by what the signals weigh. → [Drafts](drafts.mdx)
+1. **Signals.** Relay keeps what you did, from Jira and from the git history of the repositories you connect, by time and by issue. See it on the Activity page (Settings › Activity). → [Signals](signals.mdx)
+2. **Drafts.** **Drafts › Create drafts** (⌥⌘G) on the Timesheet turns a month of signals into drafts: each working day shared out between the issues you worked on, by what the signals weigh. → [Drafts](drafts.mdx)
 3. **Review.** Each draft says why it's there, down to the commit. Accept it, change its issue or time, or discard it. → [Reviewing and accepting](review.mdx)
 4. **Logged.** Accepted drafts become worklogs in Jira, like any time you log, offline too.
 

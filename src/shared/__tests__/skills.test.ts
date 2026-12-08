@@ -37,6 +37,15 @@ describe('skillsPlaceOf', () => {
       'general',
     );
   });
+
+  it('offers a chat that tags an issue the issue’s skills once it’s asked', () => {
+    // A chat made beside NW-118 has no scope of its own: the issue is its tag.
+    expect(skillsPlaceOf(null, ['NW-118'])).toBe('issue');
+    expect(skillsPlaceOf(null, [])).toBe('general');
+    expect(
+      skillsPlaceOf({ kind: 'inboxItem', key: 'A-1', itemId: 'i' }, ['A-1']),
+    ).toBe('inbox');
+  });
 });
 
 describe('starterDetail', () => {

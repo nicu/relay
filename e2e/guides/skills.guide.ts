@@ -5,7 +5,7 @@
 
 import type { Page } from '@playwright/test';
 import { fakeModel } from '../fake-model';
-import { issueRow, palette, press, ready, show } from '../helpers';
+import { issueRow, palette, press, ready, run, show } from '../helpers';
 import { expect, test as shots } from './shots';
 
 const test = shots.extend(fakeModel);
@@ -60,9 +60,9 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
       'Write a two-minute demo script for this issue for the sprint review: what to click, in order, and what to say at each step. Use the words a user sees.',
     );
   await page.getByTestId('editor-toolbar-save').click();
-  await expect(page.getByTestId('skill-row-name').last()).toHaveText(
-    'Demo script',
-  );
+  await expect(
+    page.getByTestId('skill-row-name').filter({ hasText: 'Demo script' }),
+  ).toBeVisible();
   await toastsGone(page);
   await shot('skills/new-skill');
 
@@ -97,8 +97,13 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
   const asItIs = page.getByText('NW-118 as it is', { exact: true });
   await expect(asItIs).toBeVisible();
   await shot('skills/open-in');
-  // In demo mode the link is recorded, not opened; the chat keeps the turn.
-  await asItIs.click();
+  // ⇥ closes the whole menu.
+  await page.keyboard.press('Tab');
+  await expect(asItIs).toHaveCount(0);
+  // The chat beside it to Claude Code (⌘K's Open this chat in Claude Code):
+  // in demo mode the link is recorded, not opened, and the chat keeps the
+  // turn. (From the issue's menu, the turn goes to a chat of its own.)
+  await run(page, 'assistant.openChatInAgent', { target: 'claude-code' });
   await expect(page.getByTestId('chat-handoff')).toBeVisible();
   await toastsGone(page);
   await shot('skills/handoff');

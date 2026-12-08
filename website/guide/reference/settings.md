@@ -1,6 +1,6 @@
 ---
-title: "Settings"
-description: "Every setting in Relay, section by section, as the Settings window shows them."
+title: 'Settings'
+description: 'Every setting in Relay, section by section, as the Settings page shows them.'
 sidebar_position: 3
 ---
 
@@ -33,14 +33,14 @@ Theme, the window’s frame and what the sidebar shows.
 - **Colour**: Selection, primary buttons and highlights, as picked: light colours take dark text.
 - **Dark background**: Dark’s deepest tone, from pure black up: sidebars, pages and cards step lighter from it.
 - **Light background**: Light’s page, from white down: the sidebar and panels step darker from it.
+- **Page**: The page as picked: cards and lines step from it, and its text turns light or dark with it.
 - **Contrast**: How far sidebars, pages, cards and lines stand from the background, and quieter text with them.
 - **Side panel tone**: The side panel beside the page: a step darker, the same, or a step lighter.
 - **Clay**: Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.
 
 **Window frame**
 
-- **Custom window frame**: The title row, sidebar and status bar in colours of their own; their text and icons follow.
-- **Frame background**
+- **Frame**: The title row, sidebar and status bar as picked; their text and icons turn light or dark with it.
 - **Frame accent**: The selected row and the shown tab in the frame.
 - **Frame contrast**
 - **Frame opacity**: Below full, the title row, sidebar and status bar turn to tinted frosted glass over what’s behind the window.
@@ -108,6 +108,14 @@ How timesheet drafts share out a day from your activity.
 - **Never draft time for**: Projects or issues, comma-separated: SUPPORT is every SUPPORT issue, PAY-12 just that one.
 - **Ignore changes to**: Fields, comma-separated, whose changes are no signal.
 
+## Automation
+
+### Trusted sites
+
+Websites where AI apps act in your browser without asking, as you allowed once from a review.
+
+- **Websites**: AI apps act in your browser on these sites without asking, as allowed once from the review.
+
 ## Connections
 
 ### Jira
@@ -146,26 +154,26 @@ The model Relay’s Assistant runs on. It is optional: everything else works wit
 - **Model**
 - **What leaves this computer**
 
-### Access
-
-Everything that can read or change your data through Relay: its Assistant and apps using its MCP server. Plugins have theirs in Plugins.
-
-**Local MCP server**
-
-- **Local MCP server**: Lets AI apps on this computer (Claude Code, Claude Desktop, Codex and ChatGPT, Cursor) use Relay, each as far as its row below allows.
-- **Port**: Local only (127.0.0.1).
-
-**Who can act on your data**
-
-- **Access**: Off: it can’t use Relay. Read: it reads, and makes drafts and proposals that wait for you. Read & write: it may also change issues, Inbox, rules and pages. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.
-- **Ask before changes**: Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from the Assistant and every app alike. Drafts never ask: they wait for you anyway.
-- **Allow Jira searches**: Lets them run JQL on Jira with your account, beyond the issues stored here.
-- **Tools**: What they may call, the Assistant included. A tool ticked off is offered to none of them.
-
 **Open in**
 
 - **Default app**: Where Open in…’s shortcut and the issue header’s button start a chat.
 - **Claude Code opens in**: Claude Desktop’s Code tab, a terminal running the claude command, or Relay: the claude command runs unseen and answers in Relay’s chat.
+
+### Access
+
+AI apps on this computer that read or change your data through Relay’s MCP server. Relay’s Assistant asks in its chat instead; plugins have theirs in Plugins.
+
+**Who can act on your data**
+
+- **AI apps**: Off: they can’t use Relay. Read: they read, and make drafts and proposals that wait for you. Read & write: they may also change issues, rules and pages. One level for every app below.
+- **Ask before changes**: Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from the Assistant and every app alike. Drafts never ask: they wait for you anyway.
+- **Allow Jira searches**: Lets them run JQL on Jira with your account, beyond the issues stored here.
+
+**Local MCP server**
+
+- **Local MCP server**: Lets AI apps on this computer (Claude Code, Claude Desktop, Codex and ChatGPT, Cursor) use Relay, as far as the level above allows.
+- **Port**: Local only (127.0.0.1).
+- **Apps**: Each app connects with its own key: Add client gives its setup. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.
 
 ### Plugins
 
@@ -186,9 +194,7 @@ Everything is stored on this computer.
 **Storage**
 
 - **Local database**
-- **Keep history for**: Done issues, activity, rule runs and unviewed images. Inbox items stay until you clear them.
-- **Attachment cache**: Keeps images and videos you view for offline viewing, up to the limit; the least recently viewed go first. Other files open in Jira.
-- **Clear data**: Pick what to clear: copies of Jira data download again; your own data is gone.
+- **Download Jira data again**: Clears the copies of Jira here (issues, comments, images, worklogs, activity) and syncs the last 31 days again. Your Inbox marks, drafts, chats and rules stay.
 
 **Reset**
 
@@ -198,8 +204,6 @@ Everything is stored on this computer.
 ### About
 
 Relay
-
-****
 
 - **Release notes**: What changed in this version.
 - **Logs**: For bug reports.

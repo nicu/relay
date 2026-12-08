@@ -152,7 +152,9 @@ test('files attached while offline', async ({ app, page, shot }) => {
 
 /**
  * Holds main's reads of issue details until `releaseDetails`, so Fetch
- * Everything stays in its Issues phase long enough to be seen.
+ * Everything stays in its Issues phase long enough to be seen. Main's clock
+ * runs two days ahead meanwhile: details the start-up sync already read would
+ * still be fresh, skipped without a read, and the run over at once.
  */
 const holdDetails = (app: ElectronApplication) =>
   app.evaluate(() => {
@@ -160,8 +162,13 @@ const holdDetails = (app: ElectronApplication) =>
       fetch: typeof fetch;
       releaseDetails?: () => void;
     };
+    const now = Date.now;
+    Date.now = () => now() + 2 * 24 * 60 * 60 * 1000;
     const gate = new Promise<void>((done) => {
-      held.releaseDetails = done;
+      held.releaseDetails = () => {
+        Date.now = now;
+        done();
+      };
     });
     const real = held.fetch;
     held.fetch = async (input, init) => {
@@ -191,7 +198,7 @@ test('Fetch Everything, under way', async ({ app, page, shot }) => {
   await expect(list.getByTestId('outbox-popover-title')).toHaveText(
     'Fetching everything',
   );
-  await expect(list.getByText('0 / 12')).toBeVisible();
+  await expect(list.getByText('0 of 17')).toBeVisible();
   await page.mouse.move(0, 0);
   await shot('offline/fetch-everything', list);
   await releaseDetails(app);

@@ -7,6 +7,7 @@ import {
   chatTarget,
   type ConversationSummary,
 } from '../../shared/conversations';
+import { skillsPlaceOf } from '../../shared/skills';
 import { useConversation } from '../data/useConversations';
 import { useChatFollowsPage } from '../hooks/useChatFollowsPage';
 import { useChatTrail } from '../hooks/useChatTrail';
@@ -131,7 +132,7 @@ export function AssistantChatContainer({
   // the new chat with it.
   const skills = useAssistantSkills({
     // A chat that tags issues offers their skills (one is picked for).
-    place: detail?.conversation.tags.length ? 'issue' : 'general',
+    place: skillsPlaceOf(null, detail?.conversation.tags),
     conversation: detail?.conversation,
     start: id
       ? undefined

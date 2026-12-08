@@ -9,11 +9,12 @@ It's optional. Until you choose a model, Relay doesn't show the Assistant at all
 
 ## Choosing a model
 
-Open **Settings › Model** and pick a **Provider**:
+Open **Settings › AI model** and pick a **Provider**:
 
 - **OpenAI-compatible**: any server with an OpenAI-compatible API, such as LM Studio, Ollama or llama.cpp on your computer, or a server elsewhere. Enter its **Endpoint** (usually ending in `/v1`), press **Test**, and pick the **Model** from the list.
 - **Claude**: Anthropic's API, with your API key from console.anthropic.com.
 - **OpenAI**: OpenAI's API (GPT and Codex models), with your API key from platform.openai.com.
+- **Claude Code** or **Codex**: the coding agent already installed and signed in on your computer answers, under your Claude or ChatGPT plan, with no API key in Relay. It works in your linked repository, and every command or change it wants to make is asked in the chat first.
 
 API keys are kept in your system's keychain and never shown again. A key for a server you run yourself is only sent over https, or to this computer.
 
@@ -21,12 +22,10 @@ For a local model, use one that supports tool calls and has a context of 32k tok
 
 <Shot
   name="assistant/settings-model"
-  alt="Settings › Model: OpenAI-compatible, a local endpoint, the model picked from the list, Connected, and nothing leaving this computer."
+  alt="Settings › AI model: OpenAI-compatible, a local endpoint, the model picked from the list, Connected, and nothing leaving this computer."
 />
 
 **What leaves this computer** says where your data goes with the settings you chose. With a server on your computer: nothing. With Claude, OpenAI or a remote server: the issue you ask about and excerpts of its code go to them when you run the Assistant.
-
-**Speed › Answer times** shows how long the model took lately, once it has answered a few times, so you can compare models or settings.
 
 ## Linking your code
 
@@ -39,11 +38,11 @@ It can then read more with its own read-only tools: list and read files, search,
 
 It never reads secrets or what you keep out of git: `.env` files, keys and certificates, credential files, anything under `.ssh` or `.aws`, files git ignores, binary files and very large ones. Nothing in a repository can make it run a program.
 
-With several repositories linked, it reads the ones whose branches or commits name the issue, and asks you which when it can't tell. **Settings › Assistant › Use code from repositories** turns code reading off altogether; answers then come from Jira only.
+With several repositories linked, it reads the ones whose branches or commits name the issue, and asks you which when it can't tell. **Settings › Repositories › Assistant reads their code** turns code reading off altogether; answers then come from Jira only.
 
 ## Asking about an issue
 
-Open an issue and press **⌘J** (Ctrl+J on Windows and Linux): the chat opens under the issue's details, and stays there as you move between pages. Its tab follows what you select. Click the pin in a tab (or press **⇧⌘P**) to keep that chat as its own tab while you move on; click it again to close it. Each chat is about one thing: to bring another issue in, mention it with `#`. **⋯** docks it, floats it over the page (**⌥⌘J**) or opens it as a page. A new chat offers your quick actions, the skills you use most, as cards.
+Open an issue and press **⌘J** (Ctrl+J on Windows and Linux): the chat opens under the issue's details, and stays there as you move between pages. Its tab follows what you select. Click the pin in a tab to keep that chat as its own tab while you move on; click it again to close it. Each chat is about one thing: to bring another issue in, mention it with `#`. **⋯** docks it, floats it over the page or opens it as a page. A new chat offers your quick actions, the skills you use most, as cards.
 
 <Shot
   name="assistant/issue-start"
@@ -90,7 +89,7 @@ The keys work on the draft shown: **⇧⌘↵** posts it, **⇧⌘E** edits it, 
 
 ## The Assistant page
 
-**⌘6** opens the Assistant page: every chat in **History**, grouped by Issues, Epics, General, Rules and Scheduled, the open chat in the middle, and its **Context** on the right (the issue, its fields, and the branch and commits the chat used). **⇧⌘A** moves a chat from beside an issue to this page, and back. **⇧⌘\\** hides the history.
+**⌘6** opens the Assistant page: every chat in **History**, grouped by Issues, Epics, General, Rules and Scheduled, the open chat in the middle, and its **Context** on the right (the issue, its fields, and the branch and commits the chat used). **⇧⌘A** moves a chat from beside an issue to this page, and back.
 
 <Shot
   name="assistant/page"
@@ -106,10 +105,31 @@ The keys work on the draft shown: **⇧⌘↵** posts it, **⇧⌘E** edits it, 
 
 ## What it can change
 
-**Settings › Assistant › Assistant can** decides:
+The Assistant can read and change Relay's data and Jira when you ask it to: move an issue, comment, log work, triage Inbox. **Every change is asked first, in the chat**: a card under its answer says what it wants to do, with **Allow**, **Allow for this chat** (the same kind of change goes ahead without asking again while Relay runs) or **Deny**. With Claude Code or Codex, the card is the agent's own permission prompt, and what you already allow in that agent runs without asking.
 
-- **Read** (the default): it reads, and drafts. It can also make timesheet drafts, which stay in Relay until you accept them on the Timesheet.
-- **Read & write**: it can also change issues, comment, log work and triage Inbox when you ask it to. With **Ask before changes** on (the default), each change waits in Inbox for your OK.
+Drafts never ask: they wait for you to post them. **Allow Jira searches** (Settings › Access) decides whether it may search Jira for what Relay doesn't keep.
+
+## Open in another AI app
+
+An issue, or any chat's subject, can also go to an outside AI app instead of Relay's own Assistant: **Claude Code**, **Claude**, **Codex / ChatGPT** or **ChatGPT (web)**. The app opens with a short prompt already written (the issue and, if you picked one, a skill's job), and **nothing is sent until you send it there**. Apps that work in a folder, Claude Code and Codex, open in the issue's repository.
+
+- An issue's menu, or ⌘K with the issue open: **Open in ▸**, then the app: the issue as it is, or with one of your skills.
+- **⇧⌘J** opens the issue in your default app, set in **Settings › AI model › Open in**, where you also choose whether Claude Code opens in Claude Desktop or a terminal.
+- In any Assistant chat, the **⌄** beside **Ask** sends what you write to an outside app instead; Ask then reads "Ask Claude Code", and skills picked with `/` go there too.
+
+<Shot
+  name="skills/open-in"
+  alt="NW-118's menu: Open in, Claude Code, with NW-118 as it is, the quick action skills and More skills."
+/>
+
+The prompt stays short because the app reads the issue itself, through Relay's MCP tools. Turn on Relay's MCP server in **Settings › Access › Local MCP server**, and add the app with **Add client** once ([MCP and access](mcp-and-access.mdx)). If it can't read Relay yet, the menu says so first, with a way to set it up. If an app isn't installed, Relay copies the prompt for you to paste.
+
+The chat it went from keeps a note of what went where, with **Open again**, **Copy prompt** and **Show prompt**; sent from an issue's menu, the note goes to a chat of its own about the issue, in History. Open in works without a model set up.
+
+<Shot
+  name="skills/handoff"
+  alt="NW-118's chat after Open in Claude Code: the handoff to Claude Code in the northwind repository, with Open again, Copy prompt and Show prompt."
+/>
 
 ## Privacy
 

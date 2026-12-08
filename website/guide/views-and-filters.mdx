@@ -1,45 +1,49 @@
 ---
 title: Lists, boards and filters
-description: My work, Triage and project pages as a list or a board, grouped and sorted your way, narrowed with the filter bar, and run from the keyboard.
+description: My work, Triage, Releases and the project, epic and release pages as a list, a board or a timeline, grouped and sorted your way, narrowed with the filter bar, and run from the keyboard.
 ---
 
-**My work**, **Triage** and a **project's page** are the same page over different issues, so they work the same way: a list or a board, the View menu, the filter bar, the keys and the right panel. An [epic's page](epics.mdx) shares all of it too.
+Every list of issues in Relay is the same list over different issues, so they all work the same way: a list, a board or a timeline, the View menu, the filter bar, the keys and the selection.
 
-- **My work** (⌘2): the issues assigned to you.
-- **Triage** (⌘3): new work in your site's projects, unassigned and in no epic. An issue leaves it as soon as it's assigned or put in an epic.
-- **A project's page**: click the project's row under **Projects** in the sidebar. It shows everything in that project, as Jira lists it: every type (epics and subtasks too), whoever has it, open or changed lately. Its filter bar leads with **Assignee**, as an epic's does (F chooses people, ⌥M shows only yours).
+- **My work** (⌘2): the issues assigned to you, grouped by what to do next ([My work, Standup and Triage](my-work-and-triage.mdx)).
+- **Triage** (⌘3): new work nobody has picked up, with suggestions.
+- **Releases** (⌘5): your releases and what's in each ([Releases](releases.mdx)).
+- **A project's, an epic's or a release's page**, with a head over the same list ([Projects, epics and releases](projects-epics-releases.mdx)).
+- **Standup** and the **Search** page's issues.
 
 Each view keeps its layout, grouping and sorting as you last set them, also after you quit and reopen Relay. Epics share theirs, as do projects and releases: set one epic to a board grouped by status and every epic opens that way. Filters stay with each page.
 
 ## The list
 
-The list groups your issues by **status**, in workflow order: To Do, then In Progress, In Review and Done, each with its count. Each row shows the issue's status, type, key and summary, its epic, its priority, its due date (red once late), and when it last changed. A dot after the title means someone else changed it since you last opened it. Board cards show the priority and due date too. A group folds with the arrow beside its name. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
+The list groups issues, each group with its count: by **status** in workflow order (To Do, In Progress, In Review, Done), or as the View menu says (My work starts grouped by **Next**). Each row shows the issue's status, type, key and summary, its epic, its priority, its due date (red once late), and when it last changed. A dot after the title means someone else changed it since you last opened it. Board cards show the priority and due date too. A group folds with the arrow beside its name. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
 
-Click a row, or move to it with ↑ ↓, and the issue opens in the **right panel**: its status, assignee, priority and epic, its description, and its comments, activity and worklogs, where you can work on it without leaving the list.
+Click a row, or move to it with ↑ ↓, and **Space** peeks at the issue beside the list: its status, assignee, priority and epic, its description, and its comments, activity and worklogs, where you can work on it without leaving the list.
 
 <Shot
   name="views/list"
-  alt="My work as a list grouped by status: To Do, In Progress, In Review and Done. NW-118 is selected and shown in the right panel."
+  alt="My work as a list grouped by status: To Do, In Progress, In Review and Done. NW-118 is selected and shown beside the list."
 />
 
 ## The board
 
 The board shows the same issues as columns, one per status.
 
-**Switch between them** with the List | Board switch at the top right, or the keys: **⌥⌘L** for the list, **⌥⌘B** for the board. In ⌘K they're **Show as List** and **Show as Board**. Each view remembers which one you last used.
+**Switch between them** with the switch at the end of the filter bar, or the keys: **⌥⌘L** for the list, **⌥⌘B** for the board, **⌥⌘T** for the timeline. In ⌘K they're **Show as list**, **Show as board** and **Show as timeline**. Each view remembers which one you last used.
+
+The **timeline** puts the issues on a calendar in weeks, a bar each: on My work, how long each has been yours and in progress; on a project, epic or release, with its burn-up ([The timeline](projects-epics-releases.mdx#the-timeline)).
 
 <Shot
   name="views/board"
   alt="My work as a board: a column each for To Do, In Progress, In Review and Done, with cards for each issue."
 />
 
-**Drag a card** to another column to move the issue to that status, or press **⇧→** / **⇧←** to move the card under the cursor one column. Relay moves it the way Jira's workflow allows:
+**Drag a card** to another column to move the issue to that status, or press **⇧→** / **⇧←** to move the card under the cursor one column. Drag a card that's part of a selection and the whole selection moves. Relay moves it the way Jira's workflow allows:
 
 - When the workflow leads to exactly one of the column's statuses, the issue moves there.
 - When it leads to several, the status menu opens where you dropped the card, with just those, so you pick.
 - When there's no way there from the issue's status, a message says so and nothing changes.
 
-While you drag, the columns the issue can't move to are dimmed. A move is saved on your computer first and sent to Jira, like any change, and ⌘Z undoes it. Cards drag only while the board is grouped by status or status group.
+While you drag, the columns the issue can't move to are dimmed. A move is saved on your computer first and sent to Jira, like any change, and ⌘Z undoes it. Cards drag only while the board is grouped by status or status group (on Releases, by release, which moves their release).
 
 ## The View menu
 
@@ -50,7 +54,7 @@ While you drag, the columns the issue can't move to are dimmed. A move is saved 
   alt="The View menu open on Grouping: Status (checked), Status Group, Epic, Project and None."
 />
 
-- **Grouping**: **Status** (a group or column per Jira status), **Status Group** (To do, In progress, Blocked, In review and Done, each holding the statuses that belong to it), **Epic**, **Project**, **Release**, **Priority** (highest first, No priority last), **Assignee** (on project, epic and release pages: the busiest first, Unassigned last), or **None**. Triage starts grouped by project when its issues span several projects.
+- **Grouping**: **Next** (My work only, [what's in each](my-work-and-triage.mdx#my-work)), **Status** (a group or column per Jira status), **Status Group** (To do, In progress, Blocked, In review and Done, each holding the statuses that belong to it), **Epic**, **Project**, **Release**, **Priority** (highest first, No priority last), **Assignee** (on project, epic and release pages: the busiest first, Unassigned last), or **None**. Triage starts grouped by project when its issues span several projects.
 - **Ordering**: **Updated**, **Created**, **Status** or **Key**, then the direction in its own words (Newest First, Oldest First; Workflow Order; Lowest Key First). **⇧⌘O** reverses it.
 - **Empty Status Columns**: on, the board has a column for every status of your issues' projects, empty ones too, so you can drag a card to any of them. Off, only statuses with issues get a column.
 - **Columns**: which of those empty columns show, one checkbox per status, and **Show All**. A status with issues always shows.
@@ -81,24 +85,25 @@ Pick a value to add it; pick it again to take it away. **Any** clears that field
   alt="My work filtered by Priority: High: 2 of 8 issues, one in progress and one in review."
 />
 
-**Filters are kept per view**: My work, Triage, each project and each epic keep their own, also after you quit and reopen Relay. Each change is a step you can undo with ⌘Z.
+**Filters are kept per view**: My work, Triage, each project, epic and release keep their own, also after you quit and reopen Relay. Each change is a step you can undo with ⌘Z.
 
 ## Keyboard
 
 Every issue list and board works the same way:
 
-- **↑ ↓** move, and show the issue in the right panel. On a board, **← →** move between columns.
-- **↵** opens the issue in a tab; **Space** peeks at it in the right panel, opening the panel if it's hidden.
-- **⌥X** adds the issue under the cursor to the selection, or takes it out. **⌘A** selects everything; **Esc** clears the selection.
-- **⌥S**, **⌥A** and **⌥P** change its status, assignee or priority; **⌥B** links an issue that blocks it, **⌥L** links another.
+- **↑ ↓** move. On a board, **← →** move between columns.
+- **↵** opens the issue; **⌥⌘↵** opens it in a new tab; **Space** peeks at it beside the list.
+- **X** adds the issue under the cursor to the selection, or takes it out; ⇧-click selects a range. **⌘A** selects everything; **Esc** clears the selection. See [Bulk updates](bulk-updates.mdx).
+- **S**, **A** and **P** change its status, assignee or priority, **I** assigns it to you, **⌥E** changes its epic, **L** its labels. On a selection, they change all of it.
+- **⌥B** links an issue that blocks it, **⌘L** links another, **⇧⌘U** attaches a file.
 - **⌘↵** opens the selection in the browser; **⌘C** copies its keys, **⇧⌘C** its links.
 - **⇧F10**, or a right-click, opens the issue's menu.
 
 The **key strip** under the list shows these keys as you work. ⌘/ hides or shows it. Every key is listed in [Keyboard shortcuts](reference/keyboard-shortcuts.md).
 
-## The right panel
+## The side panel
 
-The right panel shows the issue selected in the list or board, and follows the selection. **⌥⌘\\** hides or shows it, for example to see every column of a wide board.
+**⌘I** shows or hides the panel beside the list: a peek at the selected issue, or the page's own panel (Triage's suggestions, the Releases rail). Hide it to see every column of a wide board.
 
 ## Development: branches, pull requests and checks
 
@@ -114,4 +119,4 @@ When your Jira is connected to GitHub or Bitbucket, an issue's rail has a **Deve
   alt="The Development section of NW-118: the branch feature/NW-118-price-list-errors, pull request #44 NW-118 Price list error states In review, 2 commits, and Checks passed 3 / 3."
 />
 
-An [epic's page](epics.mdx) shows it on each of its rows: the pull request's number beside the summary (**#44**). The filter bar's **Pull request** filter keeps only the issues that have one, or only those that don't. Like everything else, it's kept on your computer, so it shows offline too.
+Project, epic and release pages show it on each of their rows: the pull request's number beside the summary (**#44**). The filter bar's **Pull request** filter keeps only the issues that have one, or only those that don't. Like everything else, it's kept on your computer, so it shows offline too.

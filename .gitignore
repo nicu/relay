@@ -153,3 +153,8 @@ src/test/mocks/
 test-results/
 .vitest/
 playwright-report/
+
+# The Guide's clips: made here by `npm run docs:clips`, published by
+# `npm run docs:deploy`, never committed (docs/updates.md › The docs site).
+website/static/clips/
+.DS_Store

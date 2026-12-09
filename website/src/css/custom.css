@@ -44,21 +44,17 @@
   height: auto;
 }
 
-/* A voiced clip's Sound button, over its top right corner. */
-.clip-sound {
+/* A clip's label, over its top left corner: a video, and how long. */
+.clip-badge {
   position: absolute;
   top: 0.75rem;
-  right: 0.75rem;
-  padding: 0.3rem 0.7rem;
-  border: 0;
+  left: 0.75rem;
+  padding: 0.25rem 0.6rem;
   border-radius: 999px;
   color: #fff;
-  background: rgb(22 22 28 / 75%);
-  font: 600 0.8rem/1.2 var(--ifm-font-family-base);
-  cursor: pointer;
-}
-.clip-sound:hover {
-  background: rgb(22 22 28 / 90%);
+  background: rgb(22 22 28 / 80%);
+  font: 600 0.75rem/1.2 var(--ifm-font-family-base);
+  pointer-events: none;
 }
 
 /* A clip's one line: what to watch for. */

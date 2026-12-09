@@ -8,8 +8,7 @@
     "build": "npm run reference && docusaurus build && node scripts/check-secrets.mjs",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
-    "typecheck": "tsc",
-    "deploy": "npm run build && docusaurus deploy --skip-build"
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

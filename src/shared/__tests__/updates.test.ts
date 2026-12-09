@@ -10,7 +10,7 @@ import {
 const asset = (name: string): ReleaseAsset => ({
   name,
   size: 1,
-  browser_download_url: `https://github.com/nicu/relay-releases/releases/download/v1.4.0/${name}`,
+  browser_download_url: `https://github.com/nicu/relay/releases/download/v1.4.0/${name}`,
 });
 
 const ASSETS = [
@@ -75,7 +75,7 @@ describe('updateMethodFor', () => {
 describe('releaseUrl', () => {
   it('is the version’s tag page', () => {
     expect(releaseUrl('1.4.0')).toBe(
-      'https://github.com/nicu/relay-releases/releases/tag/v1.4.0',
+      'https://github.com/nicu/relay/releases/tag/v1.4.0',
     );
   });
 });

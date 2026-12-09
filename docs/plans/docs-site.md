@@ -30,7 +30,7 @@ The docs in `docs/` are written for whoever changes the code (and for agents): e
 - **Guide pages** are written by hand (MDX), one per thing a user does, each with its shots and links to the generated reference: getting started (install, sign in, setup), Inbox and rules, My work and the issue page, Timesheet and Activity, epics, projects and Triage, the Assistant and recipes, Open in… and the MCP server, offline and sync, privacy and security, keyboard and the palette. "What's possible" is a cookbook: rules, recipes and MCP prompts people can copy, each tested (a rule example is parsed by the rule normaliser at build time; an MCP example runs against the demo).
 - **Docs follow the code** (next step, with ts-morph): a script maps what changed since the last release (files, exported names, commands, settings, shortcuts) to the pages that mention them (a page's links to source files, identifiers in code spans, generated pages' inputs) and lists the pages to review; screenshot scripts whose pages changed are re-run and their images diffed. It runs on a PR and before publishing, reporting, not failing, at first.
 
-- **Public, both sections** (decided 2026-11-02): published on the releases repository's GitHub Pages (`nicu/relay-releases`, docs/updates.md), next to the releases and issues. The build fails if the site holds a secret or a private address (the auth broker's secrets, tokens, keys, `.env` values, internal hosts, source paths), checked like `e2e/privacy.spec.ts` checks the app.
+- **Public, both sections** (decided 2026-11-02): published on this repository's GitHub Pages (`nicu/relay`; `nicu/relay-releases` until 1.1.0, docs/updates.md), next to the releases and issues. The build fails if the site holds a secret or a private address (the auth broker's secrets, tokens, keys, `.env` values, internal hosts, source paths), checked like `e2e/privacy.spec.ts` checks the app.
 - **Screenshots show macOS** (decided 2026-11-02): one image set, a Mac window, made on any computer. The demo draws the Mac's frame itself (`RELAY_DEMO_FRAME=macos`, the Developer menu's Window Frame preview from the start), so the traffic lights and ⌘ keys are in the shot; the app's own fonts (Geist) look the same everywhere. What a page can't show (the system's window shadow) isn't in any shot.
 - **Your computer makes the committed screenshots** (decided 2026-11-03, replacing a CI workflow): when enough changes justify a docs update, `npm run docs:refresh` then `npm run docs:deploy`, from one computer, since text antialiasing differs between systems. Nothing runs on GitHub.
 
@@ -41,7 +41,7 @@ The docs in `docs/` are written for whoever changes the code (and for agents): e
 3. The fake model, the Assistant guides, and the remaining guide pages; the cookbook.
 4. The Plugin guide, with the plugin system: concepts, example plugins as how-tos, the generated reference.
 5. Docs follow the code: ts-morph change mapping (which pages a code change touches) and the report on PRs. Screenshot re-runs and image diffs are built (`npm run docs:refresh`).
-6. Publishing: build and deploy to the releases repository's Pages with each release.
+6. Publishing: build and deploy to the repository's Pages with each release.
 
 ## Out of scope
 

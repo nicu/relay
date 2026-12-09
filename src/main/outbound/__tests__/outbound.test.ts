@@ -51,11 +51,11 @@ describe('what main hands the system', () => {
     expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(false);
     expect(outbound.openAtLogin()).toBe(true);
     await outbound.download(
-      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      'https://github.com/nicu/relay/releases/download/v1.0.0/Relay.zip',
       request(),
     );
     expect(system.download).toHaveBeenCalledWith(
-      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      'https://github.com/nicu/relay/releases/download/v1.0.0/Relay.zip',
       expect.objectContaining({ from: 0 }),
     );
     expect(outbound.records()).toEqual([]);
@@ -88,7 +88,7 @@ describe('demo mode', () => {
       onClick: () => undefined,
     });
     await outbound.download(
-      'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+      'https://github.com/nicu/relay/releases/download/v1.0.0/Relay.zip',
       request(),
     );
     for (const call of Object.values(system))
@@ -126,7 +126,7 @@ describe('demo mode', () => {
     // Nothing fetched: the caller is told it was recorded.
     expect(
       await outbound.download(
-        'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+        'https://github.com/nicu/relay/releases/download/v1.0.0/Relay.zip',
         request(),
       ),
     ).toBeNull();
@@ -146,7 +146,7 @@ describe('demo mode', () => {
       {
         kind: 'download',
         target:
-          'https://github.com/nicu/relay-releases/releases/download/v1.0.0/Relay.zip',
+          'https://github.com/nicu/relay/releases/download/v1.0.0/Relay.zip',
       },
     ]);
   });

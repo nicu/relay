@@ -1,6 +1,6 @@
 # Updates
 
-Builds are published as releases of a public repository, **`nicu/relay-releases`** (`RELEASES_REPO` in `src/shared/updates.ts`). It holds no source code, only a README, issue templates, releases and issues. This repository (`nicu/relay`) stays private. The app checks that repository's latest release; people report bugs and ideas in its Issues.
+Builds are published as releases of this repository, **`nicu/relay`** (`RELEASES_REPO` in `src/shared/updates.ts`), which is public: its source, README, issue templates (`.github/ISSUE_TEMPLATE/`), releases, issues and the docs site. The app checks its latest release; people report bugs and ideas in its Issues. Up to 1.1.0 they were in `nicu/relay-releases` ([Moved here](#moved-here)).
 
 GitHub alone doesn't vouch for a build: every release carries a manifest of its files signed with the owner's release key, and the app installs nothing that the key didn't sign ([Signing](#signing)).
 
@@ -26,7 +26,7 @@ GitHub alone doesn't vouch for a build: every release carries a manifest of its 
   - `install` (Windows, packaged): the release's `RELEASES` and the `.nupkg` it names download into a fresh folder under userData (`updates/feed-*`, the old one removed first), each checked against the manifest (and `RELEASES`' sizes against it), then Squirrel.Windows is pointed at that folder (`autoUpdater.setFeedURL({ url: <folder> })`: Squirrel takes a local path as its feed) and `checkForUpdates()` installs from there alone. `updates.install` restarts into the new version (Restart to Update).
   - `page` (Linux, or a release without a build for this CPU): the release page opens in the browser.
 - **Downloads** (`updates/download.ts`): only `https` on `github.com`, `objects.githubusercontent.com` or `release-assets.githubusercontent.com`, default port, no user name; every redirect is checked against the same list before it's followed (`net.request` with `redirect: 'manual'`). Asset names are used through `path.basename` and must be plain file names.
-- **Other commands**: `updates.check`, `updates.install` (Show in Finder / restart), `updates.openReleaseNotes` (the running version's release page; Help menu, Settings › About › Release notes), `app.reportIssue` (the releases repository's new-issue page; Help menu, Settings › About › Report an issue, ⌘K).
+- **Other commands**: `updates.check`, `updates.install` (Show in Finder / restart), `updates.openReleaseNotes` (the running version's release page; Help menu, Settings › About › Release notes), `app.reportIssue` (the repository's new-issue page; Help menu, Settings › About › Report an issue, ⌘K).
 
 ## Signing
 
@@ -56,7 +56,7 @@ Each platform's publish uploads, beside its files, **`release-<platform>-<arch>.
    GITHUB_TOKEN=… RELAY_RELEASE_KEY=~/relay-keys/release-1.pem npm run publish
    ```
    or, with the secrets in the system's store ([Secrets in the keychain](#secrets-in-the-keychain)), just `npm run publish`.
-   It asks the passphrase (and checks it opens the key) before the build, then makes, signs and uploads to the draft. A fine-grained token with **Contents: read and write** on `nicu/relay-releases` is enough. Extra arguments go to Forge (`npm run publish -- --arch=x64`).
+   It asks the passphrase (and checks it opens the key) before the build, then makes, signs and uploads to the draft. A fine-grained token with **Contents: read and write** on `nicu/relay` (and `nicu/relay-releases` for the move's release) is enough. Extra arguments go to Forge (`npm run publish -- --arch=x64`).
    - `RELAY_RELEASE_KEY_PASSPHRASE` gives the passphrase without asking (optional, for CI later; keep it in the CI's secret store).
    - Without `RELAY_RELEASE_KEY`, publish refuses. `RELAY_UNSIGNED=1` publishes unsigned, with a loud warning: apps holding a key will refuse that release.
 3. On the draft, check that each platform has its `release-<platform>-<arch>.json` and `.sig`; write the notes and publish it. Only then do apps see it.
@@ -83,7 +83,11 @@ npm run secrets -- delete github-token
 
 Storing the passphrase beside the key's path means anyone signed in as you can sign a release, so it trades the "either alone is useless" split for convenience. Leave `release-key-passphrase` out to keep it.
 
-`npm run docs:deploy` (`scripts/docs-deploy.mjs`) builds the site and pushes it to `gh-pages` of the releases repository. git gets the token as an HTTP header through its `GIT_CONFIG_*` variables, so it never shows in a URL, Docusaurus's log or the process list.
+## The docs site
+
+`npm run docs:deploy` (`scripts/docs-deploy.mjs`) builds the site and pushes it to `gh-pages` of this repository as one commit that replaces the branch (served at nicu.github.io/relay). git gets the token as an HTTP header through its `GIT_CONFIG_*` variables, so it never shows in a URL, git's output or the process list.
+
+The Guide's clips (`website/static/clips/`) are never committed: `npm run docs:clips` makes them on this computer, and the deploy publishes them from there. It refuses while a clip a page shows (`<Clip name>`) is missing, so a computer without them can't publish a guide without its videos. Screenshots stay committed.
 
 ### Rotating the key
 
@@ -94,7 +98,7 @@ Storing the passphrase beside the key's path means anyone signed in as you can s
 ### If the key is lost or leaks
 
 - **Lost** (no backup): installed apps can't take another update by themselves. Make a new key, list only it, and publish; users must download that release by hand from the releases page once (say so in its notes and in the README). From it on, updates work again.
-- **Leaked**: anyone holding it can sign a release the apps accept, but GitHub must still serve it, so they also need the releases repository. Rotate at once: a release signed with the old key that lists only the new key, then delete the old key. Revoke the GitHub token that publishes as well.
+- **Leaked**: anyone holding it can sign a release the apps accept, but GitHub must still serve it, so they also need this repository. Rotate at once: a release signed with the old key that lists only the new key, then delete the old key. Revoke the GitHub token that publishes as well.
 
 ## Certificates (later)
 
@@ -103,6 +107,6 @@ The release key proves a build is the owner's to Relay itself. Operating systems
 - **Windows (Authenticode)**: a code-signing certificate (OV or EV, or Azure Trusted Signing) signs `Setup.exe` and the app so SmartScreen knows the publisher. In `forge.config.mts`, `MakerSquirrel` takes `windowsSign` (or `certificateFile` + `certificatePassword`); Squirrel then signs `Update.exe` and the package too.
 - **macOS (Developer ID)**: the Apple Developer Program's Developer ID Application certificate lets macOS install in place: sign and notarize in `forge.config.mts` (`osxSign`, `osxNotarize`), drop the ad-hoc `postPackage` hook, and give macOS the `install` method (Squirrel.Mac) too. Gatekeeper then opens the downloaded app without asking. Keep the manifest check before handing the update to Squirrel.
 
-## The releases repository
+## Moved here
 
-`docs/releases-repo/` is its content: the README people see and the issue templates (bug report, idea; blank issues off). Copy it into the new repository once, and again when it changes. A GitHub release needs a tag on a commit, so the repository needs that one commit with the README. The "Source code" archives GitHub adds to each release are of that repository, so they hold only the README.
+Releases up to 1.1.0 went to `nicu/relay-releases` (`OLD_RELEASES_REPO`), a public repository with no source, and apps up to 1.1.0 check it. The first release after the move is published to both (two publishers in `forge.config.mts`): apps up to 1.1.0 find it there, and once installed it checks `nicu/relay`. Then drop the second publisher and archive `nicu/relay-releases`, never delete it: a copy that skipped that release still looks there, and finds its page.

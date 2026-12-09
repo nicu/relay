@@ -13,9 +13,9 @@ const config: Config = {
   favicon: 'img/icon.png',
 
   url: 'https://nicu.github.io',
-  baseUrl: '/relay-releases/',
+  baseUrl: '/relay/',
   organizationName: 'nicu',
-  projectName: 'relay-releases',
+  projectName: 'relay',
   // `npm run deploy` pushes the built site to this branch of the releases
   // repository; its Pages serve it.
   deploymentBranch: 'gh-pages',
@@ -89,12 +89,12 @@ const config: Config = {
           label: 'Plugin guide',
         },
         {
-          href: 'https://github.com/nicu/relay-releases/releases',
+          href: 'https://github.com/nicu/relay/releases',
           label: 'Download',
           position: 'right',
         },
         {
-          href: 'https://github.com/nicu/relay-releases/issues',
+          href: 'https://github.com/nicu/relay/issues',
           label: 'Report an issue',
           position: 'right',
         },

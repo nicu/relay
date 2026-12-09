@@ -137,13 +137,6 @@ step('Taking the screenshots (e2e/guides/)', process.execPath, [
 ]);
 
 step('Building the site', process.execPath, [npm, 'run', 'build'], site);
-// The site writes its reference pages unformatted; formatted, they compare
-// with the committed ones by what they say, and pass `npm run lint`.
-step('Formatting the reference pages', process.execPath, [
-  tool('oxfmt/bin/oxfmt'),
-  '--write',
-  `${REFERENCE}/`,
-]);
 
 rmSync(REPORT_DIR, { recursive: true, force: true });
 const lines = ['# Docs: what changed since the last commit', ''];

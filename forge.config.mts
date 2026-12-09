@@ -160,14 +160,21 @@ const config: ForgeConfig = {
     new MakerRpm({ options: { icon: 'assets/icons/icon.png' } }),
     new MakerDeb({ options: { icon: 'assets/icons/icon.png' } }),
   ],
-  // `npm run publish` uploads what `make` built to a draft release of the
-  // public releases repository (no source there, only releases and issues;
-  // docs/updates.md). Publishing the draft is what reaches users: the app
-  // reads the latest published release. Needs GITHUB_TOKEN with write access
-  // to that repository.
+  // `npm run publish` uploads what `make` built to a draft release of
+  // Relay's public repository (docs/updates.md). Publishing the draft is
+  // what reaches users: the app reads the latest published release. Needs
+  // GITHUB_TOKEN with write access to the repositories below.
   publishers: [
+    // RELEASES_REPO in src/shared/updates.ts, which the app checks.
     new SignedPublisherGitHub({
-      // RELEASES_REPO in src/shared/updates.ts, which the app checks.
+      repository: { owner: 'nicu', name: 'relay' },
+      draft: true,
+      prerelease: false,
+    }),
+    // OLD_RELEASES_REPO, where apps up to 1.1.0 look: the first release
+    // published here goes there too, so they find it and look here from
+    // then on. Removed after that release (docs/updates.md › Moved here).
+    new SignedPublisherGitHub({
       repository: { owner: 'nicu', name: 'relay-releases' },
       draft: true,
       prerelease: false,

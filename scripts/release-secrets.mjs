@@ -24,7 +24,7 @@ export const SECRETS = {
   'github-token': {
     env: 'GITHUB_TOKEN',
     about:
-      'Fine-grained token, Contents: read and write on nicu/relay-releases (releases and the docs site).',
+      'Fine-grained token, Contents: read and write on nicu/relay (releases and the docs site) and, until the move’s release is out, nicu/relay-releases.',
   },
   'release-key': {
     env: 'RELAY_RELEASE_KEY',

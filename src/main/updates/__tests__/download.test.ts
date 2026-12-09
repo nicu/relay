@@ -18,7 +18,7 @@ vi.mock('electron', () => {
 });
 
 const URL_ON_GITHUB =
-  'https://github.com/nicu/relay-releases/releases/download/v1.2.0/Relay.zip';
+  'https://github.com/nicu/relay/releases/download/v1.2.0/Relay.zip';
 const BODY = Buffer.from('the whole app');
 const SHA = createHash('sha256').update(BODY).digest('hex');
 
@@ -57,7 +57,7 @@ describe('where an update may come from', () => {
   ])('takes %s', (url) => expect(isReleaseAssetUrl(url)).toBe(true));
 
   it.each([
-    'http://github.com/nicu/relay-releases/releases/download/v1/Relay.zip',
+    'http://github.com/nicu/relay/releases/download/v1/Relay.zip',
     'https://github.com.evil.example/Relay.zip',
     'https://evil.example/Relay.zip',
     'https://user@github.com/Relay.zip',

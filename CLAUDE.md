@@ -101,11 +101,11 @@ Read [docs/plugins.md](docs/plugins.md) before touching plugins, a slot, the plu
 
 Read [docs/security.md](docs/security.md) before touching opening links, windows' webPreferences or navigation, the app's schemes, or anything that launches another app.
 
-## Updates: a public releases repository
+## Updates: releases of this repository
 
-- Builds publish to `nicu/relay-releases` (releases and issues, no source); the app checks its latest release. macOS downloads the zip (no Developer ID yet), Windows installs with Squirrel, Linux opens the release page.
+- Builds publish to this public repository, `nicu/relay` (`nicu/relay-releases` up to 1.1.0); the app checks its latest release. macOS downloads the zip (no Developer ID yet), Windows installs with Squirrel, Linux opens the release page.
 
-Read [docs/updates.md](docs/updates.md) before touching updates, publishing, or the releases repository.
+Read [docs/updates.md](docs/updates.md) before touching updates, publishing, or the docs site's deploy.
 
 ## Checks
 

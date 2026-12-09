@@ -5,6 +5,7 @@
 // it. Written to guide/reference/ and committed, so a change in the app
 // shows as a change in its docs (npm run docs:refresh); never edited by hand.
 
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -173,4 +174,16 @@ writeFileSync(
 shortcuts();
 searchOperators();
 settings();
+// Formatted as the repository's own files are, so a build leaves them as
+// committed and they pass `npm run lint`.
+const repo = path.resolve(out, '../../..');
+spawnSync(
+  process.execPath,
+  [
+    path.join(repo, 'node_modules/oxfmt/bin/oxfmt'),
+    '--write',
+    `${path.relative(repo, out)}/`,
+  ],
+  { cwd: repo, stdio: 'ignore' },
+);
 console.log(`reference: wrote ${path.relative(process.cwd(), out)}`);

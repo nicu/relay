@@ -7,10 +7,10 @@ const length = (seconds: number) =>
 
 /**
  * A clip made by a guide script (e2e/guides/*.clip.ts): the app in action,
- * muted and looping, playing only while it's on screen. The browser's own
- * controls pause it, move through it and turn on its voice (its captions
- * read aloud); a label over its corner says it's a video, and how long, so
- * it never passes for a screenshot. `name` is `<page>/<what>`, as the
+ * muted, playing once it's on screen (pausing off it) and stopping at its
+ * end. The browser's own controls pause it, move through it and turn on
+ * its voice (its captions read aloud); a label over its corner says it's a
+ * video, and how long, so it never passes for a screenshot. `name` is `<page>/<what>`, as the
  * script's `clip.record()` named it; `caption` is the one line saying what
  * to watch for.
  */
@@ -30,7 +30,9 @@ export default function Clip({
     if (!element) return;
     const seen = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) void element.play().catch(() => undefined);
+        // Scrolled back to, a finished clip stays on its last frame.
+        if (entry.isIntersecting && !element.ended)
+          void element.play().catch(() => undefined);
         else element.pause();
       },
       { threshold: 0.4 },
@@ -54,7 +56,6 @@ export default function Clip({
         aria-label={alt}
         controls
         muted
-        loop
         playsInline
         preload="metadata"
       />

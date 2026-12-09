@@ -28,7 +28,7 @@ The Guide has prose for most areas but few pictures and no video. This plan rebu
 - **Clips explain themselves without sound**: a caption bar (`clip.caption`) says what's happening in one line, and a ring (`clip.spotlight`) dims all but what to look at. Each caption is also spoken in Siri Voice 2 (`scripts/speak.swift`, `RELAY_GUIDE_VOICE`); the page plays clips muted, with the browser's controls (pause, move through it, sound) and a label saying it's a video and how long. The caption moves out of the way like a subtitle: to the top while at the foot it would cover the ring, a flash, an open menu, popover, dialog or toast, and back once the foot is clear.
 
 - **Every feature page has the same four parts**: Setup → Everyday → Little-known → Edge cases. One caption line per step, then its 📷 shot or 🎬 clip. No paragraph longer than two sentences.
-- **Clips are guide-script recordings** (Playwright `recordVideo`, `clip()` in `e2e/guides/shots.ts`): looping MP4 with the captions spoken, 5–40 s, in the recording system's theme (light or dark, as System Settings says). A drawn cursor and a key-hint overlay (demo only) show what the hand does. Animations stay on and actions are paced like a person's.
+- **Clips are guide-script recordings** (Playwright `recordVideo`, `clip()` in `e2e/guides/shots.ts`): MP4 with the captions spoken, played once, 5–40 s, in the recording system's theme (light or dark, as System Settings says). A drawn cursor and a key-hint overlay (demo only) show what the hand does. Animations stay on and actions are paced like a person's.
 - **One persona tour per persona** (2–3 min), stitched from the same recordings.
 - **The inventory below is the checklist**: a feature is documented when every bullet has its caption and media.
 

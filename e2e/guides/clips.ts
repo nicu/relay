@@ -241,6 +241,7 @@ function hand() {
       font: 600 17px/1.35 -apple-system, system-ui, sans-serif; text-align: center;
       box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 20px rgb(0 0 0 / 0.3); opacity: 0; transition: opacity 220ms, transform 220ms; }
     #${id}-caption.on { opacity: 1; transform: translateX(-50%); }
+    #${id}-caption.top { bottom: auto; top: 56px; }
     #${id}-ring { border: 3px solid rgb(80 120 255); border-radius: 10px; opacity: 0;
       box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.28); transition: opacity 250ms, left 250ms, top 250ms, width 250ms, height 250ms; }
     #${id}-ring.on { opacity: 1; }
@@ -291,6 +292,59 @@ function hand() {
     },
     true,
   );
+
+  // The caption moves out of the way, as subtitles do: from the foot of
+  // the window to the top while it would cover what the clip shows (the
+  // ring, a flash, an open menu, popover or dialog), and back once the
+  // foot is clear. Looked at a few times a second, so a menu opened under
+  // a caption already showing moves it too.
+  const SHOWN =
+    '#guide-hand-ring.on, #guide-hand-flash, [popover]:popover-open, [role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-testid="toast-message"]';
+  const FOOT = 86;
+  const HEAD = 56;
+  // Floating: it, or a box it's in, is laid over the page (fixed, absolute,
+  // a popover or dialog in the top layer).
+  const floats = (element: Element) => {
+    for (
+      let at: Element | null = element;
+      at && at !== document.body;
+      at = at.parentElement
+    ) {
+      if (at.matches(':popover-open, dialog[open]')) return true;
+      const { position } = getComputedStyle(at);
+      if (position === 'fixed' || position === 'absolute') return true;
+    }
+    return false;
+  };
+  const covered = (top: number, height: number) => {
+    const left = caption.offsetLeft - caption.offsetWidth / 2;
+    const right = left + caption.offsetWidth;
+    let area = 0;
+    for (const element of document.querySelectorAll(SHOWN)) {
+      // Only what floats over the page: a list drawn in it (the Timesheet's
+      // calendar is a listbox) is the page itself.
+      if (!floats(element)) continue;
+      const box = element.getBoundingClientRect();
+      const w = Math.min(right, box.right) - Math.max(left, box.left);
+      const h = Math.min(top + height, box.bottom) - Math.max(top, box.top);
+      if (w > 0 && h > 0) area += w * h;
+    }
+    return area;
+  };
+  setInterval(() => {
+    if (!caption.classList.contains('on')) return;
+    const height = caption.offsetHeight;
+    const foot = window.innerHeight - FOOT - height;
+    const atTop = caption.classList.contains('top');
+    const here = covered(atTop ? HEAD : foot, height);
+    if (here === 0) {
+      // At the top only while needed: back down once the foot is clear.
+      if (atTop && covered(foot, height) === 0) caption.classList.remove('top');
+      return;
+    }
+    if (covered(atTop ? foot : HEAD, height) < here)
+      caption.classList.toggle('top', !atTop);
+  }, 120);
 
   const NAMES: Record<string, string> = {
     Enter: '↵',

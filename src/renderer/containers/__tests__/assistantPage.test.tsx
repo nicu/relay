@@ -310,6 +310,33 @@ describe('the window’s chat', () => {
     await waitFor(() => expect(title()).toHaveTextContent('New chat'));
   });
 
+  it('marks a chat that answers while folded away', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c3', title: 'Folded' });
+    answerChats(
+      [MockChatSummary({ conversation: detail.conversation })],
+      detail,
+    );
+    globalThis.fakeBridge.setStore('assistant.turns', {
+      t3: MockTurn({ id: 't3', conversationId: 'c3', state: 'running' }),
+    });
+    open({ conversationId: 'c3' });
+    const { user } = renderApp(<Window />);
+    await user.click(screen.getByTestId('chat-window-minimize'));
+    await screen.findByRole('tab', { name: 'Folded' });
+    act(() =>
+      globalThis.fakeBridge.setStore('assistant.turns', {
+        t3: MockTurn({ id: 't3', conversationId: 'c3', state: 'done' }),
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('tab', { name: 'Folded' })
+          .querySelector('[data-testid="chat-state"]'),
+      ).toHaveAttribute('data-state', 'answered'),
+    );
+  });
+
   it('shows a chat it answers in as a run, which opens it', async () => {
     const detail = MockDetail([MockMessage()], { id: 'c2', title: 'Busy' });
     answerChats(

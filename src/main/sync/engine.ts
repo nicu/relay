@@ -275,8 +275,11 @@ export class SyncEngine {
         this.freshWindow(),
       );
       // A failed try holds as a sync does, whoever asks: Try again is forced.
+      // Found offline, it's read again however fresh: a read is what says
+      // the connection is back, so the status says Synced again.
+      const offline = this.statuses.get(topic)?.state === 'offline';
       if (
-        isWithin(lastSyncedAt, window) ||
+        (!offline && isWithin(lastSyncedAt, window)) ||
         isWithin(failedAt, this.freshWindow())
       )
         return Promise.resolve();

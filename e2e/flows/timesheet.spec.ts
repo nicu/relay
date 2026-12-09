@@ -40,6 +40,11 @@ test('week and month show what was logged', async ({ page }) => {
   await page.getByTestId('week-header-range-week').click();
   await expect(page.getByTestId('week-calendar')).toBeVisible();
   await expect(page.getByTestId('month-calendar')).toHaveCount(0);
+
+  // Its keys work from the header just clicked, not only from the calendar.
+  await page.getByTestId('week-header-next').click();
+  await press(page, 'Mod+Alt+M');
+  await expect(page.getByTestId('month-calendar')).toBeVisible();
 });
 
 test('stepping through time and back to today', async ({ page }) => {

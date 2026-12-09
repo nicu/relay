@@ -38,7 +38,10 @@ export function useChatRuns(shown: boolean) {
   const chats = useConversations({ runs: candidates }).data;
   const before = useRef(answering);
   useEffect(() => {
-    setAnswered((now) => nextAnswered(now, before.current, answering, shownId));
+    // Read now: the updater may run after `before` has moved on, and would
+    // then see no chat finish.
+    const was = before.current;
+    setAnswered((now) => nextAnswered(now, was, answering, shownId));
     before.current = answering;
   }, [answering, shownId]);
 

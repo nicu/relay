@@ -120,10 +120,17 @@ export function useKeymap(platform: Platform) {
       // A menu's search field keeps every key (⌘Z, ⌘A, ⌘X…): a shortcut
       // would close the menu under the typing, sending it to the page.
       if (isMenuField(event.target)) return;
-      // Nothing has focus (a page shown with ⌘1): the key is the page's,
-      // unless a dialog or a menu is up or text is selected to copy.
+      // Nothing has focus (a page shown with ⌘1), or a control outside the
+      // page's view does (the Timesheet's Next, just clicked): the key is
+      // the page's, unless a dialog or a menu is up or text is selected to
+      // copy. A field keeps its keys; a view has had its own.
+      const outsideViews =
+        event.target === document.body ||
+        (event.target instanceof HTMLElement &&
+          !isEditable(event.target) &&
+          !event.target.closest('[data-page-keys]'));
       if (
-        event.target === document.body &&
+        outsideViews &&
         window.getSelection()?.isCollapsed !== false &&
         !document.querySelector('[role="dialog"], [popover]:popover-open') &&
         isPageKeyPress(event, platform, keymap.current) &&

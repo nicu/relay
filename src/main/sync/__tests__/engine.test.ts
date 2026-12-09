@@ -76,6 +76,20 @@ describe('SyncEngine', () => {
     expect(sync.failed()).toEqual([]);
   });
 
+  it('reads a fresh topic found offline again once back online', async () => {
+    const { sync, host } = setup();
+    const fetch = vi.fn(async () => undefined);
+    sync.register(TOPIC, fetch);
+    await sync.refresh(TOPIC);
+    host.isOnline = false;
+    await sync.refresh(TOPIC, { force: true });
+    expect(host.statuses.at(-1)?.state).toBe('offline');
+    host.isOnline = true;
+    await sync.refresh(TOPIC);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(host.statuses.at(-1)?.state).toBe('idle');
+  });
+
   it('keeps and announces a failure with its secrets redacted', () => {
     const { sync, syncState, host } = setup();
     sync.recordFailure(

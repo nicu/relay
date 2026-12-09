@@ -139,7 +139,7 @@ export function Floating({
     if (!element) return;
     // Where it was first placed, for one that stays put (placed again from
     // its anchor when the anchor itself changes: this effect runs again).
-    let kept: { left: number; top: number } | null = null;
+    let kept: { left: number; top: number; bottom?: number } | null = null;
     // A submenu is part of its menu: it always keeps beside its row, which
     // moves when the menu changes size (a row's summary growing) or scrolls
     // (watched below, not every frame).
@@ -166,10 +166,13 @@ export function Floating({
           element.style.maxHeight = `${spot.maxHeight}px`;
         return;
       }
-      const keep = () => {
+      // `upward`: opened over its anchor, so it keeps its bottom there.
+      const keep = (upward = false) => {
+        const top = parseFloat(element.style.top);
         kept = {
           left: parseFloat(element.style.left),
-          top: parseFloat(element.style.top),
+          top,
+          ...(upward ? { bottom: top + element.offsetHeight } : {}),
         };
       };
       let left: number;
@@ -208,11 +211,15 @@ export function Floating({
       const roomBelow = room.h - EDGE - below;
       const roomAbove = above - EDGE;
       let top: number;
+      let upward = true;
       if ('element' in at && at.up && height <= roomAbove) top = above - height;
-      else if (height <= roomBelow) top = below;
-      else if (height <= roomAbove) top = above - height;
+      else if (height <= roomBelow) {
+        top = below;
+        upward = false;
+      } else if (height <= roomAbove) top = above - height;
       else if (roomBelow >= roomAbove) {
         top = below;
+        upward = false;
         element.style.maxHeight = `${Math.max(0, roomBelow)}px`;
       } else {
         top = EDGE;
@@ -220,7 +227,7 @@ export function Floating({
       }
       element.style.left = `${Math.max(EDGE, Math.min(left, room.w - EDGE - width))}px`;
       element.style.top = `${Math.max(EDGE, top)}px`;
-      keep();
+      keep(upward);
     };
     place();
     const observer = new ResizeObserver(place);

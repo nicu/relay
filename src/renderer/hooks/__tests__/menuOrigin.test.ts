@@ -30,6 +30,24 @@ describe('menuOrigin', () => {
     expect(menuOrigin()).toBe(shown);
   });
 
+  it('opens a row’s key menu (S) under that row, the selected one first', () => {
+    const shown = search();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<main>
+        <div data-issue-key="NW-1" id="card"></div>
+        <div aria-selected="true"><div data-issue-key="NW-1" id="row"></div></div>
+      </main>`,
+    );
+    for (const id of ['card', 'row'])
+      document.getElementById(id)!.getClientRects = () =>
+        [new DOMRect(0, 300, 600, 36)] as unknown as DOMRectList;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+    expect(menuOrigin('NW-1')).toBe(document.getElementById('row'));
+    // An issue no row shows: under the search, as before.
+    expect(menuOrigin('NW-9')).toBe(shown);
+  });
+
   it('keeps a focused button first; with the sidebar folded, the top of the middle, never the corner', () => {
     search();
     document.body.insertAdjacentHTML('beforeend', '<button>Labels</button>');

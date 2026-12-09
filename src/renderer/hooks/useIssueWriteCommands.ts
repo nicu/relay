@@ -16,9 +16,10 @@ import { useRelationMenus } from './useRelationMenus';
 export function useIssueWriteCommands() {
   const openMenu = useContextMenu();
   const menus = useIssueFieldMenus();
-  // A label's menu (or ⌘K's), under the label it came from.
-  const show = (menu: FieldMenu | null) =>
-    menu && void openMenu(menu.entries, menuOrigin(), menu.options);
+  // A label's menu under the label it came from; a row's key (S), under
+  // its row.
+  const show = (menu: FieldMenu | null, key?: string) =>
+    menu && void openMenu(menu.entries, menuOrigin(key), menu.options);
 
   // With several (`keys`: a selection's ⌘K row or key), the selection's
   // menu, which changes all of them.
@@ -27,45 +28,57 @@ export function useIssueWriteCommands() {
 
   useCommandHandler('issues.changeStatus', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.status(all) : menus.status(key)).then(show);
+    void (all ? menus.many.status(all) : menus.status(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   useCommandHandler('issues.changePriority', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.priority(all) : menus.priority(key)).then(show);
+    void (all ? menus.many.priority(all) : menus.priority(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   useCommandHandler('issues.changeEpic', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.epic(all) : menus.epic(key)).then(show);
+    void (all ? menus.many.epic(all) : menus.epic(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   useCommandHandler('issues.changeSprint', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.sprint(all) : menus.sprint(key)).then(show);
+    void (all ? menus.many.sprint(all) : menus.sprint(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   useCommandHandler('issues.changeFixVersions', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.fixVersions(all) : menus.fixVersions(key)).then(
-      show,
+      (menu) => show(menu, all?.[0] ?? key),
     );
   });
   useCommandHandler('issues.changeAssignee', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.assignee(all) : menus.people(key, 'assignee')).then(
-      show,
+      (menu) => show(menu, all?.[0] ?? key),
     );
   });
   useCommandHandler('issues.changeReporter', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.reporter(all) : menus.people(key, 'reporter')).then(
-      show,
+      (menu) => show(menu, all?.[0] ?? key),
     );
   });
   useCommandHandler('issues.changePoints', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.points(all) : menus.points(key)).then(show);
+    void (all ? menus.many.points(all) : menus.points(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   useCommandHandler('issues.changeLabels', ({ key, keys }) => {
     const all = several(keys);
-    void (all ? menus.many.labels(all) : menus.labels(key)).then(show);
+    void (all ? menus.many.labels(all) : menus.labels(key)).then((menu) =>
+      show(menu, all?.[0] ?? key),
+    );
   });
   // With a day (a calendar's drop), no menu: main sets it, an undo step.
   useCommandHandler('issues.changeDueDate', ({ key, keys, day }) => {
@@ -80,7 +93,7 @@ export function useIssueWriteCommands() {
     }
     void (
       all ? menus.many.date(all, 'duedate') : menus.date(key, 'duedate')
-    ).then(show);
+    ).then((menu) => show(menu, all?.[0] ?? key));
   });
   useCommandHandler('issues.changeStartDate', ({ key, keys, day }) => {
     const all = several(keys);
@@ -94,26 +107,26 @@ export function useIssueWriteCommands() {
     }
     void (
       all ? menus.many.date(all, 'startDate') : menus.date(key, 'startDate')
-    ).then(show);
+    ).then((menu) => show(menu, all?.[0] ?? key));
   });
   useCommandHandler('issues.showFields', ({ key }) => {
-    void menus.fields(key).then(show);
+    void menus.fields(key).then((menu) => show(menu, key));
   });
 
   // Issue links: Related's +, ⌘L (a list's row, else the issue shown), ⌥B,
   // ⌘K, an issue's menu.
   const relations = useRelationMenus();
   useCommandHandler('issues.addRelation', ({ key }) => {
-    void relations.relation(key).then(show);
+    void relations.relation(key).then((menu) => show(menu, key));
   });
   useCommandHandler('issues.addBlocker', ({ key }) => {
-    void relations.blocker(key).then(show);
+    void relations.blocker(key).then((menu) => show(menu, key));
   });
 
   // Backlinks: ⌘K's issues that mention one with no link to it.
   const mentionLinks = useMentionLinks();
   useCommandHandler('issues.linkMentions', ({ key }) => {
-    void mentionLinks.unlinked(key).then(show);
+    void mentionLinks.unlinked(key).then((menu) => show(menu, key));
   });
 
   useCommandHandler('comments.edit', ({ id }) => setCommentEditing(id));

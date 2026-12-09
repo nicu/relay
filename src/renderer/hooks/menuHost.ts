@@ -77,11 +77,14 @@ export const lastPointer = () => pointer;
 /**
  * Where a menu a command opens goes: under the button that has focus (the
  * label chip or Details row just clicked, or tabbed to); else, opened from
- * the keyboard (⌘K, a shortcut), under the sidebar's search, where ⌘K is,
- * or with the sidebar folded, at the top of the window's middle (never its
- * corner, under the window buttons); else at the pointer.
+ * the keyboard (⌘K, a shortcut): under the row of `issueKey` when the page
+ * shows one (S on a selected row), else under the sidebar's search, where
+ * ⌘K is, or with the sidebar folded, at the top of the window's middle
+ * (never its corner, under the window buttons); else at the pointer.
  */
-export function menuOrigin(): Element | { x: number; y: number } {
+export function menuOrigin(
+  issueKey?: string,
+): Element | { x: number; y: number } {
   const focused = document.activeElement;
   if (
     focused instanceof HTMLElement &&
@@ -90,7 +93,21 @@ export function menuOrigin(): Element | { x: number; y: number } {
     return focused;
   }
   if (!fromKeys) return pointer;
+  const row = issueKey ? shownRow(issueKey) : null;
+  if (row) return row;
   const search = document.querySelector('[data-testid="sidebar-search"]');
   if (search && search.getClientRects().length > 0) return search;
   return { x: window.innerWidth / 2, y: window.innerHeight / 5 };
+}
+
+/** The page's row (or card) of an issue, the selected one first; null when none is drawn. */
+function shownRow(issueKey: string): Element | null {
+  const rows = [
+    ...document.querySelectorAll(
+      `main [data-issue-key="${CSS.escape(issueKey)}"]`,
+    ),
+  ].filter((row) => row.getClientRects().length > 0);
+  return (
+    rows.find((row) => row.closest('[aria-selected="true"]')) ?? rows[0] ?? null
+  );
 }

@@ -21,6 +21,21 @@ describe('a float that stays put', () => {
     ).toEqual({ left: 300, top: 492 });
   });
 
+  it('opened over its row, keeps its bottom there as it shrinks or grows', () => {
+    // A status menu over its row (bottom at 540), narrowed to two rows by
+    // typing: it ends on the row still, not 400px above it.
+    const upward = { left: 300, top: 140, bottom: 540 };
+    expect(keptSpot(upward, { width: 400, height: 80 }, room, 8)).toEqual({
+      left: 300,
+      top: 460,
+    });
+    // The typing cleared: back to its full height.
+    expect(keptSpot(upward, { width: 400, height: 400 }, room, 8)).toEqual({
+      left: 300,
+      top: 140,
+    });
+  });
+
   it('scrolls when it is taller than the window', () => {
     expect(
       keptSpot({ left: 300, top: 100 }, { width: 400, height: 900 }, room, 8),

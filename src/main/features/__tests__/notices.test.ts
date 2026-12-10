@@ -8,6 +8,7 @@ function setup(window: WindowFocus) {
   const stores = new Map<string, unknown>([
     ['app.preferences', DEFAULT_PREFERENCES],
   ]);
+  const handled = new Map<string, (params: never) => void>();
   const handlers = new Map<string, (params: Notice) => void>();
   const power = new Map<string, () => void>();
   const shown: {
@@ -25,12 +26,16 @@ function setup(window: WindowFocus) {
   registerNotices(
     {
       commands: {
-        handle: (id: string, fn: (params: Notice) => void) =>
-          void handlers.set(id, fn),
+        handle: (id: string, fn: (params: never) => void) => {
+          handled.set(id, fn);
+          if (id === 'notify.post')
+            handlers.set(id, fn as (params: Notice) => void);
+        },
         run: async (id: string, params: unknown) =>
           void ran.push({ id, params }),
       },
       stores: {
+        define: (id: string, value: unknown) => void stores.set(id, value),
         get: (id: string) => stores.get(id),
         set: (id: string, value: unknown) => void stores.set(id, value),
       },
@@ -56,9 +61,17 @@ function setup(window: WindowFocus) {
   );
   const post = (notice: Notice) => handlers.get('notify.post')!(notice);
   const toast = () => stores.get('app.toast') as Toast | null | undefined;
+  const asking = () =>
+    (stores.get('app.notices') as Notice[]).map((n) => n.key);
+  const dismiss = (key: string) =>
+    (handled.get('notify.dismiss') as (params: { key: string }) => void)({
+      key,
+    });
   return {
     post,
     toast,
+    asking,
+    dismiss,
     shown,
     history,
     ran,
@@ -106,14 +119,29 @@ describe('notify.post', () => {
     });
   });
 
-  it('away: a notification, kept in the history, whose click opens it and closes its toast', async () => {
-    const { post, toast, shown, history, ran } = setup('unfocused');
+  it('in front, one that asks: only its dialog, until dismissed', () => {
+    const { post, toast, shown, asking, dismiss } = setup('focused');
+    post(branch);
+    expect(shown).toEqual([]);
+    expect(toast()).toBeUndefined();
+    expect(asking()).toEqual([branch.key]);
+    // Posted again: the same dialog, not a second one.
+    post(branch);
+    post({ ...branch, key: 'timer:1' });
+    expect(asking()).toEqual([branch.key, 'timer:1']);
+    dismiss(branch.key);
+    expect(asking()).toEqual(['timer:1']);
+  });
+
+  it('away: a notification, kept in the history, whose click opens it and closes its dialog', async () => {
+    const { post, toast, shown, history, ran, asking } = setup('unfocused');
     post(branch);
     expect(shown.map((note) => note.key)).toEqual([branch.key]);
     expect(history.map((entry) => entry.title)).toEqual([branch.title]);
-    expect(toast()?.sticky).toBe(true);
+    expect(toast()).toBeUndefined();
+    expect(asking()).toEqual([branch.key]);
     shown[0].onClick();
-    expect(toast()).toBeNull();
+    expect(asking()).toEqual([]);
     await Promise.resolve();
     expect(ran).toEqual([{ id: 'playbooks.open', params: branch.open.params }]);
   });
@@ -134,12 +162,12 @@ describe('notify.post', () => {
   });
 
   it('away: its buttons on the notification, each running its command; the dock bounces', () => {
-    const { post, shown, ran, attended, toast } = setup('hidden');
+    const { post, shown, ran, attended, asking } = setup('hidden');
     post(branch);
     expect(shown[0].actions).toEqual(['Run Start work']);
     expect(attended).toEqual(['once']);
     shown[0].onAction?.(0);
-    expect(toast()).toBeNull();
+    expect(asking()).toEqual([]);
     expect(ran).toEqual([
       { id: 'playbooks.open', params: { id: 'start-work', key: 'INS-7' } },
     ]);

@@ -5,6 +5,7 @@ Every store (docs/commands.md › Stores): main owns each value, windows read it
 - `accounts`
 - `accounts.switching`
 - `activity.scan`
+- `app.notices`
 - `app.page`
 - `app.place`
 - `app.preferences`

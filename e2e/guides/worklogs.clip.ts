@@ -552,9 +552,9 @@ test('overtime: accepting past a day’s hours asks first', async ({
     );
     await clip.click(page.getByTestId('week-header-drafts'));
     await clip.click(row(page, /^Accept all/));
-    const action = page.getByTestId('toast-action');
+    const action = page.getByTestId('notice-dialog-accept');
     await expect(action).toHaveText(/Log overtime/);
-    await clip.spotlight(toast(page));
+    await clip.spotlight(page.getByTestId('notice-dialog'));
     await clip.caption(
       'That day now runs past her working hours, so Relay stops and logs nothing yet.',
     );

@@ -134,11 +134,11 @@ test('a new branch offers Start work', async ({ page, app, folder, clip }) => {
     // A branch named for NW-121 in the linked repository, as `git
     // checkout -b` would make it.
     await cutBranch(page, folder, 'nw-121-checkout');
-    const toast = page.getByTestId('toast-message');
-    await expect(toast).toHaveText(
-      'NW-121 has a new branch, nw-121-checkout. Run “Start work”?',
+    const offer = page.getByTestId('notice-dialog');
+    await expect(page.getByTestId('notice-dialog-detail')).toHaveText(
+      'NW-121 has a new branch, nw-121-checkout.',
     );
-    await clip.spotlight(toast);
+    await clip.spotlight(offer);
     await clip.caption(
       'Relay noticed a new branch named for issue NW-121 in your linked code folder.',
     );
@@ -146,11 +146,13 @@ test('a new branch offers Start work', async ({ page, app, folder, clip }) => {
       'Relay offers to run Start work, a playbook that moves the issue and starts its timer.',
     );
     await clip.spotlight(null);
-    await clip.caption('One click on the message’s button runs Start work.', {
-      flash: page.getByTestId('toast-action'),
+    await clip.caption('One click on the dialog’s button runs Start work.', {
+      flash: page.getByTestId('notice-dialog-accept'),
     });
-    await clip.click(page.getByTestId('toast-action'));
-    await expect(toast).toHaveText('Start work on NW-121: 2 done');
+    await clip.click(page.getByTestId('notice-dialog-accept'));
+    await expect(page.getByTestId('toast-message')).toHaveText(
+      'Start work on NW-121: 2 done',
+    );
     await expect(running(page)).toHaveCount(1);
     await clip.spotlight(nw121Status(page));
     await clip.caption('NW-121’s status is now In Progress.');

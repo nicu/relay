@@ -39,6 +39,15 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   });
   await choose(page, issuePriority(page), 'low');
 
+  // Something to settle: its dialog, whose button shows the changes.
+  await expect(page.getByTestId('notice-dialog')).toContainText(
+    'Jira refused a change on NW-118',
+  );
+  await expect(page.getByTestId('notice-dialog-accept')).toHaveText(
+    'Show changes',
+  );
+  await page.getByTestId('notice-dialog-cancel').click();
+
   const status = sidebarStatus(page).getByTestId('sync-status');
   await expect(status).toHaveAttribute('title', '1 change refused by Jira');
   await status.click();
@@ -52,7 +61,6 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   await expect(sidebarStatus(page).getByTestId('outbox-change-key')).toHaveText(
     'NW-118',
   );
-  await expect(toast(page)).toContainText('Jira refused a change on NW-118');
 });
 
 test('a move Jira turns down for time opens Log work at once, its reason on top', async ({

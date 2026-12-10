@@ -244,6 +244,9 @@ export function registerOutbox(
           message: `Jira refused a change on ${fresh.issueKey}: ${fresh.label}.`,
           issueKey: fresh.issueKey,
           open: { id: 'outbox.showChanges' },
+          actions: [
+            { label: 'Show changes', call: { id: 'outbox.showChanges' } },
+          ],
           when: 'always',
           // Something to settle (retry, keep mine, discard): it waits.
           sticky: true,

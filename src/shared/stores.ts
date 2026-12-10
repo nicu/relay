@@ -23,6 +23,7 @@ import type { SetupFlow } from './setup';
 import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
+import type { Notice } from './notices';
 import type { UpdateStatus } from './updates';
 import type { TimersState } from './timers';
 import type { Playbook } from './playbooks';
@@ -137,6 +138,12 @@ export interface StoreMap {
   /** The transient message at the bottom of the window, if any. */
   'app.toast': Toast | null;
   /**
+   * Notices waiting for an answer (`notify.post` with `sticky`), oldest
+   * first: the window shows the first as a dialog until it's acted on or
+   * dismissed (`notify.dismiss`).
+   */
+  'app.notices': Notice[];
+  /**
    * Issues created in the app that got their Jira key, the latest few,
    * numbered: each window moves pages and selections from the temporary key
    * for those it hasn't applied yet (a window opened later skips them). A
@@ -217,6 +224,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   'app.undo': true,
   'app.update': true,
   'app.toast': true,
+  'app.notices': true,
   'issues.renamed': true,
   outbox: true,
   'sync.status': true,

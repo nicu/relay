@@ -28,6 +28,7 @@ import { StatusBarContainer } from './StatusBarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WindowDialogsContainer } from './WindowDialogsContainer';
+import { NoticeDialogContainer } from './NoticeDialogContainer';
 import { WindowInspectorContainer } from './WindowInspectorContainer';
 import { WindowChatOverlayContainer } from './WindowChatOverlayContainer';
 import { WindowMainContainer } from './WindowMainContainer';
@@ -214,6 +215,7 @@ export function WindowFrameContainer() {
             />
           </PanelToggle.Provider>
           <WindowDialogsContainer dialogs={dialogs} />
+          <NoticeDialogContainer />
         </ChatPageKeys.Provider>
       </ChatPanelKey.Provider>
     </SettingsPageContext.Provider>

@@ -163,13 +163,20 @@ export const APP_COMMANDS = {
   }),
   /**
    * Tells the user something (docs/plans/notifications.md): a desktop
-   * notification, the window's toast, or both, by whether a window is in
-   * front (`planNotice`). A click runs `open` in the main window.
+   * notification, the window's dialog (a sticky notice) or toast, by whether
+   * a window is in front (`planNotice`). A click runs `open` in the main
+   * window.
    */
   'notify.post': command({
     host: 'main',
     title: 'Notify',
     input: typed<Notice>(),
+  }),
+  /** Closes a notice's dialog (`app.notices`) by its key, its Dismiss or Esc. */
+  'notify.dismiss': command({
+    host: 'main',
+    title: 'Dismiss notice',
+    input: z.object({ key: z.string() }),
   }),
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
   'app.reportIssue': command({

@@ -1,7 +1,7 @@
 // Notices (docs/plans/notifications.md): one way to tell the user something,
 // `notify.post`. Whether it shows as a desktop notification, the window's
-// toast, both, or waits, is decided here from the window's state, so main
-// and tests decide alike.
+// dialog or toast, or waits, is decided here from the window's state, so
+// main and tests decide alike.
 
 import type { CommandCall } from './commands';
 
@@ -31,7 +31,11 @@ export interface Notice {
   actions?: NoticeAction[];
   /** `unfocused`: only while no Relay window is focused; `always`: also then. */
   when: NoticeWhen;
-  /** Its toast stays until acted on or dismissed, and waits while away. */
+  /**
+   * It asks for an answer: in the window it's a dialog, never a toast, that
+   * stays until acted on or dismissed (`app.notices`), waiting while away;
+   * while Relay is in front it's only that dialog.
+   */
   sticky?: boolean;
   /** While Relay isn't in front: the dock bounces, the taskbar flashes. */
   attention?: NoticeAttention;
@@ -59,7 +63,9 @@ export interface NoticeConditions {
 export interface NoticePlan {
   /** A desktop notification now. */
   system: boolean;
-  /** The window's toast. */
+  /** The window's dialog (`app.notices`), for a sticky notice. */
+  dialog: boolean;
+  /** The window's toast, for any other. */
   toast: boolean;
   /** Kept until the screen unlocks, then decided again. */
   hold: boolean;
@@ -68,12 +74,14 @@ export interface NoticePlan {
 }
 
 /**
- * Focused: the toast, and the notification only for `always`. Away (the
- * window behind others or hidden): the notification; a sticky toast waits
- * for the user's return. Locked: held for unlock (a sticky toast still
- * waits). Notify for Off and quiet hours keep the notification, never the
- * toast. Attention only while away and outside quiet hours: it's separate
- * from notifications, so Notify for Off keeps it.
+ * A sticky notice is the window's dialog, whatever its state: in front it's
+ * only that; away (the window behind others or hidden) the notification
+ * too, the dialog waiting for the user's return; locked, held for unlock
+ * (the dialog still waits). Any other notice: in front the toast, and the
+ * notification only for `always`; away the notification. Notify for Off
+ * and quiet hours keep the notification, never the dialog or toast.
+ * Attention only while away and outside quiet hours: it's separate from
+ * notifications, so Notify for Off keeps it.
  */
 export function planNotice(
   notice: Pick<Notice, 'when' | 'sticky' | 'attention'>,
@@ -85,20 +93,23 @@ export function planNotice(
   if (locked)
     return {
       system: false,
-      toast: sticky,
+      dialog: sticky,
+      toast: false,
       hold: allowed || (!quiet && !!notice.attention),
       attention: null,
     };
   if (window === 'focused')
     return {
-      system: allowed && notice.when === 'always',
-      toast: true,
+      system: !sticky && allowed && notice.when === 'always',
+      dialog: sticky,
+      toast: !sticky,
       hold: false,
       attention: null,
     };
   return {
     system: allowed,
-    toast: sticky,
+    dialog: sticky,
+    toast: false,
     hold: false,
     attention: quiet ? null : (notice.attention ?? null),
   };
@@ -109,6 +120,6 @@ export const noticeMessage = (notice: Notice) =>
   notice.message ??
   (notice.body ? `${notice.title} · ${notice.body}` : notice.title);
 
-/** The toast's button: the first action, else Open. */
+/** The toast's button, the dialog's confirm: the first action, else Open. */
 export const noticeAction = (notice: Notice): NoticeAction =>
   notice.actions?.[0] ?? { label: 'Open', call: notice.open };

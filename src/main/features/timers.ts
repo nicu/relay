@@ -149,7 +149,8 @@ export function registerTimers(
       context.settings.set('timers.told', [...told].slice(-50));
       const entry = next.entries.find((one) => one.id === id);
       if (!entry) continue;
-      // It asks for something: shown whether or not Relay is in front.
+      // It asks for something: its dialog, waiting until answered, and the
+      // notification while Relay isn't in front.
       void context.commands.run(
         'notify.post',
         {
@@ -169,6 +170,7 @@ export function registerTimers(
             },
           ],
           when: 'always',
+          sticky: true,
           attention: 'once',
         },
         null,

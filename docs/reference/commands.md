@@ -421,6 +421,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
+| `notify.dismiss` | main | no |  | Dismiss notice |
 | `notify.post` | main | no |  | Notify |
 
 ## outbox

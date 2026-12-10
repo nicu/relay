@@ -1,7 +1,8 @@
 // Notifications (docs/plans/notifications.md): a new branch asks to run its
-// playbook, as a toast while Relay is in front and a notification either
-// way, the dock bouncing only while it isn't; Run Start work runs it where
-// it is and Undo takes the whole run back; Inbox's badge follows its count.
+// playbook, as a dialog while Relay is in front and a notification with the
+// dialog waiting while it isn't, the dock bouncing then; Run Start work runs
+// it where it is and Undo takes the whole run back; Inbox's badge follows its
+// count.
 // Demo mode records what the system would have shown (`outbound`).
 
 import { expect, test } from '../app';
@@ -16,9 +17,12 @@ import {
   toast,
 } from '../helpers';
 
-const offer = 'NW-121 has a new branch, nw-121-checkout. Run “Start work”?';
+type Page = Parameters<typeof toast>[0];
+const offer = 'NW-121 has a new branch, nw-121-checkout.';
+/** The dialog a notice that asks shows. */
+const asking = (page: Page) => page.getByTestId('notice-dialog');
 /** NW-121's running timer in the sidebar. */
-const running = (page: Parameters<typeof toast>[0]) =>
+const running = (page: Page) =>
   page.locator(
     '[data-testid="sidebar-timer"][data-issue-key="NW-121"][data-running="true"]',
   );
@@ -27,7 +31,7 @@ const kinds = async (app: Parameters<typeof outbound>[0], kind: string) =>
     .filter((record) => record.kind === kind)
     .map((record) => record.target);
 
-test('a new branch asks to start work: in front, a toast and the notification, nothing bounces', async ({
+test('a new branch asks to start work: in front, only its dialog, nothing bounces', async ({
   app,
   page,
   folder,
@@ -36,16 +40,20 @@ test('a new branch asks to start work: in front, a toast and the notification, n
   await inFront(app, true);
   await cutBranch(page, folder, 'nw-121-checkout');
 
-  await expect(toast(page)).toHaveText(offer);
-  await expect(page.getByTestId('toast-action')).toContainText(
+  await expect(asking(page)).toContainText('Start work on NW-121?');
+  await expect(page.getByTestId('notice-dialog-detail')).toHaveText(offer);
+  await expect(page.getByTestId('notice-dialog-accept')).toHaveText(
     'Run Start work',
   );
-  // It asks for something: the notification too, though Relay is in front.
-  expect(await kinds(app, 'notification')).toContain('Start work on NW-121?');
+  await expect(toast(page)).toHaveCount(0);
+  expect(await kinds(app, 'notification')).toEqual([]);
   expect(await kinds(app, 'attention')).toEqual([]);
+
+  await page.getByTestId('notice-dialog-cancel').click();
+  await expect(asking(page)).toHaveCount(0);
 });
 
-test('away, the notification and a bounce, the toast waiting for the return', async ({
+test('away, the notification and a bounce, the dialog waiting for the return', async ({
   app,
   page,
   folder,
@@ -56,10 +64,9 @@ test('away, the notification and a bounce, the toast waiting for the return', as
 
   expect(await kinds(app, 'notification')).toContain('Start work on NW-121?');
   expect(await kinds(app, 'attention')).toEqual(['once']);
-  // Sticky: still there when the user comes back.
+  // Still there when the user comes back.
   await inFront(app, true);
-  await expect(toast(page)).toHaveText(offer);
-  await expect(page.getByTestId('toast-close')).toBeVisible();
+  await expect(page.getByTestId('notice-dialog-detail')).toHaveText(offer);
 });
 
 test('Run Start work moves the issue and starts its timer; Undo takes the whole run back', async ({
@@ -72,10 +79,11 @@ test('Run Start work moves the issue and starts its timer; Undo takes the whole 
   await expect(issueStatus(page)).toHaveText('To Do');
   await inFront(app, true);
   await cutBranch(page, folder, 'nw-121-checkout');
-  await expect(toast(page)).toHaveText(offer);
+  await expect(page.getByTestId('notice-dialog-detail')).toHaveText(offer);
 
-  // In Progress is one move away: nothing to pick, so no dialog.
-  await page.getByTestId('toast-action').click();
+  // In Progress is one move away: nothing to pick, so no run dialog.
+  await page.getByTestId('notice-dialog-accept').click();
+  await expect(asking(page)).toHaveCount(0);
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('playbook-run')).toHaveCount(0);
   // Assigned to the user already: two steps done, told in one line.

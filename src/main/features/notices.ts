@@ -1,9 +1,10 @@
 // Notices (docs/plans/notifications.md): `notify.post`, the one way anything
 // tells the user something. `planNotice` decides from the window's state
-// whether it's a desktop notification, the window's toast, both, or held
-// while the screen is locked, and whether the dock bounces or the taskbar
-// flashes; this shows it. A click runs the notice's `open` in the main
-// window, a button its own command; either closes the toast it put up.
+// whether it's a desktop notification, the window's dialog (a sticky notice,
+// waiting in `app.notices`) or toast, or held while the screen is locked,
+// and whether the dock bounces or the taskbar flashes; this shows it. A
+// click runs the notice's `open` in the main window, a button its own
+// command; either closes the dialog or toast it put up.
 
 import { COMMANDS, type CommandCall } from '../../shared/commands';
 import {
@@ -58,7 +59,7 @@ export function registerNotices(
   let locked = false;
   /** Waiting for the screen to unlock, the latest per key. */
   const held = new Map<string, Notice>();
-  /** The toast a notice put up: its notification's click closes it. */
+  /** The toast a notice put up: its notification's click closes it, as its dialog. */
   let toasted: { key: string; id: number } | null = null;
 
   const run = (call: CommandCall) =>
@@ -77,11 +78,29 @@ export function registerNotices(
         )
       : run(call);
 
-  const closeToast = (key: string) => {
+  const close = (key: string) => {
+    const waiting = stores.get('app.notices');
+    if (waiting.some((notice) => notice.key === key))
+      stores.set(
+        'app.notices',
+        waiting.filter((notice) => notice.key !== key),
+      );
     if (toasted?.key !== key) return;
     if (stores.get('app.toast')?.id === toasted.id)
       stores.set('app.toast', null);
     toasted = null;
+  };
+
+  /** Its dialog: in place of one with its key, else after those waiting. */
+  const ask = (notice: Notice) => {
+    const waiting = stores.get('app.notices');
+    const at = waiting.findIndex((one) => one.key === notice.key);
+    stores.set(
+      'app.notices',
+      at < 0
+        ? [...waiting, notice]
+        : waiting.map((one, index) => (index === at ? notice : one)),
+    );
   };
 
   const toast = (notice: Notice) => {
@@ -91,10 +110,8 @@ export function registerNotices(
       id,
       message: noticeMessage(notice),
       action: { label, call },
-      ...(notice.sticky ? { sticky: true } : {}),
     });
     toasted = { key: notice.key, id };
-    if (notice.sticky) return;
     setTimeout(() => {
       if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
     }, TOAST_MS);
@@ -109,6 +126,7 @@ export function registerNotices(
       notifyOff: prefs.notifyFor === 'off',
       quiet: inQuietHours(prefs.quietHours, at),
     });
+    if (plan.dialog) ask(notice);
     if (plan.toast) toast(notice);
     if (plan.hold) held.set(notice.key, notice);
     if (plan.attention) outbound.attention(plan.attention);
@@ -134,7 +152,7 @@ export function registerNotices(
       // Where the system shows buttons (docs/plans/notifications.md › Buttons).
       actions: notice.actions?.map((action) => action.label),
       onClick: () => {
-        closeToast(notice.key);
+        close(notice.key);
         run(notice.open);
       },
       // Refused by the system (macOS: an app it doesn't trust to notify,
@@ -150,13 +168,15 @@ export function registerNotices(
       onAction: (index) => {
         const action = notice.actions?.[index];
         if (!action) return;
-        closeToast(notice.key);
+        close(notice.key);
         press(action.call);
       },
     });
   };
 
+  stores.define('app.notices', []);
   commands.handle('notify.post', (notice) => show(notice));
+  commands.handle('notify.dismiss', ({ key }) => close(key));
 
   deps.power?.on('lock-screen', () => {
     locked = true;

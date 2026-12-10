@@ -98,8 +98,10 @@ export function useIssueOpenCommands({
     if (key) void runCommand(id, { key });
   });
   // Peek (Space): the issue beside the page's list, following its cursor;
-  // Space on the issue peeked closes it. From elsewhere (⌘K): its Inbox
-  // item, else My work's peek; else its own page.
+  // Space on the issue peeked closes it. On Triage, a split page, its row is
+  // already the right side: Space picks it and shows the side panel, as in
+  // Inbox. From elsewhere (⌘K): its Inbox item, else My work's peek; else
+  // its own page.
   useCommandHandler('issues.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });
     if (peekView) {
@@ -107,6 +109,11 @@ export function useIssueOpenCommands({
       if (peeking && same) return setPeeking(false);
       setIssueCursor({ view: peekView, key });
       return setPeeking(true);
+    }
+    if (navigation.activeId === 'triage') {
+      setIssueCursor({ view: 'triage', key });
+      void runCommand('view.showSidePanel', undefined);
+      return;
     }
     const item = inboxItems?.find((i) => i.issue?.key === key);
     if (item) {

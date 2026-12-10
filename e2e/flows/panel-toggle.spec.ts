@@ -6,6 +6,7 @@ import {
   openIssue,
   palette,
   press,
+  putOn,
   ready,
   run,
   show,
@@ -45,6 +46,23 @@ test('a split page’s item hides and shows with its toggle and ⌘I, per page',
   await expect(panel(page)).toHaveCount(0);
   await press(page, 'Mod+I');
   await expect(panel(page)).toBeVisible();
+});
+
+test('Space on a Triage row shows it beside the list, never its page', async ({
+  page,
+}) => {
+  await ready(page);
+  await putOn(page, 'triage', ['NW-310', 'NW-312']);
+  await show(page, 'triage');
+  await issueRow(page, 'NW-310').click();
+  // Hidden, Space shows the side panel again, on the row under the cursor.
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
+  await issueRow(page, 'NW-312').click();
+  await page.keyboard.press('Space');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-312');
+  // Still Triage: the list beside it, no issue page opened.
+  await expect(issueRow(page, 'NW-310')).toBeVisible();
 });
 
 test('the Timesheet’s time hides and shows with its toggle and ⌘I', async ({

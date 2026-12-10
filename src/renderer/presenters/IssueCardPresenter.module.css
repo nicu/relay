@@ -20,6 +20,14 @@
   min-width: 0;
 }
 
+/* Larger text (zoom, a bigger font size) or a narrow column: every pill
+   gives way, its text ellipsized, so nothing runs past the card; the age
+   and assignee keep their place. */
+.bottom > :not(.age) {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
 /* A tag or an epic: gives way to what follows, its text ellipsized. */
 .shrinks {
   display: inline-flex;

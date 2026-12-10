@@ -50,6 +50,7 @@ const sidebars: SidebarsConfig = {
         'epics-tutorial',
         'releases',
         'releases-tutorial',
+        'releases-dev-tutorial',
         'draft-issues',
       ],
     },

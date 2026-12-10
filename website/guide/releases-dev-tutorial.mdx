@@ -1,0 +1,65 @@
+---
+title: 'Tutorial: your part of 4.2'
+description: 'Follow Alex, a developer, through release week: which of your issues ship in 4.2, a fix that has to go in, finishing work, and your line in the release notes.'
+sidebar_label: 'Tutorial: release week, developer side'
+---
+
+**Alex** is a developer, and version 4.2 ships on Friday. Priya, the product manager, decides what's in the release ([her side of the week](releases-tutorial.mdx)). This tutorial follows Alex: which of Alex's issues ship in 4.2, a bug that has to go in, finishing work, and the line the users will read in the release notes.
+
+## Setup
+
+There's nothing to set up. A release in Relay is a **fix version** from Jira: the version an issue is planned to ship in. Relay keeps them on your computer, so all of this works offline too.
+
+## Everyday
+
+### 1. What of yours ships, and when
+
+Group **My work** (the issues assigned to you) by **Release**. Each fix version becomes a group whose header says when it's due, and **No release** holds the issues not planned for any version.
+
+<Clip
+  name="releases/dev-which-release"
+  alt="My work's View menu › Group by › Release. The 4.2 group holds NW-112, NW-118 and NW-204, its header saying when it's due; No release holds the rest. The arrow on the 4.2 header opens version 4.2's page."
+  caption="Alex groups My work by Release: three issues ship in 4.2, and its header says how many working days are left. The arrow on the header opens the release's page."
+/>
+
+### 2. A fix that has to go in
+
+A bug that has to ship with the release needs its fix version. **Change fix version…** in ⌘K opens a checklist of the project's versions.
+
+<Clip
+  name="releases/dev-add"
+  alt="NW-221 selected in My work's No release group; ⌘K, “fix version”, Change fix version of NW-221…; 4.2 ticked in the checklist, and NW-221 moves into the 4.2 group."
+  caption="Alex selects the bug NW-221, finds Change fix version in ⌘K and ticks 4.2. The issue moves into the 4.2 group, and Jira gets the fix version."
+/>
+
+### 3. Done counts
+
+Finish an issue on the release's page and its count goes up for everyone watching the release. **Only mine** (⌥M, or the **Assignee** pill) narrows the page to your own issues.
+
+<Clip
+  name="releases/dev-finish"
+  alt="Version 4.2's page; NW-118 selected and ⌥M showing only Alex's issues, 3 of 7. S opens the status menu, “done” and Enter; the toast says Moved NW-118 to Done, and the line at the top goes from 2 done to 3."
+  caption="On 4.2's page, Alex presses ⌥M to see only Alex's own issues, then S on NW-118 and picks Done. The line at the top counts one more issue done."
+/>
+
+### 4. Your line in the notes
+
+Relay drafts the release notes from the release's issues, each line the issue's summary. Summaries are written for the team; reword your line for the people reading the notes.
+
+<Clip
+  name="releases/dev-note"
+  alt="Notes on 4.2's page; NW-118's line “Price list error states” selected, Enter, and retyped as “Clear messages when a price list has bad codes”, marked as edited."
+  caption="Alex opens Notes and rewords NW-118's line for users. The new words go in the notes; Jira keeps the issue's summary."
+/>
+
+## Little-known
+
+- **The ↗ arrow** on a release group's header opens the release's page, in My work as on the Releases page. ⌘-click opens it in a new tab.
+- **Several issues selected?** Change fix version… changes them all, and one ⌘Z undoes it.
+- **Reworded lines stay on your computer.** Clear one and it goes back to the issue's summary.
+- **Relay remembers the grouping.** My work stays grouped by Release until you change it.
+
+## Edge cases
+
+- **An issue in two releases** shows in the soonest of them.
+- **Offline?** A new fix version or status waits in the outbox and goes to Jira when you're back online. [More](working-offline.mdx)

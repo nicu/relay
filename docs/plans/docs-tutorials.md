@@ -154,6 +154,10 @@ Legend: 🎬 clip · 📷 shot.
 - Releases: add to release, move to next, reopen, release notes (edit, copy) 🎬; readiness 📷.
 - Decisions: record, edit, remove 🎬.
 
+### Releases, developer side (Alex)
+
+- My work grouped by Release, a release's page from its group 🎬; a fix version added from ⌘K 🎬; done on the release's page, only mine (⌥M) 🎬; a line of the notes reworded 🎬.
+
 ### Assistant and agents (Theo)
 
 - Setup: model endpoint or API key, test, warm up 🎬; link repositories.

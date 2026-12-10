@@ -69,6 +69,8 @@ Scripts that drive the app as a user would and take the Guide's images (docs/pla
 
 **`npm run docs:refresh`** (`scripts/docs-refresh.mjs`) makes the docs again from the app as it is: packages it (`--skip-package` when it's packaged already), takes every screenshot fresh (one no script takes any more shows as removed), builds the site (the reference pages from the app, the pages, the check that nothing private is in it), then compares each screenshot and reference page with the committed one. `test-results/docs-report.md` lists what was added, removed or changed, a changed screenshot with the share of its pixels that changed and a picture of where (`test-results/docs-report/shots/`). Commit `website/static/shots/` and `website/guide/reference/` with the change that caused them.
 
+**The Guide's clips** (`*.clip.ts`, `npm run docs:clips`): how to write one, from working out the feature as a user to the caption script the user agrees and the recording, is in [clip-spec.md](clip-spec.md).
+
 **Your computer makes the committed screenshots.** When enough has changed to justify a docs update: `npm run docs:refresh`, look over the report, commit `website/static/shots/` and `website/guide/reference/`, then `npm run docs:deploy`. Clips (`npm run docs:clips`) are never committed (docs/updates.md › The docs site). The guide scripts start the app at 1× and in US English (`--force-device-scale-factor=1 --lang=en-US`) at a fixed moment, so the same computer makes the same images byte for byte. Text renders a little differently on each operating system, so refresh from one computer: another one would change every image by antialiasing alone.
 
 ## data-testid

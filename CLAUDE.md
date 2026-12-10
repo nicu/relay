@@ -107,6 +107,12 @@ Read [docs/security.md](docs/security.md) before touching opening links, windows
 
 Read [docs/updates.md](docs/updates.md) before touching updates, publishing, or the docs site's deploy.
 
+## Guide videos: tutorials on the docs site
+
+- The docs site's tutorials are short narrated videos of the real app (`e2e/guides/*.clip.ts`), each a persona's real story. A new one starts by working out the feature as a user would, from the code and the app's own words, then a caption script the user agrees to before any code.
+
+Read [docs/clip-spec.md](docs/clip-spec.md) before planning, scripting or recording a Guide video.
+
 ## Checks
 
 Run `npm run typecheck` and `npm run lint` after every change. `docs/reference/` is made from the definitions: after changing a command, query, mutation, store, settings row or MCP tool, run `npm run docs:reference` (lint fails until you do).

@@ -6,6 +6,8 @@ The Guide has prose for most areas but few pictures and no video. This plan rebu
 
 ## Decisions
 
+How to make a clip, from working out the feature as a user to recording it: [clip-spec.md](../clip-spec.md).
+
 - **The feature map is the checklist** (`docs/plans/feature-map.json`, drawn as `feature-map.html` by `node scripts/feature-map.mjs`): every user-visible feature, from the code, the e2e flows and the git history, placed by tier (basic, everyday, power, hidden gem), persona and what the Guide has for it (clip, clip scripted, screenshot, nothing). The inventory below is its first draft.
 - **A clip is a small story, not a feature tour** (15–30 s):
   1. It starts where the persona would be (My work, an issue), not on the feature.

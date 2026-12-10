@@ -131,7 +131,11 @@ it('shows the tab beside one that closes, and a pinned one first, icon only', as
     });
   });
   await waitFor(() =>
-    expect(stripTabs()).toEqual(['Rules (pinned)', 'Inbox', 'Activity']),
+    expect(stripTabs()).toEqual([
+      'Settings › Rules (pinned)',
+      'Inbox',
+      'Settings › Activity',
+    ]),
   );
 
   // Close the shown one (Rules) from its menu's command: the next shows.
@@ -141,7 +145,10 @@ it('shows the tab beside one that closes, and a pinned one first, icon only', as
     screen.getAllByTestId('strip-tab')[1].querySelector('button')!,
   );
   await waitFor(() =>
-    expect(stripTabs()).toEqual(['Rules (pinned)', 'Activity']),
+    expect(stripTabs()).toEqual([
+      'Settings › Rules (pinned)',
+      'Settings › Activity',
+    ]),
   );
   expect(shown()).toBe('activity');
 });
@@ -242,13 +249,16 @@ it('pins one tab, then another', async () => {
   await waitFor(() => expect(shown()).toBe('activity'));
   act(() => void runCommand('tabs.togglePin', undefined));
   await waitFor(() =>
-    expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox']),
+    expect(stripTabs()).toEqual(['Settings › Activity (pinned)', 'Inbox']),
   );
   fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[1]);
   await waitFor(() => expect(shown()).toBe('inbox'));
   act(() => void runCommand('tabs.togglePin', undefined));
   await waitFor(() =>
-    expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox (pinned)']),
+    expect(stripTabs()).toEqual([
+      'Settings › Activity (pinned)',
+      'Inbox (pinned)',
+    ]),
   );
 });
 

@@ -2,6 +2,7 @@ import type { ElectronApplication, Page } from '@playwright/test';
 import { relaunch } from '../app';
 import { API, expect, failedSync, type FakeJira, test } from '../fake-jira';
 import {
+  dismissNotice,
   pick,
   pluginOn,
   press,
@@ -29,6 +30,8 @@ async function refusedCreate(page: Page, jira: FakeJira) {
   await page.getByTestId('new-issue-create').click();
   const refused = await jira.request({ method: 'POST', path: `${API}/issue` });
   expect(refused.status).toBe(400);
+  // Something to settle: its dialog, dismissed (Errors keeps it).
+  await dismissNotice(page, /Jira refused a change on NEW-/);
 }
 
 /** Invoice's Work report runs once, then the plugin's process dies. */

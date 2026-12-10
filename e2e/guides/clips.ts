@@ -503,21 +503,29 @@ async function flashOn(
   options: { label?: string; hold?: boolean } = {},
 ) {
   const list = targets ? [targets].flat() : [];
-  const boxes =
-    // A flash is a hint, never a step: what isn't there is left out.
-    (
-      await Promise.all(
-        list.map((target) =>
-          target.boundingBox({ timeout: 500 }).catch(() => null),
-        ),
-      )
-    ).filter((box): box is NonNullable<typeof box> => box !== null);
+  const marks = (
+    await Promise.all(
+      list.map(async (target) => {
+        // A flash is a hint, never a step: what isn't there is left out.
+        const box = await target
+          .boundingBox({ timeout: 500 })
+          .catch(() => null);
+        if (!box) return null;
+        // In a menu, popover or palette (the window's top layer, above any
+        // z-index), the flash goes in that layer, else the menu hides it.
+        const layer = await target
+          .evaluateHandle((element) => element.closest(':popover-open'))
+          .catch(() => null);
+        return { box, layer };
+      }),
+    )
+  ).filter((mark) => mark !== null);
   await page.evaluate(
-    ({ boxes, label, hold, clear }) => {
+    ({ marks, label, hold, clear }) => {
       if (clear)
         for (const old of document.querySelectorAll('#guide-hand-flash.hold'))
           old.remove();
-      boxes.forEach((box, index) => {
+      marks.forEach(({ box, layer }, index) => {
         const pad = 4;
         const flash = document.createElement('div');
         flash.id = 'guide-hand-flash';
@@ -533,11 +541,11 @@ async function flashOn(
           tag.textContent = label;
           flash.append(tag);
         }
-        document.body.append(flash);
+        (layer instanceof Element ? layer : document.body).append(flash);
         if (!hold) window.setTimeout(() => flash.remove(), 1900);
       });
     },
-    { boxes, label: options.label, hold: options.hold, clear: !targets },
+    { marks, label: options.label, hold: options.hold, clear: !targets },
   );
 }
 
@@ -712,20 +720,36 @@ export const test = shots.extend<{ clip: Clip }>({
         // A ring off screen rings nothing: bring its target into view first.
         await target?.scrollIntoViewIfNeeded();
         const box = target ? await target.boundingBox() : null;
-        await page.evaluate((box) => {
-          const ring = document.getElementById('guide-hand-ring');
-          if (!ring) return;
-          if (box) {
-            const pad = 6;
-            Object.assign(ring.style, {
-              left: `${box.x - pad}px`,
-              top: `${box.y - pad}px`,
-              width: `${box.width + pad * 2}px`,
-              height: `${box.height + pad * 2}px`,
-            });
-          }
-          ring.classList.toggle('on', Boolean(box));
-        }, box);
+        // In a menu, popover or palette (the window's top layer, above any
+        // z-index), the ring goes in that layer, else the popover hides it.
+        const layer = target
+          ? await target
+              .evaluateHandle((element) => element.closest(':popover-open'))
+              .catch(() => null)
+          : null;
+        await page.evaluate(
+          ({ box, layer }) => {
+            // A popover that closed took the ring with it: a new one, at rest.
+            let ring = document.getElementById('guide-hand-ring');
+            if (!ring) {
+              ring = document.createElement('div');
+              ring.id = 'guide-hand-ring';
+            }
+            const home = layer instanceof Element ? layer : document.body;
+            if (ring.parentElement !== home) home.append(ring);
+            if (box) {
+              const pad = 6;
+              Object.assign(ring.style, {
+                left: `${box.x - pad}px`,
+                top: `${box.y - pad}px`,
+                width: `${box.width + pad * 2}px`,
+                height: `${box.height + pad * 2}px`,
+              });
+            }
+            ring.classList.toggle('on', Boolean(box));
+          },
+          { box, layer },
+        );
         if (box) await wait(PACE.beat);
       },
       async flash(targets, options) {

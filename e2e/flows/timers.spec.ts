@@ -62,6 +62,8 @@ test('timers run side by side in the sidebar, resume, and leave with ×', async 
   await expect(timerRow(page, first)).toHaveAttribute('data-running', 'true');
   await timerRow(page, first).hover();
   await timerRow(page, first).getByTestId('sidebar-timer-stop').click();
+  // Stopped first: × is a stopped row's, and its row draws again on the change.
+  await expect(timerRow(page, first)).toHaveAttribute('data-running', 'false');
   await timerRow(page, first).hover();
   await timerRow(page, first).getByTestId('sidebar-timer-remove').click();
   await expect(timerRows(page)).toHaveCount(0);

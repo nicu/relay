@@ -19,7 +19,7 @@ const base = {
 };
 
 describe('parseManifest', () => {
-  it('reads the built-in Invoice plugin: its invoice, and its CSV with no setup', () => {
+  it('reads the built-in Invoice plugin: its invoice, and its work report with no setup', () => {
     const manifest = parseManifest(invoice);
     expect(manifest).toMatchObject({
       id: 'invoice',
@@ -29,15 +29,15 @@ describe('parseManifest', () => {
         { slot: 'timesheet.header', command: 'make', icon: 'receipt' },
         {
           slot: 'timesheet.header',
-          command: 'export',
-          icon: 'file-down',
+          command: 'report',
+          icon: 'table',
           priority: 'low',
         },
       ],
     });
-    const [make, csv] = manifest.commands;
+    const [make, report] = manifest.commands;
     expect(make.withoutSetup).toBeUndefined();
-    expect(csv).toMatchObject({ name: 'export', withoutSetup: true });
+    expect(report).toMatchObject({ name: 'report', withoutSetup: true });
   });
 
   it('defaults files and contributions to none and priority to normal', () => {
@@ -210,7 +210,7 @@ describe('a command as a tool', () => {
       'worklogs_csv_export_month',
     );
     const read = parseManifest(invoice);
-    expect(read.about).toMatch(/CSV/);
+    expect(read.about).toMatch(/work report/);
     for (const command of read.commands)
       expect(command.input?.required).toEqual(['date']);
   });

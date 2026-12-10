@@ -2,7 +2,7 @@
 // the Errors page with what can be done about it.
 
 import { API } from '../fake-jira';
-import { ready, show, showErrors } from '../helpers';
+import { dismissNotice, ready, show, showErrors } from '../helpers';
 import { expect, test } from './shots';
 
 test('the Errors page', async ({ page, jira, shot }) => {
@@ -16,6 +16,7 @@ test('the Errors page', async ({ page, jira, shot }) => {
   await page.getByTestId('new-issue-summary').fill('Empty price list copy');
   await page.getByTestId('new-issue-create').click();
   await jira.request({ method: 'POST', path: `${API}/issue` });
+  await dismissNotice(page, /Jira refused a change on NEW-/);
 
   await showErrors(page);
   await page.getByTestId('error-row').first().click();

@@ -3,6 +3,7 @@
 
 import {
   choose,
+  dismissNotice,
   issuePriority,
   openIssue,
   ready,
@@ -17,6 +18,7 @@ test('a change Jira refuses', async ({ page, jira, shot }) => {
     priority: 'Priority is locked while the release is frozen.',
   });
   await choose(page, issuePriority(page), 'low');
+  await dismissNotice(page, 'Jira refused a change on NW-118');
   const status = sidebarStatus(page).getByTestId('sync-status');
   await expect(status).toHaveAttribute('title', '1 change refused by Jira');
   await status.click();

@@ -190,20 +190,19 @@ test('a change Jira refuses', async ({ page, jira, clip }) => {
     );
     await clip.click(issuePriority(page));
     await clip.click(page.getByTestId('menu-item-low'));
-    await expect(status(page)).toHaveAttribute(
-      'title',
-      '1 change refused by Jira',
-    );
-    await clip.spotlight(status(page));
+    const refused = page.getByTestId('notice-dialog');
+    await expect(refused).toContainText('Jira refused a change on NW-118');
+    await clip.spotlight(refused);
     await clip.caption(
-      'Relay sends each change to Jira in the background, and the sidebar shows how it went.',
-    );
-    await clip.caption(
-      'The sync status in the sidebar says Not saved: Jira refused the change.',
+      'Relay sends each change to Jira in the background. This time Jira refused it, and Relay says so straight away.',
     );
     await clip.spotlight(null);
-    await clip.caption('Sam clicks the sync status to find out why.');
-    await clip.click(status(page));
+    const show = page.getByTestId('notice-dialog-accept');
+    await expect(show).toHaveText('Show changes');
+    await clip.caption('Sam picks Show changes to find out why.', {
+      flash: show,
+    });
+    await clip.click(show);
     await expect(popover(page).getByTestId('outbox-popover-title')).toHaveText(
       'Not saved',
     );
@@ -263,12 +262,24 @@ test('a refused new issue, retried from Errors', async ({
     await clip.type('Empty price list copy');
     await clip.click(page.getByTestId('new-issue-create'));
     await jira.request(create);
+    const refused = page.getByTestId('notice-dialog');
+    await expect(refused).toContainText('Jira refused a change on');
+    await clip.spotlight(refused);
+    await clip.caption(
+      'Jira turned the new issue away, and Relay says so straight away.',
+    );
+    await clip.spotlight(null);
+    const dismiss = page.getByTestId('notice-dialog-cancel');
     const warning = sidebarStatus(page).getByTestId('errors-status');
     await expect(warning).toBeVisible();
-    await clip.spotlight(warning);
     await clip.caption(
-      'Jira turned the new issue away, and a warning appears in the sidebar.',
+      'Sam dismisses the message. A warning stays in the sidebar for later.',
+      { flash: dismiss },
     );
+    await clip.click(dismiss);
+    await expect(refused).toHaveCount(0);
+    await clip.spotlight(warning);
+    await clip.beat();
     await clip.spotlight(null);
     await clip.caption(
       'Clicking the warning opens Errors, the page listing everything that went wrong.',

@@ -151,6 +151,18 @@ export const issuePriority = (page: Page) =>
 
 export const toast = (page: Page) => page.getByTestId('toast-message');
 
+/**
+ * Dismisses the dialog of a notice that asks (`notify.post` with `sticky`:
+ * a change Jira refused, a new branch's playbook), once it shows with
+ * `title`, so its scrim doesn't take the clicks that follow.
+ */
+export async function dismissNotice(page: Page, title: string | RegExp) {
+  const dialog = page.getByTestId('notice-dialog');
+  await expect(dialog).toContainText(title);
+  await page.getByTestId('notice-dialog-cancel').click();
+  await expect(dialog).toHaveCount(0);
+}
+
 /** Undoes the last step, and sees that it was the one meant. */
 export async function undo(page: Page, what: string | RegExp) {
   await press(page, 'Mod+Z');

@@ -332,11 +332,11 @@ test('link a blocker', async ({ page, clip }) => {
       'NW-118 can’t be finished until NW-121, the lead times page, is done.',
       { flash: page.getByTestId('issue-header-key') },
     );
+    // No link yet, so no Linked work section: ⌘L links the issue shown.
     await clip.caption(
-      'A link tells everyone, here and in Jira. Click Link to issue, or press ⌘L.',
-      { flash: page.getByTestId('issue-related-link-to-issue') },
+      'A link tells everyone, here and in Jira. Press ⌘L to link it.',
     );
-    await clip.click(page.getByTestId('issue-related-link-to-issue'));
+    await clip.keys('Mod+L');
     await clip.caption(
       'First choose how they relate: NW-118 is blocked by the other issue.',
       { flash: item(page, 'blocked-by') },

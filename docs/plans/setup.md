@@ -17,6 +17,8 @@ Setup that appears only when something is missing: after connecting to Jira, and
 
 ## Steps (first)
 
+- **How will you use Relay?** (`roles`, built: `SetupRolesContainer`): needed while every feature module is off (a fresh install); a box per role, several at once, whose Continue runs `modules.applyRoles` (docs/modules.md › Roles). Remembered once answered or skipped; `setup.chooseRoles` (Settings › Features, ⌘K) opens it alone.
+
 The Projects step (choosing the projects to follow) is gone with followed projects: every project the user can browse counts (docs/plans/projects.md).
 
 - **Your commit email** (`gitEmail`, built: `SetupGitEmailContainer`): applies when a repository is linked; needed when no commit email is set and git resolves no `user.email` in a linked repository that is a git folder (`gitUserEmail`; a missing folder is Settings › Repositories' to show), so Activity and timesheet drafts would find none of its commits. Asks for the email(s) the user commits with, comma-separated, prefilled with the commit emails already set, else the Jira account's email (`JiraAccount.email`: Atlassian's `/me`, Jira's `emailAddress` when shared, or the API token's sign-in email). Skip and Continue (needs one address: `repos.setCommitEmails`, then `setup.complete`). Stored in Relay as the user's commit emails (preference `commitEmails`, Settings › Repositories › Your commit emails), matched as well as `user.email`, so git's own config is never changed. Also handles a work and a personal email. Later, with `setup.steps`: one per repository that needs it, naming it.

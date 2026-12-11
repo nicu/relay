@@ -1,4 +1,5 @@
 import { ACCESS_LEVELS, widens, type AccessLevel } from '../../shared/access';
+import { pluginsForRoles, type RoleId } from '../../shared/roles';
 import type { CommandId } from '../../shared/commands';
 import { grantedAccess, type PluginInfo } from '../../shared/plugins/manifest';
 import {
@@ -193,6 +194,16 @@ export function askFromWindow(
 ): WindowAsk | null {
   const given = (params ?? {}) as Record<string, unknown>;
   if (id === 'plugins.setAccess') return pluginWidened(given, prefs, plugins);
+  // A role's plugin (a contractor's Invoice) asks as its own switch would.
+  if (id === 'modules.applyRoles' && Array.isArray(given.roles))
+    for (const plugin of pluginsForRoles(given.roles as RoleId[])) {
+      const ask = pluginWidened(
+        { plugin: plugin.id, access: plugin.access },
+        prefs,
+        plugins,
+      );
+      if (ask) return ask;
+    }
   if (id !== 'settings.set' || typeof given.key !== 'string') return null;
   if (!Object.hasOwn(DEFAULT_PREFERENCES, given.key)) return null;
   const key = given.key as keyof Preferences;

@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { command } from '../../operations';
 import { MODULE_IDS, MODULES, type ModuleId } from '../../modules';
+import { ROLE_IDS, type RoleId } from '../../roles';
 
 const target = z.object({
   module: z.enum(MODULE_IDS as [ModuleId, ...ModuleId[]]),
@@ -28,6 +29,18 @@ export const MODULE_COMMANDS = {
     palette: { section: 'app', entries: rows('Turn on') },
     effect: 'setup',
     input: target,
+  }),
+  /**
+   * How you'll use Relay (docs/modules.md › Roles): turns on what these
+   * roles need, and a contractor's Invoice plugin; never turns one off.
+   */
+  'modules.applyRoles': command({
+    host: 'main',
+    title: 'Turn on features for roles',
+    effect: 'setup',
+    input: z.object({
+      roles: z.array(z.enum(ROLE_IDS as [RoleId, ...RoleId[]])),
+    }),
   }),
   /** Hides a module's pages, commands and settings; its data stays. */
   'modules.disable': command({

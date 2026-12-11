@@ -74,7 +74,10 @@ export function CheckGroup({
   );
 }
 
-/** One choice: a box, what it is and a line about it, and its size. */
+/**
+ * One choice: a box, what it is and a line about it, and its size (none
+ * where choices have none: setup's roles).
+ */
 export function CheckRow({
   testId,
   label,
@@ -87,8 +90,8 @@ export function CheckRow({
   testId?: TestId;
   label: string;
   description: string;
-  size: string;
-  tone: CheckTone;
+  size?: string;
+  tone?: CheckTone;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -117,9 +120,11 @@ export function CheckRow({
           {description}
         </span>
       </span>
-      <span {...testAttrs(testPart(target, 'size'))} className={styles.size}>
-        {size}
-      </span>
+      {size !== undefined && (
+        <span {...testAttrs(testPart(target, 'size'))} className={styles.size}>
+          {size}
+        </span>
+      )}
     </button>
   );
 }

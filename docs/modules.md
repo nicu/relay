@@ -26,6 +26,22 @@ A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixe
 - Its default is everything on, as before modules (unit tests and fixtures build on it). The first time an install opens with this version, main chooses once (`modulesAtFirstOpen`, `features/settings.ts`): an install that stored preferences or a place before keeps everything; the demo (`RELAY_DEMO`, e2e and the headless test app) has everything; a fresh install gets the core (`MODULES_NEW`). The choice is stored at once.
 - Reset all settings keeps the modules as they are.
 
+## Roles
+
+A fresh install asks once, right after connecting, **How will you use Relay?** (setup step `roles`, `SetupRolesContainer`): a box per role, several at once, then Continue or Skip. Each role turns on the modules its work needs (`ROLES`, `src/shared/roles.ts`), only ever on, so several add up and every switch stays the user's:
+
+| role          | turns on                                                                  |
+| ------------- | ------------------------------------------------------------------------- |
+| Developer     | nothing: the core                                                         |
+| Contractor    | Plugins, and the Invoice plugin to read (asks first, as its switch would) |
+| Tech lead     | Standup and handover, Assistant, AI apps                                  |
+| Product owner | Triage, Releases                                                          |
+| Everything    | every module                                                              |
+
+- Continue runs `modules.applyRoles { roles }`: one undo step for the modules it turned on; a role's plugin gets its access (`plugins.setAccess`) only where it has none, after the window's ask (`askFromWindow`). Continue or Skip, the step is remembered and isn't asked again.
+- Asked only while every module is off (a fresh install's core); an install from before has them all on. Settings › Features › Choose by role, and ⌘K's Choose features by role… (`setup.chooseRoles`), open the step again; Run Setup… offers it too.
+- Rules and Playbooks are in no role but Everything: their switches turn them on.
+
 ## Finding one that's off
 
 - **⌘K**: Turn on <module> for each module that's off, Turn off <module> for each that's on (`modules.enable` / `modules.disable` rows, each its own `section: 'app'` so ⌘K asks of each row; `commandOn` offers them only when they'd change something). Found by the module's name or its `keywords` ("mcp" finds Turn on AI apps, "invoice" Turn on Plugins).

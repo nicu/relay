@@ -18,6 +18,7 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 
 | row | label | control | preference | shown when |
 | --- | --- | --- | --- | --- |
+| `features.roles` |  › Choose by role | button |  |  |
 | `features.triage` |  › Triage | module |  |  |
 | `features.releases` |  › Releases | module |  |  |
 | `features.standup` |  › Standup and handover | module |  |  |

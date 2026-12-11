@@ -1,7 +1,7 @@
 // Setup steps shown only when something is missing (docs/plans/setup.md).
 
 /** Every step, in the order the setup window shows them. */
-export const SETUP_STEPS = ['gitEmail'] as const;
+export const SETUP_STEPS = ['roles', 'gitEmail'] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
 
 /**

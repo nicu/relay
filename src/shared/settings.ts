@@ -516,7 +516,10 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
     title: 'Features',
     description:
       'Relay starts simple. Turn on more as you need it: nothing is lost when one is off, only hidden.',
-    groups: [{ id: 'features.modules', title: '' }],
+    groups: [
+      { id: 'features.roles', title: '' },
+      { id: 'features.modules', title: '' },
+    ],
   },
   {
     id: 'appearance',

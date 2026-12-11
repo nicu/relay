@@ -5,7 +5,9 @@
   -webkit-app-region: drag;
 }
 
-.bar :is(button, input, label, [role='tab']) {
+/* A tab strip is the window's all along its width, gaps and divider too: a
+   drag region there would swallow its scrolling. The space after it drags. */
+.bar :is(button, input, label, [role='tab'], [role='tablist']) {
   -webkit-app-region: no-drag;
 }
 

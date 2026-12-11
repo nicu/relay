@@ -4,16 +4,22 @@
  * follow the scroll (a scroll-driven animation), so a row that fits shows
  * none. Its children keep their width. `composes: scroll from …`.
  */
-.scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+/* The fades alone, for a row that scrolls sideways its own way (the
+   title bar's tabs, which shrink before they scroll). `composes: fade from …`. */
+.fade {
   mask-image:
     linear-gradient(to right, transparent, #000 var(--strip-fade-start)),
     linear-gradient(to left, transparent, #000 var(--strip-fade-end));
   mask-composite: intersect;
   animation: strip-fade linear both;
   animation-timeline: scroll(self inline);
+}
+
+.scroll {
+  composes: fade;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
 .scroll::-webkit-scrollbar {

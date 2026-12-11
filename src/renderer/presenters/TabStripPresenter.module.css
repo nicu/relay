@@ -9,6 +9,8 @@
 }
 
 .strip {
+  /* More tabs than fit: the side with more fades, as every scrolling row. */
+  composes: fade from '../primitives/scrollStrip.module.css';
   display: flex;
   flex: 0 1 auto;
   align-items: center;
@@ -16,6 +18,8 @@
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  /* The shown tab, brought into view, stops a fade's width from the edge. */
+  scroll-padding-inline: var(--strip-fade);
   scrollbar-width: none;
 }
 

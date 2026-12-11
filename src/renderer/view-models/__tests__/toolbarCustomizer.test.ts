@@ -27,7 +27,7 @@ describe('toolbarCustomizerRows', () => {
     const setHidden = vi.fn();
     row(issueRows(setHidden), 'menu-item-toolbar-show-all').run();
     expect(setHidden).toHaveBeenCalledWith(
-      ['attach', 'copyLink', 'openInBrowser'],
+      ['attach', 'openInBrowser', 'copyLink'],
       false,
     );
   });

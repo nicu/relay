@@ -22,6 +22,8 @@ export const ownWorklogEntries = (
       enabled: ids.length === 1,
     },
   ),
+  // Delete apart: it can't be had back by a misclick's neighbour.
+  { separator: true },
   commandEntry(
     'worklogs.delete',
     () => void runCommand('worklogs.delete', { ids }),

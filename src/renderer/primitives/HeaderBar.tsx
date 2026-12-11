@@ -215,6 +215,7 @@ export function HeaderBar({
                   key={item.key}
                   className={styles.item}
                   data-fold={String(item.key)}
+                  data-group={itemProps(item).group}
                 >
                   {item}
                 </span>
@@ -283,6 +284,23 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
   return item.querySelector('[data-fold-trigger]')
     ? [{ separator: true }, ...rows, { separator: true }]
     : rows;
+}
+
+/**
+ * The folded items' rows, in the bar's order, with a separator where an
+ * item's `group` differs from the one before it.
+ */
+function stashEntries(stash: HTMLElement): HeaderMenuEntry[] {
+  let group: string | undefined;
+  return [...stash.children].flatMap((child, index) => {
+    const item = child as HTMLElement;
+    const changed = index > 0 && item.dataset.group !== group;
+    group = item.dataset.group;
+    return [
+      ...(changed ? [{ separator: true } as const] : []),
+      ...entriesOf(item),
+    ];
+  });
 }
 
 /** No separator first, last or twice in a row. */
@@ -388,6 +406,11 @@ export function HeaderItem({
 }: {
   priority?: number;
   id?: string;
+  /**
+   * Its group in the ⋯'s menu: a separator where one item's group differs
+   * from the one before it (the bar draws them side by side regardless).
+   */
+  group?: string;
   /** The bar's very last (the panel toggle): Configure toolbar goes before it. */
   last?: boolean;
   children: ReactNode;
@@ -399,7 +422,12 @@ const NONE: readonly string[] = [];
 
 const itemProps = (item: ReactElement) =>
   item.type === HeaderItem
-    ? (item.props as { priority?: number; id?: string; last?: boolean })
+    ? (item.props as {
+        priority?: number;
+        id?: string;
+        group?: string;
+        last?: boolean;
+      })
     : {};
 
 const priorityOf = (item: ReactElement) => itemProps(item).priority ?? 0;
@@ -498,7 +526,7 @@ export function ToolbarItems({
     const button = buttonRef.current;
     if (!stash || !button) return;
     const entries = tidy([
-      ...[...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
+      ...stashEntries(stash),
       ...configureEntries(configure),
     ]);
     setOpen(true);
@@ -522,7 +550,11 @@ export function ToolbarItems({
           />
           <span ref={stashRef} className={styles.stash} aria-hidden>
             {folded.map((item) => (
-              <span key={item.key} className={styles.item}>
+              <span
+                key={item.key}
+                className={styles.item}
+                data-group={itemProps(item).group}
+              >
                 {item}
               </span>
             ))}
@@ -694,10 +726,7 @@ function useFold(
     const stash = stashRef.current;
     const button = moreButtonRef.current;
     if (!stash || !button) return;
-    const entries = tidy([
-      ...[...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
-      ...extra,
-    ]);
+    const entries = tidy([...stashEntries(stash), ...extra]);
     setOpen(true);
     void headerMenu.open(entries, button).finally(() => setOpen(false));
   };

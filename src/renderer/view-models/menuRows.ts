@@ -318,7 +318,11 @@ export interface MenuRowsInput {
   platform: Platform;
 }
 
-/** A level's rows as drawn; a separator at either end of them goes. */
+/**
+ * A level's rows as drawn. A separator goes at either end, right after a
+ * heading, or twice in a row: menus put one between groups and may leave a
+ * group empty.
+ */
 export function menuRowViews({
   rows,
   entries,
@@ -332,11 +336,18 @@ export function menuRowViews({
   const checks = entries.some(
     (entry) => isMenuItem(entry) && entry.checked !== undefined,
   );
+  // Kept: the last of a run of them, with an item before the run and a row
+  // after it.
+  const between = (index: number) => {
+    const after = rows[index + 1]?.entry;
+    if (!after || 'separator' in after) return false;
+    let before = index - 1;
+    while (before >= 0 && 'separator' in rows[before].entry) before -= 1;
+    return before >= 0 && !('header' in rows[before].entry);
+  };
   return rows.flatMap(({ entry, path }, index): MenuRowView[] => {
     if ('separator' in entry) {
-      return index > 0 && index < rows.length - 1
-        ? [{ kind: 'separator', index }]
-        : [];
+      return between(index) ? [{ kind: 'separator', index }] : [];
     }
     if ('header' in entry) {
       return [{ kind: 'heading', index, text: entry.header }];

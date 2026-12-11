@@ -25,6 +25,16 @@ test('an issue’s header keeps Copy link in its ⋯ until it’s ticked in Cust
   await expect(header.getByTestId('issue-header-log-time')).toBeVisible();
   await expect(copyLink).toBeHidden();
 
+  // Its ⋯ groups as the issue's menu does: Attach file | Open in browser |
+  // Copy link.
+  await header.getByTestId('issue-header-more').click();
+  for (const row of ['open-in-browser', 'copy-link']) {
+    await expect(
+      page.locator(`[role="separator"] + [data-testid="menu-item-${row}"]`),
+    ).toHaveCount(1);
+  }
+  await page.keyboard.press('Escape');
+
   // Still one click away: the ⋯'s row runs it.
   await issueMenu(page, 'copy-link');
 

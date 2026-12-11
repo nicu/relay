@@ -13,18 +13,27 @@ export const ownCommentEntries = (key: string, id: string): MenuEntry[] => [
     'comments.edit',
     () => void runCommand('comments.edit', { key, id }),
   ),
+  { separator: true },
   commandEntry(
     'comments.delete',
     () => void runCommand('comments.delete', { key, id }),
   ),
 ];
 
+/** A thread entry menu's rows beyond the shared ones. */
+export interface ActivityMenuRows {
+  /** Atop the menu: what the surface does from it (Inbox's, Show suggestion). */
+  lead?: MenuEntry[];
+  /** Last: the entry's own (your comment's or worklog's Edit | Delete). */
+  own?: MenuEntry[];
+}
+
 /**
- * Opens a thread entry's menu: opening it in the browser and copying its
- * link (to the comment, when it is one), Reply and Record as Decision on a
- * comment (on the text selected as the menu opens, else the whole
- * comment), then the caller's entries (Inbox's). The same menu from a
- * right-click, its ⋯ and ⇧F10 on the list's cursor.
+ * Opens a thread entry's menu: the surface's rows (`lead`) | opening it in
+ * the browser | copying its link (to the comment, when it is one) | Reply
+ * and Record as Decision on a comment (on the text selected as the menu
+ * opens, else the whole comment) | the entry's own rows. The same menu from
+ * a right-click, its ⋯ and ⇧F10 on the list's cursor.
  */
 export function useActivityMenu() {
   const entriesFor = useIssueEntries();
@@ -34,7 +43,7 @@ export function useActivityMenu() {
     (
       issueKey: string | undefined,
       commentId: string | null,
-      extra: MenuEntry[] = [],
+      { lead = [], own = [] }: ActivityMenuRows = {},
       at?: MenuPoint,
     ) => {
       const issue = entriesFor(issueKey, { commentId });
@@ -64,15 +73,19 @@ export function useActivityMenu() {
               ),
             ]
           : [];
-      // The shared entries first, in the order every issue menu keeps,
-      // then the entry's own (docs/ui-structure.md › Menus).
+      // The shared entries in the order every issue menu keeps, between
+      // the surface's and the entry's own (docs/ui-structure.md › Menus).
+      // A separator first, last or doubled is dropped as the menu draws.
       return openMenu(
         [
+          ...lead,
+          { separator: true },
           issue.openInBrowser,
           { separator: true },
           issue.copyLink,
           ...reply,
-          ...(extra.length > 0 ? [{ separator: true } as const, ...extra] : []),
+          { separator: true },
+          ...own,
         ],
         at,
       );

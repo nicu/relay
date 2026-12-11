@@ -233,7 +233,12 @@ export function installAppMenu(
           item('tabs.close', undefined),
           // A command, so its key is the keymap's (⇧⌘W) and can be changed.
           item('window.close', undefined),
-          ...(isMac ? [] : [{ role: 'quit' } as MenuItemConstructorOptions]),
+          ...(isMac
+            ? []
+            : ([
+                { type: 'separator' },
+                { role: 'quit' },
+              ] as MenuItemConstructorOptions[])),
         ],
       },
       {
@@ -298,8 +303,10 @@ export function installAppMenu(
           ...(CALENDAR_LAYOUT_SHOWN
             ? [item('issues.showCalendar', undefined)]
             : []),
+          { type: 'separator' },
           item('view.displayOptions', undefined),
           item('issues.toggleSortDirection', undefined),
+          { type: 'separator' },
           item('view.refresh', undefined, { enabled: connected }),
           item('sync.refreshAll', undefined, { enabled: connected }),
           { type: 'separator' },
@@ -321,11 +328,11 @@ export function installAppMenu(
                 // Handled by the Timesheet, while it shows.
                 enabled: stores.get('app.page') === 'timesheet',
               }),
+              { type: 'separator' },
               item('timesheet.discardAllDrafts', undefined, {
                 // Handled by the Timesheet, while it shows.
                 enabled: stores.get('app.page') === 'timesheet',
               }),
-              { type: 'separator' },
             ],
           },
           { type: 'separator' },
@@ -388,6 +395,7 @@ export function installAppMenu(
           item('nav.timesheet', undefined),
           item('nav.releases', undefined),
           item('nav.assistant', undefined),
+          { type: 'separator' },
           item('nav.activity', undefined),
           item('nav.rules', undefined),
           item('nav.skills', undefined),
@@ -411,13 +419,18 @@ export function installAppMenu(
         submenu: [
           item('issues.create', undefined),
           { type: 'separator' },
+          // Grouped as the issue's own menu: Open | Copy | Pin | what's
+          // added to it | how its thread shows.
           item('issues.openInTab', undefined),
           shown('issues.openInBrowser'),
+          { type: 'separator' },
           shown('issues.copyLink'),
+          { type: 'separator' },
           item('tabs.togglePin', undefined),
           { type: 'separator' },
           item('worklogs.log', undefined),
           shown('issues.addRelation'),
+          { type: 'separator' },
           item('issues.toggleThreadOrder', undefined),
           item('issues.toggleOwnWorklogs', undefined, {
             type: 'checkbox',
@@ -435,13 +448,17 @@ export function installAppMenu(
         // The open item, or the ticked ones; only while Inbox shows.
         label: 'Inbox',
         submenu: [
+          // Grouped as Inbox's own menus: Read, Snooze | Done, Not mine |
+          // every item | what's shown.
           inbox('inbox.toggleReadSelected'),
           inbox('inbox.snoozeSelected'),
+          { type: 'separator' },
           inbox('inbox.doneSelected'),
           inbox('inbox.dismissSelected'),
           { type: 'separator' },
           inbox('inbox.markAllRead'),
           inbox('inbox.clearRead'),
+          { type: 'separator' },
           inbox('inbox.toggleSnoozed'),
         ],
       },

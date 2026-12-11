@@ -41,7 +41,7 @@ export function useInboxDisplayMenu({
           })),
         run: () => {},
       },
-      { separator: true },
+      // What's shown | what changes every item (Mark all, Clear) | rules.
       commandEntry(
         'inbox.toggleSnoozed',
         () => void runCommand('inbox.toggleSnoozed', undefined),
@@ -50,6 +50,7 @@ export function useInboxDisplayMenu({
           accelerator: acceleratorFor('inbox.toggleSnoozed'),
         },
       ),
+      { separator: true },
       ...inboxActions,
       { separator: true },
       commandEntry(

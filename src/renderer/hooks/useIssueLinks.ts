@@ -225,11 +225,11 @@ export interface IssueMenuParts {
 }
 
 /**
- * An issue's whole menu: header · fields · (a draft: Publish, Discard) ·
- * Open in tab, Open in browser, Peek · Copy key, Copy link · Ask the
- * Assistant ▸, Open in ▸, the same everywhere (a draft or new issue without the
- * browser and link entries),
- * then the surface's actions and its last section. A surface changes what an
+ * An issue's whole menu: header · fields (who | where | when | links) ·
+ * (a draft: Publish) · Open in tab, Open in browser, Peek · Copy key, Copy
+ * link · Ask the Assistant ▸, Open in ▸, the same everywhere (a draft or new
+ * issue without the browser and link entries), then the surface's actions,
+ * its last section, and a draft's Discard on its own. A surface changes what an
  * entry does (Inbox's Peek opens its item), never where it is.
  */
 export function issueMenu(
@@ -248,10 +248,6 @@ export function issueMenu(
             'issues.publishDraftAndOpen',
             () => void runCommand('issues.publishDraftAndOpen', { key }),
           ),
-          commandEntry(
-            'issues.discardDraft',
-            () => void runCommand('issues.discardDraft', { key }),
-          ),
         ]
       : [],
     local
@@ -268,6 +264,15 @@ export function issueMenu(
     [entries.timer, entries.playbooks, entries.notifyMe],
     actions,
     trailing,
+    // What can't be had back sits apart, last.
+    isDraftIssueKey(key)
+      ? [
+          commandEntry(
+            'issues.discardDraft',
+            () => void runCommand('issues.discardDraft', { key }),
+          ),
+        ]
+      : [],
   ].filter((part) => part.length > 0);
   return [
     { header: key },
@@ -305,11 +310,6 @@ export function issuesMenu(
             {
               label: `Publish ${plural(drafts.length, 'draft')}`,
             },
-          ),
-          commandEntry(
-            'issues.discardDrafts',
-            () => void runCommand('issues.discardDrafts', { keys: drafts }),
-            { label: `Discard ${plural(drafts.length, 'draft')}` },
           ),
         ]
       : [],
@@ -352,6 +352,16 @@ export function issuesMenu(
           ]
         : []),
     ],
+    // What can't be had back sits apart, last.
+    drafts.length > 0
+      ? [
+          commandEntry(
+            'issues.discardDrafts',
+            () => void runCommand('issues.discardDrafts', { keys: drafts }),
+            { label: `Discard ${plural(drafts.length, 'draft')}` },
+          ),
+        ]
+      : [],
   ].filter((part) => part.length > 0);
   return [
     { header: `${all.length} selected` },

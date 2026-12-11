@@ -110,6 +110,13 @@ export function useIssueFieldMenus() {
         sub('Priority', 'sliders', () => menus.priority(key)),
       ),
       sub('Assignee', 'person', () => menus.people(key, 'assignee')),
+      // Sealed: rarely changed, so typing a name to assign doesn't find it.
+      ...offered('reporter', {
+        ...sub('Reporter', 'person', () => menus.people(key, 'reporter')),
+        sealed: true,
+      }),
+      // Who and how far | where it belongs | its dates | its links: groups.
+      { separator: true },
       ...offered(
         'epic',
         sub('Epic', 'branch', () => menus.epic(key)),
@@ -122,11 +129,6 @@ export function useIssueFieldMenus() {
         'fixVersions',
         sub('Fix versions', 'release', () => menus.fixVersions(key)),
       ),
-      // Sealed: rarely changed, so typing a name to assign doesn't find it.
-      ...offered('reporter', {
-        ...sub('Reporter', 'person', () => menus.people(key, 'reporter')),
-        sealed: true,
-      }),
       // Points and Start where the site has the field.
       ...(site.points && can(key, 'points')
         ? [
@@ -149,6 +151,7 @@ export function useIssueFieldMenus() {
           LABELS_FIELD,
         ),
       ),
+      { separator: true },
       ...(site.startDate && can(key, 'startDate')
         ? [
             sub(
@@ -170,6 +173,7 @@ export function useIssueFieldMenus() {
           DAY_FIELD,
         ),
       ),
+      { separator: true },
       // Sealed: typing in the issue's menu shouldn't list every issue per relation.
       {
         label: 'Link to issue',
@@ -239,6 +243,7 @@ export function useIssueFieldMenus() {
     sub('Status', 'status-change', () => many.status(keys)),
     sub('Priority', 'sliders', () => many.priority(keys)),
     sub('Assignee', 'person', () => many.assignee(keys)),
+    { separator: true },
     sub('Epic', 'branch', () => many.epic(keys)),
     sub('Sprint', 'clock', () => many.sprint(keys)),
     sub('Fix versions', 'release', () => many.fixVersions(keys)),

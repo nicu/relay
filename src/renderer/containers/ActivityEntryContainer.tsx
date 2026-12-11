@@ -69,7 +69,7 @@ export function ActivityEntryContainer({
     return change ? { ...change, ...textChangeView(change) } : null;
   }, [event]);
 
-  // One of your comments: Edit and Delete atop its menu, and its editor.
+  // One of your comments: Edit | Delete last in its menu, and its editor.
   const ownComment =
     entry.kind === 'comment' && entry.mine && issueKey ? entry.comment : null;
   const editing = useCommentEditing(ownComment);
@@ -79,12 +79,13 @@ export function ActivityEntryContainer({
     void activityMenu(
       issueKey,
       commentIdOf(entry),
-      [
-        ...(ownComment && issueKey
-          ? ownCommentEntries(issueKey, ownComment.id)
-          : []),
-        ...(extraMenu?.() ?? []),
-      ],
+      {
+        lead: extraMenu?.(),
+        own:
+          ownComment && issueKey
+            ? ownCommentEntries(issueKey, ownComment.id)
+            : [],
+      },
       at,
     ).finally(() => setMenuOpen(false));
   };

@@ -83,11 +83,19 @@ export function useErrorsPage() {
         rows.push(
           entry('errors.openIssue', undefined, { label: `Open ${can.issue}` }),
         );
+      // Open | Retry | Discard change | Restart plugin | Copy (a separator
+      // that ends up first, last or doubled is dropped as the menu draws).
       if (can.opId !== null) {
-        rows.push(entry('errors.retryChange'), entry('errors.discardChange'));
+        rows.push(
+          { separator: true },
+          entry('errors.retryChange'),
+          { separator: true },
+          entry('errors.discardChange'),
+        );
       }
-      if (can.plugin) rows.push(entry('errors.restartPlugin'));
-      rows.push(entry('errors.copySelected'));
+      if (can.plugin)
+        rows.push({ separator: true }, entry('errors.restartPlugin'));
+      rows.push({ separator: true }, entry('errors.copySelected'));
       return rows;
     },
     remove: {

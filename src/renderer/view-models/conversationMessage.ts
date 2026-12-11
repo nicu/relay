@@ -347,7 +347,11 @@ export interface AnswerMenuContext extends MessageContext {
   acceleratorFor: (id: CommandId) => string | undefined;
 }
 
-/** An answer's menu: what its footer does, then copying its text. */
+/**
+ * An answer's menu: what puts it to use (Show, Apply, Post) | Edit,
+ * Regenerate | Discard (or Restore) | Copy text. A separator first or doubled
+ * is dropped as the menu draws.
+ */
 export function answerMenu(
   entry: Extract<ConversationEntryView, { kind: 'answer' }>,
   actions: ConversationActions,
@@ -379,6 +383,7 @@ export function answerMenu(
     ...(!draft && context.issueKey
       ? [{ label: 'Post as comment', run: () => actions.postAsComment(id) }]
       : []),
+    { separator: true },
     ...(drafting || !draft
       ? [
           {
@@ -403,6 +408,7 @@ export function answerMenu(
           ),
           run: () => actions.regenerate(id),
         },
+    { separator: true },
     ...(drafting || !draft
       ? [
           {

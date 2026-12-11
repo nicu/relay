@@ -117,8 +117,17 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
     'Checked the copy with design',
   ]);
 
-  // Deleted, then undone: Jira gets it back as a new comment.
-  await commentMenu(page, 'Checked the copy with design', 'comments-delete');
+  // Deleted, then undone: Jira gets it back as a new comment. Delete is
+  // its menu's last row, set apart.
+  const mine = comment(page, 'Checked the copy with design');
+  await mine.hover();
+  await mine.getByTestId('comment-menu').click();
+  await expect(
+    page.locator(
+      '[role="separator"] + [data-testid="menu-item-comments-delete"]',
+    ),
+  ).toHaveCount(1);
+  await page.getByTestId('menu-item-comments-delete').click();
   const confirm = page.getByTestId('confirm-accept');
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   const deleted = await jira.request({

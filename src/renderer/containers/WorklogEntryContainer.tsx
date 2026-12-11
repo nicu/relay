@@ -43,10 +43,8 @@ export function WorklogEntryContainer({
   };
   const showMenu = (at?: MenuPoint) => {
     setMenuOpen(true);
-    const own = mine
-      ? [...ownWorklogEntries(asWorklog), { separator: true as const }]
-      : [];
-    void activityMenu(issueKey, null, own, at).finally(() =>
+    const own = mine ? ownWorklogEntries(asWorklog) : [];
+    void activityMenu(issueKey, null, { own }, at).finally(() =>
       setMenuOpen(false),
     );
   };

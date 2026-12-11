@@ -39,7 +39,7 @@ export function InboxTriagePresenter({
 }) {
   return (
     <>
-      <HeaderItem priority={TRIAGE}>
+      <HeaderItem priority={TRIAGE} group="later">
         <ToolButton
           size="header"
           testId="inbox-detail-toggle-read"
@@ -49,7 +49,7 @@ export function InboxTriagePresenter({
           onClick={actions.onToggleRead}
         />
       </HeaderItem>
-      <HeaderItem priority={TRIAGE}>
+      <HeaderItem priority={TRIAGE} group="later">
         <span ref={snoozeRef} className={styles.anchor}>
           <ToolButton
             size="header"
@@ -63,7 +63,7 @@ export function InboxTriagePresenter({
           />
         </span>
       </HeaderItem>
-      <HeaderItem priority={DECIDE}>
+      <HeaderItem priority={DECIDE} group="decide">
         <ToolButton
           size="header"
           testId="inbox-detail-done"
@@ -73,7 +73,7 @@ export function InboxTriagePresenter({
           onClick={actions.onDone}
         />
       </HeaderItem>
-      <HeaderItem priority={DECIDE}>
+      <HeaderItem priority={DECIDE} group="decide">
         <ToolButton
           size="header"
           testId="inbox-detail-dismiss"
@@ -84,7 +84,7 @@ export function InboxTriagePresenter({
         />
       </HeaderItem>
       {actions.onHideLikeThis && (
-        <HeaderItem priority={TOOL}>
+        <HeaderItem priority={TOOL} group="rule">
           <ToolButton
             size="header"
             testId="inbox-detail-hide-like-this"

@@ -67,12 +67,12 @@ export function IssueHeaderPresenter({
       actions={
         <>
           {view.draft && (
-            <HeaderItem priority={DECIDE}>
+            <HeaderItem priority={DECIDE} group="draft">
               <DraftActionsPresenter {...view.draft} />
             </HeaderItem>
           )}
           {triage}
-          <HeaderItem priority={TOOL} id="pin">
+          <HeaderItem priority={TOOL} id="pin" group="work">
             <ToolButton
               size="header"
               testId="issue-header-pin"
@@ -83,7 +83,7 @@ export function IssueHeaderPresenter({
             />
           </HeaderItem>
           {view.timer && (
-            <HeaderItem priority={DECIDE} id="timer">
+            <HeaderItem priority={DECIDE} id="timer" group="work">
               <ToolButton
                 size="header"
                 testId="issue-header-timer"
@@ -95,7 +95,7 @@ export function IssueHeaderPresenter({
             </HeaderItem>
           )}
           {view.logTime && (
-            <HeaderItem priority={TOOL} id="logTime">
+            <HeaderItem priority={TOOL} id="logTime" group="work">
               <ToolButton
                 size="header"
                 testId="issue-header-log-time"
@@ -105,7 +105,7 @@ export function IssueHeaderPresenter({
               />
             </HeaderItem>
           )}
-          <HeaderItem priority={TOOL} id="attach">
+          <HeaderItem priority={TOOL} id="attach" group="work">
             <ToolButton
               size="header"
               testId="issue-header-attach"
@@ -114,17 +114,8 @@ export function IssueHeaderPresenter({
               {...view.attach}
             />
           </HeaderItem>
-          <HeaderItem priority={LEAVE} id="copyLink">
-            <ToolButton
-              size="header"
-              testId="issue-header-copy-link"
-              icon="link"
-              label="Copy link"
-              {...view.copyLink}
-            />
-          </HeaderItem>
           {view.openInTab && (
-            <HeaderItem priority={LEAVE} id="openInTab">
+            <HeaderItem priority={LEAVE} id="openInTab" group="open">
               <ToolButton
                 size="header"
                 testId="issue-header-open-in-tab"
@@ -134,13 +125,22 @@ export function IssueHeaderPresenter({
               />
             </HeaderItem>
           )}
-          <HeaderItem priority={LEAVE} id="openInBrowser">
+          <HeaderItem priority={LEAVE} id="openInBrowser" group="open">
             <ToolButton
               size="header"
               testId="issue-header-open-in-browser"
               icon="external"
               label="Open in browser"
               {...view.openInBrowser}
+            />
+          </HeaderItem>
+          <HeaderItem priority={LEAVE} id="copyLink" group="copy">
+            <ToolButton
+              size="header"
+              testId="issue-header-copy-link"
+              icon="link"
+              label="Copy link"
+              {...view.copyLink}
             />
           </HeaderItem>
           {controls && (

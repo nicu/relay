@@ -102,7 +102,7 @@ export function IssueThreadContainer({
       void activityMenu(
         issueKey,
         comment.id,
-        mine(comment) ? ownCommentEntries(issueKey, comment.id) : [],
+        { own: mine(comment) ? ownCommentEntries(issueKey, comment.id) : [] },
         at,
       ),
     reply: () => reply(comment.id),
@@ -134,7 +134,12 @@ export function IssueThreadContainer({
         />
       ),
       menu: (at) =>
-        void activityMenu(issueKey, commentId, eventMenu?.(event), at),
+        void activityMenu(
+          issueKey,
+          commentId,
+          { lead: eventMenu?.(event) },
+          at,
+        ),
       reply: commentId ? () => reply(commentId) : undefined,
     };
   };
@@ -147,9 +152,7 @@ export function IssueThreadContainer({
         field: event.field,
       });
     const extra = (): MenuEntry[] =>
-      event.waiting
-        ? [{ label: 'Show suggestion', run: show }, { separator: true }]
-        : [];
+      event.waiting ? [{ label: 'Show suggestion', run: show }] : [];
     return {
       id: event.id,
       activate: event.waiting ? show : undefined,
@@ -164,7 +167,7 @@ export function IssueThreadContainer({
           separated={index > 0}
         />
       ),
-      menu: (at) => void activityMenu(issueKey, null, extra(), at),
+      menu: (at) => void activityMenu(issueKey, null, { lead: extra() }, at),
     } satisfies ThreadRow;
   };
 

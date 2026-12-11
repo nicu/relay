@@ -92,9 +92,14 @@ export function useInboxRowMenu({
         },
         {
           fields: key ? fieldEntries(key) : [],
+          // Read, Snooze | Done, Not mine | a rule: as Inbox's header.
           actions: [
             readEntry,
-            ...triage,
+            triage[0],
+            { separator: true },
+            triage[1],
+            triage[2],
+            { separator: true },
             commandEntry(
               'rules.fromEvent',
               () => void runCommand('rules.fromEvent', { itemId: item.id }),

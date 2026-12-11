@@ -63,6 +63,35 @@ describe('a row that toggles', () => {
   });
 });
 
+describe('separators between groups', () => {
+  it('drops one at either end, after a heading, or twice in a row', () => {
+    const run = vi.fn();
+    const grouped: MenuEntry[] = [
+      { header: 'NW-1' },
+      { separator: true },
+      { label: 'Edit', run },
+      { separator: true },
+      { separator: true },
+      { label: 'Delete', run },
+      { separator: true },
+    ];
+    const views = menuRowViews({
+      rows: ownRows(grouped),
+      entries: grouped,
+      at: -1,
+      needle: '',
+      rowId: (index) => `row-${index}`,
+      platform: 'macos',
+    });
+    expect(views.map((view) => view.kind)).toEqual([
+      'heading',
+      'item',
+      'separator',
+      'item',
+    ]);
+  });
+});
+
 describe('a live menu read again', () => {
   // The filters as they are: Status picks Bug.
   let picked = ['Bug'];

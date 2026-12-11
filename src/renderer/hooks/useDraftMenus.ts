@@ -65,7 +65,10 @@ export function useDraftMenus() {
     [acceleratorFor, autoFitDrafts],
   );
 
-  /** A draft's right-click menu: it, then every draft on its day. */
+  /**
+   * A draft's right-click menu: Accept, Edit…, Pin | Discard | the same for
+   * every draft on its day.
+   */
   const draftEntries = useCallback(
     (draft: WorklogDraft, dayDrafts: readonly WorklogDraft[]): MenuEntry[] => {
       const day = { ids: dayDrafts.map((d) => d.id) };
@@ -102,6 +105,7 @@ export function useDraftMenus() {
                 accelerator: acceleratorFor('timesheet.pinDraftsSelected'),
               },
             ),
+        { separator: true },
         commandEntry(
           'timesheet.discardDrafts',
           () => void runCommand('timesheet.discardDrafts', { ids: [draft.id] }),

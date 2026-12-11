@@ -38,9 +38,9 @@ export const TOOLBARS: Record<ToolbarId, ToolbarDefinition> = {
       { id: 'timer', label: 'Start timer' },
       { id: 'logTime', label: 'Log time' },
       { id: 'attach', label: 'Attach file' },
-      { id: 'copyLink', label: 'Copy link' },
       { id: 'openInTab', label: 'Open in tab' },
       { id: 'openInBrowser', label: 'Open in browser' },
+      { id: 'copyLink', label: 'Copy link' },
       // An epic's page draws its list's New issue in the epic's header.
       {
         id: 'newIssue',

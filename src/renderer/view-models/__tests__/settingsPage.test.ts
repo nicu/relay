@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MODULES_NEW } from '../../../shared/modules';
+import { MODULES_ALL, MODULES_NEW } from '../../../shared/modules';
+import { APP_ROWS } from '../../../shared/features/app/settings-rows';
 import { searchSettings } from '../../../shared/settings';
 import type { UpdateStatus } from '../../../shared/updates';
 import {
@@ -7,6 +8,7 @@ import {
   dangerConfirm,
   describedWith,
   sectionPage,
+  selectOptions,
   settingsNav,
   settingsResults,
   mcpStatusLine,
@@ -251,5 +253,30 @@ describe('the settings sidebar', () => {
     expect(sectionPage('licenses').groups).toEqual([
       { key: 'licenses', bare: 'licenses' },
     ]);
+  });
+});
+
+describe('selectOptions', () => {
+  const openTo = APP_ROWS.find((row) => row.id === 'general.openTo')
+    ?.control as Parameters<typeof selectOptions>[0];
+  const values = (value: unknown, modules = MODULES_NEW) =>
+    selectOptions(openTo, value, modules).map((option) => option.value);
+
+  it('offers Open to only the pages whose feature is on', () => {
+    expect(values('last')).toEqual([
+      'last',
+      'inbox',
+      'my-work',
+      'timesheet',
+      'activity',
+    ]);
+    expect(values('last', MODULES_ALL)).toEqual(
+      openTo.options.map((option) => option.value),
+    );
+  });
+
+  it('keeps the page chosen while its feature is off, never a blank', () => {
+    expect(values('releases')).toContain('releases');
+    expect(values('releases')).not.toContain('rules');
   });
 });

@@ -265,7 +265,13 @@ export interface SettingOption<V = unknown> {
 
 export type SettingControl =
   | { type: 'toggle'; pref: PreferenceKey }
-  | { type: 'select'; pref: PreferenceKey; options: SettingOption[] }
+  | {
+      type: 'select';
+      pref: PreferenceKey;
+      options: SettingOption[];
+      /** Each option's value a page: one whose feature is off isn't offered. */
+      pageOptions?: true;
+    }
   | { type: 'segmented'; pref: PreferenceKey; options: SettingOption[] }
   /** workingHours: a start–end pair. */
   | { type: 'time-range'; pref: 'workingHours' }

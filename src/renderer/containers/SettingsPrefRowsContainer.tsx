@@ -10,7 +10,7 @@ import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SeedPicker, Segmented, Switch, Slider } from '../primitives';
-import type { SettingsRowOf } from '../view-models/settingsPage';
+import { selectOptions, type SettingsRowOf } from '../view-models/settingsPage';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
@@ -54,7 +54,7 @@ export function SettingsSelectRowContainer(props: SettingsRowOf<'select'>) {
     <SettingsRowPresenter {...props}>
       <SettingsSelectContainer
         label={row.label}
-        options={control.options}
+        options={selectOptions(control, prefs[control.pref], prefs.modules)}
         value={prefs[control.pref]}
         onSelect={(value) =>
           void setPref(control.pref, value as Preferences[PreferenceKey])

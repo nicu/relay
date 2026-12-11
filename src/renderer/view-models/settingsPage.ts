@@ -10,7 +10,12 @@ import {
 } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpClient, McpStatus } from '../../shared/mcp';
-import { MODULES_ALL, settingsOn, type ModulesOn } from '../../shared/modules';
+import {
+  MODULES_ALL,
+  pageOn,
+  settingsOn,
+  type ModulesOn,
+} from '../../shared/modules';
 import { isAssistantPage, PAGE_NAMES } from '../../shared/pages';
 import {
   isSettingsPageId,
@@ -21,6 +26,7 @@ import {
   type SettingsNavId,
   type Preferences,
   type SettingControl,
+  type SettingOption,
   type SettingDetail,
   type SettingRow,
   type SettingsInfo,
@@ -516,3 +522,21 @@ export const ON_OFF = [
   { value: 'off', label: 'Off' },
   { value: 'on', label: 'On' },
 ] as const;
+
+/**
+ * A select's options: of a page select (Open to), only the pages whose
+ * feature is on, and the one chosen whatever (it shows, never a blank).
+ */
+export function selectOptions(
+  control: Extract<SettingControl, { type: 'select' }>,
+  value: unknown,
+  modules: ModulesOn | undefined,
+): SettingOption[] {
+  if (!control.pageOptions) return control.options;
+  return control.options.filter(
+    (option) =>
+      option.value === value ||
+      typeof option.value !== 'string' ||
+      pageOn(modules, option.value),
+  );
+}

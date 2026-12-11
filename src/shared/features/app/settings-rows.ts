@@ -22,6 +22,7 @@ export const APP_ROWS = [
     control: {
       type: 'select',
       pref: 'openTo',
+      pageOptions: true,
       options: [
         { label: 'Where you left off', value: 'last' },
         { label: 'Inbox', value: 'inbox' },

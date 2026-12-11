@@ -204,11 +204,12 @@ test('a plugin, turned on', async ({ page, app, clip }) => {
       'Invoice is on. It may only read your logged hours, never change them.',
     );
     await clip.click(page.getByTestId('settings-back'));
-    await clip.keys('Mod+4');
+    await clip.keys('g');
+    await clip.keys('t');
     await expect(exportMenu).toBeVisible();
     await clip.spotlight(exportMenu);
     await clip.caption(
-      'Back on the Timesheet, the plugin added a new Export menu. Press ⌘4 for the Timesheet.',
+      'Back on the Timesheet, the plugin added a new Export menu. Press G, then T, for the Timesheet.',
     );
     await clip.spotlight(null);
     await clip.click(exportMenu);

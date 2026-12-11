@@ -405,24 +405,24 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
 | `nav.activity` | window | no |  | Activity |
-| `nav.assistant` | window | no | `Mod+6` | Assistant |
+| `nav.assistant` | window | no |  | Assistant |
 | `nav.back` | window | no | `Mod+[` | Back |
 | `nav.captures` | window | no |  | Captures |
 | `nav.errors` | window | no |  | Errors |
 | `nav.forward` | window | no | `Mod+]` | Forward |
-| `nav.inbox` | window | no | `Mod+1` | Inbox |
-| `nav.myWork` | window | no | `Mod+2` | My work |
+| `nav.inbox` | window | no |  | Inbox |
+| `nav.myWork` | window | no |  | My work |
 | `nav.open` | window | no |  | Go to |
 | `nav.playbooks` | window | no |  | Playbooks |
 | `nav.recent` | window | no | `Mod+Shift+H` | Recently viewed |
-| `nav.releases` | window | no | `Mod+5` | Releases |
+| `nav.releases` | window | no |  | Releases |
 | `nav.rememberSelection` | main | no |  | Remember selection |
 | `nav.revisit` | window | no |  | Go back to |
 | `nav.rules` | window | no |  | Rules |
 | `nav.shown` | main | no |  | Page shown |
 | `nav.skills` | window | no |  | Skills |
-| `nav.timesheet` | window | no | `Mod+4` | Timesheet |
-| `nav.triage` | window | no | `Mod+3` | Triage |
+| `nav.timesheet` | window | no |  | Timesheet |
+| `nav.triage` | window | no |  | Triage |
 
 ## notify
 
@@ -645,6 +645,8 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `tabs.reopen` | main | no | `Mod+Shift+T` | Reopen closed tab |
 | `tabs.setPinned` | main | local |  | Pin |
 | `tabs.show` | window | no |  | Show tab |
+| `tabs.showAt` | window | no |  | Show tab |
+| `tabs.showLast` | window | no | `Mod+9` | Last tab |
 | `tabs.step` | main | no |  | Step tab history |
 | `tabs.togglePin` | window | no | `Mod+Alt+P` | Pin/unpin tab |
 | `tabs.visit` | main | no |  | Record viewed page |

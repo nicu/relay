@@ -219,9 +219,10 @@ test('log time by hand, delete it, undo', async ({ page, clip }) => {
       { flash: toast(page) },
     );
     await clip.caption(
-      'She opens the Timesheet, her calendar of logged hours, to see it. The shortcut is ⌘4.',
+      'She opens the Timesheet, her calendar of logged hours, to see it. The shortcut is G, then T.',
     );
-    await clip.keys('Mod+4');
+    await clip.keys('g');
+    await clip.keys('t');
     // On today's column (the demo's clock: Wed 28 Oct), by its issue: the
     // fake Jira takes it at once, so it carries no waiting mark.
     const logged = dayColumn(page, '2026-10-28').locator(

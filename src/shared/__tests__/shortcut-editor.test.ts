@@ -263,6 +263,27 @@ describe('a variant’s shortcut', () => {
     });
   });
 
+  it('lists Show tab 1…8 then Last tab under Tabs, ⌘1–⌘9 as a browser’s', () => {
+    const tabs = SHORTCUT_GROUPS.find((g) => g.ids.includes('tabs.showLast'));
+    const at = tabs?.ids.indexOf('tabs.showLast') ?? -1;
+    expect(tabs?.ids.slice(at - 8, at + 1)).toEqual([
+      'tabs.showAt#1',
+      'tabs.showAt#2',
+      'tabs.showAt#3',
+      'tabs.showAt#4',
+      'tabs.showAt#5',
+      'tabs.showAt#6',
+      'tabs.showAt#7',
+      'tabs.showAt#8',
+      'tabs.showLast',
+    ]);
+    expect(shortcutLabel('tabs.showAt#2')).toBe('Show tab 2');
+    expect(bindingCall('tabs.showAt#2')).toEqual({
+      id: 'tabs.showAt',
+      params: { n: 2 },
+    });
+  });
+
   it('moves the chat to its other size with ⇧⌘A: assistant.open { size: swap }', () => {
     const everywhere = SHORTCUT_GROUPS.find((g) => g.title === 'Everywhere');
     expect(everywhere?.ids).toContain('assistant.open#swap');

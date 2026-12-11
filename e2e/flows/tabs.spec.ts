@@ -236,3 +236,25 @@ test('a pinned Standup is Standup again after a restart', async ({
     await again.close();
   }
 });
+
+test('⌘1–⌘8 show the tabs by place and ⌘9 the last, as a browser’s', async ({
+  page,
+}) => {
+  await ready(page);
+  // Three tabs: Inbox, then My work and the Timesheet each in a new one.
+  await press(page, 'Mod+T');
+  await show(page, 'myWork');
+  await press(page, 'Mod+T');
+  await show(page, 'timesheet');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(3);
+
+  await press(page, 'Mod+1');
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Inbox');
+  await press(page, 'Mod+2');
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'My work');
+  await press(page, 'Mod+9');
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Timesheet');
+  // No fifth tab: ⌘5 leaves the shown one.
+  await press(page, 'Mod+5');
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Timesheet');
+});

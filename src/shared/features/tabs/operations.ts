@@ -160,6 +160,23 @@ export const TAB_COMMANDS = {
     palette: { section: 'tabs' },
     input: noInput,
   }),
+  /**
+   * Shows the strip's `n`th tab, pinned ones first (⌘1–⌘8, as a browser's:
+   * `tabs.showAt#1`…`#8`); none that far: nothing.
+   */
+  'tabs.showAt': command({
+    host: 'window',
+    title: 'Show tab',
+    input: z.object({ n: z.number().int().min(1) }),
+  }),
+  /** Shows the strip's last tab (⌘9, as a browser's). */
+  'tabs.showLast': command({
+    keys: 'Mod+9',
+    host: 'window',
+    title: 'Last tab',
+    palette: { section: 'tabs' },
+    input: noInput,
+  }),
   /** Pins or unpins the shown tab. */
   'tabs.togglePin': command({
     keys: 'Mod+Alt+P',

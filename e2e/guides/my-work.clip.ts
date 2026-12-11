@@ -255,8 +255,11 @@ test('Triage: accept a suggestion', async ({ page, clip, jira }) => {
     await clip.caption(
       'New work came in overnight. Whose is it, and where does it belong?',
     );
-    await clip.caption('Press ⌘3 to open Triage.');
-    await clip.keys('Mod+3');
+    const triageNav = page.locator(
+      '[data-testid="sidebar-nav"][data-nav-id="triage"]',
+    );
+    await clip.caption('Open Triage from the sidebar.', { flash: triageNav });
+    await clip.click(triageNav);
     await expect(issueRow(page, 'NW-310')).toBeVisible();
     await clip.caption(
       'Triage lists new issues that nobody has picked up yet: no assignee, no epic.',

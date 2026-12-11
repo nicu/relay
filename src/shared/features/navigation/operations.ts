@@ -202,18 +202,16 @@ export const NAVIGATION_COMMANDS = {
     title: 'Go to',
     input: z.object({ page }),
   }),
-  /** The pages, each its own command; the sidebar's have ⌘1–⌘6. */
+  /** The pages, each its own command; ⌘1–⌘9 are the tabs' (`tabs.showAt`). */
   'nav.inbox': command({
     // The pages: the sidebar's in its order, then the ones reached elsewhere.
     // The work pages, in the sidebar's order (shared/pages.ts › WORK_PAGES).
-    keys: 'Mod+1',
     host: 'window',
     title: 'Inbox',
     palette: { section: 'go' },
     input: noInput,
   }),
   'nav.myWork': command({
-    keys: 'Mod+2',
     host: 'window',
     title: 'My work',
     palette: { section: 'go' },
@@ -221,7 +219,6 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Open issues in the site's projects that nobody has (docs/plans/projects.md). */
   'nav.triage': command({
-    keys: 'Mod+3',
     host: 'window',
     title: 'Triage',
     palette: {
@@ -235,7 +232,6 @@ export const NAVIGATION_COMMANDS = {
    * release with their issues (docs/plans/releases-page.md).
    */
   'nav.releases': command({
-    keys: 'Mod+5',
     host: 'window',
     title: 'Releases',
     palette: {
@@ -245,7 +241,6 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.timesheet': command({
-    keys: 'Mod+4',
     host: 'window',
     title: 'Timesheet',
     palette: { section: 'go' },
@@ -265,7 +260,6 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.assistant': command({
-    keys: 'Mod+6',
     host: 'window',
     title: 'Assistant',
     palette: { section: 'go', keywords: 'conversations ai chat' },

@@ -21,6 +21,7 @@ import {
   type KeyPress,
   ACCOUNT_SLOTS,
   COLUMN_STEPS,
+  TAB_SLOTS,
   bindingCommand,
   variantTitle,
   type BindingId,
@@ -59,6 +60,8 @@ function groups(): ShortcutGroup[] {
   const tabs: BindingId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
+    // Show tab 1…8, then Last tab: ⌘1–⌘9, as a browser's.
+    if (id === 'tabs.showLast') tabs.push(...TAB_SLOTS);
     if (onCalendar(id)) calendar.push(id);
     else if (id.startsWith('rules.') || id.startsWith('automation.'))
       rules.push(id);

@@ -271,10 +271,11 @@ test('chats keep running in the status bar', async ({ page, model, clip }) => {
       { flash: page.getByTestId('chat-window-minimize') },
     );
     await clip.click(page.getByTestId('chat-window-minimize'));
-    await clip.keys('Mod+2');
+    await clip.keys('g');
+    await clip.keys('m');
     await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
     await clip.caption(
-      'Go to My work, your list of open issues, while the Assistant writes. Press ⌘2.',
+      'Go to My work, your list of open issues, while the Assistant writes. Press G, then M.',
       { flash: page.getByTestId('issues-view-title') },
     );
     const runs = page.getByTestId('chat-runs');
@@ -314,10 +315,12 @@ test('a weekly summary', async ({ page, model, clip }) => {
     await clip.caption(
       'It’s time for your weekly update. What did you actually move forward this week?',
     );
-    await clip.keys('Mod+6');
+    await clip.click(
+      page.locator('[data-testid="sidebar-nav"][data-nav-id="assistant"]'),
+    );
     await expect(page.getByTestId('chat-header')).toBeVisible();
     await clip.caption(
-      'The Assistant page keeps all your chats with Relay’s AI in one place. Press ⌘6.',
+      'The Assistant page keeps all your chats with Relay’s AI in one place. Open it from the sidebar.',
       {
         flash: page.locator(
           '[data-testid="sidebar-nav"][data-nav-id="assistant"]',

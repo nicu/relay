@@ -381,7 +381,7 @@ export function installAppMenu(
       {
         label: 'Go',
         submenu: [
-          // ⌘1–⌘9's order, then the pages without a digit.
+          // The sidebar's order, then the pages reached elsewhere.
           item('nav.inbox', undefined),
           item('nav.myWork', undefined),
           item('nav.triage', undefined),

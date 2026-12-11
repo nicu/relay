@@ -23,6 +23,9 @@ import type { Platform } from './window-frame';
 export type AccountSlot =
   `accounts.switchTo#${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
 
+/** The strip's first to eighth tab: `tabs.showAt { n }`'s keys, ⌘1–⌘8. */
+export type TabSlot = `tabs.showAt#${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
+
 /** A board's card to the next or previous column: `issues.moveToColumn { step }`'s keys. */
 export type ColumnStep =
   | 'issues.moveToColumn#next'
@@ -37,7 +40,12 @@ export type ChatSize = 'assistant.open#swap';
  * `issues.moveToColumn#next` the next column). Variants are params in the
  * catalog (docs/copy.md › Command naming); a key still binds to each.
  */
-export type BindingId = CommandId | AccountSlot | ColumnStep | ChatSize;
+export type BindingId =
+  | CommandId
+  | AccountSlot
+  | TabSlot
+  | ColumnStep
+  | ChatSize;
 
 /** The next and previous column, each its own key to bind. */
 export const COLUMN_STEPS: readonly ColumnStep[] = [
@@ -59,6 +67,11 @@ export const ACCOUNT_SLOTS: readonly AccountSlot[] = (
   [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 ).map((n) => `accounts.switchTo#${n}` as const);
 
+/** The strip's tabs by place, each its own key (⌘1–⌘8). */
+export const TAB_SLOTS: readonly TabSlot[] = (
+  [1, 2, 3, 4, 5, 6, 7, 8] as const
+).map((n) => `tabs.showAt#${n}` as const);
+
 /** A binding's command and params: `accounts.switchTo#3` is `{ n: 3 }`. */
 export function bindingCall(id: BindingId): {
   id: CommandId;
@@ -75,6 +88,8 @@ export function bindingCall(id: BindingId): {
       id: 'issues.moveToColumn',
       params: { step: variant === 'next' ? 1 : -1 } as never,
     };
+  if (id.startsWith('tabs.showAt#'))
+    return { id: 'tabs.showAt', params: { n: Number(variant) } as never };
   return {
     id: 'accounts.switchTo',
     params: { n: Number(variant) },
@@ -91,6 +106,7 @@ export function variantTitle(id: BindingId): string | undefined {
   if (id === 'issues.moveToColumn#next') return 'Move to next column';
   if (id === 'issues.moveToColumn#previous') return 'Move to previous column';
   if (id === 'assistant.open#swap') return 'Chat as a page or floating';
+  if (id.startsWith('tabs.showAt#')) return `Show tab ${id.slice(at + 1)}`;
   return `Switch to account ${id.slice(at + 1)}`;
 }
 
@@ -105,6 +121,8 @@ const VARIANT_KEYS: Partial<Record<BindingId, string>> = {
   // The chat between floating and the Assistant page: one key, each side
   // handling its own.
   'assistant.open#swap': 'Mod+Shift+A',
+  // The strip's tabs by place, as a browser's; ⌘9 is the last (`tabs.showLast`).
+  ...Object.fromEntries(TAB_SLOTS.map((slot, i) => [slot, `Mod+${i + 1}`])),
 };
 
 /** Every default binding: each command's own (`keys`), then the variants'. */

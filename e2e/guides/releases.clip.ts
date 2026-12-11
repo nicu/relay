@@ -39,7 +39,9 @@ test('Releases: is 4.2 going to make it?', async ({ page, clip }) => {
     await clip.caption(
       'Releases lists every fix version in your projects, the soonest first.',
     );
-    await clip.caption('Press ⌘5 to come back to this page from anywhere.');
+    await clip.caption(
+      'Press G, then R, to come back to this page from anywhere.',
+    );
     const due = group(page, '4.2').getByTestId('group-header-detail');
     await clip.spotlight(due);
     await clip.caption(

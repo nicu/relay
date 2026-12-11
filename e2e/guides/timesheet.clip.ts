@@ -57,7 +57,7 @@ test('drafts: create, see why, adjust, accept, undo', async ({
       'It’s Wednesday, and Dana hasn’t logged a single hour for her clients since Monday.',
     );
     await clip.caption(
-      'The Timesheet shows the hours she has logged on a calendar. Press ⌘4 to open it.',
+      'The Timesheet shows the hours she has logged on a calendar. Press G, then T, to open it.',
       { flash: timesheetNav(page) },
     );
     await clip.click(

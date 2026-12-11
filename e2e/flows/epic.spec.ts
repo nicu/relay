@@ -10,6 +10,7 @@ import {
   pick,
   press,
   ready,
+  run,
   show,
   toast,
   undo,
@@ -290,7 +291,7 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await expect(chatTitle(page)).toContainText('what is left');
 
   // Another page: the chat is still there, as it was.
-  await press(page, 'Mod+2');
+  await run(page, 'nav.myWork');
   await expect(chat).toBeVisible();
   await expect(chatTitle(page)).toContainText('what is left');
 

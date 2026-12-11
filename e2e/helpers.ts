@@ -33,18 +33,17 @@ export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
 }
 
 /**
- * Each page by how it opens (`keymap.ts`), and what shows when it has: the
- * work pages by ⌘1–9 in the sidebar's order, Rules and Skills (in no sidebar
- * row) by command.
+ * Each page by its command, and what shows when it has (⌘1–⌘9 are the
+ * tabs', by place: `tabs.showAt`).
  */
 export const PAGES = {
-  inbox: ['Mod+1', 'inbox-page'],
-  myWork: ['Mod+2', 'issues-view-title'],
-  triage: ['Mod+3', 'issues-view-title'],
-  timesheet: ['Mod+4', 'week-header'],
-  releases: ['Mod+5', 'issues-view-title'],
+  inbox: ['nav.inbox', 'inbox-page'],
+  myWork: ['nav.myWork', 'issues-view-title'],
+  triage: ['nav.triage', 'issues-view-title'],
+  timesheet: ['nav.timesheet', 'week-header'],
+  releases: ['nav.releases', 'issues-view-title'],
   // Only once a model is set up (`assistantOn`).
-  assistant: ['Mod+6', 'chat-header'],
+  assistant: ['nav.assistant', 'chat-header'],
   activity: ['nav.activity', 'activity-page'],
   rules: ['nav.rules', 'rules-page'],
   // Only once a model is set up (`assistantOn`).
@@ -64,10 +63,9 @@ export async function show(page: Page, name: PageName) {
   await expect(page.getByTestId(shown).first()).toBeVisible();
 }
 
-/** A page by its shortcut (`Mod+3`), or by its command (`nav.rules`). */
+/** A page by its command (`nav.rules`). */
 export async function openPage(page: Page, how: (typeof PAGES)[PageName][0]) {
-  if (how.startsWith('Mod+')) await press(page, how);
-  else await run(page, how as 'nav.rules');
+  await run(page, how);
 }
 
 /** The Errors page (no shortcut of its own), from the palette's Go To. */

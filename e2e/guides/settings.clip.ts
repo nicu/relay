@@ -281,7 +281,8 @@ twoAccounts('several Jira accounts', async ({ page, clip }) => {
     await clip.click(switcher);
     await clip.click(page.getByTestId('menu-item-acme-demo'));
     await expect(switcher).toContainText('acme-demo');
-    await clip.keys('Mod+2');
+    await clip.keys('g');
+    await clip.keys('m');
     await expect(issueRow(page, 'ACME-1')).toBeVisible();
     await clip.caption(
       'My work, the list of your open issues, now shows Acme’s own issues.',
@@ -299,7 +300,8 @@ twoAccounts('several Jira accounts', async ({ page, clip }) => {
         .filter({ hasText: '127.0.0.1' })
         .first(),
     );
-    await clip.keys('Mod+2');
+    await clip.keys('g');
+    await clip.keys('m');
     await expect(issueRow(page, 'NW-118')).toBeVisible();
     await clip.caption('The first site’s issues are just as you left them.', {
       flash: issueRow(page, 'NW-118'),

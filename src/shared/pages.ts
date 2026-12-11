@@ -378,8 +378,8 @@ export function pageScope(
 }
 
 /**
- * The work pages, in the sidebar's order; ⌘1–9 open them in this order
- * (keymap's `nav.*`). The Assistant shows once a model is set up. Activity,
+ * The work pages, in the sidebar's order (⌘1–⌘9 are the tabs', not
+ * theirs: `tabs.showAt`; G then a letter opens some, `GO_KEYS`). The Assistant shows once a model is set up. Activity,
  * a debug view, is in none: ⌘K and the Go menu open it (`nav.activity`).
  */
 export const WORK_PAGES = [

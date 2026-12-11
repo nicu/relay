@@ -20,6 +20,13 @@ export function useTabCommands({ navigation }: { navigation: Navigation }) {
     const next = index < 0 ? edge : (index + step + ids.length) % ids.length;
     navigation.show(ids[next]);
   };
+  // ⌘1–⌘8 the strip's tabs in order, ⌘9 its last, as a browser's.
+  const showAt = (index: number) => {
+    const tab = tabs.tabs.at(index);
+    if (tab) navigation.show(tab.id);
+  };
+  useCommandHandler('tabs.showAt', ({ n }) => showAt(n - 1));
+  useCommandHandler('tabs.showLast', () => showAt(-1));
   useCommandHandler('tabs.next', () => stepTab(1));
   useCommandHandler('tabs.previous', () => stepTab(-1));
   useCommandHandler(

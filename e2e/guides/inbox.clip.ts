@@ -35,7 +35,7 @@ test('read, done, undo', async ({ page, clip }) => {
       'Jira tells you about almost every change. Which ones actually need you today?',
     );
     await clip.caption(
-      'Relay’s Inbox answers that. Open it from the sidebar, or press ⌘1 anywhere.',
+      'Relay’s Inbox answers that. Open it from the sidebar, or press G, then I, anywhere.',
       { flash: inboxNav(page) },
     );
     await clip.click(inboxNav(page));
@@ -269,10 +269,14 @@ test('a rule off, applied to Inbox now', async ({ page, clip }) => {
       flash: page.getByTestId('save-impact-apply'),
     });
     await clip.click(page.getByTestId('save-impact-apply'));
-    await clip.caption('Now go back to Inbox. Press ⌘1 to jump there.', {
-      flash: inboxNav(page),
-    });
-    await clip.keys('Mod+1');
+    await clip.caption(
+      'Now go back to Inbox. Press G, then I, to jump there.',
+      {
+        flash: inboxNav(page),
+      },
+    );
+    await clip.keys('g');
+    await clip.keys('i');
     await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
     await clip.caption('Priya’s mention on NW-118 has left the list.');
     await clip.caption(

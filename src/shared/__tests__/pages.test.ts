@@ -156,22 +156,21 @@ describe('the sidebar’s pages', () => {
     ]);
   });
 
-  it('open with ⌘1–9 in that order, and nothing else does', () => {
-    const nav: Record<(typeof WORK_PAGES)[number], keyof typeof KEYMAP> = {
-      inbox: 'nav.inbox',
-      'my-work': 'nav.myWork',
-      triage: 'nav.triage',
-      timesheet: 'nav.timesheet',
-      releases: 'nav.releases',
-      assistant: 'nav.assistant',
-    };
-    WORK_PAGES.forEach((id, i) =>
-      expect(KEYMAP[nav[id]], id).toBe(`Mod+${i + 1}`),
-    );
-    const numbered = Object.entries(KEYMAP).filter(([, keys]) =>
-      /^Mod\+[1-9]$/.test(keys ?? ''),
-    );
-    expect(numbered).toHaveLength(WORK_PAGES.length);
+  it('take no digit: ⌘1–⌘8 are the tabs by place and ⌘9 the last, as a browser’s', () => {
+    const numbered = Object.entries(KEYMAP)
+      .filter(([, keys]) => /^Mod\+[1-9]$/.test(keys ?? ''))
+      .map(([id, keys]) => [keys, id]);
+    expect(Object.fromEntries(numbered)).toEqual({
+      'Mod+1': 'tabs.showAt#1',
+      'Mod+2': 'tabs.showAt#2',
+      'Mod+3': 'tabs.showAt#3',
+      'Mod+4': 'tabs.showAt#4',
+      'Mod+5': 'tabs.showAt#5',
+      'Mod+6': 'tabs.showAt#6',
+      'Mod+7': 'tabs.showAt#7',
+      'Mod+8': 'tabs.showAt#8',
+      'Mod+9': 'tabs.showLast',
+    });
   });
 });
 

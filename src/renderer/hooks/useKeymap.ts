@@ -120,7 +120,7 @@ export function useKeymap(platform: Platform) {
       // A menu's search field keeps every key (⌘Z, ⌘A, ⌘X…): a shortcut
       // would close the menu under the typing, sending it to the page.
       if (isMenuField(event.target)) return;
-      // Nothing has focus (a page shown with ⌘1), or a control outside the
+      // Nothing has focus (a page just shown with G then I), or a control outside the
       // page's view does (the Timesheet's Next, just clicked): the key is
       // the page's, unless a dialog or a menu is up or text is selected to
       // copy. A field keeps its keys; a view has had its own.

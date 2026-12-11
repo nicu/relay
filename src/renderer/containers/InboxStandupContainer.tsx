@@ -31,16 +31,19 @@ export function InboxStandupContainer({ date }: { date: string }) {
   }
 
   const places = standupPlaces(standup);
-  const groups = standupGroups(standup, issues).map((group) => ({
-    ...group,
-    issues: group.issues.map((issue) => {
-      const place = places.get(issue.key);
-      return {
-        ...toViewItem(issue, now),
-        ...(place ? { tag: standupTag(place.line) } : {}),
-      };
-    }),
-  }));
+  // A list: no header for a section with nothing in it.
+  const groups = standupGroups(standup, issues)
+    .filter((group) => group.issues.length > 0)
+    .map((group) => ({
+      ...group,
+      issues: group.issues.map((issue) => {
+        const place = places.get(issue.key);
+        return {
+          ...toViewItem(issue, now),
+          ...(place ? { tag: standupTag(place.line) } : {}),
+        };
+      }),
+    }));
   return (
     <IssueListContainer
       groups={groups}

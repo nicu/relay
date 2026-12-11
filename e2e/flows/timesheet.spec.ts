@@ -118,7 +118,9 @@ test('log time on an issue, see the block, delete it, undo', async ({
 }) => {
   await ready(page);
   await openIssue(page, 'NW-118');
-  await expect(page.getByTestId('issue-tabs-worklogs-count')).toHaveText('0');
+  // None logged: no Worklogs tab, once the issue's thread is read.
+  await expect(page.getByTestId('issue-tabs-comments-count')).toBeVisible();
+  await expect(page.getByTestId('issue-tabs-worklogs')).toHaveCount(0);
 
   await page.getByTestId('issue-header-log-time').click();
   await expect(page.getByTestId('log-time-title')).toContainText('NW-118');
@@ -217,7 +219,7 @@ test('a time that makes no sense is refused', async ({ page }) => {
   await page.getByTestId('worklog-fields-duration').fill('nonsense');
   await page.getByTestId('log-time-submit').click();
   await expect(page.getByTestId('log-time')).toBeVisible();
-  await expect(page.getByTestId('issue-tabs-worklogs-count')).toHaveText('0');
+  await expect(page.getByTestId('issue-tabs-worklogs')).toHaveCount(0);
 });
 
 test('drag a block to another day and time, and its edge to log longer; undo each', async ({

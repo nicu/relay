@@ -677,7 +677,7 @@ test('coming back to an issue shows the tab last chosen on it', async ({
 }) => {
   await ready(page);
   await openIssue(page, 'NW-250');
-  await page.getByTestId('issue-tabs-worklogs').click();
+  await page.getByTestId('issue-tabs-activity').click();
   await openIssue(page, 'NW-118');
   await expect(page.getByTestId('issue-tabs-comments')).toHaveAttribute(
     'aria-selected',
@@ -687,7 +687,7 @@ test('coming back to an issue shows the tab last chosen on it', async ({
   await press(page, 'Mod+[');
   await press(page, 'Mod+[');
   await expect(page.getByTestId('issue-header-key')).toHaveText('NW-250');
-  await expect(page.getByTestId('issue-tabs-worklogs')).toHaveAttribute(
+  await expect(page.getByTestId('issue-tabs-activity')).toHaveAttribute(
     'aria-selected',
     'true',
   );

@@ -14,7 +14,10 @@ import type { PanelTab, PriorityLevel, SyncMarkView } from '../primitives';
 import { embeddedFile } from './richImages';
 import type { StatusAction } from './plugins';
 
-/** The tabs of an issue with details; none without. */
+/**
+ * The tabs of an issue with details; none without. Worklogs only once read
+ * with some: none logged, it waits for the header's Log time.
+ */
 export function issueThreadTabs({
   hasDetails,
   fetched,
@@ -43,11 +46,15 @@ export function issueThreadTabs({
       count: activity,
       dot: activityNew,
     },
-    {
-      value: 'worklogs',
-      label: 'Worklogs',
-      count: fetched ? worklogs : undefined,
-    },
+    ...(fetched && worklogs === 0
+      ? []
+      : [
+          {
+            value: 'worklogs' as const,
+            label: 'Worklogs',
+            count: fetched ? worklogs : undefined,
+          },
+        ]),
   ];
 }
 

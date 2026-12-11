@@ -52,7 +52,8 @@ export function standupTag(line: StandupLine): IssueRowTag {
 /**
  * The standup's sections as groups of `issues` (what the filters let
  * through), each in the section it shows in (`standupPlaces`): Yesterday,
- * Today and Blockers, empty ones too, so the board keeps its columns.
+ * Today and Blockers, empty ones too, so the board keeps its columns (a
+ * list leaves them out: `useIssueViewGroups`, Inbox's standup item).
  */
 export function standupGroups(
   standup: Standup,

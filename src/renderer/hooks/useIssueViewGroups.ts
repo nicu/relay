@@ -201,9 +201,13 @@ export function useIssueViewGroups(
             projects ?? [],
             schedule,
           );
-    // A board leaves out the columns unchecked under View › Columns.
+    // A board leaves out the columns unchecked under View › Columns; a list
+    // the groups with nothing in them (Standup's Blockers, My work's Up
+    // next), which a board keeps as columns.
     const grouped =
-      mode === 'board' ? boardGroups(byGrouping, columns) : byGrouping;
+      mode === 'board'
+        ? boardGroups(byGrouping, columns)
+        : byGrouping.filter((group) => group.issues.length > 0);
     return [
       ...draftsGroup(draftIssues.map(row)),
       ...(pin ? pin.group(held, now) : []),

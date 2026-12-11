@@ -54,6 +54,11 @@ describe('issueThreadTabs', () => {
     ]);
   });
 
+  it('offers no Worklogs tab once read with none logged', () => {
+    const tabs = issueThreadTabs({ ...counts, worklogs: 0 });
+    expect(tabs.map((tab) => tab.value)).toEqual(['comments', 'activity']);
+  });
+
   it('shows no count before the fetch, but for Activity', () => {
     const [comments, activity, worklogs] = issueThreadTabs({
       ...counts,

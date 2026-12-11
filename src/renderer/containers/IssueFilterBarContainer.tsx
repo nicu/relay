@@ -7,6 +7,7 @@ import {
   FILTER_FIELDS,
   filterChoices,
   filterPillNames,
+  NONE,
   type FilterField,
   type FilterSubject,
   type IssueFilters,
@@ -226,13 +227,15 @@ export function IssueFilterBarContainer({
           },
         ]
       : []),
-    ...fields.map(({ field, label }) => ({
-      label,
-      lead: iconLead(ICONS[field]),
-      meta: summaryOf(field) ?? 'Any',
-      submenu: () => latest.current.fieldRows(field),
-      run: nothing,
-    })),
+    ...fields
+      .filter(({ field }) => offered(field))
+      .map(({ field, label }) => ({
+        label,
+        lead: iconLead(ICONS[field]),
+        meta: summaryOf(field) ?? 'Any',
+        submenu: () => latest.current.fieldRows(field),
+        run: nothing,
+      })),
     { separator: true },
     { label: 'Clear filters', enabled: filtering, run: onClearAll },
   ];
@@ -269,7 +272,14 @@ export function IssueFilterBarContainer({
       return showMenu();
     showField(field);
   });
-  const pinnedFields = fields.filter(({ field }) => pinned.includes(field));
+  // A field with nothing to pick but its none (No release: no issue has
+  // one) isn't offered, unless a filter on it stands: the menu's row and a
+  // pinned pill alike.
+  const offered = (field: FilterField) =>
+    !!summaryOf(field) || choicesOf(field).some((choice) => choice.id !== NONE);
+  const pinnedFields = fields.filter(
+    ({ field }) => pinned.includes(field) && offered(field),
+  );
   useCommandHandler('issues.clearFiltersSelected', onClearAll);
 
   const pills: FilterPillView[] = [

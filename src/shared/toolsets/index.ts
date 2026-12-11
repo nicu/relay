@@ -331,9 +331,6 @@ export function toolsetsWith(
   return [...TOOLSETS, ...brought.values()];
 }
 
-export const toolsetById = (id: string): Toolset | undefined =>
-  TOOLSETS.find((set) => set.id === id);
-
 /** What a turn is about, for the toolsets it starts with. */
 export interface TurnSubject {
   /** It tags issues (or runs on one). */

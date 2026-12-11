@@ -7,6 +7,7 @@ import { CommandBus } from '../../core/commands';
 import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
 import type { SecretName, Secrets } from '../../secrets';
+import { fakeErrors } from '../../../test/errors';
 import { registerCalendarFeed, workPreferences } from '../calendar-feed';
 
 // The command bus and stores reach for windows; the feed itself needs none.
@@ -76,6 +77,7 @@ function setUp({
     stores,
     secrets,
     scope,
+    errors: fakeErrors(),
     settings: {
       get: (key: string) => stored.get(key),
       set: (key: string, value: unknown) => void stored.set(key, value),
@@ -184,6 +186,24 @@ describe('the calendar feed', () => {
     await settled();
     expect(feed().error).toBe('That link isn’t a calendar feed (iCal / ICS).');
     expect(feed().daysOff).toEqual([VACATION]);
+  });
+
+  it('keeps nothing from a read the account closed during', async () => {
+    const { feed, stored, scope, settled } = setUp({
+      url: 'https://calendar.example/private.ics',
+      answer: 'unreachable',
+    });
+    await settled();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        scope.close();
+        return new Response(FEED);
+      }),
+    );
+    await settled();
+    expect(stored.has('calendar.feed')).toBe(false);
+    expect(feed().daysOff).toEqual([]);
   });
 
   it('stores a new URL and reads it; an empty one forgets the feed', async () => {

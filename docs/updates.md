@@ -109,4 +109,4 @@ The release key proves a build is the owner's to Relay itself. Operating systems
 
 ## Moved here
 
-Releases up to 1.1.0 went to `nicu/relay-releases` (`OLD_RELEASES_REPO`), a public repository with no source, and apps up to 1.1.0 check it. The first release after the move is published to both (two publishers in `forge.config.mts`): apps up to 1.1.0 find it there, and once installed it checks `nicu/relay`. Then drop the second publisher and archive `nicu/relay-releases`, never delete it: a copy that skipped that release still looks there, and finds its page.
+Releases up to 1.1.0 went to `nicu/relay-releases`, a public repository with no source, and apps up to 1.1.0 check it. The first release after the move is published to both (two publishers in `forge.config.mts`): apps up to 1.1.0 find it there, and once installed it checks `nicu/relay`. Then drop the second publisher and archive `nicu/relay-releases`, never delete it: a copy that skipped that release still looks there, and finds its page.

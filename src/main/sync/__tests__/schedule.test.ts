@@ -87,6 +87,14 @@ describe('the sync schedule', () => {
     expect(sync.refreshAll).toHaveBeenCalledTimes(1);
   });
 
+  it('syncs nothing for a wake once its account closed', () => {
+    const { sync, schedule } = setup();
+    schedule.resumed();
+    schedule.stop();
+    vi.advanceTimersByTime(5_000);
+    expect(sync.refreshAll).not.toHaveBeenCalled();
+  });
+
   it('shows a rate limit’s pause, and syncs when it’s over', () => {
     const stores = fakeStores({ 'jira.connection': connected });
     const sync = {

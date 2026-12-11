@@ -153,6 +153,29 @@ describe('the plugin host', () => {
     expect(onStopped).not.toHaveBeenCalled();
   });
 
+  it('two runs ending together leave one idle timer, cleared by the next run', async () => {
+    vi.useFakeTimers();
+    const finishes: ((value: unknown) => void)[] = [];
+    const fake = fakeProcess(
+      () => new Promise((resolve) => void finishes.push(resolve)),
+    );
+    const host = createPluginHost({
+      plugin: 'status-walk',
+      fork: () => fake.process,
+      code: () => '',
+      bridge: vi.fn(),
+      idleMs: 1000,
+    });
+    const first = host.run('export', input);
+    const second = host.run('export', input);
+    await vi.advanceTimersByTimeAsync(0);
+    finishes.forEach((finish) => finish('done'));
+    await Promise.all([first, second]);
+    void host.run('export', input);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(fake.process.killed).toBe(false);
+  });
+
   it('stopping it on purpose, or idle, is no crash', () => {
     const fake = fakeProcess(() => new Promise(() => {}));
     const onStopped = vi.fn();

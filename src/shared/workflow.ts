@@ -26,6 +26,28 @@ import {
   type ReleasePlace,
 } from './release-lanes';
 
+/** A status as something names it: an id when known, and its name. */
+interface StatusNamed {
+  id?: string;
+  name: string;
+}
+
+const statusName = (status: StatusNamed) => status.name.trim().toLowerCase();
+
+/**
+ * Same status: by id when both have one, else by name (any case). A rule's
+ * status with an empty id matches by name (docs/rules.md › Model).
+ */
+export const sameStatus = (a: StatusNamed, b: StatusNamed) =>
+  a.id && b.id ? a.id === b.id : statusName(a) === statusName(b);
+
+/**
+ * Same id or same name (any case): a batch move's target names a status
+ * that each project may have under its own id (planBatchMove).
+ */
+export const sameStatusIdOrName = (a: StatusNamed, b: StatusNamed) =>
+  (!!a.id && a.id === b.id) || statusName(a) === statusName(b);
+
 export type StatusKind =
   | 'todo'
   | 'inProgress'

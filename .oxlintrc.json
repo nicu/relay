@@ -79,9 +79,64 @@
                   "**/renderer/**",
                   "**/shared/**",
                   "!**/shared/plugins/api",
+                  "!**/shared/calendar",
+                  "!**/shared/format",
                   "node:*"
                 ],
-                "message": "A plugin reaches the app only through its API, shared/plugins/api (docs/plugins.md)."
+                "message": "A plugin reaches the app only through its API, shared/plugins/api, and bundles the app's pure calendar and format helpers (docs/plugins.md)."
+              },
+              {
+                "group": [
+                  "fs",
+                  "fs/*",
+                  "path",
+                  "path/*",
+                  "child_process",
+                  "os",
+                  "net",
+                  "tls",
+                  "dgram",
+                  "dns",
+                  "dns/*",
+                  "http",
+                  "http2",
+                  "https",
+                  "crypto",
+                  "cluster",
+                  "worker_threads",
+                  "vm",
+                  "module",
+                  "process",
+                  "stream",
+                  "stream/*",
+                  "zlib",
+                  "url",
+                  "util",
+                  "inspector",
+                  "v8",
+                  "readline",
+                  "repl",
+                  "buffer",
+                  "async_hooks",
+                  "perf_hooks"
+                ],
+                "message": "A plugin has no Node: it reaches files and the system only through `relay` (docs/plugins.md › The sandbox)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -98,6 +153,10 @@
               {
                 "group": ["**/containers/*", "**/containers"],
                 "message": "Hooks are what containers call: a type both need goes to view-models/ or src/shared (docs/ui-structure.md)."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -119,6 +178,10 @@
                   "**/layouts/*"
                 ],
                 "message": "Data hooks only read and change data: they know nothing of the UI's hooks or components (docs/data-layer.md)."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -136,6 +199,10 @@
                 "group": ["../hooks/*", "../data/*", "../containers/*"],
                 "allowTypeImports": true,
                 "message": "View-model helpers are plain functions: a container calls them with data."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -161,6 +228,10 @@
                   "../view-models/*"
                 ],
                 "message": "lib/ is plain helpers every role uses (list geometry, error text): it knows nothing above it (docs/ui-structure.md)."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -177,6 +248,10 @@
               {
                 "group": ["../hooks/*", "../data/*", "../containers/*"],
                 "message": "Presenters and layouts draw from props: a container connects them (docs/ui-structure.md)."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }
@@ -199,6 +274,10 @@
                   "../layouts/*"
                 ],
                 "message": "Primitives are the design system: they know nothing above them (docs/ui-structure.md)."
+              },
+              {
+                "group": ["**/main/**"],
+                "message": "The renderer reaches main only through the preload bridge: put what both need in src/shared (docs/data-layer.md)."
               }
             ]
           }

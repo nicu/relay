@@ -132,6 +132,10 @@ describe('a host on this machine or the local network', () => {
       'nas.local',
       '0.0.0.0',
       '172.16.0.1',
+      '100.64.0.1',
+      '100.127.255.254',
+      '198.18.0.1',
+      '198.19.255.254',
       '[fd00::1]',
       '[fe80::1]',
     ])
@@ -143,6 +147,10 @@ describe('a host on this machine or the local network', () => {
       'example.com',
       '8.8.8.8',
       '172.32.0.1',
+      '100.63.255.255',
+      '100.128.0.1',
+      '198.17.0.1',
+      '198.20.0.1',
       '[2001:db8::1]',
     ])
       expect(isLocalHost(host), host).toBe(false);

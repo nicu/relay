@@ -4,12 +4,6 @@
 
 /** The repository releases are published to (`owner/name`). */
 export const RELEASES_REPO = 'nicu/relay';
-/**
- * Where releases up to 1.1.0 were published, and where apps up to 1.1.0
- * still look: the release that moves them here is published to both
- * (forge.config.mts), then it's archived.
- */
-export const OLD_RELEASES_REPO = 'nicu/relay-releases';
 export const RELEASES_URL = `https://github.com/${RELEASES_REPO}/releases`;
 /** New issue, with the repository's templates to pick from. */
 export const NEW_ISSUE_URL = `https://github.com/${RELEASES_REPO}/issues/new/choose`;

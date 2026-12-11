@@ -13,6 +13,7 @@ import {
   type UpdateMethod,
   type UpdateStatus,
 } from '../../shared/updates';
+import { errorMessage } from '../../shared/errors';
 import type { AppContext } from '../core/context';
 import { downloadAsset, fetchSmall, type Fetcher } from '../updates/download';
 import { RedirectRefused } from '../outbound/system';
@@ -85,6 +86,9 @@ export function registerUpdates(context: AppContext) {
     error: null,
     unsigned: RELEASE_PUBLIC_KEYS.length === 0,
   });
+  /** What went wrong, kept for the Errors page (docs/data-layer.md › Error log). */
+  const failed = (command: string, message: string) =>
+    context.errors.record({ source: 'outbound', command, message });
   const update = (change: Partial<UpdateStatus>) =>
     stores.set('app.update', { ...stores.get('app.update'), ...change });
   const toast = (message: string, withDownload = false) =>
@@ -119,7 +123,7 @@ export function registerUpdates(context: AppContext) {
       update({ state: 'current', latest: null }),
     );
     autoUpdater.on('error', (error) => {
-      console.warn('[updates] Squirrel failed', error);
+      failed('updates.download', `Squirrel failed: ${errorMessage(error)}`);
       update({ state: 'error', error: 'The update couldn’t be downloaded.' });
     });
   }
@@ -159,13 +163,26 @@ export function registerUpdates(context: AppContext) {
       });
       return;
     }
-    const release = (await response.json()) as {
+    let release: {
       tag_name: string;
       html_url: string;
       published_at: string;
       assets: ReleaseAsset[];
     };
-    const latest = release.tag_name.replace(/^v/i, '');
+    let latest: string;
+    try {
+      release = (await response.json()) as typeof release;
+      if (typeof release?.tag_name !== 'string')
+        throw new Error('The latest release names no version.');
+      latest = release.tag_name.replace(/^v/i, '');
+    } catch (error) {
+      failed(
+        'updates.check',
+        `GitHub’s answer couldn’t be read: ${errorMessage(error)}`,
+      );
+      update({ state: 'error', error: 'GitHub’s answer couldn’t be read.' });
+      return;
+    }
     const checkedAt = Date.now();
     if (!isNewerVersion(latest, version)) {
       update({ state: 'current', latest: null, checkedAt });
@@ -325,7 +342,10 @@ export function registerUpdates(context: AppContext) {
       if (method === 'install') await downloadSquirrel(manifest);
       else if (asset) await downloadZip(manifest, asset);
     } catch (error) {
-      console.warn('[updates] download refused or failed', error);
+      failed(
+        'updates.download',
+        `The update was refused or failed: ${errorMessage(error)}`,
+      );
       update({
         state: 'error',
         error:
@@ -384,7 +404,11 @@ export function registerUpdates(context: AppContext) {
   // Automatic checks: packaged builds only, while the preference is on.
   if (!app.isPackaged) return;
   const automatic = () => {
-    if (stores.get('app.preferences').autoUpdate) void checkNow(false);
+    if (!stores.get('app.preferences').autoUpdate) return;
+    checkNow(false).catch((error: unknown) => {
+      failed('updates.check', errorMessage(error));
+      update({ state: 'error', error: 'The update check failed.' });
+    });
   };
   setTimeout(automatic, FIRST_CHECK_MS).unref();
   setInterval(automatic, CHECK_MS).unref();

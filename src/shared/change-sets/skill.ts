@@ -5,6 +5,7 @@
 
 import { keywordsOf } from '../analysis';
 import { issueKeysIn } from '../issue-key';
+import { STOP_WORDS, tokens } from '../words';
 import { CHANGE_FIELDS, type ChangeOp } from './model';
 import type { IssueRef } from '../data/models';
 
@@ -79,27 +80,11 @@ export function changeSetRequest(request: ChangeSetRequest): string {
 /** Words of a title that count for likeness (no short or common ones). */
 function words(text: string): Set<string> {
   return new Set(
-    text
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((word) => word.length > 2 && !STOP.has(word)),
+    tokens(text)
+      .map((token) => token.text.toLowerCase())
+      .filter((word) => word.length > 2 && !STOP_WORDS.has(word)),
   );
 }
-
-const STOP = new Set([
-  'the',
-  'and',
-  'for',
-  'with',
-  'when',
-  'from',
-  'into',
-  'that',
-  'this',
-  'not',
-  'are',
-  'should',
-]);
 
 /** How alike two titles are, 0–1: shared words over the shorter's. */
 export function titleLikeness(a: string, b: string): number {

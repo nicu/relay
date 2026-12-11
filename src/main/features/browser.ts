@@ -364,10 +364,12 @@ export function registerBrowser(
     );
   });
   commands.handle('browser.forgetSite', async ({ host }, from) => {
+    // Named as allowSite keeps it (`WWW.Example.com` is `example.com`).
+    const site = siteOf(`https://${host}`) ?? host;
     const sites = stores.get('app.preferences').browserSites;
-    if (sites.includes(host))
+    if (sites.includes(site))
       await setSites(
-        sites.filter((site) => site !== host),
+        sites.filter((one) => one !== site),
         from.window,
       );
   });

@@ -4,7 +4,7 @@ Three layers, each for what it's good at. `npm test`, then `npm run test:e2e`.
 
 ## Unit and component (Vitest, `src/**/*.test.{ts,tsx}`)
 
-Pure decisions and verbs: `shared/`, `main/data/derive/`, `features/write-commands`, the read layer. Containers render through the real hooks against a fake preload bridge (`src/test/bridge.ts`, `globalThis.fakeBridge`): `answer(query, value)` says what a read returns, `calls` and `reads` record what was written and how many reads happened, `changed(topics)` broadcasts as main does. `renderApp` (`src/test/render.tsx`) renders as the app does.
+Pure decisions and verbs: `shared/`, `main/data/derive/`, `features/write-commands`, the read layer. Containers render through the real hooks against a fake preload bridge (`src/test/bridge.ts`, `globalThis.fakeBridge`): `answer(query, value)` says what a read returns, `calls` and `reads` record what was written and how many reads happened, `changed(topics)` broadcasts as main does. `renderApp` (`src/test/render.tsx`) renders as the app does. Every run is in `Europe/Bucharest` (`vitest.config.mts`), a zone with daylight saving, so a day assumed to be 24 hours fails.
 
 ## Main on a real schema
 

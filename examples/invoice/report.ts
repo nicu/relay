@@ -1,11 +1,14 @@
 // The work report: a month's time per issue as a PDF table (Issue |
-// Duration, the most first, the total last). Plain functions of the
+// Duration, the most first, the total last), written as the app writes a
+// span (`formatDuration`: `1h 05m`), each row to the minute and the total
+// their sum. Plain functions of the
 // worklogs and the days, no `relay`.
 //
 // The page lays itself out in whole A4s (`@page { margin: 0 }`, each page a
 // 297 mm block), rows of known heights split onto pages here, so the
 // viewer's pictures of each A4 (main's `pagePictures`) are the PDF's pages.
 
+import { formatDuration } from '../../src/shared/format';
 import { localDay } from '../common/month';
 import { escapeHtml } from './template';
 
@@ -18,14 +21,15 @@ export interface ReportWorklog {
   seconds: number;
 }
 
-/** `4h`, `30m`, `12h 30m`: to the minute. */
-export function duration(seconds: number) {
-  const minutes = Math.round(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${rest}m`;
-  return rest ? `${hours}h ${rest}m` : `${hours}h`;
-}
+/** Seconds to the whole minute: what a row shows. */
+const toMinute = (seconds: number) => Math.round(seconds / 60) * 60;
+
+/**
+ * The Total row's time: each issue's to the minute, as its row shows it,
+ * then summed, so the rows always add up to the total.
+ */
+export const reportSeconds = (totals: readonly IssueTotal[]) =>
+  totals.reduce((sum, total) => sum + toMinute(total.seconds), 0);
 
 export interface IssueTotal {
   key: string;
@@ -33,7 +37,7 @@ export interface IssueTotal {
   seconds: number;
 }
 
-/** Time per issue on these days, the most first (then by key). */
+/** Time per issue on these days, each to the minute, the most first (then by key). */
 export function totalsByIssue(
   worklogs: readonly ReportWorklog[],
   days: readonly string[],
@@ -50,6 +54,7 @@ export function totalsByIssue(
     total.seconds += worklog.seconds;
     totals.set(worklog.issueKey, total);
   }
+  for (const total of totals.values()) total.seconds = toMinute(total.seconds);
   return [...totals.values()].sort(
     (a, b) => b.seconds - a.seconds || a.key.localeCompare(b.key),
   );
@@ -184,18 +189,18 @@ export function reportHtml(totals: readonly IssueTotal[], month: string) {
   const cells = totals.map(issueCell);
   const lines = cells.map(rowLines);
   const pages = paginate(lines);
-  const sum = totals.reduce((all, total) => all + total.seconds, 0);
+  const sum = reportSeconds(totals);
   const head = '<tr><th>Issue</th><th class="duration">Duration</th></tr>';
   const page = (rows: number[], index: number) => {
     const last = index === pages.length - 1;
     const body = rows
       .map((row) => {
         const tall = lines[row] === 2;
-        return `<tr${tall ? ' class="tall"' : ''}><td><div class="${tall ? 'lines' : 'line'}">${escapeHtml(cells[row]!)}</div></td><td class="duration">${duration(totals[row]!.seconds)}</td></tr>`;
+        return `<tr${tall ? ' class="tall"' : ''}><td><div class="${tall ? 'lines' : 'line'}">${escapeHtml(cells[row]!)}</div></td><td class="duration">${formatDuration(toMinute(totals[row]!.seconds))}</td></tr>`;
       })
       .join('');
     const total = last
-      ? `<tr class="total"><td>Total</td><td class="duration">${duration(sum)}</td></tr>`
+      ? `<tr class="total"><td>Total</td><td class="duration">${formatDuration(sum)}</td></tr>`
       : '';
     const top =
       index === 0

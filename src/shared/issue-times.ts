@@ -53,8 +53,11 @@ function categoryOf(
     ?.category;
 }
 
-const isAssigneeChange = (event: IssueHistoryEvent) =>
-  event.type === 'field' && event.field?.toLowerCase() === 'assignee';
+/** A field event that changed the assignee (Jira's field name, any case). */
+export const isAssigneeChange = (event: {
+  type: string;
+  field?: string | null;
+}) => event.type === 'field' && event.field?.toLowerCase() === 'assignee';
 
 /**
  * An issue's times from its stored events (any order), its project's

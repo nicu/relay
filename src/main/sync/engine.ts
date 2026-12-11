@@ -1,7 +1,7 @@
 import { isRateLimitError } from 'jira.js';
 import type { TopicSyncStatus } from '../../shared/data/sync';
 import { redactErrorText } from '../../shared/errors';
-import { topics, type Topic } from '../../shared/data/topics';
+import { parseTopic, topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
 import { countRequests, wasRateLimited } from '../jira/requests';
@@ -37,6 +37,17 @@ export const FRESH_FOR = 2 * 60_000;
 const KEEP_WARM_FOR = 30 * 60_000;
 /** Past Sync every, room for the sweep that syncs them. */
 const KEEP_WARM_PAST_DUE = 2 * 60_000;
+
+/**
+ * A status worth keeping: not an issue's or a week's that synced fine. Those
+ * are one per issue ever opened; idle, they say nothing a read's own
+ * `syncedAt` doesn't, so they're told once and let go.
+ */
+function isKept({ topic, state, error }: TopicSyncStatus) {
+  if (state !== 'idle' || error) return true;
+  const { kind } = parseTopic(topic);
+  return kind !== 'issue' && kind !== 'worklogs';
+}
 
 /** Whether `at` is within the last `ms`: not in a future the clock left. */
 export function isWithin(at: number | null | undefined, ms: number) {
@@ -96,6 +107,8 @@ export class SyncEngine {
    */
   private order = 0;
   private forcedEnded = new Map<Topic, number>();
+  /** Refreshes asked and not yet settled, by when (`order`): what `forcedEnded` still serves. */
+  private asking = new Set<number>();
   private statuses = new Map<Topic, TopicSyncStatus>();
   /** Refreshed by hand while Jira's pause held them: forced once it's over. */
   private forcedLater = new Set<Topic>();
@@ -119,12 +132,13 @@ export class SyncEngine {
     private readonly around: SyncAround = {},
   ) {
     for (const row of syncState.all()) {
-      this.statuses.set(row.topic, {
+      const status: TopicSyncStatus = {
         topic: row.topic,
         state: row.error ? 'error' : 'idle',
         lastSyncedAt: row.lastSyncedAt,
         error: row.error ?? undefined,
-      });
+      };
+      if (isKept(status)) this.statuses.set(row.topic, status);
     }
   }
 
@@ -246,7 +260,21 @@ export class SyncEngine {
     topic: Topic,
     options: { force?: boolean; stale?: boolean } = {},
   ): Promise<void> {
-    return this.refreshAsked(topic, options, ++this.order);
+    const asked = ++this.order;
+    this.asking.add(asked);
+    return this.refreshAsked(topic, options, asked).finally(() => {
+      this.asking.delete(asked);
+      this.forgetForcedEnds();
+    });
+  }
+
+  /** Forced reads that ended before every refresh still asked: none needs them. */
+  private forgetForcedEnds() {
+    let oldest = Infinity;
+    for (const asked of this.asking) oldest = Math.min(oldest, asked);
+    for (const [topic, ended] of this.forcedEnded) {
+      if (ended < oldest) this.forcedEnded.delete(topic);
+    }
   }
 
   /** `refresh`, knowing when it was asked, however long it then waited. */
@@ -406,14 +434,15 @@ export class SyncEngine {
       KEEP_WARM_FOR,
       this.freshWindow() + KEEP_WARM_PAST_DUE,
     );
-    const warm = [...this.lastRead]
-      .filter(([, at]) => Date.now() - at < warmFor)
-      .map(([topic]) => topic)
-      .filter(
-        (topic) =>
-          options.force ||
-          ![...this.cold].some((prefix) => topic.startsWith(prefix)),
-      );
+    // Read too long ago to keep warm: forgotten, a window's next read notes it.
+    for (const [topic, at] of this.lastRead) {
+      if (Date.now() - at >= warmFor) this.lastRead.delete(topic);
+    }
+    const warm = [...this.lastRead.keys()].filter(
+      (topic) =>
+        options.force ||
+        ![...this.cold].some((prefix) => topic.startsWith(prefix)),
+    );
     return Promise.all(
       [...this.topics(), ...warm].map((topic) => this.refresh(topic, options)),
     );
@@ -490,6 +519,7 @@ export class SyncEngine {
     this.dismissed.clear();
     this.forcedLater.clear();
     this.forcedEnded.clear();
+    this.asking.clear();
   }
 
   private setStatus(given: TopicSyncStatus) {
@@ -497,7 +527,8 @@ export class SyncEngine {
     const status = given.error
       ? { ...given, error: redactErrorText(given.error) }
       : given;
-    this.statuses.set(status.topic, status);
+    if (isKept(status)) this.statuses.set(status.topic, status);
+    else this.statuses.delete(status.topic);
     this.host.announceStatus(status);
   }
 }

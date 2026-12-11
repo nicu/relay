@@ -22,7 +22,13 @@ import {
   invoiceSettingsOf,
   makeInvoice,
 } from './invoice';
-import { duration, reportFileName, reportHtml, totalsByIssue } from './report';
+import { formatDuration } from '../../src/shared/format';
+import {
+  reportFileName,
+  reportHtml,
+  reportSeconds,
+  totalsByIssue,
+} from './report';
 import { fillTemplate, lockDown } from './template';
 import { OWN_TEMPLATE, templatePreviews, TEMPLATES } from './templates';
 
@@ -30,6 +36,18 @@ const COUNTER = 'counter';
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/**
+ * Runs each `run` after the one before it has settled: making an invoice
+ * reads the counter, hands the file over, then writes the counter, so two
+ * at once (two clicks, ⌘K and MCP) would number two invoices alike.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
+  const next = queue.then(run, run);
+  queue = next.catch(() => undefined);
+  return next;
+}
 
 /** The date a command runs for: the header's, else the one it's given. */
 function dateOf(context: unknown, params: unknown, missing: string) {
@@ -52,69 +70,73 @@ export default definePlugin({
   // The Template setting's Preview: each of Relay's, with sample data.
   previews: { template: templatePreviews },
   commands: {
-    async make({ context, params }, relay) {
-      const date = dateOf(
-        context,
-        params,
-        'Invoice needs a date in the month to bill.',
-      );
-      const [{ days, worklogs }, values, kept] = await Promise.all([
-        readMonth(relay, date),
-        relay.settings(),
-        relay.data.get(COUNTER),
-      ]);
-      const settings = invoiceSettingsOf(values);
-      const month = date.slice(0, 7);
-      const { seq, counter } = invoiceSeq(
-        month,
-        settings.client.name,
-        kept,
-        settings.nextNumber,
-      );
-      const invoice = makeInvoice({
-        worklogs,
-        days,
-        settings,
-        seq,
-        today: localDay(Date.now()),
+    make({ context, params }, relay) {
+      // One at a time: two makes at once would each read the same counter
+      // and hand out the same number.
+      return oneAtATime(async () => {
+        const date = dateOf(
+          context,
+          params,
+          'Invoice needs a date in the month to bill.',
+        );
+        const [{ days, worklogs }, values, kept] = await Promise.all([
+          readMonth(relay, date),
+          relay.settings(),
+          relay.data.get(COUNTER),
+        ]);
+        const settings = invoiceSettingsOf(values);
+        const month = date.slice(0, 7);
+        const { seq, counter } = invoiceSeq(
+          month,
+          settings.client.name,
+          kept,
+          settings.nextNumber,
+        );
+        const invoice = makeInvoice({
+          worklogs,
+          days,
+          settings,
+          seq,
+          today: localDay(Date.now()),
+        });
+        if (invoice.totals.hundredths === 0) {
+          await relay.toast(`No worklogs in ${monthTitle(date)}`);
+          return { hours: 0 };
+        }
+        const template = templateOf(values.template, values.templateFile);
+        const { html, unknown } = fillTemplate(template, invoice.values);
+        const outcome = await relay.files.open({
+          name: invoiceFileName(
+            invoice.values['invoice.number'],
+            settings.format,
+          ),
+          contents: lockDown(html),
+          ...(settings.format === 'PDF' ? { as: 'pdf' as const } : {}),
+        });
+        if ('cancelled' in outcome) return outcome;
+        // Handed out: the month keeps this number from now on.
+        if (counter !== kept) await relay.data.set(COUNTER, counter);
+        const number = invoice.values['invoice.number'];
+        const saved = 'saved' in outcome ? ` · saved to ${outcome.saved}` : '';
+        await relay.toast(
+          unknown.length
+            ? {
+                title: `Invoice ${number}`,
+                detail: `The template names what the invoice doesn't have: ${unknown.join(', ')}`,
+                tone: 'warning',
+              }
+            : `Invoice ${number} · ${monthTitle(date)} · ${hours(
+                invoice.totals.hundredths,
+              )}h · ${invoice.values.total} ${settings.currency}${saved}`,
+        );
+        return {
+          ...outcome,
+          number,
+          hours: invoice.totals.hundredths / 100,
+          total: invoice.values.total,
+          currency: settings.currency,
+        };
       });
-      if (invoice.totals.hundredths === 0) {
-        await relay.toast(`No worklogs in ${monthTitle(date)}`);
-        return { hours: 0 };
-      }
-      const template = templateOf(values.template, values.templateFile);
-      const { html, unknown } = fillTemplate(template, invoice.values);
-      const outcome = await relay.files.open({
-        name: invoiceFileName(
-          invoice.values['invoice.number'],
-          settings.format,
-        ),
-        contents: lockDown(html),
-        ...(settings.format === 'PDF' ? { as: 'pdf' as const } : {}),
-      });
-      if ('cancelled' in outcome) return outcome;
-      // Handed out: the month keeps this number from now on.
-      if (counter !== kept) await relay.data.set(COUNTER, counter);
-      const number = invoice.values['invoice.number'];
-      const saved = 'saved' in outcome ? ` · saved to ${outcome.saved}` : '';
-      await relay.toast(
-        unknown.length
-          ? {
-              title: `Invoice ${number}`,
-              detail: `The template names what the invoice doesn't have: ${unknown.join(', ')}`,
-              tone: 'warning',
-            }
-          : `Invoice ${number} · ${monthTitle(date)} · ${hours(
-              invoice.totals.hundredths,
-            )}h · ${invoice.values.total} ${settings.currency}${saved}`,
-      );
-      return {
-        ...outcome,
-        number,
-        hours: invoice.totals.hundredths / 100,
-        total: invoice.values.total,
-        currency: settings.currency,
-      };
     },
     // The month's time per issue, as a PDF table: the most first, the total last.
     async report({ context, params }, relay) {
@@ -137,8 +159,8 @@ export default definePlugin({
       if ('cancelled' in outcome) return outcome;
       const saved = 'saved' in outcome ? ` · saved to ${outcome.saved}` : '';
       await relay.toast(
-        `Work report · ${monthTitle(date)} · ${plural(totals.length, 'issue')} · ${duration(
-          totals.reduce((sum, total) => sum + total.seconds, 0),
+        `Work report · ${monthTitle(date)} · ${plural(totals.length, 'issue')} · ${formatDuration(
+          reportSeconds(totals),
         )}${saved}`,
       );
       return { ...outcome, issues: totals.length };

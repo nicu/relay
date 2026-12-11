@@ -22,6 +22,7 @@ import {
   isEventRule,
   isGroup,
   ruleBlocks,
+  sameStatus,
   type ChangeKind,
   type Condition,
   type ConditionRow,
@@ -39,7 +40,7 @@ import {
   verdictOf,
   type VerdictContext,
 } from './verdict';
-import { issueKeyProject } from '../../shared/issue-key';
+import { isIssueKey, issueKeyProject } from '../../shared/issue-key';
 
 /** At most this many examples (docs/rules.md › Heads-up). */
 const MAX_EXAMPLES = 6;
@@ -90,7 +91,6 @@ const OTHER_VALUES: Partial<Record<ConditionRow['field'], string[]>> = {
   component: ['Core'],
   epic: ['Example epic'],
 };
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 /** What the examples are built from: local data only. */
 export interface ExampleContext extends VerdictContext {
@@ -120,8 +120,6 @@ interface Draft {
 
 const lower = (text: string) => text.trim().toLowerCase();
 const clone = <T>(value: T): T => structuredClone(value);
-const sameRef = (a: StatusRef, b: { id: string; name: string }) =>
-  a.id && b.id ? a.id === b.id : lower(a.name) === lower(b.name);
 
 /** What examples are made from: the stored issues, people and statuses. */
 type Stored = Pick<
@@ -148,7 +146,9 @@ function materials(ctx: Stored) {
     return own && own.statuses.length > 0 ? own.statuses : allStatuses;
   };
   const resolve = (ref: StatusRef, projectKey: string): IssueStatus =>
-    [...workflow(projectKey), ...allStatuses].find((s) => sameRef(ref, s)) ?? {
+    [...workflow(projectKey), ...allStatuses].find((s) =>
+      sameStatus(ref, s),
+    ) ?? {
       id: ref.id,
       name: ref.name,
       category: 'indeterminate',
@@ -158,7 +158,7 @@ function materials(ctx: Stored) {
     avoid: StatusRef[],
   ): IssueStatus | undefined =>
     [...workflow(projectKey), ...allStatuses, ...FALLBACK_STATUSES].find(
-      (s) => !avoid.some((ref) => sameRef(ref, s)),
+      (s) => !avoid.some((ref) => sameStatus(ref, s)),
     );
   /** Someone else, from the issue's activity first. */
   const someoneElse = (issueKey: string, avoid: string[] = []) => {
@@ -612,8 +612,8 @@ function force(
     case 'epic': {
       const values = list as string[];
       const set = (value: string | undefined) => {
-        issue.epicKey = value && ISSUE_KEY.test(value) ? value : undefined;
-        issue.epicSummary = value && !ISSUE_KEY.test(value) ? value : undefined;
+        issue.epicKey = value && isIssueKey(value) ? value : undefined;
+        issue.epicSummary = value && !isIssueKey(value) ? value : undefined;
       };
       if (row.op === 'isEmpty' || row.op === 'isNotEmpty') {
         if (wantEmpty) set(undefined);

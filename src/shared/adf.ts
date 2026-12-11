@@ -2,6 +2,7 @@
 // and the account ids it mentions are all the rest of the app sees.
 
 import { attachmentHref } from './attachments';
+import { mentionHref } from './markdown';
 
 interface AdfNode {
   type?: string;
@@ -208,7 +209,9 @@ function inlineAtom(node: AdfAny): string {
   switch (node.type) {
     case 'mention': {
       const name = (attr(node, 'text') ?? '').replace(/^@/, '');
-      return name ? `@${escapeText(name)}` : '@someone';
+      const text = name ? `@${escapeText(name)}` : '@someone';
+      const id = attr(node, 'id');
+      return id ? `[${text}](${safeHref(mentionHref(id))})` : text;
     }
     case 'emoji':
       return attr(node, 'text') ?? attr(node, 'shortName') ?? '';
@@ -420,7 +423,7 @@ function blocks(nodes: AdfAny[], separator = '\n\n'): string {
 
 /**
  * GitHub-flavoured Markdown: headings, emphasis, code, links, mentions as
- * `@Name`, nested lists, code blocks, quotes, rules, tables, and embedded
+ * `[@Name](mention:accountId)` (`@Name` when the id is missing), nested lists, code blocks, quotes, rules, tables, and embedded
  * files as `attachment:` links (shared/attachments.ts). A plain string
  * (Jira's v2 text) passes through.
  */

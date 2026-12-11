@@ -28,7 +28,7 @@ const MAX_LENGTH = 8192;
 /** What a mail link may fill in; `attach` and other client extras are refused. */
 const MAIL_FIELDS = new Set(['to', 'cc', 'bcc', 'subject', 'body']);
 
-/** Loopback, link-local, private (RFC 1918, ULA) or `.local` hosts. */
+/** Loopback, link-local, private (RFC 1918, ULA, carrier-grade NAT, benchmarking) or `.local` hosts. */
 export function isLocalHost(hostname: string) {
   const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (
@@ -47,7 +47,10 @@ export function isLocalHost(hostname: string) {
       a === 127 ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
+      (a === 192 && b === 168) ||
+      // 100.64.0.0/10 (carrier-grade NAT, Tailscale), 198.18.0.0/15.
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 198 && (b === 18 || b === 19))
     );
   }
   if (version === 6) {

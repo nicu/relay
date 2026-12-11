@@ -10,6 +10,7 @@ import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
 import type { DraftTarget, Skill } from '../../shared/skills';
 import { ruleSentence } from '../../shared/rules/text';
+import { dayOf } from '../../shared/calendar';
 import { summaryText } from '../../shared/rules/run';
 import { trimText, type RuleContext } from './context';
 import { when } from './lean';
@@ -361,7 +362,7 @@ export function chatInstructions({
     ...(draft ? [draftRoleText(tools)] : []),
     ...tagSections(tags, tools),
     ...toolsetsSection(toolsets),
-    `Today is ${new Date().toISOString().slice(0, 10)}.`,
+    `Today is ${dayOf(Date.now())}.`,
   ].join('\n\n');
 }
 
@@ -593,7 +594,7 @@ function issueSection(issue: IssueContext, isTarget = false) {
   if (issue.comments.length) {
     lines.push('', '## Recent comments');
     for (const comment of issue.comments) {
-      const day = new Date(comment.at).toISOString().slice(0, 10);
+      const day = dayOf(comment.at);
       lines.push(`- ${comment.author} (${day}): ${comment.body}`);
     }
   }

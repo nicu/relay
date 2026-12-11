@@ -8,6 +8,7 @@ import {
   FIELDS,
   OP_LABELS,
   isEventRule,
+  sameStatus,
   isGroup,
   needsValue,
   type ConditionRow,
@@ -28,6 +29,7 @@ import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
 import type { DayFacts, IssueFacts, WorkContext } from './facts';
 import { formatDuration } from '../../shared/format';
+import { isAssigneeChange } from '../../shared/issue-times';
 
 export type Subject =
   | { kind: 'event'; issue: IssueFacts; event: StoredEvent }
@@ -52,8 +54,7 @@ export function changeKinds(event: StoredEvent, me: string): string[] {
   if (release) {
     return [release.how === 'added' ? 'release' : 'releaseRemoved', 'field'];
   }
-  return event.type === 'field' &&
-    event.field?.toLowerCase() === 'assignee' &&
+  return isAssigneeChange(event) &&
     !!event.fromId &&
     event.fromId === me &&
     event.toId !== me
@@ -72,7 +73,7 @@ function inStatuses(
   name: string | undefined,
 ) {
   return (value as StatusRef[]).some((s) =>
-    id && s.id ? s.id === id : lower(s.name) === lower(name ?? ''),
+    sameStatus(s, { id, name: name ?? '' }),
   );
 }
 
@@ -220,7 +221,7 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       if (event?.type === 'assigned' || event?.type === 'created') {
         return personFact(me, me);
       }
-      if (event?.type === 'field' && event.field === 'assignee') {
+      if (event && isAssigneeChange(event)) {
         return personFact(event.toId, me, event.to);
       }
       return undefined;
@@ -399,5 +400,3 @@ export function evaluate(
   });
   return { matched: event.matched && issue.matched, trace };
 }
-
-export { isEventRule };

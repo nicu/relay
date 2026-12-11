@@ -4,6 +4,7 @@
 import type { IssueCode } from './index';
 import { ignoredExcludes, SECRET_PATHSPECS } from './confine';
 import { git, NO_DRIVERS, trim } from './run';
+import { escapeRegExp } from '../../../shared/text-match';
 
 const MAX_COMMITS = 30;
 const MAX_FILES = 200;
@@ -21,11 +22,9 @@ const NOISE = [
   ...SECRET_PATHSPECS,
 ];
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /** Matches the key on its own: PAY-77 but not PAY-776 or XPAY-77. */
 function keyPattern(key: string) {
-  return new RegExp(`(^|[^A-Za-z0-9])${escape(key)}(?![0-9])`, 'i');
+  return new RegExp(`(^|[^A-Za-z0-9])${escapeRegExp(key)}(?![0-9])`, 'i');
 }
 
 async function branchFor(repo: string, key: RegExp, signal?: AbortSignal) {

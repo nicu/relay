@@ -1,0 +1,17 @@
+{
+  // The token broker is a Cloudflare Worker, typechecked on its own (npm run
+  // typecheck): a Worker's globals are the web's (fetch, Request, Response),
+  // no DOM and no Node. Its bindings are typed in src/index.ts (Env).
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "strict": true,
+    "noImplicitAny": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}

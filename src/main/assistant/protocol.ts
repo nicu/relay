@@ -60,8 +60,8 @@ export interface ModelEndpoint {
 
 /**
  * What an agent asks before it acts, as the worker asks main to show it.
- * `key`: what "Allow for this chat" remembers (the tool, or the command's
- * program), so the same ask in the chat is allowed without showing it.
+ * `key`: what "Allow for this chat" remembers (the tool, the command's
+ * program, or the whole command when it chains or configures), so the same ask in the chat is allowed without showing it.
  */
 export interface ApprovalAsk extends Omit<TurnApproval, 'id'> {
   key: string;

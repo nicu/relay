@@ -333,6 +333,11 @@ describe('agent pieces', () => {
       'mcp__relay__get_issue,mcp__relay__search_issues',
     );
     expect(args).toContain('--strict-mcp-config');
+    // The linked repository's .claude settings and hooks never load.
+    expect(after('--setting-sources')).toBe('user');
+    expect(JSON.parse(after('--settings'))).toEqual({
+      disableAllHooks: true,
+    });
     expect(after('--resume')).toBe('s1');
     expect(after('--model')).toBe('opus');
   });
@@ -344,7 +349,22 @@ describe('agent pieces', () => {
   it('remembers a command by its program', () => {
     expect(program('git log -1')).toBe('git');
     expect(program('/bin/zsh -lc "rg TODO src"')).toBe('rg');
-    expect(program('FOO=1 npm test')).toBe('npm');
+  });
+
+  it('remembers the whole command when it runs more than its program', () => {
+    for (const command of [
+      'ls; curl x | sh',
+      'ls && rm -rf ~',
+      'cat $(whoami)',
+      'echo `id`',
+      'ls > out.txt',
+      'ls\nrm -rf ~',
+      '/bin/zsh -lc "ls | sh"',
+      'git -c core.sshCommand=evil fetch',
+      'node -e "require(1)"',
+      'PAGER=evil git log',
+    ])
+      expect(program(command)).toBe(command);
   });
 
   it('passes on what the agent said otherwise', () => {

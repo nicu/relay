@@ -95,7 +95,6 @@ export function startOfMonth(value: string) {
   return isoDate(new Date(date.getFullYear(), date.getMonth(), 1));
 }
 
-/** The same day `months` later, clamped to the month's last day. */
 /**
  * A month as a range (`to` not included): this one by default, the one
  * before (`last`), or the month of a day.
@@ -108,6 +107,7 @@ export function monthRange(month: 'last' | string | undefined, today: string) {
   return { from, to: addMonths(from, 1) };
 }
 
+/** The same day `months` later, clamped to the month's last day. */
 export function addMonths(value: string, months: number) {
   const date = parseIsoDate(value);
   const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
@@ -231,10 +231,7 @@ export function withoutDaysOff(
 
 /** Calendar days in a range, both ends counted. */
 export const dayOffLength = (off: DayOff) =>
-  Math.round(
-    (parseIsoDate(off.end).getTime() - parseIsoDate(off.start).getTime()) /
-      DAY_MS,
-  ) + 1;
+  isoDaysBetween(off.start, off.end) + 1;
 
 /** Whether a day (ISO date) falls in any day off. */
 export function isDayOff(day: string, daysOff: readonly DayOff[]) {
@@ -354,22 +351,40 @@ export function workingDaysBetween(
   return total;
 }
 
-/** Working days in a date's month. */
-export function workingDaysInMonth(value: string, calendar: WorkCalendar) {
-  return countWorkingDays(monthDays(value), calendar);
-}
-
 /** Local midnight of a date, as epoch ms. */
 export function dayStart(value: string) {
   return parseIsoDate(value).getTime();
 }
 
+/** Local midnight after a date, as epoch ms (23 or 25 hours on a DST change). */
+export const dayEnd = (value: string) => dayStart(addDays(value, 1));
+
+/**
+ * The moment a date's clock reads `seconds` past midnight, as epoch ms: wall
+ * time, so 09:00 stays 09:00 on a DST change.
+ */
+export function atClock(value: string, seconds: number) {
+  const date = parseIsoDate(value);
+  date.setHours(0, 0, seconds, 0);
+  return date.getTime();
+}
+
+/** Seconds past midnight that the clock reads at `at` (epoch ms), local. */
+export function clockSeconds(at: number) {
+  const date = new Date(at);
+  return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
+}
+
+/**
+ * Calendar days from one ISO date to another, negative when `to` is
+ * earlier; rounded, so a DST change's 23- or 25-hour day is still one.
+ */
+export const isoDaysBetween = (from: string, to: string) =>
+  Math.round((dayStart(to) - dayStart(from)) / DAY_MS);
+
 /** Whole calendar days from `from` to `to` (epoch ms), 0 at least. */
 export const daysBetween = (from: number, to: number) =>
-  Math.max(
-    0,
-    Math.round((dayStart(dayOf(to)) - dayStart(dayOf(from))) / DAY_MS),
-  );
+  Math.max(0, isoDaysBetween(dayOf(from), dayOf(to)));
 
 /**
  * Time typed by a person, in seconds: `1h 30m`, `1h30`, `90m`, `1.5h`,
@@ -492,13 +507,13 @@ export function placeDay<T extends { startedAt: number; seconds: number }>(
   },
 ) {
   const midnight = dayStart(date);
+  const end = dayEnd(date);
   const hours = (w: T) => w.seconds / 3600;
   const entries = worklogs
-    .filter(
-      (w) => w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS,
-    )
+    .filter((w) => w.startedAt >= midnight && w.startedAt < end)
     .map((w) => {
-      const start = (w.startedAt - midnight) / HOUR_MS;
+      // By the clock, as the day's hour lines read (a DST day's too).
+      const start = clockSeconds(w.startedAt) / 3600;
       return { item: w, start, end: Math.min(24, start + hours(w)) };
     });
   return {

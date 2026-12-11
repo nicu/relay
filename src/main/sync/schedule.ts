@@ -49,6 +49,8 @@ export function startSyncSchedule({
   let connected = stores.get('jira.connection').status === 'connected';
   let pausedUntil: number | null = null;
   let resume: ReturnType<typeof setTimeout> | undefined;
+  /** The sync a wake waits a moment for (`resumed`). */
+  let woke: ReturnType<typeof setTimeout> | undefined;
   const followPause = () => {
     const until = pause?.until() ?? null;
     if (until === pausedUntil) return;
@@ -109,12 +111,16 @@ export function startSyncSchedule({
       clearInterval(interval);
       clearInterval(backCheck);
       clearTimeout(resume);
+      clearTimeout(woke);
       stopFollowing?.();
     },
     /** Back from sleep, when Settings says to sync then. */
     resumed() {
       const { syncOnWake, syncEveryMinutes } = stores.get('app.preferences');
-      if (syncOnWake) setTimeout(refresh, WAKE_DELAY);
+      if (syncOnWake) {
+        clearTimeout(woke);
+        woke = setTimeout(refresh, WAKE_DELAY);
+      }
       // Everything is overdue after a sleep: without it, one interval more.
       else quietUntil = Date.now() + syncEveryMinutes * 60_000;
     },

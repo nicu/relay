@@ -54,7 +54,10 @@ export function createPluginHost(options: {
 
   /** Idle once nothing waits: it goes after a while. */
   const settled = () => {
-    if (child && child.channel.waiting() === 0) idle = setTimeout(stop, idleMs);
+    if (!child || child.channel.waiting() !== 0) return;
+    // Two runs ending together set it once: no timer left to stop it later.
+    if (idle) clearTimeout(idle);
+    idle = setTimeout(stop, idleMs);
   };
 
   const started = () => {

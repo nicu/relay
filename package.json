@@ -21,7 +21,7 @@
     "lint": "oxlint --deny-warnings && oxfmt --check && node scripts/check-boundaries.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-migrations.mjs && node scripts/check-docs.mjs && node scripts/docs-reference.mjs --check",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "extension": "vite build -c vite.extension.config.mts",
-    "typecheck": "npm run mocks && tsc --noEmit",
+    "typecheck": "npm run mocks && tsc --noEmit && tsc --noEmit -p server/auth-broker",
     "demo": "node scripts/demo.mjs",
     "mocks": "node scripts/trim-mocks.mjs --clean && typemockr && node scripts/trim-mocks.mjs",
     "test": "npm run mocks && vitest run",

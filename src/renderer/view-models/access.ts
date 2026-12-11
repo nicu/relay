@@ -13,7 +13,3 @@ export const ACCESS_LABELS: Record<AccessLevel, string> = {
 /** The levels a row offers, as the control's options. */
 export const accessOptions = (levels: readonly AccessLevel[] = ACCESS_LEVELS) =>
   levels.map((value) => ({ value, label: ACCESS_LABELS[value] }));
-
-/** The MCP server's own line beside its switch, when it's off. */
-export const MCP_SERVER_OFF_NOTE =
-  'Off: no app reaches Relay through MCP, whatever its row allows.';

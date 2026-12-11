@@ -84,6 +84,22 @@ export function formatClock(
   return clockFormat(format, options).format(at);
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * `HH:MM`, 24 hours, from minutes past midnight: the machine-readable clock
+ * of form values, preferences and the model's text (shown times use
+ * `formatClock`).
+ */
+export const hhmm = (minutes: number) =>
+  `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+
+/** A moment's local `HH:MM`, 24 hours. */
+export function hhmmAt(at: number | Date) {
+  const date = new Date(at);
+  return hhmm(date.getHours() * 60 + date.getMinutes());
+}
+
 /** An `HH:MM` preference value in the user's format (`09:00` → `9:00 AM`). */
 export function formatClockTime(value: string, format: TimeFormat) {
   const [hours, minutes] = value.split(':').map(Number);

@@ -8,8 +8,8 @@
    title bar's tabs, which shrink before they scroll). `composes: fade from …`. */
 .fade {
   mask-image:
-    linear-gradient(to right, transparent, #000 var(--strip-fade-start)),
-    linear-gradient(to left, transparent, #000 var(--strip-fade-end));
+    linear-gradient(to right, transparent, black var(--strip-fade-start)),
+    linear-gradient(to left, transparent, black var(--strip-fade-end));
   mask-composite: intersect;
   animation: strip-fade linear both;
   animation-timeline: scroll(self inline);
@@ -41,8 +41,8 @@
   scrollbar-width: none;
   scroll-padding-block: var(--strip-fade);
   mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--strip-fade-start)),
-    linear-gradient(to top, transparent, #000 var(--strip-fade-end));
+    linear-gradient(to bottom, transparent, black var(--strip-fade-start)),
+    linear-gradient(to top, transparent, black var(--strip-fade-end));
   mask-composite: intersect;
   animation:
     block-fade-start linear both,

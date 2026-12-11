@@ -15,12 +15,21 @@ export function useJiraTextSearch(text: string, enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || text.length < 2) return;
+    // An older answer arriving after a newer ask is dropped.
+    let live = true;
     const timer = setTimeout(() => {
       runCommand('search.jira', { query: text, typing: true })
-        .then((found) => setJira({ query: text, issues: found?.issues ?? [] }))
-        .catch(() => setJira({ query: text, issues: [] }));
+        .then((found) => {
+          if (live) setJira({ query: text, issues: found?.issues ?? [] });
+        })
+        .catch(() => {
+          if (live) setJira({ query: text, issues: [] });
+        });
     }, JIRA_DELAY);
-    return () => clearTimeout(timer);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [enabled, text]);
 
   return jira;

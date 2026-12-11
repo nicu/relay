@@ -6,6 +6,7 @@ import {
   mentionsMeJql,
 } from '../../shared/involvement';
 import { isNoiseChange } from '../../shared/inbox-text';
+import { jqlDate, jqlString } from '../../shared/jql';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueCommentRow } from '../db/issue-details';
 import type { IssueRow } from '../db/issues';
@@ -104,11 +105,8 @@ const time = (value: string | Date | undefined) => {
 const changedSince = (at: number) => `updated >= ${Math.floor(at)}`;
 
 /** A JQL date a day before `at` (JQL_MARGIN): callers filter exactly. */
-export const jqlDate = (at: number) => {
-  const d = new Date(at - JQL_MARGIN);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const marginDate = (at: number, time = true) =>
+  jqlDate(at - JQL_MARGIN, { time });
 
 async function search(
   client: JiraClient,
@@ -650,12 +648,12 @@ export async function fetchInboxActivity(
     changed,
     missed,
   } = options;
-  const byDay = `updated >= "${jqlDate(missed?.since ?? since)}"`;
+  const byDay = `updated >= "${marginDate(missed?.since ?? since)}"`;
   const listFields = [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields];
   const searchInvolved = (scope: string) =>
     search(
       client,
-      `${involvedJql()} AND ${scope} ORDER BY updated DESC`,
+      `${involvedJql} AND ${scope} ORDER BY updated DESC`,
       listFields,
     );
   let updated = byDay;
@@ -938,9 +936,9 @@ export async function fetchOwnActivity(
   refusals?: Refusals,
   { changed = false } = {},
 ): Promise<StoredEvent[]> {
-  const date = jqlDate(since);
+  const date = marginDate(since);
   const watched = '(watcher = currentUser() OR reporter = currentUser())';
-  const byUser = `issue in updatedBy("${me}", "${date.split(' ')[0]}")`;
+  const byUser = `issue in updatedBy(${jqlString(me)}, "${marginDate(since, false)}")`;
   const fields = ['created', 'reporter', 'comment'];
   const read = (jql: string) =>
     search(client, `${jql} ORDER BY updated DESC`, fields);

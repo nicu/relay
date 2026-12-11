@@ -3,6 +3,7 @@
 // logged, the hourly rate, their value, the VAT and the total. Money is
 // counted in cents and hours in hundredths, so nothing drifts.
 
+import { addDays } from '../../src/shared/calendar';
 import { localDay, monthTitle } from '../common/month';
 
 /** What the invoice needs of a worklog (the `worklogs` query's rows have more). */
@@ -99,8 +100,17 @@ export function hundredthsOn(
   return Math.round(seconds / 36);
 }
 
-/** A price as cents, to the nearest. */
-export const cents = (amount: number) => Math.round(amount * 100);
+/**
+ * A price as cents, to the nearest, half away from zero. Shifted by its
+ * decimal text, not multiplied: `1.005 * 100` is `100.49999…` and would
+ * round down.
+ */
+export function cents(amount: number) {
+  const whole = Math.abs(amount);
+  const text = String(whole);
+  const shifted = /e/i.test(text) ? whole * 100 : Number(`${text}e2`);
+  return Math.sign(amount) * Math.round(shifted);
+}
 
 export interface InvoiceTotals {
   /** Hours, in hundredths. */
@@ -153,12 +163,6 @@ export function invoiceNumber(pattern: string, date: string, seq: number) {
           ? month
           : String(seq).padStart(Number(width ?? 0), '0'),
   );
-}
-
-/** A day (YYYY-MM-DD) `count` days after another. */
-export function addDays(day: string, count: number) {
-  const [year, month, date] = day.split('-').map(Number);
-  return localDay(new Date(year, month - 1, date + count).getTime());
 }
 
 /** A day (YYYY-MM-DD) as the settings write it. */

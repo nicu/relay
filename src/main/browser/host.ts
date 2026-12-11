@@ -39,15 +39,24 @@ export function frameNative(body: Buffer) {
 }
 
 /**
+ * The longest message the extension may send. Chrome sends at most 1 MiB;
+ * past this the stream is out of step, not a message.
+ */
+export const MAX_NATIVE_MESSAGE = 64 * 1024 * 1024;
+
+/**
  * Native messages' bodies out of a stream's chunks, however they're cut.
  * Chunks are joined once per message, so a large one (a screenshot) costs
- * its size, not its size times its chunks.
+ * its size, not its size times its chunks. A length past
+ * {@link MAX_NATIVE_MESSAGE} breaks it: nothing more is read or kept.
  */
 export class NativeFramer {
   private chunks: Buffer[] = [];
   private size = 0;
+  broken = false;
 
   push(chunk: Buffer): Buffer[] {
+    if (this.broken) return [];
     this.chunks.push(chunk);
     this.size += chunk.length;
     const bodies: Buffer[] = [];
@@ -57,6 +66,12 @@ export class NativeFramer {
           ? this.chunks[0]
           : Buffer.concat(this.chunks, this.size);
       const length = head.readUInt32LE(0);
+      if (length > MAX_NATIVE_MESSAGE) {
+        this.broken = true;
+        this.chunks = [];
+        this.size = 0;
+        return bodies;
+      }
       if (this.size < 4 + length) break;
       const all =
         this.chunks.length === 1
@@ -194,14 +209,18 @@ export function runBrowserHost(options: {
       // says it all again once told Relay is back.
       if (connected && socket) socket.write(Buffer.concat([body, NEWLINE]));
     }
+    // Out of step with Chrome: nothing after it can be read, so it ends.
+    if (framer.broken) end(1);
   });
   // Chrome closes stdin when the extension disconnects (or Chrome quits).
-  input.on('end', () => {
+  const end = (code: number) => {
+    if (closed) return;
     closed = true;
     if (retry) clearTimeout(retry);
     socket?.destroy();
-    options.exit(0);
-  });
+    options.exit(code);
+  };
+  input.on('end', () => end(0));
 
   // Not running yet is the usual case at first: say so, then keep trying.
   tell(false);

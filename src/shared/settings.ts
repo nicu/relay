@@ -923,10 +923,6 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   },
 ];
 
-/** Choices as the set their ticks are kept in. */
-export const clearDataIds = (choices: readonly ClearDataChoice[]) =>
-  new Set<ClearDataTarget>(choices.map((choice) => choice.id));
-
 /** Live values for rows with a `detail`. */
 export interface SettingsInfo {
   version: string;

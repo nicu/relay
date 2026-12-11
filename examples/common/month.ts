@@ -1,15 +1,17 @@
 // A Timesheet month as the plugins Relay ships read it (Invoice: its
 // invoice and its CSV): its days, its title, and the user's worklogs in it.
-// Bundled into each plugin that imports it; nothing here but `relay`.
+// Bundled into each plugin that imports it; nothing here but `relay` and
+// the app's own pure calendar helpers (src/shared/calendar), bundled in too.
 
+import {
+  dayOf,
+  monthDays as daysOfMonth,
+  startOfWeek,
+} from '../../src/shared/calendar';
 import type { RelayApi } from '../../src/shared/plugins/api';
 
 /** A local date as YYYY-MM-DD. */
-export function localDay(time: number) {
-  const date = new Date(time);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
+export const localDay = (time: number) => dayOf(time);
 
 /**
  * The Mondays (YYYY-MM-DD) of the weeks these days fall in: worklogs are
@@ -17,13 +19,7 @@ export function localDay(time: number) {
  * days, or a week starting on Sunday, reach into weeks around it.
  */
 export function mondaysOf(days: readonly string[]) {
-  const mondays = days.map((day) => {
-    const [year, month, date] = day.split('-').map(Number);
-    const local = new Date(year, month - 1, date);
-    local.setDate(local.getDate() - ((local.getDay() + 6) % 7));
-    return localDay(local.getTime());
-  });
-  return [...new Set(mondays)].sort();
+  return [...new Set(days.map(startOfWeek))].sort();
 }
 
 const MONTHS = [
@@ -46,12 +42,7 @@ export function monthDays(date: string) {
   const [year, month] = date.split('-').map(Number);
   if (!year || !month || month > 12)
     throw new Error(`This needs a date in the month, not “${date}”.`);
-  const length = new Date(year, month, 0).getDate();
-  const prefix = date.slice(0, 7);
-  return Array.from(
-    { length },
-    (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`,
-  );
+  return daysOfMonth(`${date.slice(0, 7)}-01`);
 }
 
 /** `November 2026` for any day in it. */

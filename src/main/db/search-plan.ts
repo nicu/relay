@@ -13,6 +13,9 @@ import {
   type TimeRange,
 } from '../../shared/issue-search';
 import type { RichTextField } from '../../shared/rich-fields';
+import { escapeLike } from '../../shared/text-match';
+import { dayOf } from '../../shared/calendar';
+import { isTypedKey } from '../../shared/issue-key';
 
 /** What a search needs to know beyond the query. */
 export interface SearchContext {
@@ -60,17 +63,7 @@ const COLUMNS = {
 } as const satisfies Partial<Record<SearchOperatorName, string>>;
 
 const HAS_TEXT = /[\p{L}\p{N}]/u;
-/** `_` and `%` are LIKE wildcards; values may hold them. */
-const like = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 const ftsString = (text: string) => `"${text.replace(/"/g, '""')}"`;
-const KEYISH = /^[A-Za-z][A-Za-z0-9_]*-\d*$/;
-
-/** Local `YYYY-MM-DD` of a time, as Jira writes due dates. */
-function day(time: number): string {
-  const date = new Date(time);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 export function planSearch(
   parsed: ParsedSearch,
@@ -117,19 +110,19 @@ export function planSearch(
     if (value.toLowerCase() === 'me') {
       return me ? `${idColumn} = ${param(me.id)}` : '0';
     }
-    const start = param(`${like(value)}%`);
-    const word = param(`% ${like(value)}%`);
+    const start = param(`${escapeLike(value)}%`);
+    const word = param(`% ${escapeLike(value)}%`);
     return `(${nameColumn} LIKE ${start} ESCAPE '\\' OR ${nameColumn} LIKE ${word} ESCAPE '\\')`;
   };
   const startsWith = (column: string, value: string) =>
-    `${column} LIKE ${param(`${like(value)}%`)} ESCAPE '\\'`;
+    `${column} LIKE ${param(`${escapeLike(value)}%`)} ESCAPE '\\'`;
   const contains = (column: string, value: string) =>
-    `${column} LIKE ${param(`%${like(value)}%`)} ESCAPE '\\'`;
+    `${column} LIKE ${param(`%${escapeLike(value)}%`)} ESCAPE '\\'`;
   const inRaw = (path: string, value: string) =>
     `EXISTS (SELECT 1 FROM json_each(i.raw, '${path}') j
               WHERE (CASE j.type WHEN 'object' THEN json_extract(j.value, '$.name')
                                  ELSE j.value END)
-                    LIKE ${param(`${like(value)}%`)} ESCAPE '\\')`;
+                    LIKE ${param(`${escapeLike(value)}%`)} ESCAPE '\\')`;
   const rawCount = (path: string) =>
     `coalesce(json_array_length(i.raw, '${path}'), 0) > 0`;
   const exists = (table: string, column = 'issue_key', more = '') =>
@@ -148,9 +141,9 @@ export function planSearch(
     [
       `${column} IS NOT NULL`,
       range.after !== undefined &&
-        `substr(${column}, 1, 10) >= ${param(day(range.after))}`,
+        `substr(${column}, 1, 10) >= ${param(dayOf(range.after))}`,
       range.before !== undefined &&
-        `substr(${column}, 1, 10) <= ${param(day(range.before - 1))}`,
+        `substr(${column}, 1, 10) <= ${param(dayOf(range.before - 1))}`,
     ]
       .filter(Boolean)
       .join(' AND ');
@@ -180,7 +173,7 @@ export function planSearch(
       case 'mentions': {
         const mine = value.toLowerCase() === 'me';
         if (mine && !me) return '0';
-        const at = param(`%@${like(mine && me ? me.name : value)}%`);
+        const at = param(`%@${escapeLike(mine && me ? me.name : value)}%`);
         const id = mine && me ? param(`"id":"${me.id}"`) : null;
         const mentioned = (text: string, adf: string) =>
           `(${text} LIKE ${at} ESCAPE '\\'${id ? ` OR instr(${adf}, ${id}) > 0` : ''})`;
@@ -219,7 +212,7 @@ export function planSearch(
       case 'version':
         return inRaw('$.fields.fixVersions', value);
       case 'epic':
-        return KEYISH.test(value)
+        return isTypedKey(value)
           ? startsWith('i.epic_key', value)
           : contains('i.epic_summary', value);
       case 'parent':
@@ -423,7 +416,7 @@ function fieldClause(
      OR f.key IN (SELECT json_extract(s.value, '$.id')
                     FROM json_each(coalesce(d.field_screen, '[]')) s
                    WHERE json_extract(s.value, '$.name')
-                         LIKE ${param(`%${like(name)}%`)} ESCAPE '\\'))`;
+                         LIKE ${param(`%${escapeLike(name)}%`)} ESCAPE '\\'))`;
   const holds = words.length
     ? words
         .map((word) => `instr(lower(${md}), ${param(word)}) > 0`)

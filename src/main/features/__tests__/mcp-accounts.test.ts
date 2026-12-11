@@ -13,6 +13,7 @@ import type { McpCaller, McpToolDef } from '../../mcp/types';
 import type { SecretName, Secrets } from '../../secrets';
 import { registerMcpServer } from '../mcp';
 import { fakeErrors } from '../../../test/errors';
+import { settle } from '../../../test/settle';
 
 const userData = vi.hoisted(() => ({ dir: '' }));
 vi.mock('electron', () => {
@@ -187,7 +188,8 @@ describe('The MCP server across a switch', () => {
     // A switch: Work closes, Side opens, both with MCP on.
     first();
     const second = host.attach(account(SIDE, 'read-write'));
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    // Whatever the switch set going has run: nothing restarted.
+    await settle();
     expect(server.starts).toHaveLength(1);
     expect(server.closes).toBe(0);
 

@@ -17,6 +17,7 @@ import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
 import { SettingsPageContext, useSettingsPage } from '../hooks/useSettingsPage';
 import { useSearchShow } from '../hooks/useSearchShow';
+import { useInspectorPresence } from '../hooks/useInspectorPresence';
 import { usePeekEvents } from '../hooks/usePeek';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { SplitEmptyContainer } from './SplitEmptyContainer';
@@ -145,6 +146,16 @@ export function WindowFrameContainer() {
     [open, projectEpics.data, projectList, arrangement],
   );
 
+  const inspectorShown = useInspectorPresence(
+    inspectorOpen,
+    `${navigation.activeTab?.id ?? ''}:${navigation.activeId}`,
+    <WindowInspectorContainer
+      page={page}
+      listIssue={listIssue}
+      peeking={panels.peeking}
+    />,
+  );
+
   return (
     <SettingsPageContext.Provider value={settings}>
       <ChatPanelKey.Provider value={panelKey}>
@@ -158,7 +169,7 @@ export function WindowFrameContainer() {
             <WindowFrameLayout
               sidebarMode={sidebarMode}
               inspectorOpen={inspectorOpen}
-              place={`${navigation.activeTab?.id ?? ''}:${navigation.activeId}`}
+              inspectorMotion={inspectorShown}
               titleBar={
                 <TitleBarContainer
                   sidebarMode={sidebarMode}
@@ -220,13 +231,7 @@ export function WindowFrameContainer() {
                   {...inspectorWidth.handle}
                 />
               }
-              inspector={
-                <WindowInspectorContainer
-                  page={page}
-                  listIssue={listIssue}
-                  peeking={panels.peeking}
-                />
-              }
+              inspector={inspectorShown.content}
             />
           </PanelToggle.Provider>
           <WindowDialogsContainer dialogs={dialogs} />

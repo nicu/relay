@@ -150,14 +150,6 @@ export const SKILL_ICONS = [
   'flow',
 ] as const;
 
-export const READ_LABELS: Record<SkillRead, string> = {
-  issue: 'The issue',
-  comments: 'Comments',
-  fields: 'Rich-text fields',
-  code: 'Code',
-  text: 'Selected text',
-};
-
 export const SKILL_READS: SkillRead[] = [
   'issue',
   'comments',

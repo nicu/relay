@@ -39,9 +39,6 @@ export function assigneeOf(value: unknown, me: string | null) {
   };
 }
 
-/** Atlassian's media store: where attachments and pasted images live. */
-export const MEDIA_HOST = 'api.media.atlassian.com';
-
 export const namesOf = (value: unknown): string[] =>
   (Array.isArray(value) ? value : []).flatMap((item) => nameOf(item) ?? []);
 

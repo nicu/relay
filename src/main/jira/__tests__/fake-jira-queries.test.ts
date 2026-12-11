@@ -29,7 +29,7 @@ const since = NOW - 10 * 60_000;
 
 describe('the fake Jira reads the queries of what changed', () => {
   it('the lists’', () => {
-    const found = runJql(state, changedIssuesJql(['"NW"'], since), NOW);
+    const found = runJql(state, changedIssuesJql(['NW'], since), NOW);
     expect(found.map((one) => one.key)).toEqual(['NW-1']);
   });
 

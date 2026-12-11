@@ -226,11 +226,16 @@ export function registerMcpServer({
 
   let retry: ReturnType<typeof setTimeout> | null = null;
   let retryDelay = RETRY_FIRST;
+  /** The port a pending retry listens on again. */
+  let retrying: number | null = null;
 
   /** Listens while the shown account has its server on, on the chosen port. */
   const apply = () => {
     const wanted = attached && attached.serverOn() ? prefs().mcpPort : null;
     if (wanted === running) return;
+    // After a failed listen, another preference changing waits for the
+    // retry: only a new port tries sooner.
+    if (retry && wanted === retrying) return;
     if (retry) clearTimeout(retry);
     retry = null;
     running = wanted;
@@ -248,6 +253,7 @@ export function registerMcpServer({
       // as long as the preferences still want it on.
       if (running !== wanted) return;
       running = null;
+      retrying = wanted;
       retry = setTimeout(() => {
         retry = null;
         apply();

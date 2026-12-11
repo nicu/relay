@@ -6,7 +6,9 @@
 // quoted message) and by its fields (REP: component, type, version, dates).
 // A search, never a verdict: only the user links a duplicate.
 
+import { DAY_MS } from '../calendar';
 import type { Evidence } from '../evidence';
+import { isIssueKey } from '../issue-key';
 import { identifierWords, STOP_WORDS, stem, tokens } from '../words';
 import { issueTypeKind } from '../workflow';
 import type { TriageRecord } from './suggest';
@@ -54,7 +56,6 @@ const OTHER_PROJECT = 0.05;
 const SUMMARY_WEIGHT = 2;
 /** How much of a description is read: the start says what fails. */
 const TEXT_CHARS = 4000;
-const DAY = 86_400_000;
 
 /** An issue's text as the search index holds it. */
 export interface IssueText {
@@ -178,7 +179,7 @@ export function symptomsOf(text: string): Map<string, string> {
       add(`quote:${words.toLowerCase()}`, `“${words}”`);
   }
   for (const [, id] of source.matchAll(IDENTIFIER)) {
-    if (/^[A-Z][A-Z\d]+-\d+$/.test(id)) continue; // an issue key
+    if (isIssueKey(id)) continue;
     if (id.length < 5) continue; // e2e, v2: too common to tell
     add(`id:${id.toLowerCase()}`, id);
   }
@@ -320,7 +321,8 @@ export function similarIssues(input: {
       one.issue.components.length > 0 &&
       components.length === 0;
     const versions = shared(issue.versions, one.issue.versions);
-    const close = Math.abs(issue.createdAt - one.issue.createdAt) <= 14 * DAY;
+    const close =
+      Math.abs(issue.createdAt - one.issue.createdAt) <= 14 * DAY_MS;
     const fields =
       (components.length > 0 ? 0.1 : 0) -
       (disjoint ? 0.15 : 0) +

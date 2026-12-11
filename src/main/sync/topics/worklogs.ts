@@ -49,6 +49,8 @@ export function registerWorklogTopics({
     const account = settings.get('jira.account');
     const week = topic.slice(WEEK_PREFIX.length);
     if (!jira || !account || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return;
+    // What the app writes from now on stands over this read (a push landing).
+    const readSince = Date.now();
     const cursor = Number(syncState.cursor(topic));
     const previous =
       syncState.get(topic).lastSyncedAt && cursor > 0
@@ -58,7 +60,7 @@ export function registerWorklogTopics({
       fetchWeekWorklogs(jira, account.id, week, previous),
     );
     if (stale()) return;
-    worklogs.replaceWeek(week, result.rows);
+    worklogs.replaceWeek(week, result.rows, readSince);
     syncState.setCursor(topic, String(result.cursor));
   });
 }

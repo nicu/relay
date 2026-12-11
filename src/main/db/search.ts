@@ -13,12 +13,12 @@ import { rowsOf, transaction, type Database } from './database';
 import { issueSelect, toIssue, type IssueFactRow } from './issues';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
 import { formatDuration } from '../../shared/format';
+import { escapeLike } from '../../shared/text-match';
+import { isTypedKey } from '../../shared/issue-key';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
 const OPEN = '\u0002';
 const CLOSE = '\u0003';
-/** A key or the start of one: `CARS`, `cars-2`, `ONE-12`. */
-const KEY_PREFIX = /^[A-Za-z][A-Za-z0-9_]*(-\d*)?$/;
 /** A key's number alone: `404` (PAY-404, ONE-404). */
 const KEY_NUMBER = /^\d+$/;
 /** Statements kept for searches of different shapes (operators, words). */
@@ -142,8 +142,6 @@ type FoundCommentRow = {
   created_at: number;
   updated_at: number;
 };
-
-const likeEscaped = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 
 const parsedAdf = (json: string | null) => {
   if (!json) return undefined;
@@ -410,12 +408,15 @@ export function createSearchRepository(
       const plain = parsed.terms.every((term) => term.kind === 'text');
       // A draft's key as typed: d1, d-1, D-1 all find D-1 (and D-10…).
       const draft = /^d-?(\d+)$/i.exec(typed);
-      const prefix = draft ? `D-${draft[1]}` : typed.replace(/_/g, '\\_');
+      const prefix = draft ? `D-${draft[1]}` : escapeLike(typed);
       const me = context.me()?.id ?? null;
       let keyRows: unknown[] = [];
       if (plain && KEY_NUMBER.test(typed)) {
         keyRows = selectKeyNumber.all({ number: typed, limit, me });
-      } else if (plain && (draft || KEY_PREFIX.test(typed))) {
+      } else if (
+        plain &&
+        (draft || isTypedKey(typed, { projectAlone: true }))
+      ) {
         keyRows = selectKeyPrefix.all({ prefix: `${prefix}%`, limit, me });
       }
       const byKey = (keyRows as IssueFactRow[]).map(toIssue);
@@ -450,7 +451,7 @@ export function createSearchRepository(
       if (words.length === 0) return [];
       const params: Record<string, string | number> = {
         typed,
-        prefix: `${typed.replace(/[\\%_]/g, '\\$&')}%`,
+        prefix: `${escapeLike(typed)}%`,
         limit,
       };
       words.forEach((word, index) => (params[`w${index}`] = word));
@@ -505,8 +506,8 @@ export function createSearchRepository(
         params.authorId = me?.id ?? '';
         where.push(me ? 'c.author_id = :authorId' : '0');
       } else if (author) {
-        params.authorStart = `${likeEscaped(author)}%`;
-        params.authorWord = `% ${likeEscaped(author)}%`;
+        params.authorStart = `${escapeLike(author)}%`;
+        params.authorWord = `% ${escapeLike(author)}%`;
         where.push(`(c.author_name LIKE :authorStart ESCAPE '\\'
                      OR c.author_name LIKE :authorWord ESCAPE '\\')`);
       }
@@ -516,7 +517,7 @@ export function createSearchRepository(
         const mine = mentioned.toLowerCase() === 'me';
         if (mine && !me) where.push('0');
         else {
-          params.mentioned = `%@${likeEscaped(mine && me ? me.name : mentioned)}%`;
+          params.mentioned = `%@${escapeLike(mine && me ? me.name : mentioned)}%`;
           if (mine && me) params.mentionedId = `"id":"${me.id}"`;
           where.push(
             `(c.body_md LIKE :mentioned ESCAPE '\\'${mine && me ? ' OR instr(c.body_adf, :mentionedId) > 0' : ''})`,

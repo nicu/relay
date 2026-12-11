@@ -33,7 +33,11 @@ import type { AppContext } from '../core/context';
 import { errorRefs } from '../errors/log';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
-import { createPluginBridge, type PluginDecision } from '../plugins/bridge';
+import {
+  createPluginBridge,
+  opensInItsApp,
+  type PluginDecision,
+} from '../plugins/bridge';
 import { onWritten } from '../db/tables';
 import { askInReview } from '../data/mcp-mutations';
 import type { McpRequestRepository } from '../db/mcp-requests';
@@ -286,23 +290,29 @@ export function registerPlugins(
   const hosts = new Map<string, PluginHost>();
   // A plugin's runs a window started (a click, ⌘K), going now: its writes
   // meanwhile are the user's, an undo step each.
-  const windowRuns = new Map<string, number>();
-  const fromWindow = (id: string) => (windowRuns.get(id) ?? 0) > 0;
   /**
-   * A plugin's run a window started, going now: where its asks open, what
-   * the user started (its first ask's words), and whether they approved it
-   * (its later writes then ask no more).
+   * A plugin's runs a window started, going now, latest last: where its
+   * asks open, what the user started (its first ask's words), and whether
+   * they approved it (its later writes then ask no more). Its calls name no
+   * run, so they go to the latest; one ending leaves the others as they are.
    */
-  const windowRun = new Map<
+  const windowRuns = new Map<
     string,
-    { window: BrowserWindow; what: string; approved: boolean }
+    { window: BrowserWindow; what: string; approved: boolean }[]
   >();
+  const latestRun = (id: string) => windowRuns.get(id)?.at(-1);
+  const fromWindow = (id: string) => latestRun(id) !== undefined;
   /**
    * Runs gone to the Move dialog, by the token its re-run brings back
    * (`resume`): their plugin, and whether the user had approved them.
    */
   const resumed = new Map<string, { plugin: string; approved: boolean }>();
 
+  // Decisions still awaited: the account closing turns each down.
+  const awaited = new Set<() => void>();
+  scope.add(() => {
+    for (const end of awaited) end();
+  });
   /**
    * A request's decision, once made: approved with its call's outcome (a
    * command's lands after the approval), or turned down or expired.
@@ -318,13 +328,19 @@ export function registerPlugins(
         const done = request.result as { result?: unknown };
         return { approved: true, result: done.result };
       };
-      const check = () => {
-        const decided = settled();
-        if (!decided) return;
+      const finish = (decided: PluginDecision) => {
         stop();
+        awaited.delete(closed);
         resolve(decided);
       };
+      const check = () => {
+        const decided = settled();
+        if (decided) finish(decided);
+      };
+      const closed = () => finish({ approved: false });
+      if (scope.closed) return resolve({ approved: false });
       const stop = onWritten(db, ['mcp_requests'], check);
+      awaited.add(closed);
       check();
     });
   const hostOf = (manifest: PluginManifest) => {
@@ -359,12 +375,12 @@ export function registerPlugins(
         ).id,
       // A click's run asks there and then, and goes on once decided.
       decided: (requestId) => {
-        const run = windowRun.get(manifest.id);
+        const run = latestRun(manifest.id);
         if (!run || run.window.isDestroyed()) return null;
         void commands.run('changes.review', { id: requestId }, run.window);
         return decision(requestId);
       },
-      windowRun: () => windowRun.get(manifest.id) ?? null,
+      windowRun: () => latestRun(manifest.id) ?? null,
       toast: (message, sticky) =>
         void commands.run(
           'app.toast',
@@ -377,7 +393,7 @@ export function registerPlugins(
         await outbound.writeFiles([{ path: target, content, mode: 0o644 }]);
         // A PDF a click made opens in Relay's viewer, in that window; from
         // anywhere else (MCP, automation) in the system's app for it.
-        const run = windowRun.get(manifest.id);
+        const run = latestRun(manifest.id);
         if (file.as === 'pdf' && run && !run.window.isDestroyed()) {
           const pictures = await pagePictures(
             file.contents,
@@ -396,6 +412,12 @@ export function registerPlugins(
             },
             run.window,
           );
+          return '';
+        }
+        // Only a kind that runs nothing opens; any other (a script, a
+        // shortcut) is shown in its folder.
+        if (!opensInItsApp(file.name)) {
+          outbound.showItemInFolder(target);
           return '';
         }
         return outbound.openPath(target);
@@ -517,19 +539,25 @@ export function registerPlugins(
         );
         return { needsSetup: missing.map(settingName) };
       }
+      let ownRun:
+        | { window: BrowserWindow; what: string; approved: boolean }
+        | undefined;
       if (byWindow) {
-        windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
         const title = spec?.title ?? named.name;
         const key = keyOf(context, params);
         const what = `${title.charAt(0).toLowerCase()}${title.slice(1)}`;
         // Back from the Move dialog: approved then, approved still.
         const before = resume ? resumed.get(resume) : undefined;
         if (resume) resumed.delete(resume);
-        windowRun.set(manifest.id, {
+        ownRun = {
           window: from.window!,
           what: key ? `${what} (${key})` : what,
           approved: before?.plugin === manifest.id && before.approved,
-        });
+        };
+        windowRuns.set(manifest.id, [
+          ...(windowRuns.get(manifest.id) ?? []),
+          ownRun,
+        ]);
       }
       // Running, on its issue: the status button's spinner, wherever it shows.
       const run = { plugin: manifest.id, command, key: keyOf(context, params) };
@@ -549,7 +577,7 @@ export function registerPlugins(
           const token = randomUUID();
           resumed.set(token, {
             plugin: manifest.id,
-            approved: windowRun.get(manifest.id)?.approved ?? false,
+            approved: ownRun?.approved ?? false,
           });
           void commands.run(
             'issues.moveWithFields',
@@ -586,9 +614,12 @@ export function registerPlugins(
         );
         throw error;
       } finally {
-        if (byWindow) {
-          windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 1) - 1);
-          if (!fromWindow(manifest.id)) windowRun.delete(manifest.id);
+        if (ownRun) {
+          const left = (windowRuns.get(manifest.id) ?? []).filter(
+            (r) => r !== ownRun,
+          );
+          if (left.length) windowRuns.set(manifest.id, left);
+          else windowRuns.delete(manifest.id);
         }
         running.splice(running.indexOf(run), 1);
         publish();

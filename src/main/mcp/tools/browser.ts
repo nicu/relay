@@ -12,7 +12,7 @@ import { siteOf, type PageAct } from '../../../shared/browser';
 import { KEY_NAMES } from '../../../shared/page-snapshot';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
 import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
-import type { McpToolDef } from '../types';
+import type { McpCaller, McpToolDef } from '../types';
 import { BROWSER_COMMANDS } from '../../../shared/features/browser/operations';
 import {
   fail,
@@ -26,6 +26,17 @@ import {
 
 /** The longest side a picture sent to a client may have (Claude's limit). */
 const MAX_IMAGE_SIDE = 8000;
+
+/**
+ * What the user is asked to do in the browser, under who asks: any client
+ * that may read can ask, so its words never pass for Relay's.
+ */
+export function waitMessage(caller: McpCaller, message: string) {
+  const who = caller.assistant
+    ? 'Relay’s Assistant'
+    : `${caller.client.label} (an MCP app)`;
+  return `${who} asks: ${message}`;
+}
 
 /** Said when a client that can't write asks to keep a recording's secrets. */
 const UNREDACTED_READ_ONLY =
@@ -127,11 +138,16 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('How long to wait, in seconds (600 by default).'),
       }),
-      run: async ({ tab, message, timeoutSeconds }) =>
+      // A read tool anyone may call: the user sees who asks, not its words alone.
+      run: async ({ tab, message, timeoutSeconds }, caller) =>
         ok(
           await deps.commands.run(
             'browser.waitForUser',
-            { tab, message, ...(timeoutSeconds ? { timeoutSeconds } : {}) },
+            {
+              tab,
+              message: waitMessage(caller, message),
+              ...(timeoutSeconds ? { timeoutSeconds } : {}),
+            },
             null,
           ),
         ),

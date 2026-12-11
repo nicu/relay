@@ -178,6 +178,9 @@ export function openAccount(base: AppBase): AccountContext {
       // Offline, the demo's Search Jira finds its issues stored nowhere yet.
       DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
     );
+    // Closing: fetches still out write nothing to the closed database when
+    // they land (each checks `stale()`), and nothing joins them.
+    scope.add(() => data.sync.reset());
     load.watch(db);
     registerIndexing({
       marked: (listener) =>

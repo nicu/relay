@@ -18,12 +18,7 @@ export interface StatusRef {
   projectKey?: string;
 }
 
-/** Same status: by id when both have one, else by name (any case). */
-export function sameStatus(a: StatusRef, b: StatusRef) {
-  return a.id && b.id
-    ? a.id === b.id
-    : a.name.toLowerCase() === b.name.toLowerCase();
-}
+export { sameStatus } from '../workflow';
 
 /** A person: the current user (`me`) or a Jira account. */
 export type UserRef = { id: 'me' } | Pick<Person, 'id' | 'name'>;

@@ -9,6 +9,7 @@
 import type { SimilarIssue } from './duplicates';
 import type { Evidence } from '../evidence';
 import type { Issue, Person, StatusCategory } from '../data/models';
+import { DAY_MS } from '../calendar';
 import { formatDaysAgo, listed } from '../format';
 
 export type TriageKind = 'epic' | 'assignee' | 'sameWords';
@@ -133,7 +134,6 @@ export interface TriageInput {
   dismissed: readonly Pick<TriageDismissal, 'kind' | 'value'>[];
 }
 
-const DAY = 86_400_000;
 /** How far back the reporter's history and Similar issues look. */
 export const HISTORY_DAYS = 90;
 /** A linked issue's assignee counts while it's open or done this recently. */
@@ -164,7 +164,7 @@ function reporterHistory(input: TriageInput, by: 'topic' | 'component') {
       other.key !== issue.key &&
       other.projectKey === issue.projectKey &&
       other.reporter?.id === reporter &&
-      now - other.createdAt <= HISTORY_DAYS * DAY &&
+      now - other.createdAt <= HISTORY_DAYS * DAY_MS &&
       shares(other),
   );
   // What they share, to name it ("Checkout API").
@@ -294,7 +294,7 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
     const recent =
       !isDone(one.issue) ||
       (one.issue.doneAt !== undefined &&
-        now - one.issue.doneAt <= LINKED_DONE_DAYS * DAY);
+        now - one.issue.doneAt <= LINKED_DONE_DAYS * DAY_MS);
     if (recent) entry(assignee).linked.push(one.issue);
   }
   // Who resolved the reporter's issues of the same component.
@@ -371,7 +371,8 @@ export function sameWords(input: TriageInput): TriageSuggestion[] {
     .filter(
       (hit) =>
         !isDone(hit.issue) ||
-        now - (hit.issue.doneAt ?? hit.issue.createdAt) <= HISTORY_DAYS * DAY,
+        now - (hit.issue.doneAt ?? hit.issue.createdAt) <=
+          HISTORY_DAYS * DAY_MS,
     )
     .map((hit) => ({
       kind: 'sameWords' as const,

@@ -62,14 +62,14 @@ export function RuleActionSettingsPresenter({
 }: RuleActionSettingsPresenterProps) {
   return (
     <>
-      {settings.map((setting, index) => {
+      {settings.map((setting) => {
         switch (setting.part) {
           case 'field':
             return <Field key={setting.testId} {...setting} />;
           case 'text':
             return (
               <Text
-                key={index}
+                key={`text:${setting.testId}`}
                 testId={setting.testId}
                 variant={setting.variant}
               >
@@ -78,7 +78,7 @@ export function RuleActionSettingsPresenter({
             );
           case 'placeholders':
             return (
-              <span key={index} className={styles.hint}>
+              <span key="placeholders" className={styles.hint}>
                 <Text
                   testId="rule-action-settings-placeholders"
                   variant="status"
@@ -88,11 +88,11 @@ export function RuleActionSettingsPresenter({
               </span>
             );
           case 'statusPicker':
-            return <Fragment key={index}>{statusPicker}</Fragment>;
+            return <Fragment key="statusPicker">{statusPicker}</Fragment>;
           case 'picker': {
             const one = setting.of === 'skills' ? 'skill' : 'playbook';
             return setting.none ? (
-              <span key={index} className={styles.row}>
+              <span key={`picker:${setting.of}`} className={styles.row}>
                 <Text
                   testId={`rule-action-settings-no-${setting.of}`}
                   variant="detailMuted"
@@ -111,13 +111,13 @@ export function RuleActionSettingsPresenter({
                 )}
               </span>
             ) : (
-              <Fragment key={index}>{picker}</Fragment>
+              <Fragment key={`picker:${setting.of}`}>{picker}</Fragment>
             );
           }
           case 'scope':
             return (
               <Segmented
-                key={index}
+                key="scope"
                 testId="rule-action-settings-scope"
                 fill
                 label="Looks at"
@@ -129,7 +129,7 @@ export function RuleActionSettingsPresenter({
           case 'checkbox':
             return (
               <Checkbox
-                key={index}
+                key={`checkbox:${setting.testId}`}
                 testId={setting.testId}
                 checked={setting.checked}
                 onChange={setting.onChange}

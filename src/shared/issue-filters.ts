@@ -3,7 +3,7 @@ import type { Face } from './data/models';
 // field, several values within one (any of them), every chip at once. See
 // docs/ui-structure.md › Filters.
 
-import { addDays, isoDate } from './calendar';
+import { addDays, DAY_MS, isoDate } from './calendar';
 import type { Issue } from './data/models';
 import type { ProjectRef } from './projects';
 import type { UpcomingRelease } from './release-readiness';
@@ -140,7 +140,6 @@ export interface FilterContext {
   lanes?: readonly ReleaseLane[];
 }
 
-const DAY = 24 * 60 * 60 * 1000;
 const lower = (text: string) => text.trim().toLowerCase();
 
 function matchesLinks(issue: Issue, value: string) {
@@ -211,8 +210,8 @@ function matchesField(
       const at = field === 'updated' ? issue.updatedAt : issue.createdAt;
       return values.some((value) =>
         value === 'stale'
-          ? at < now - 30 * DAY
-          : at >= now - recentDays(value) * DAY,
+          ? at < now - 30 * DAY_MS
+          : at >= now - recentDays(value) * DAY_MS,
       );
     }
     case 'worked':

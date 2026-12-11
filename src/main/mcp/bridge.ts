@@ -38,6 +38,14 @@ export const proofOf = (key: string, nonce: string) =>
 
 const NOT_RUNNING = 'Open Relay to use its tools.';
 
+/** How long the proof may take: the app answers it at once. */
+const PROOF_TIMEOUT_MS = 10_000;
+/**
+ * After stdin closes, how long calls still going may finish: then they're
+ * dropped and the bridge exits. No limit before (a hand-off waits up to 30 minutes).
+ */
+const DRAIN_MS = 30_000;
+
 /** Where Electron puts `userData` for this app name on each OS. */
 export function resolveUserData(appName = 'Relay') {
   const home = homedir();
@@ -115,6 +123,7 @@ export function runMcpBridge(options: {
   exit: (code: number) => void;
   input?: NodeJS.ReadableStream;
   output?: NodeJS.WritableStream;
+  drainMs?: number;
 }) {
   const input = options.input ?? process.stdin;
   const output = options.output ?? process.stdout;
@@ -123,6 +132,9 @@ export function runMcpBridge(options: {
   // Diagnostics go to stderr: stdout carries only the protocol.
   const warn = (message: string) =>
     process.stderr.write(`mcp-bridge: ${message}\n`);
+
+  // Aborts what's still going once stdin has closed and the drain is over.
+  const ended = new AbortController();
 
   // Sent back once `initialize` negotiates it, as the HTTP transport expects.
   let protocolVersion: string | undefined;
@@ -143,6 +155,10 @@ export function runMcpBridge(options: {
           response = await fetch(`http://127.0.0.1:${port}${PROOF_PATH}`, {
             method: 'POST',
             headers: { [NONCE_HEADER]: nonce },
+            signal: AbortSignal.any([
+              ended.signal,
+              AbortSignal.timeout(PROOF_TIMEOUT_MS),
+            ]),
           });
         } catch {
           return 'unreachable';
@@ -208,6 +224,7 @@ export function runMcpBridge(options: {
             : {}),
         },
         body: JSON.stringify(message),
+        signal: ended.signal,
       });
     } catch {
       // Connection refused: a stale port file from an app that quit.
@@ -290,5 +307,6 @@ export function runMcpBridge(options: {
   lines.on('close', () => {
     closed = true;
     settle();
+    setTimeout(() => ended.abort(), options.drainMs ?? DRAIN_MS).unref();
   });
 }

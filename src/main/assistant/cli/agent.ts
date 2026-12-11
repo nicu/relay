@@ -68,13 +68,26 @@ export function brief(value: unknown, max = 600): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** The program a command runs ("git" of "git log -1"), what "Allow for this chat" remembers. */
+/** A shell wrapper (bash -lc "…"), and the command inside it. */
+const SHELL_WRAPPER = /^(?:\S*\/)?(?:ba|z)?sh\s+-l?c\s+(["']?)([\s\S]*)\1$/;
+/** What runs more than one program: a list, a pipe, a substitution, a redirect. */
+const SHELL_SYNTAX = /[;&|$`()<>\n\r]/;
+/** An option that runs code or sets config (`git -c`, `node -e`). */
+const RUNS_CODE = /^(?:-[ce]|--(?:eval|config|exec))/;
+
+/**
+ * What "Allow for this chat" remembers of a command: its program ("git" of
+ * "git log -1") when that's all it runs; else the whole command, so `ls`
+ * allowed never allows `ls; curl … | sh` nor `git -c core.sshCommand=…`.
+ */
 export function program(command: string) {
-  const words = command
-    .trim()
-    // A shell wrapper (bash -lc "…"): the command inside.
-    .replace(/^(?:\S*\/)?(?:ba|z)?sh\s+-l?c\s+["']?/, '')
-    .split(/\s+/);
-  const first = words.find((word) => !/^\w+=/.test(word)) ?? '';
-  return first.split('/').pop() || 'command';
+  const trimmed = command.trim();
+  const inner = (SHELL_WRAPPER.exec(trimmed)?.[2] ?? trimmed).trim();
+  const words = inner.split(/\s+/);
+  const plain =
+    !SHELL_SYNTAX.test(inner) &&
+    !/^\w+=/.test(words[0] ?? '') &&
+    !words.some((word) => RUNS_CODE.test(word));
+  if (!plain) return trimmed || 'command';
+  return words[0]?.split('/').pop() || 'command';
 }

@@ -36,15 +36,23 @@ function read<K extends StoreId>(id: K): StoreMap[K] {
 
 /** Live value of an app-wide store; re-renders when main changes it. */
 export function useStore<K extends StoreId>(id: K): StoreMap[K] {
-  return useSyncExternalStore(
-    (onChange) => {
+  return useSyncExternalStore(subscriber(id), () => read(id));
+}
+
+/** One subscribe per store, so a render doesn't subscribe again. */
+const subscribers = new Map<StoreId, (onChange: () => void) => () => void>();
+function subscriber(id: StoreId) {
+  let subscribe = subscribers.get(id);
+  if (!subscribe) {
+    subscribe = (onChange) => {
       let set = listeners.get(id);
       if (!set) listeners.set(id, (set = new Set()));
       set.add(onChange);
       return () => {
         set.delete(onChange);
       };
-    },
-    () => read(id),
-  );
+    };
+    subscribers.set(id, subscribe);
+  }
+  return subscribe;
 }

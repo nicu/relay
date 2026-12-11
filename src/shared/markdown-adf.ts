@@ -4,6 +4,8 @@
 // can't be uploaded from here: they go as their name in brackets.
 
 import {
+  inlineText,
+  mentionId,
   parseMarkdown,
   type MdBlock,
   type MdInline,
@@ -52,11 +54,17 @@ function inline(nodes: MdInline[], marks: AdfMark[] = []): AdfNode[] {
           { type: 'code' },
           ...marks.filter((mark) => mark.type === 'link'),
         ]);
-      case 'link':
+      case 'link': {
+        const id = mentionId(node.href);
+        if (id) {
+          const name = inlineText(node.children).trim().replace(/^@/, '');
+          return [{ type: 'mention', attrs: { id, text: `@${name}` } }];
+        }
         return inline(node.children, [
           ...marks.filter((mark) => mark.type !== 'link'),
           { type: 'link', attrs: { href: node.href } },
         ]);
+      }
       case 'attachment':
         return text(`[${node.name}]`);
       default:

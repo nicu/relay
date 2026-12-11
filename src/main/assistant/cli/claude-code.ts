@@ -52,6 +52,12 @@ export function claudeArgs(
     // Relay's tools for this turn, not the user's MCP servers: a `relay`
     // server they set up would be the same tools twice.
     '--strict-mcp-config',
+    // Not the linked repository's .claude settings: its hooks would run and
+    // its allowed tools skip Relay's ask. No hooks at all.
+    '--setting-sources',
+    'user',
+    '--settings',
+    JSON.stringify({ disableAllHooks: true }),
     ...(files.mcpConfig ? ['--mcp-config', files.mcpConfig] : []),
     ...(run.quietTools.length > 0
       ? [

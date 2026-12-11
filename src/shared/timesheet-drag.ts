@@ -2,7 +2,7 @@
 // The calendar previews with these and runs `worklogs.move` / `worklogs.resize`
 // with what they return.
 
-import { dayStart, HOUR_MS, isoDate } from './calendar';
+import { atClock, clockSeconds, dayOf, dayStart } from './calendar';
 
 /** When an entry starts and how long it runs. */
 export interface EntryTimes {
@@ -13,9 +13,15 @@ export interface EntryTimes {
 
 const DAY_SECONDS = 24 * 3600;
 
-/** Seconds from local midnight of the day `at` falls on. */
-const sinceMidnight = (at: number) =>
-  Math.round((at - dayStart(isoDate(new Date(at)))) / 1000);
+/** Seconds past local midnight the clock reads at `at` (wall time). */
+const sinceMidnight = (at: number) => Math.round(clockSeconds(at));
+
+/** What the clock on `day` reads at `at`: 0 before the day, a full day after. */
+const clockBy = (at: number, day: string) => {
+  const on = dayOf(at);
+  if (on < day) return 0;
+  return on > day ? DAY_SECONDS : sinceMidnight(at);
+};
 
 const snap = (seconds: number, step: number) =>
   Math.round(seconds / step) * step;
@@ -45,15 +51,13 @@ export function movedEntry(
     0,
     Math.min(
       DAY_SECONDS - entry.seconds,
-      endsBy === undefined
-        ? Infinity
-        : Math.floor((endsBy - dayStart(day)) / 1000) - entry.seconds,
+      endsBy === undefined ? Infinity : clockBy(endsBy, day) - entry.seconds,
     ),
   );
   const from = snap(sinceMidnight(entry.startedAt) + hours * 3600, step);
   const start = Math.min(Math.floor(latest / step) * step, Math.max(0, from));
   return {
-    startedAt: dayStart(day) + (start / 3600) * HOUR_MS,
+    startedAt: atClock(day, start),
     seconds: entry.seconds,
   };
 }
@@ -92,7 +96,7 @@ export function resizedEntry(
   );
   const seconds = Math.max(step, snap(entry.seconds + hours * 3600, step));
   if (drawnRoom !== undefined && endsBy !== undefined && seconds > room) {
-    const midnight = dayStart(isoDate(new Date(entry.startedAt)));
+    const midnight = dayStart(dayOf(entry.startedAt));
     const most = Math.min(
       Math.floor((endsBy - midnight) / 1000),
       Math.max(drawnRoom, entry.seconds),

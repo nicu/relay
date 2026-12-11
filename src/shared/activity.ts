@@ -3,6 +3,7 @@
 // (docs/plans/activity.md).
 
 import { dayOf } from './calendar';
+import { hhmm } from './format';
 import type { TreeNode } from './tree';
 
 /** What My work shows: your issues, or the day's standup (its header's switch). */
@@ -137,9 +138,7 @@ export function slotOf(at: number, fromHour: number): number {
 
 /** `14:30` for a slot, in 24 hours. */
 export function slotStart(slot: number, fromHour: number): string {
-  const minutes = fromHour * 60 + slot * SLOT_MINUTES;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+  return hhmm(fromHour * 60 + slot * SLOT_MINUTES);
 }
 
 /** How a count of each kind reads, `[one, many]`, in the order drafts list them (commits first). */

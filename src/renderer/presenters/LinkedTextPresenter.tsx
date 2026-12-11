@@ -1,6 +1,4 @@
 import { useContext, type ReactNode } from 'react';
-import { ISSUE_KEY_SOURCE, ISSUE_KEY_START } from '../../shared/issue-key';
-import { mentionName } from '../../shared/mention-names';
 import {
   MentionNamesContext,
   ProseMention,
@@ -9,18 +7,7 @@ import {
 } from '../primitives';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import type { IssueRefView } from '../view-models/issueKey';
-
-/**
- * Jira keys (`ONE-2318`), pull-request references (`PR #1490`) and
- * `@Full Name` mentions (capitalised words, as Jira writes a mention in
- * text: `Ana`, not `BE`; not an e-mail address), ending where the name of
- * someone Relay knows ends (`mentionName`): `@Trudy Turner Hi` is Trudy.
- */
-const NAME = String.raw`\p{Lu}\p{Ll}[\p{L}'’-]*`;
-const REFERENCE = new RegExp(
-  String.raw`${ISSUE_KEY_START}(${ISSUE_KEY_SOURCE})\b|\b(PR #(\d+))\b|(?<![\w@.])(@${NAME}(?: ${NAME}){0,2})`,
-  'gu',
-);
+import { linkedTextParts } from '../lib/linkedText';
 
 /** Where a pull request goes and what opening it does. */
 export interface PullRequestTarget {
@@ -71,64 +58,66 @@ export function LinkedTextPresenter({
 }: LinkedTextProps) {
   const names = useContext(MentionNamesContext);
   const parts: ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(REFERENCE)) {
-    const index = match.index;
-    if (index > last) parts.push(text.slice(last, index));
-    const [whole, key, pr, number, person] = match;
-    const target = key ? linkFor(key) : undefined;
-    if (target?.known === false) {
-      parts.push(whole);
-    } else if (key && target && issueRef) {
-      parts.push(
-        <IssueKeyPresenter
-          key={index}
-          issueKey={key}
-          keyLink={target}
-          inText
-          {...issueRef(key)}
-        />,
-      );
-    } else if (key && target) {
-      const { known: _known, ...link } = target;
-      parts.push(
-        <IssueKeyPresenter
-          testId="linked-text-issue"
-          key={index}
-          issueKey={key}
-          keyLink={link}
-          inline={variant === 'inline'}
-        />,
-      );
-    } else if (pr) {
-      const target = pullRequestFor?.(Number(number));
+  for (const part of linkedTextParts(text, mentions ? names : [])) {
+    if (part.kind === 'text') {
+      parts.push(part.text);
+      continue;
+    }
+    if (part.kind === 'pullRequest') {
+      const target = pullRequestFor?.(Number(part.number));
       parts.push(
         <PullRequestLink
           testId={{
             id: 'linked-text-pull-request',
-            'data-pull-request': number,
+            'data-pull-request': part.number,
           }}
-          key={index}
-          label={pr}
+          key={part.at}
+          label={part.label}
           href={target?.href}
           onOpen={target?.onOpen}
           variant={variant}
           focusable={focusable}
         />,
       );
-    } else if (person && mentions) {
-      const name = `@${mentionName(person.slice(1), names)}`;
-      parts.push(
-        <ProseMention testId="linked-text-mention" key={index}>
-          {name}
-        </ProseMention>,
-        person.slice(name.length),
-      );
-    } else if (person) {
-      parts.push(person);
+      continue;
     }
-    last = index + whole.length;
+    if (part.kind === 'person') {
+      if (!mentions) parts.push(part.whole);
+      else
+        parts.push(
+          <ProseMention testId="linked-text-mention" key={part.at}>
+            {part.name}
+          </ProseMention>,
+          part.rest,
+        );
+      continue;
+    }
+    const { key } = part;
+    const target = linkFor(key);
+    if (target.known === false) {
+      parts.push(part.whole);
+    } else if (issueRef) {
+      parts.push(
+        <IssueKeyPresenter
+          key={part.at}
+          issueKey={key}
+          keyLink={target}
+          inText
+          {...issueRef(key)}
+        />,
+      );
+    } else {
+      const { known: _known, ...link } = target;
+      parts.push(
+        <IssueKeyPresenter
+          testId="linked-text-issue"
+          key={part.at}
+          issueKey={key}
+          keyLink={link}
+          inline={variant === 'inline'}
+        />,
+      );
+    }
   }
-  if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
 }

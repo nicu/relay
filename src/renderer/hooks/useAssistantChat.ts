@@ -17,9 +17,6 @@ export function useAssistantChat() {
   return useLocalStore(state);
 }
 
-/** The chat's state now, outside React. */
-export const readAssistantChat = () => state.get();
-
 /** Applies a change from `shared/assistant-chat` (or a few fields). */
 export function updateAssistantChat(
   next:

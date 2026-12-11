@@ -46,10 +46,48 @@ export function withoutBulkChecks(core: Client): Client {
   } as Client;
 }
 
+/** How long a request waits for Jira's answer to begin before it gives up. */
+export const ANSWER_TIMEOUT = 30_000;
+/** An upload's (a file's body goes first): longer, but not forever. */
+export const UPLOAD_TIMEOUT = 10 * 60_000;
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * `send` that gives up when Jira's answer hasn't begun in time, so one
+ * stalled request can't hold the outbox's drain or a sync forever. jira.js
+ * sees a network error: it retries, then the caller backs off as offline.
+ * Only until the headers: a download's body (a video) may take longer.
+ */
+export function withAnswerTimeout(
+  send: Fetch,
+  timeouts = { answer: ANSWER_TIMEOUT, upload: UPLOAD_TIMEOUT },
+): Fetch {
+  return async (url, init) => {
+    const upload = init.body != null && typeof init.body !== 'string';
+    const limit = new AbortController();
+    const timer = setTimeout(
+      () =>
+        limit.abort(
+          new DOMException('Jira didn’t answer in time.', 'TimeoutError'),
+        ),
+      upload ? timeouts.upload : timeouts.answer,
+    );
+    const signal = init.signal
+      ? AbortSignal.any([init.signal, limit.signal])
+      : limit.signal;
+    try {
+      return await send(url, { ...init, signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 /** The cloud surface and the raw sender over one client (one set of credentials). */
 export function createSurfaceClient(config: ClientConfig): JiraClient {
   const pause = createRequestPause();
-  const send = config.fetch ?? fetch;
+  const send = withAnswerTimeout(config.fetch ?? fetch);
   const core = createClient({
     ...config,
     fetch: pause.guard((url, init) => send(url, init)),

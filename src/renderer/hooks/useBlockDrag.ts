@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import {
   movedEntry,
   resizedEntry,
@@ -137,6 +143,10 @@ export function useBlockDrag({
 }) {
   const stepMinutes = useStore('app.preferences').worklogStepMinutes;
   const [drag, setDrag] = useState<Drag | null>(null);
+  // The press under way: let go unmoved if this unmounts mid-drag, so its
+  // window listeners don't outlive it.
+  const active = useRef<((drop: boolean) => void) | null>(null);
+  useEffect(() => () => active.current?.(false), []);
 
   // A dropped block lets go once its entry has the new times (or is gone),
   // else a moment after its write (undone at once, the new times may never
@@ -231,6 +241,8 @@ export function useBlockDrag({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey, true);
+      if (active.current === finish) active.current = null;
       const changed =
         times.startedAt !== original.startedAt ||
         times.seconds !== original.seconds;
@@ -274,9 +286,21 @@ export function useBlockDrag({
     };
     const onUp = () => finish(true);
     const onCancel = () => finish(false);
+    // Escape puts it back, and goes no further while it's dragged.
+    const onKey = (key: KeyboardEvent) => {
+      if (key.key !== 'Escape') return;
+      if (live) {
+        key.preventDefault();
+        key.stopPropagation();
+      }
+      finish(false);
+    };
+    active.current?.(false);
+    active.current = finish;
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey, true);
   };
 
   /** The entry's times as drawn: where it's being dragged, else its own. */

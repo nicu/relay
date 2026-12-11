@@ -98,99 +98,108 @@ export function createListChanges({
     scope: ListScope,
     alsoCopiedIn: IssueListView[] = [],
   ): boolean => {
-    const changed = new Map<string, { row: IssueRow; fields: object }>();
     const refreshed = new Map<string, IssueRow>();
     for (const found of read) {
       const stored = issues.row(found.key);
-      // Read on its own since, or by a search that had caught up: that stands.
-      const row =
-        stored && stored.updated_at > found.updated_at ? stored : found;
-      const fields = fieldsOf(JSON.parse(row.raw));
-      changed.set(found.id, { row, fields });
       // Only a later update: at the same one, what's stored may be richer
-      // (a read of the issue alone).
+      // (a read of the issue alone); a later one stored (read on its own
+      // since, or by a search that had caught up) stands.
       if (stored && found.updated_at > stored.updated_at)
         refreshed.set(found.key, found);
     }
 
-    const before = issues.list(list);
-    const members = before
-      .filter(
-        (issue) =>
-          !changed.has(issue.id) &&
-          // Nothing changes as done work gets older.
-          (list !== 'assigned' ||
-            isKept(
-              {
-                done: issue.status.category === 'done',
-                updatedAt: issue.updatedAt,
-              },
-              scope,
-            )),
-      )
-      .map(({ key, createdAt, updatedAt }) => ({ key, createdAt, updatedAt }));
-    const joined = new Map<string, IssueRow>();
-    for (const { row, fields } of changed.values()) {
-      const type = (fields as { issuetype?: { id?: string } }).issuetype;
-      const listed = isListed(
-        list,
-        {
-          projectKey: row.project_key,
-          assigneeId: row.assignee_id,
-          hasParent: !!(row.parent_key ?? row.epic_key),
-          type: { id: type?.id, name: row.issue_type },
-          done: row.status_category === 'done',
-          updatedAt: row.updated_at,
-        },
-        scope,
-      );
-      if (!listed) continue;
-      joined.set(row.key, row);
-      members.push({
-        key: row.key,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      });
-    }
-    const keys = inListOrder(list, members).map((member) => member.key);
-
-    const copies: IssueRow[] = [];
-    if (changed.size > 0) {
-      const sources = copySources(
-        [...changed.values()].map(({ row, fields }) => ({
-          id: row.id,
-          key: row.key,
-          fields: fields as Record<string, unknown>,
-        })),
-      );
-      for (const { issue, raw } of issues.listsWithRaw([
-        list,
-        ...alsoCopiedIn,
-      ])) {
-        // Just written: its copies came with it.
-        if (refreshed.has(issue.key)) continue;
-        const next = withCurrentCopies(
-          () => issues.row(issue.key),
-          raw,
-          sources,
-        );
-        if (next) copies.push(next);
+    return transaction(db, () => {
+      // Jira's later copies first: the changes still waiting for Jira go back
+      // over them (the outbox's `reapply`), so membership is decided on the
+      // stored row, as the app shows it (an assign waiting joins My work as
+      // its push will), and on Jira's only for an issue not stored.
+      if (refreshed.size > 0) issues.refreshRows([...refreshed.values()]);
+      const changed = new Map<string, { row: IssueRow; fields: object }>();
+      for (const found of read) {
+        const row = issues.row(found.key) ?? found;
+        changed.set(found.id, { row, fields: fieldsOf(JSON.parse(row.raw)) });
       }
-    }
 
-    const moved =
-      keys.length !== before.length ||
-      keys.some((key, at) => key !== before[at].key);
-    const added = moved
-      ? keys.flatMap((key) => {
-          const row = joined.get(key);
-          return row && !issues.has(key) ? [row] : [];
-        })
-      : [];
-    const rows = [...refreshed.values(), ...copies];
-    if (!moved && rows.length === 0) return false;
-    transaction(db, () => {
-      if (rows.length > 0) issues.refreshRows(rows);
+      const before = issues.list(list);
+      const members = before
+        .filter(
+          (issue) =>
+            !changed.has(issue.id) &&
+            // Nothing changes as done work gets older.
+            (list !== 'assigned' ||
+              isKept(
+                {
+                  done: issue.status.category === 'done',
+                  updatedAt: issue.updatedAt,
+                },
+                scope,
+              )),
+        )
+        .map(({ key, createdAt, updatedAt }) => ({
+          key,
+          createdAt,
+          updatedAt,
+        }));
+      const joined = new Map<string, IssueRow>();
+      for (const { row, fields } of changed.values()) {
+        const type = (fields as { issuetype?: { id?: string } }).issuetype;
+        const listed = isListed(
+          list,
+          {
+            projectKey: row.project_key,
+            assigneeId: row.assignee_id,
+            hasParent: !!(row.parent_key ?? row.epic_key),
+            type: { id: type?.id, name: row.issue_type },
+            done: row.status_category === 'done',
+            updatedAt: row.updated_at,
+          },
+          scope,
+        );
+        if (!listed) continue;
+        joined.set(row.key, row);
+        members.push({
+          key: row.key,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        });
+      }
+      const keys = inListOrder(list, members).map((member) => member.key);
+
+      const copies: IssueRow[] = [];
+      if (changed.size > 0) {
+        const sources = copySources(
+          [...changed.values()].map(({ row, fields }) => ({
+            id: row.id,
+            key: row.key,
+            fields: fields as Record<string, unknown>,
+          })),
+        );
+        for (const { issue, raw } of issues.listsWithRaw([
+          list,
+          ...alsoCopiedIn,
+        ])) {
+          // Just written: its copies came with it.
+          if (refreshed.has(issue.key)) continue;
+          const next = withCurrentCopies(
+            () => issues.row(issue.key),
+            raw,
+            sources,
+          );
+          if (next) copies.push(next);
+        }
+      }
+
+      const moved =
+        keys.length !== before.length ||
+        keys.some((key, at) => key !== before[at].key);
+      const added = moved
+        ? keys.flatMap((key) => {
+            const row = joined.get(key);
+            return row && !issues.has(key) ? [row] : [];
+          })
+        : [];
+      if (!moved && refreshed.size === 0 && copies.length === 0) return false;
+      if (copies.length > 0) issues.refreshRows(copies);
       if (moved) issues.patch(list, { rows: added, keys });
       // My work is part of the involved set, whichever list syncs first.
       if (list === 'assigned') {
@@ -200,8 +209,8 @@ export function createListChanges({
         });
         if (mine.length > 0) issues.addToList('involved', mine);
       }
+      return true;
     });
-    return true;
   };
 
   return { changedSince, keep };

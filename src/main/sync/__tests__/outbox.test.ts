@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { RateLimitError } from 'jira.js';
+import { ApiError, RateLimitError } from 'jira.js';
 import { QUERY_READS } from '../../../shared/data/queries';
 import {
   CLIENT_REFUSED,
@@ -262,6 +262,37 @@ describe('with no way to Jira', () => {
     expect(h.jira.issues.editIssue).not.toHaveBeenCalled();
 
     h.outbox.resume();
+    await h.flush();
+    expect(h.outbox.status().paused).toBe(false);
+    expect(h.ops()).toEqual([]);
+  });
+});
+
+describe('a 401 nothing signs in again for (an API token)', () => {
+  const refusedOnce = async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.issues.assignIssue.mockRejectedValueOnce(refused(401));
+    h.write('assign', 'NW-1', 'assignee', ANA, null);
+    h.world.online = true;
+    h.outbox.kick();
+    await h.flush();
+    expect(h.outbox.status().paused).toBe(true);
+    return h;
+  };
+
+  it('tries again after a backoff', async () => {
+    const h = await refusedOnce();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await h.flush();
+    expect(h.outbox.status().paused).toBe(false);
+    expect(h.jira.issues.assignIssue).toHaveBeenCalledTimes(2);
+    expect(h.ops()).toEqual([]);
+  });
+
+  it('goes at once on Retry', async () => {
+    const h = await refusedOnce();
+    h.outbox.retry(h.ops()[0].id);
     await h.flush();
     expect(h.outbox.status().paused).toBe(false);
     expect(h.ops()).toEqual([]);
@@ -739,6 +770,17 @@ describe('a field someone else changed', () => {
     expect(h.ops()).toEqual([]);
     expect(h.issues.row('NW-1')?.summary).toBe('Old');
     expect(h.log).toContain('refresh NW-1');
+  });
+
+  it('try now leaves a conflict for the user to pick', async () => {
+    const { h, id } = edited();
+    h.jira.fields['NW-1'].summary = 'Theirs';
+    h.outbox.kick();
+    await h.flush();
+    h.outbox.retryAll();
+    await h.flush();
+    expect(h.jira.issues.editIssue).not.toHaveBeenCalled();
+    expect(h.op(id)).toMatchObject({ state: 'conflict', theirs: 'Theirs' });
   });
 
   it('keep mine does nothing unless it conflicts', () => {
@@ -2210,6 +2252,59 @@ describe('what changes to several issues came to', () => {
         error: 'The workflow doesn’t lead from where NW-1 is to Doing.',
       },
     ]);
+  });
+
+  it('hears why a field off the issue’s screen was undone', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.issues.editIssue.mockRejectedValueOnce(
+      new ApiError('Jira said 400', 400, 'Refused', {
+        errors: {
+          duedate:
+            "Field 'duedate' cannot be set. It is not on the appropriate screen, or unknown.",
+        },
+      }),
+    );
+    h.write('field', 'NW-1', 'duedate', '2026-11-01', null);
+    h.world.online = true;
+
+    const answers = h.outbox.whenPushed([
+      { key: 'NW-1', kind: 'field', target: 'duedate' },
+    ]);
+    h.outbox.kick();
+    await h.flush();
+
+    const [answer] = await answers;
+    expect(answer).toMatchObject({ key: 'NW-1', state: 'failed' });
+    expect(h.offScreen.map((one) => one.target)).toEqual(['duedate']);
+  });
+
+  it('two waits on one change each hear Jira’s reason', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.moves['NW-1'] = { from: TODO.id, to: [DONE] };
+    move(h, 'NW-1');
+    h.world.online = true;
+    const change = [
+      { key: 'NW-1', kind: 'transition' as const, target: 'status' },
+    ];
+
+    // Both wait on the same op: the first to hear mustn't take the reason
+    // from the other.
+    const first = h.outbox.whenPushed(change);
+    const second = h.outbox.whenPushed(change);
+    h.outbox.kick();
+    await h.flush();
+
+    const refused = [
+      {
+        key: 'NW-1',
+        state: 'failed',
+        error: 'The workflow doesn’t lead from where NW-1 is to Doing.',
+      },
+    ];
+    expect(await first).toEqual(refused);
+    expect(await second).toEqual(refused);
   });
 
   it('offline, they are on their way', async () => {

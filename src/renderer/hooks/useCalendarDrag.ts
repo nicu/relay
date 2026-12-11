@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import {
   draggedDate,
   movedField,
@@ -31,6 +37,10 @@ interface Drag {
 export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
   const field = movedField(by);
   const [drag, setDrag] = useState<Drag | null>(null);
+  // The press under way: let go unmoved if this unmounts mid-drag, so its
+  // window listeners don't outlive it.
+  const active = useRef<((drop: boolean) => void) | null>(null);
+  useEffect(() => () => active.current?.(false), []);
 
   // A dropped chip lets go once its issue has the new due date (or is gone).
   useEffect(() => {
@@ -77,6 +87,8 @@ export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey, true);
+      if (active.current === finish) active.current = null;
       if (!live || !drop || date === original) {
         setDrag(null);
         return;
@@ -97,9 +109,21 @@ export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
     };
     const onUp = () => finish(true);
     const onCancel = () => finish(false);
+    // Escape puts it back, and goes no further while it's dragged.
+    const onKey = (key: KeyboardEvent) => {
+      if (key.key !== 'Escape') return;
+      if (live) {
+        key.preventDefault();
+        key.stopPropagation();
+      }
+      finish(false);
+    };
+    active.current?.(false);
+    active.current = finish;
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey, true);
   };
 
   /** The issue's dates as drawn: where it's being dragged, else its own. */

@@ -13,7 +13,7 @@ const EVERY_SECONDS = 2;
  * windows. Made before the features it counts: they're handed `announced`
  * and `read`; `watch` starts it once sync exists.
  */
-export function registerLoadLog({ stores }: AppContext) {
+export function registerLoadLog({ stores, scope }: AppContext) {
   const meter = createLoadMeter();
   stores.subscribe((id) => meter.store(id));
   return {
@@ -25,14 +25,18 @@ export function registerLoadLog({ stores }: AppContext) {
       meter.read(query, ms, 'worker'),
     /** Other work on main's thread, by name (a rules run). */
     worked: meter.worked,
-    /** The account's connection: each committed write, and its listeners' time. */
+    /**
+     * The account's connection: each committed write, and its listeners'
+     * time. Stops with the account's scope (a switch).
+     */
     watch(db: Database) {
       recordTables(db).onWritten(meter.committed);
       recordTables(db).timeListeners(meter.listened);
       const delay = monitorEventLoopDelay({ resolution: 10 });
       delay.enable();
       let used = performance.eventLoopUtilization();
-      const timer = setInterval(() => {
+      scope.add(() => delay.disable());
+      const timer = scope.interval(() => {
         const since = performance.eventLoopUtilization(used);
         used = performance.eventLoopUtilization();
         // Nanoseconds; the resolution is counted in, so take it off.

@@ -62,8 +62,15 @@ export class Outbox {
   private readonly created = new Map<string, string>();
   /** Waiting publishes, told of every push, failure and rename. */
   private readonly watchers = new Set<() => void>();
-  /** Moves Jira refused (and undone) that someone waits on: Jira's reason, by op id. */
-  private readonly refusedMoves = new Map<number, string>();
+  /**
+   * Ops someone waits on (`whenPushed`) that Jira refused and that were undone
+   * at once (a move, a field off the screen): Jira's reason, by op id, and
+   * how many wait on it.
+   */
+  private readonly refusals = new Map<
+    number,
+    { message: string; waiting: number }
+  >();
 
   constructor(private readonly deps: OutboxDeps) {
     this.now = deps.now ?? Date.now;
@@ -92,9 +99,12 @@ export class Outbox {
         changed,
         // Undone at once, so its op is gone: a waiting batch hears why.
         moveRefused: (op, message, reason) => {
-          if (this.refusedMoves.has(op.id))
-            this.refusedMoves.set(op.id, message);
+          this.refusedWhileWaited(op.id, message);
           deps.moveRefused?.(op, message, reason);
+        },
+        offScreen: (op, refusal) => {
+          this.refusedWhileWaited(op.id, refusal.message);
+          deps.offScreen?.(op, refusal);
         },
       },
       {
@@ -188,11 +198,13 @@ export class Outbox {
 
   /**
    * Drops an op Jira hasn't taken (queued or failed) and puts back what it
-   * changed locally; false once it is being pushed or gone.
+   * changed locally; false once it is being pushed, may be in Jira already
+   * (its answer lost: undo then sends the inverse), or gone.
    */
   cancel(id: number) {
     const op = this.deps.outbox.get(id);
-    if (!op || op.state === 'pushing') return false;
+    if (!op || op.state === 'pushing' || this.worker.isUncertain(id))
+      return false;
     transaction(this.deps.db, () => this.cancelOp(op));
     this.deps.changed([op.issueKey]);
     return true;
@@ -298,10 +310,11 @@ export class Outbox {
     if (this.deps.online()) void this.deps.refresh(op.issueKey);
   }
 
-  /** Tries a failed change again now. */
+  /** Tries a failed change again now, a pause for the credentials lifted. */
   retry(id: number) {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return;
+    this.worker.unpause();
     this.deps.outbox.setState(id, 'queued');
     this.deps.changed([op.issueKey]);
     this.kick();
@@ -320,22 +333,23 @@ export class Outbox {
   retryAll() {
     const keys = new Set<string>();
     for (const op of this.deps.outbox.all()) {
-      if (op.state === 'pushing') continue;
+      // A conflict waits for the user's pick (Keep mine), not a retry.
+      if (op.state === 'pushing' || op.state === 'conflict') continue;
       this.deps.outbox.setState(op.id, 'queued');
       keys.add(op.issueKey);
     }
-    this.worker.paused = false;
+    this.worker.unpause();
     if (keys.size) this.deps.changed([...keys]);
     this.kick();
   }
 
   /** Stops pushing until `resume` (Jira refused the credentials). */
   pause() {
-    this.worker.paused = true;
+    this.worker.pause();
   }
 
   resume() {
-    this.worker.paused = false;
+    this.worker.unpause();
     this.kick();
   }
 
@@ -470,18 +484,25 @@ export class Outbox {
         if (isDraftIssueKey(key)) {
           return Promise.resolve<PushOutcome>({ key, state: 'queued' });
         }
-        this.refusedMoves.set(id, '');
+        const waited = this.refusals.get(id) ?? { message: '', waiting: 0 };
+        waited.waiting += 1;
+        this.refusals.set(id, waited);
         return new Promise<PushOutcome>((resolve) => {
+          let finished = false;
           const done = (outcome: PushOutcome) => {
+            if (finished) return;
+            finished = true;
             clearTimeout(timer);
             this.watchers.delete(check);
-            this.refusedMoves.delete(id);
+            // Another wait on the same op still needs its reason.
+            waited.waiting -= 1;
+            if (waited.waiting === 0) this.refusals.delete(id);
             resolve(outcome);
           };
           const check = () => {
             const op = this.deps.outbox.get(id);
             if (!op) {
-              const refused = this.refusedMoves.get(id);
+              const refused = waited.message;
               return done(
                 refused
                   ? { key, state: 'failed', error: refused }
@@ -506,6 +527,12 @@ export class Outbox {
         });
       }),
     );
+  }
+
+  /** Keeps Jira's reason for an op undone at once, if someone waits on it. */
+  private refusedWhileWaited(id: number, message: string) {
+    const waited = this.refusals.get(id);
+    if (waited) waited.message = message;
   }
 
   /** Whether the worker can reach Jira now. */

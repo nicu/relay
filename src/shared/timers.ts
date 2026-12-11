@@ -5,7 +5,7 @@
 // issues are timed (a draft issue, `D-1`, for work no issue exists for yet).
 // Pure helpers for main, MCP and the renderer.
 
-import { addDays, dayOf, parseIsoDate } from './calendar';
+import { addDays, dayEnd, dayOf } from './calendar';
 
 /** Who started a timer. */
 export type TimerSource = 'manual' | 'playbook' | 'agent' | 'mcp' | 'rule';
@@ -143,9 +143,6 @@ export function clockLabel(seconds: number): string {
   const minutes = Math.floor(Math.max(0, seconds) / 60);
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
-
-/** Local midnight after `day`, epoch ms. */
-export const dayEnd = (day: string) => parseIsoDate(addDays(day, 1)).getTime();
 
 /**
  * An entry still running from an earlier day, split at midnight: that day's

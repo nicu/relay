@@ -46,9 +46,15 @@ export function useLoaderVisible(
   loading: boolean,
   subject?: string,
 ): 'blank' | 'loader' | 'content' {
-  const [since, setSince] = useState<number | null>(() =>
-    loading && subject ? (shownSince.get(subject) ?? null) : null,
-  );
+  const startOf = () =>
+    loading && subject ? (shownSince.get(subject) ?? null) : null;
+  const [since, setSince] = useState<number | null>(startOf);
+  // Another subject: its own loader, not the last one's time.
+  const [shownFor, setShownFor] = useState(subject);
+  if (shownFor !== subject) {
+    setShownFor(subject);
+    setSince(startOf());
+  }
   useEffect(() => {
     if (since === null) {
       if (!loading) return undefined;

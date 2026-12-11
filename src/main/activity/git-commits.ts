@@ -10,6 +10,7 @@ import { issueKeysIn } from '../../shared/issue-key';
 import { git } from '../assistant/tools/run';
 import type { CommitRow } from '../db/activity';
 import { mapLimit } from '../jira/worklogs';
+import { escapeRegExp } from '../../shared/text-match';
 
 /** Branches that collect everyone's work: a commit on them names no branch. */
 const BASE_BRANCHES = ['main', 'master', 'develop'];
@@ -27,9 +28,6 @@ async function gitOut(repo: string, args: string[]): Promise<string> {
     throw new Error(result.stderr.trim() || `git ${args[0]} failed`);
   return result.stdout;
 }
-
-const escapeRegex = (text: string) =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The `user.email` git resolves in `repo` (local or global), lower case; '' without one. */
 export async function gitUserEmail(repo: string): Promise<string> {
@@ -62,7 +60,7 @@ export async function scanCommits(
     '--branches',
     after,
     // Several `--author`s: a commit by any of them.
-    ...[...emails].map((email) => `--author=<${escapeRegex(email)}>`),
+    ...[...emails].map((email) => `--author=<${escapeRegExp(email)}>`),
     '--regexp-ignore-case',
     // `%S`: the branch it was reached from (`--source`).
     '--source',

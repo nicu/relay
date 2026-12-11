@@ -23,11 +23,14 @@ export function useIssueLookup(
 ): string | undefined {
   const missing =
     details.status === 'ready' && !details.data && !details.refreshing;
-  const [lookup, setLookup] = useState<
-    | { state: 'running' }
-    | { state: 'failed'; error: string; retry: boolean }
+  // Kept with the key it was for: the same panel shows another issue
+  // (Triage's inspector, Search's), and a lookup for another key is none.
+  const [stored, setLookup] = useState<
+    | { key: string; state: 'running' }
+    | { key: string; state: 'failed'; error: string; retry: boolean }
     | null
   >(null);
+  const lookup = stored?.key === issueKey ? stored : null;
   const { lastSyncedAt } = useSyncStatus(topics.inbox());
   const undoKey = usePlatform().shortcutFor('app.undo');
   useEffect(() => {
@@ -39,6 +42,7 @@ export function useIssueLookup(
     // never had it, so there's nothing to ask.
     if (isLocalIssueKey(issueKey)) {
       setLookup({
+        key: issueKey,
         state: 'failed',
         error: isDraftIssueKey(issueKey)
           ? `This draft was discarded. Undo (${undoKey}) brings it back.`
@@ -47,14 +51,18 @@ export function useIssueLookup(
       });
       return;
     }
-    setLookup({ state: 'running' });
+    setLookup({ key: issueKey, state: 'running' });
+    // An answer for a key no longer shown is dropped.
+    const answer = (next: NonNullable<typeof stored>) =>
+      setLookup((last) => (last?.key === issueKey ? next : last));
     runCommand('issues.refresh', { key: issueKey, ifStale: true }).then(
       (found) =>
         // Found: the stored issue shows as soon as the read catches up.
-        setLookup(
+        answer(
           found
-            ? { state: 'running' }
+            ? { key: issueKey, state: 'running' }
             : {
+                key: issueKey,
                 state: 'failed',
                 error:
                   'Jira didn’t return it: it may have moved, or you can’t see it.',
@@ -62,7 +70,8 @@ export function useIssueLookup(
               },
         ),
       (error: unknown) =>
-        setLookup({
+        answer({
+          key: issueKey,
           state: 'failed',
           error: errorMessage(error),
           retry: true,

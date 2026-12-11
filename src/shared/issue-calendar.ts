@@ -6,7 +6,7 @@
 import {
   addDays,
   isoDate,
-  parseIsoDate,
+  isoDaysBetween,
   rangeDaysOn,
   type CalendarRange,
 } from './calendar';
@@ -146,10 +146,7 @@ export function calendarGridDays(
  * picked up on its start moves its due date the same days).
  */
 export function draggedDate(date: string, from: string, to: string) {
-  const days = Math.round(
-    (parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / 86_400_000,
-  );
-  return addDays(date, days);
+  return addDays(date, isoDaysBetween(from, to));
 }
 
 /** Where the calendar's keyboard cursor is: a day, and a chip on it. */

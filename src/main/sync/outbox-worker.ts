@@ -45,6 +45,10 @@ export class OutboxWorker {
   private again = false;
   private urgent = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Jira refused the credentials (401) this many times running. */
+  private refusals = 0;
+  /** When a pause for a 401 lifts: an API token hears no sign-in to resume it. */
+  private unpauseTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly deps: OutboxDeps,
@@ -69,6 +73,39 @@ export class OutboxWorker {
     this.stopped = true;
     this.paused = true;
     clearTimeout(this.timer);
+    clearTimeout(this.unpauseTimer);
+  }
+
+  /** Pushing waits until `unpause` (a sign-in): no timer lifts it. */
+  pause() {
+    clearTimeout(this.unpauseTimer);
+    this.unpauseTimer = undefined;
+    this.paused = true;
+  }
+
+  /** Pushing goes again (signed in, or the user asked), its waits forgotten. */
+  unpause() {
+    clearTimeout(this.unpauseTimer);
+    this.unpauseTimer = undefined;
+    this.paused = false;
+  }
+
+  /**
+   * Pauses for a 401, then tries again after a backoff that doubles while
+   * Jira keeps refusing: OAuth's sign-in resumes it sooner (`unpause`), an
+   * API token's account has nothing else to.
+   */
+  private pauseForRefusal() {
+    this.paused = true;
+    clearTimeout(this.unpauseTimer);
+    const wait = Math.min(BACKOFF_MAX, BACKOFF_FIRST * 2 ** this.refusals);
+    this.refusals += 1;
+    this.unpauseTimer = setTimeout(() => {
+      this.unpauseTimer = undefined;
+      if (this.stopped) return;
+      this.paused = false;
+      this.kick();
+    }, wait);
   }
 
   isUncertain(id: number) {
@@ -185,6 +222,7 @@ export class OutboxWorker {
         // the account looks in Jira before sending it again (uncertain).
         if (this.stopped) return;
         this.uncertain.delete(op.id);
+        this.refusals = 0;
         pushed = true;
         this.deps.finished?.(op, 'succeeded');
         this.deps.changed([key]);
@@ -240,7 +278,10 @@ export class OutboxWorker {
 
   /** Sorts a failed attempt: try later, wait for sign-in, or ask the user. */
   private failed(op: OutboxOp, error: unknown) {
+    // Jira answered this try: it doesn't hold the change (an adopt looked
+    // first), so it can be discarded or undone like any other.
     if (error instanceof FieldConflict) {
+      this.uncertain.delete(op.id);
       this.deps.outbox.setConflict(op.id, error.theirs, error.message);
       return;
     }
@@ -264,7 +305,8 @@ export class OutboxWorker {
     // the sign-in goes again later.
     if (error instanceof JiraAuthError) {
       if (error.code === 'reauthorize' || error.code === 'invalid-client') {
-        this.paused = true;
+        // Only a sign-in can help.
+        this.pause();
         this.deps.outbox.setState(op.id, 'queued', { error: error.message });
         return;
       }
@@ -272,12 +314,13 @@ export class OutboxWorker {
     }
     if (isApiError(error)) {
       if (error.status === 401) {
-        this.paused = true;
+        this.pauseForRefusal();
         this.deps.outbox.setState(op.id, 'queued');
         return;
       }
       if (error.status >= 500) return later(true);
     }
+    this.uncertain.delete(op.id);
     this.deps.outbox.setState(op.id, 'failed', { error: jiraMessage(error) });
     // A move the workflow won't make can't succeed later: it's undone, and
     // said why, instead of waiting in Not saved for a retry that can't work.

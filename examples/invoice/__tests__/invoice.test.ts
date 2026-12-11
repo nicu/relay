@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../../../src/shared/calendar';
 import { monthDays } from '../../common/month';
 import { OWN_TEMPLATE, templatePreviews, TEMPLATES } from '../templates';
 import {
-  addDays,
+  cents,
   DEFAULT_SETTINGS,
   formatDay,
   hours,
@@ -64,6 +65,17 @@ describe('Invoice math', () => {
       vatCents: 7201,
       totalCents: 45103,
     });
+  });
+
+  it('reads a rate as cents from its decimals, half up, never a float’s error below', () => {
+    // 1.005 * 100 is 100.4999…: rounded from its text, it is 101.
+    expect(cents(1.005)).toBe(101);
+    expect(cents(0.285)).toBe(29);
+    expect(cents(45.5)).toBe(4550);
+    expect(cents(30)).toBe(3000);
+    expect(cents(0)).toBe(0);
+    expect(cents(-1.005)).toBe(-101);
+    expect(invoiceTotals(100, 1.005, 0).rateCents).toBe(101);
   });
 
   it('writes money with two decimals and hours without trailing zeros', () => {
@@ -235,6 +247,10 @@ describe('Invoice settings', () => {
     expect(read.vatNote).toBe('vatNote');
     expect(read.paymentTerms).toBe('paymentTerms');
     const own = manifest.settings.find((field) => field.key === 'templateFile');
+    // Its names are a hand copy of PLACEHOLDERS: the same names, each the same text.
+    expect(Object.keys(own?.names ?? {}).sort()).toEqual(
+      Object.keys(PLACEHOLDERS).sort(),
+    );
     expect(own?.names).toEqual(PLACEHOLDERS);
     // The Template setting offers each of Relay's, then the user's own.
     const template = manifest.settings.find(

@@ -1,6 +1,7 @@
 // A small Markdown reader for the subset main's `adfMarkdown` writes: headings,
 // paragraphs, emphasis, code, links, nested lists (and task items), code
-// blocks, quotes, rules, GFM tables and embedded files (`attachment:` links).
+// blocks, quotes, rules, GFM tables, embedded files (`attachment:` links) and
+// mentions (`[@Name](mention:accountId)`, a link that's drawn as its words).
 // No raw HTML and no remote images: everything else is text.
 
 import { attachmentName } from './attachments';
@@ -480,6 +481,21 @@ export function splitBareUrls(text: string): (string | { href: string })[] {
   }
   if (last < text.length) parts.push(text.slice(last));
   return parts;
+}
+
+const MENTION = 'mention:';
+
+/** A mention's link target: `mention:accountId`. */
+export const mentionHref = (accountId: string) => `${MENTION}${accountId}`;
+
+/** The account id a mention's link names, or null for any other link. */
+export function mentionId(href: string): string | null {
+  if (!href.startsWith(MENTION)) return null;
+  try {
+    return decodeURIComponent(href.slice(MENTION.length)) || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Only these open outside the app; anything else is drawn as plain text. */

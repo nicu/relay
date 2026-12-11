@@ -20,6 +20,16 @@
 // - Only what is stored is searched: descriptions, comments and fields of
 //   issues opened in the app or fetched with Fetch Everything.
 
+import {
+  addDays,
+  addMonths,
+  atClock,
+  clockSeconds,
+  dayOf,
+  dayStart,
+  HOUR_MS,
+} from './calendar';
+
 /** An operator's canonical name. */
 export type SearchOperatorName =
   | 'summary'
@@ -686,39 +696,33 @@ export interface TimeRange {
   before?: number;
 }
 
-const DAY = 24 * 60 * 60 * 1000;
-const UNITS: Record<string, number> = { h: DAY / 24, d: DAY, w: 7 * DAY };
-
 /** Local midnight of the day holding `time`, plus `days`. */
-function dayStart(time: number, days = 0): number {
-  const date = new Date(time);
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() + days,
-  ).getTime();
-}
+const midnightOf = (time: number, days = 0) =>
+  dayStart(addDays(dayOf(time), days));
+
+/** `time` moved to another day by `move`, at the same clock time. */
+const sameClock = (time: number, move: (day: string) => string) =>
+  atClock(move(dayOf(time)), clockSeconds(time)) + (time % 1000);
 
 /** `[start, end)` of what a date value names, or a moment for relative ones. */
 function span(value: string, now: number): [number, number] | null {
   const lower = value.toLowerCase();
-  if (lower === 'today') return [dayStart(now), dayStart(now, 1)];
-  if (lower === 'yesterday') return [dayStart(now, -1), dayStart(now)];
-  if (lower === 'tomorrow') return [dayStart(now, 1), dayStart(now, 2)];
+  if (lower === 'today') return [midnightOf(now), midnightOf(now, 1)];
+  if (lower === 'yesterday') return [midnightOf(now, -1), midnightOf(now)];
+  if (lower === 'tomorrow') return [midnightOf(now, 1), midnightOf(now, 2)];
   // 7d, -7d: that long ago; +7d: that far ahead. Months and years by calendar.
   const relative = /^([+-]?)(\d+)([hdwmy])$/.exec(lower);
   if (relative) {
     const [, sign, count, unit] = relative;
     const amount = Number(count) * (sign === '+' ? 1 : -1);
-    let at: number;
-    if (unit === 'm' || unit === 'y') {
-      const date = new Date(now);
-      if (unit === 'm') date.setMonth(date.getMonth() + amount);
-      else date.setFullYear(date.getFullYear() + amount);
-      at = date.getTime();
-    } else {
-      at = now + amount * UNITS[unit];
-    }
+    const at =
+      unit === 'h'
+        ? now + amount * HOUR_MS
+        : sameClock(now, (day) =>
+            unit === 'd' || unit === 'w'
+              ? addDays(day, amount * (unit === 'w' ? 7 : 1))
+              : addMonths(day, amount * (unit === 'y' ? 12 : 1)),
+          );
     return [at, at];
   }
   const absolute = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(lower);

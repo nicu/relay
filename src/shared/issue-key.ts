@@ -3,6 +3,8 @@
 // the issue's number (never with a leading 0). The one pattern for every
 // place that finds, checks or links keys, in main and in the renderer.
 
+import { escapeRegExp } from './text-match';
+
 /** The key's pattern, to build a larger expression from (no groups). */
 export const ISSUE_KEY_SOURCE = String.raw`[A-Z][A-Z0-9_]+-[1-9]\d*`;
 
@@ -22,6 +24,21 @@ const IN_TEXT = new RegExp(
 /** Whether text is a Jira key, as written (upper case); not `Worklog`. */
 export function isIssueKey(text: string): boolean {
   return WHOLE.test(text);
+}
+
+/** A project's key as typed, any case, then a dash and digits so far. */
+const TYPED = /^[A-Za-z][A-Za-z0-9_]*(-\d*)?$/;
+
+/**
+ * Whether typed text is the start of a key, any case (`cars-2`, `ONE-`);
+ * with `projectAlone`, a project's key on its own too (`CARS`).
+ */
+export function isTypedKey(
+  text: string,
+  { projectAlone = false }: { projectAlone?: boolean } = {},
+): boolean {
+  const match = TYPED.exec(text);
+  return !!match && (projectAlone || match[1] !== undefined);
 }
 
 /** The Jira keys in text, in order, once each. */
@@ -50,7 +67,7 @@ export function inKnownProject(
  * `PAY-995 - `), where it shows under that issue already.
  */
 export function withoutKey(label: string, issueKey: string): string {
-  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const key = escapeRegExp(issueKey);
   const stripped = label.replace(
     new RegExp(`^\\s*\\[?${key}\\]?\\s*[:\\-–]?\\s*`, 'i'),
     '',

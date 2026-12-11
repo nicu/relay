@@ -273,7 +273,7 @@ Every use goes through `useLoaderVisible(loading, subject?)`: `blank` for the fi
 
 ## Command palette
 
-- ⌘K (`view.focusSearch`) opens `CommandPaletteContainer` (mounted once per main window by `AppContainer`) over the window; Esc or a click on the scrim closes it and gives focus back. Every layer that takes focus (⌘K, ⌘P, `Dialog`, `Viewer`, `useReturnFocus`) gives it back with `holdFocus()`, which brings the focus ring back only if it showed before, so a clicked tab gets no ring after ⌘K.
+- ⌘K (`view.focusSearch`) opens `CommandPaletteContainer` (mounted once per main window by `AppContainer`) over the window; Esc or a click on the scrim closes it and gives focus back. Every layer that takes focus (⌘K, ⌘P, `Dialog`, `Viewer`) gives it back with `holdFocus()`, which brings the focus ring back only if it showed before, so a clicked tab gets no ring after ⌘K.
 - Pages publish what they have selected with `usePaletteContext(selection | null)` (`hooks/usePaletteContext.ts`): Inbox its ticked rows, else the open item; issue lists and boards their selection; the Timesheet page its selected worklogs. The palette shows it as a chip and lists the commands whose `palette.appliesTo` matches; ⌫ in the empty field drops it. A page that publishes nothing gets only global commands.
 - Rows come from the catalog's `palette` fields (see [commands.md](commands.md)), never a list in the palette; window commands with no handler mounted are hidden (`canRunCommand`). A typed query also searches local issues (`useIssueSearch`). Recently run global commands lead when the query is empty.
 - With a query typed, ⌘K lists **Search for “…”** after the issues and ⌘P (in the main window) **Go to advanced search** last: both run `search.open` on it (Search, above).

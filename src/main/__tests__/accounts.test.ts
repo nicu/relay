@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openAccounts, readRegistry } from '../accounts';
 
 const made: string[] = [];
@@ -169,6 +169,22 @@ describe('The registry, version 2', () => {
     accounts.describe(work, { signedIn: true, grant: 'oauth:acc-1' });
     accounts.describe(work, { grant: null });
     expect(accounts.list()[0]).not.toHaveProperty('grant');
+  });
+
+  it('keeps a registry it can’t parse as a copy, and saves whole', () => {
+    const userData = userDataWith();
+    const file = path.join(userData, 'accounts.json');
+    writeFileSync(file, '{"version": 2, "accou');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const accounts = openAccounts(userData);
+    expect(error).toHaveBeenCalled();
+    expect(readFileSync(`${file}.bak`, 'utf8')).toBe('{"version": 2, "accou');
+
+    accounts.claim(work);
+    expect(stored(userData).lastShown).toBe(work);
+    expect(existsSync(`${file}.tmp`)).toBe(false);
+    error.mockRestore();
   });
 
   it('ignores what it can’t read', () => {

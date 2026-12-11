@@ -7,8 +7,10 @@
 
 import {
   chmodSync,
+  copyFileSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -214,15 +216,33 @@ export interface Accounts {
 export function openAccounts(userData: string): Accounts {
   const file = path.join(userData, FILE);
   let raw: unknown = null;
+  let text: string | null = null;
   try {
-    raw = JSON.parse(readFileSync(file, 'utf8'));
+    text = readFileSync(file, 'utf8');
   } catch {
     // First launch with accounts: the data so far lives in userData itself.
   }
+  if (text !== null) {
+    try {
+      raw = JSON.parse(text);
+    } catch (error) {
+      // Unreadable (an older crash mid-write): kept beside it, since the
+      // next save starts the registry over and which folder is whose would
+      // be lost. Before the app's error log exists, so only the console.
+      copyFileSync(file, `${file}.bak`);
+      console.error(
+        `[accounts] ${FILE} couldn’t be read; kept as ${FILE}.bak:`,
+        error,
+      );
+    }
+  }
   let state = readRegistry(raw);
   const listeners = new Set<() => void>();
+  // Whole or not at all: a crash mid-write leaves the last good file.
   const save = () => {
-    writeFileSync(file, JSON.stringify(state, null, 2), { mode: 0o600 });
+    const next = `${file}.tmp`;
+    writeFileSync(next, JSON.stringify(state, null, 2), { mode: 0o600 });
+    renameSync(next, file);
     for (const listener of listeners) listener();
   };
   const update = (next: Omit<RegistryFile, 'current' | 'dirs'>) => {

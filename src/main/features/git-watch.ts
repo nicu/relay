@@ -161,7 +161,10 @@ export function registerGitWatch(
       setTimeout(() => void scan(repo).catch(() => undefined), 1000),
     );
   };
+  /** The latest `watchAll`: an earlier one still awaiting git gives way. */
+  let generation = 0;
   const watchAll = async () => {
+    const run = ++generation;
     for (const close of closers) close();
     closers = [];
     const repos = stores.get('app.preferences').repositories;
@@ -170,6 +173,8 @@ export function registerGitWatch(
       const common = await git(repo.path, ['rev-parse', '--git-common-dir']);
       // The account closed while git answered: nothing is left to close it.
       if (context.scope.closed) return;
+      // The repositories changed meanwhile: the newer run watches them.
+      if (run !== generation) return;
       if (!common.ok) continue;
       const dir = path.resolve(repo.path, common.stdout.trim());
       const watchFolder = deps.watchFolder ?? watchRefs;

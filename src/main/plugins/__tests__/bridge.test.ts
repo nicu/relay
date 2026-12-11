@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AccessLevel } from '../../../shared/access';
 import type { PluginManifest } from '../../../shared/plugins/manifest';
-import { cleanFileName, createPluginBridge } from '../bridge';
+import { cleanFileName, createPluginBridge, opensInItsApp } from '../bridge';
 
 vi.mock('electron', () => {
   throw new Error('The bridge needs no Electron.');
@@ -341,6 +341,37 @@ describe('the plugin bridge', () => {
     await expect(
       openOnly.bridge('files.open', [{ name: 'a.csv', contents: 'x' }]),
     ).rejects.toThrow('No app');
+  });
+});
+
+describe('opensInItsApp', () => {
+  it('opens only kinds that run nothing outside a browser', () => {
+    for (const name of [
+      'a.pdf',
+      'a.CSV',
+      'a.txt',
+      'a.md',
+      'a.json',
+      'a.png',
+      'a.html',
+    ])
+      expect(opensInItsApp(name), name).toBe(true);
+    for (const name of [
+      'a.bat',
+      'a.cmd',
+      'a.vbs',
+      'a.js',
+      'a.hta',
+      'a.url',
+      'a.command',
+      'a.terminal',
+      'a.webloc',
+      'a.xhtml',
+      'a.txt.exe',
+      'a.pdf.',
+      'pdf',
+    ])
+      expect(opensInItsApp(name), name).toBe(false);
   });
 });
 

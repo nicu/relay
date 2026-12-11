@@ -12,10 +12,10 @@ import {
   NUMBERS,
   UNTIL,
 } from './lexicons/en';
+import { DAY_MS } from '../calendar';
+import { hhmm } from '../format';
 import { spanOf, type Sentence } from './segment';
 import type { AnalysisInput, DateOrder, FoundDate } from './types';
-
-const DAY_MS = 86_400_000;
 
 /** A civil day as days since 1970-01-01. */
 const dayNumber = (y: number, m: number, d: number) =>
@@ -250,7 +250,7 @@ function clock(hour: number, minute: number, half?: string) {
     h = (h % 12) + (pm ? 12 : 0);
   }
   if (h > 23 || minute > 59) return undefined;
-  return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  return hhmm(h * 60 + minute);
 }
 
 const PATTERNS: [RegExp, Resolve][] = [

@@ -1,6 +1,9 @@
 // A data tool's result as the model reads it: what it needs and no more.
 // A local model re-reads every result on each step, so each byte costs time.
 
+import { dayOf } from '../../shared/calendar';
+import { hhmmAt } from '../../shared/format';
+
 /** Keys a model never needs: pictures, Jira's rich text, local sync marks. */
 const DROPPED = new Set([
   'avatarUrl',
@@ -13,9 +16,7 @@ const DROPPED = new Set([
 
 /** Epoch ms as the model reads a time: "2026-10-23 14:05", local. */
 export function when(ms: number) {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${dayOf(ms)} ${hhmmAt(ms)}`;
 }
 
 /** A time field: `at`, `createdAt`, `updatedAt`… holding epoch ms. */

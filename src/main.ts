@@ -51,7 +51,21 @@ import { readDesktopCaptions } from './main/windows/frame';
 // starts (docs/plans/browser-bridge.md). Like the MCP bridge, it opens no
 // window and touches no data: it pipes the extension to the running app's
 // socket and exits when Chrome closes stdin.
+/**
+ * The terminal or app reading stdout and stderr may be gone (closed, the
+ * dev server stopped, Chrome or the AI app quit): a line written then fails
+ * with EPIPE, which isn't the app's problem.
+ */
+function ignoreClosedPipes() {
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EPIPE') throw error;
+    });
+  }
+}
+
 if (process.argv.includes(BROWSER_HOST_FLAG)) {
+  ignoreClosedPipes();
   app.setName(APP_NAME);
   prepareDemo();
   app.dock?.hide();
@@ -60,6 +74,7 @@ if (process.argv.includes(BROWSER_HOST_FLAG)) {
     exit: (code) => app.exit(code),
   });
 } else if (process.argv.includes(BRIDGE_FLAG)) {
+  ignoreClosedPipes();
   app.setName(APP_NAME);
   // Demo mode: its own folder (and so its own lock), offline.
   prepareDemo();
@@ -79,14 +94,7 @@ function startApp() {
     app.quit();
   }
 
-  // The terminal that started the app may be gone (closed, or the dev
-  // server stopped): a log line written to it then fails with EPIPE, which
-  // isn't the app's problem.
-  for (const stream of [process.stdout, process.stderr]) {
-    stream.on('error', (error: NodeJS.ErrnoException) => {
-      if (error.code !== 'EPIPE') throw error;
-    });
-  }
+  ignoreClosedPipes();
 
   // Set before the menu is built: "About / Hide / Quit Relay" read it.
   app.setName(APP_NAME);

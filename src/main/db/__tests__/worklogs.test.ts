@@ -33,3 +33,38 @@ describe('worklogs on a real schema', () => {
     ).toEqual(['in', 'late-in-week', 'next']);
   });
 });
+
+describe('a week read from Jira while the app wrote to it', () => {
+  const WEEK = '2026-10-26';
+
+  it('keeps what the app wrote or removed after the read began', () => {
+    const worklogs = createWorklogRepository(testDatabase());
+    worklogs.replaceWeek(WEEK, [
+      worklog('edited', WEEK, 10),
+      worklog('removed', WEEK, 20),
+    ]);
+    const readSince = Date.now();
+    // Pushes land while the read is out: Jira's answer predates them.
+    worklogs.put({ ...worklog('edited', WEEK, 10), seconds: 7200 });
+    worklogs.remove('removed');
+    worklogs.put(worklog('added', WEEK, 30));
+
+    worklogs.replaceWeek(
+      WEEK,
+      [worklog('edited', WEEK, 10), worklog('removed', WEEK, 20)],
+      readSince,
+    );
+
+    expect(worklogs.week(WEEK).map((one) => [one.id, one.seconds])).toEqual([
+      ['edited', 7200],
+      ['added', 3600],
+    ]);
+  });
+
+  it('takes Jira’s week whole when the app wrote nothing since', () => {
+    const worklogs = createWorklogRepository(testDatabase());
+    worklogs.put(worklog('old', WEEK, 10));
+    worklogs.replaceWeek(WEEK, [worklog('new', WEEK, 20)], Date.now() + 1);
+    expect(worklogs.week(WEEK).map((one) => one.id)).toEqual(['new']);
+  });
+});

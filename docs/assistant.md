@@ -139,7 +139,7 @@ All read-only, each result cut at 30 KB. Every path starts with the repository's
 
 ### Approvals
 
-The Assistant may read and change Relay's data and Jira, and every change is asked first in its chat: a card under the running turn (`TurnApproval` on the turn, `ApprovalContainer`), "Codex asks to run a command" with the command, the files or the tool's input as code and the agent's reason, and **Allow**, **Allow for this chat** or **Deny** (`assistant.answerApproval`, by turn and approval id). The turn waits on it (the chat is `needsYou` meanwhile); Stop, or the turn ending, answers no. "Allow for this chat" is kept by chat while the app runs (`allowedInChat` in `turn-runner.ts`), by what was asked (`key`: a command's program, `git` of `git log -1`; file changes; a tool by name), so the same ask in that chat is allowed without showing it.
+The Assistant may read and change Relay's data and Jira, and every change is asked first in its chat: a card under the running turn (`TurnApproval` on the turn, `ApprovalContainer`), "Codex asks to run a command" with the command, the files or the tool's input as code and the agent's reason, and **Allow**, **Allow for this chat** or **Deny** (`assistant.answerApproval`, by turn and approval id). The turn waits on it (the chat is `needsYou` meanwhile); Stop, or the turn ending, answers no. "Allow for this chat" is kept by chat while the app runs (`allowedInChat` in `turn-runner.ts`), by what was asked (`key`: a command's program, `git` of `git log -1`, or the whole command when it chains, pipes, substitutes, redirects, sets a variable or passes `-c`/`-e` (`program` in `cli/agent.ts`); file changes; a tool by name), so the same ask in that chat is allowed without showing it.
 
 Who asks:
 

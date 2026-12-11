@@ -15,6 +15,11 @@ import {
 // Time tracking without timers: what you did becomes drafts on the
 // Timesheet, each saying why, and only what you accept is logged.
 
+// A Wednesday: the demo leaves yesterday (Tuesday) unlogged, with the
+// user's activity on three issues all day (src/main/demo/seed.ts), so this
+// week always has a day with several drafts, whatever day the suite runs.
+test.use({ env: { RELAY_DEMO_NOW: '2026-11-18T10:30' } });
+
 const drafts = (page: Page) =>
   page.locator('[data-testid="worklog-block"][data-draft="true"]');
 
@@ -191,7 +196,7 @@ test('with Auto-fit on, a draft made shorter gives its time to its day’s other
   await pick(page, 'timesheet-toggle-auto-fit');
 
   const day = await busiestDay(page);
-  test.skip((await day.count()) < 2, 'No day with two drafts this week.');
+  expect(await day.count()).toBeGreaterThanOrEqual(2);
   const labels = () => day.evaluateAll((all) => all.map((b) => b.ariaLabel));
   const before = await labels();
   const first = day.first();

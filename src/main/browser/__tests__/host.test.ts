@@ -11,7 +11,9 @@ import {
   browserSocketPath,
   encodeNative,
   LineDecoder,
+  MAX_NATIVE_MESSAGE,
   NativeDecoder,
+  NativeFramer,
   runBrowserHost,
 } from '../host';
 import { writeBrowserKeyFile } from '../proof';
@@ -64,6 +66,15 @@ describe('native messaging framing', () => {
     for (let at = 0; at < bytes.length; at += 65_536)
       got.push(...decoder.push(bytes.subarray(at, at + 65_536)));
     expect(got).toEqual([{ type: 'reply', result: picture }]);
+  });
+
+  it('stops reading at a length past the cap, keeping nothing', () => {
+    const framer = new NativeFramer();
+    const head = Buffer.alloc(4);
+    head.writeUInt32LE(MAX_NATIVE_MESSAGE + 1);
+    expect(framer.push(head)).toEqual([]);
+    expect(framer.broken).toBe(true);
+    expect(framer.push(encodeNative({ a: 1 }))).toEqual([]);
   });
 
   it('reads lines of JSON across chunks', () => {
@@ -183,6 +194,15 @@ describe('the native host', () => {
     expect(out.at(-1)).toEqual({ type: 'relay', connected: false });
     vi.advanceTimersByTime(1000);
     expect(sockets).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
+  it('exits when the extension sends a length past the cap', () => {
+    const { input, exit } = start();
+    const head = Buffer.alloc(4);
+    head.writeUInt32LE(0xffffffff);
+    input.emit('data', head);
+    expect(exit).toHaveBeenCalledWith(1);
     vi.useRealTimers();
   });
 

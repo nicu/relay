@@ -32,6 +32,28 @@ const confirmed = (ask: WindowAsk, window: BrowserWindow | null) =>
     window,
   );
 
+/** What hands a client's token to the clipboard asks first: a window alone never takes it. */
+export const TOKEN_ASKS: Partial<Record<CommandId, WindowAsk>> = {
+  'mcp.copyConfig': {
+    message: 'Copy this MCP client’s config?',
+    detail:
+      'It holds the client’s token: any app that reads the clipboard in the next minute can reach your issues through Relay.',
+    confirm: 'Copy',
+  },
+  'mcp.revealToken': {
+    message: 'Copy this MCP client’s token?',
+    detail:
+      'Any app that reads the clipboard in the next minute can reach your issues through Relay with it.',
+    confirm: 'Copy',
+  },
+  'mcp.regenerateToken': {
+    message: 'Regenerate this MCP client’s token?',
+    detail:
+      'The old token stops working, and the new config is copied: any app that reads the clipboard in the next minute can reach your issues through Relay.',
+    confirm: 'Regenerate',
+  },
+};
+
 /**
  * Lets renderers run main-hosted commands and read stores. Params a
  * command's schema refuses are recorded (`errors`, the shown account's) and
@@ -71,12 +93,14 @@ export function registerBusIpc(
     if (refused) throw new Error(refused);
     const { window } = from;
     // Widening asks the user first; Cancel leaves everything as it was.
-    const ask = askFromWindow(
-      id,
-      params,
-      stores.get('app.preferences'),
-      stores.get('plugins.list') ?? [],
-    );
+    const ask =
+      TOKEN_ASKS[id] ??
+      askFromWindow(
+        id,
+        params,
+        stores.get('app.preferences'),
+        stores.get('plugins.list') ?? [],
+      );
     if (ask && !(await confirmed(ask, window))) return undefined;
     return commands.run(id, checked(id, params), window);
   });

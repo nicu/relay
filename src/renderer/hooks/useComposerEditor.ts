@@ -1,5 +1,4 @@
 import type { RefObject } from 'react';
-// Until `adfMarkdown` moves to shared (contract request): pure, no Jira calls.
 import { adfMarkdown } from '../../shared/adf';
 import { markdownAdf } from '../../shared/markdown-adf';
 import {
@@ -48,13 +47,12 @@ export function useComposerEditor({
   };
 
   const onChange = (doc: RichNode) => {
-    const nextAdf = editorToAdf(doc);
-    const next = isEmptyAdf(nextAdf) ? '' : adfMarkdown(nextAdf);
     setDraft(doc);
-    // `#` or `/` just typed, at the start of a line or after a space.
+    // `#` or `/` just typed, at the start of a line or after a space: the
+    // text grew (not a deletion that left the caret after one).
     const before = editor.current?.textBeforeCaret() ?? '';
     const key = /(^|\s)([#/])$/.exec(before)?.[2];
-    if (key && next.length > text.length) {
+    if (key && textLength(doc) > (draft ? textLength(draft) : 0)) {
       editor.current?.deleteBeforeCaret(1);
       if (key === '#') onHash();
       else onSlash();
@@ -62,4 +60,12 @@ export function useComposerEditor({
   };
 
   return { draft, empty, text, write, clear, onChange };
+}
+
+/** How many characters of text a document holds, without converting it. */
+function textLength(node: RichNode): number {
+  return (
+    (node.text?.length ?? 0) +
+    (node.content ?? []).reduce((sum, child) => sum + textLength(child), 0)
+  );
 }

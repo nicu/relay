@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { formatDuration } from '../../../src/shared/format';
 import {
-  duration,
   issueCell,
   LAYOUT,
   paginate,
   reportFileName,
   reportHtml,
+  reportSeconds,
   rowLines,
   totalsByIssue,
   type IssueTotal,
@@ -47,7 +48,7 @@ describe('Work report', () => {
       '[INS-217]: [AdminUI] Request member context',
       '[INS-206]: Terms & <Checkout>',
     ]);
-    expect(totals.map((total) => duration(total.seconds))).toEqual([
+    expect(totals.map((total) => formatDuration(total.seconds))).toEqual([
       '4h',
       '2h',
       '30m',
@@ -103,12 +104,35 @@ describe('Work report', () => {
     expect(html).toContain('80h');
   });
 
-  it('formats durations to the minute', () => {
-    expect(duration(4 * 3600)).toBe('4h');
-    expect(duration(30 * 60)).toBe('30m');
-    expect(duration(12.5 * 3600)).toBe('12h 30m');
-    expect(duration(65 * 60)).toBe('1h 5m');
-    expect(duration(160 * 3600)).toBe('160h');
+  it('writes each row to the minute as the app does, and totals what the rows show', () => {
+    const second = (issueKey: string, seconds: number): ReportWorklog => ({
+      issueKey,
+      issueSummary: issueKey,
+      startedAt: at('2026-11-03'),
+      seconds,
+    });
+    // Three issues of 1m 40s each: rows of 2m, so the total is 6m, not 5m.
+    const totals = totalsByIssue(
+      [second('A-1', 100), second('A-2', 100), second('A-3', 100)],
+      ['2026-11-03'],
+    );
+    expect(totals.map((total) => total.seconds)).toEqual([120, 120, 120]);
+    expect(reportSeconds(totals)).toBe(360);
+    const html = reportHtml(totals, 'November 2026');
+    expect(html).toMatch(/<td>Total<\/td><td class="duration">6m<\/td>/);
+    // Rows and total read as everywhere else in Relay.
+    const padded = reportHtml(
+      [{ key: 'A-1', summary: 'Work', seconds: 65 * 60 }],
+      'November 2026',
+    );
+    expect(padded).toContain('<td class="duration">1h 05m</td>');
+    // A caller's raw seconds are still rounded per row before summing.
+    expect(
+      reportSeconds([
+        { key: 'A-1', summary: '', seconds: 100 },
+        { key: 'A-2', summary: '', seconds: 100 },
+      ]),
+    ).toBe(240);
   });
 
   it('names the file after the month', () => {

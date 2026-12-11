@@ -290,6 +290,24 @@ describe('what’s stored', () => {
     expect(put.mock.calls.flat(2)).toContain(jira.made.get(id)?.key);
   });
 
+  it('keeps an issue in a list by its pending changes, not Jira’s copy alone', async () => {
+    const { jira, sync, data, of } = setup();
+    const id = jira.add({ assignee: 'me' });
+    await sync();
+    const key = jira.made.get(id)!.key;
+    expect(of('assigned')).toContain(key);
+    // An assign to me waits for Jira: the outbox puts it back over each read.
+    data.issues.onSynced((keys) => {
+      const stored = data.issues.row(key);
+      if (keys.includes(key) && stored)
+        data.issues.putRow({ ...stored, assignee_id: 'me' });
+    });
+    // Meanwhile Jira gives it to Ana.
+    jira.edit(id, { assignee: 'ana' });
+    await sync(6);
+    expect(of('assigned')).toContain(key);
+  });
+
   it('an issue waiting to be created stays', async () => {
     const { jira, sync, data, row, of } = setup();
     const id = jira.add({ assignee: 'me' });

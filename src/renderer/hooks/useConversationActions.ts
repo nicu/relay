@@ -1,5 +1,4 @@
 import { useState } from 'react';
-// Until `adfMarkdown` moves to shared (contract request): pure, no Jira calls.
 import { adfMarkdown } from '../../shared/adf';
 import type {
   Conversation,

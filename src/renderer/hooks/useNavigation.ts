@@ -105,26 +105,41 @@ export function useNavigation(start: NavigationStart) {
   // asked for. Once, until it's made.
   const making = useRef(false);
   const first = useRef(true);
+  // Refused or nothing made (main between accounts): asked again after a
+  // wait that grows, up to a few seconds, so it never spins.
+  const [attempt, setAttempt] = useState(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
   useEffect(() => {
     // A shown tab that just closed is the next effect's: its neighbour shows.
     if (activeTab !== null || making.current) return;
     making.current = true;
     const history = first.current ? start.history : null;
     first.current = false;
+    let made = false;
     void runCommand('tabs.open', {
       page: pending,
       quiet: true,
       ...(history ? { history } : {}),
     })
-      .then((made) => {
-        if (made) setActiveTab(made.id);
+      .then((tab) => {
+        if (!tab) return;
+        made = true;
+        setActiveTab(tab.id);
       })
-      // Refused (main between accounts): the next render tries again.
       .catch(() => undefined)
       .finally(() => {
         making.current = false;
+        if (made) return;
+        clearTimeout(retryTimer.current);
+        retryTimer.current = setTimeout(
+          () => setAttempt((n) => n + 1),
+          Math.min(250 * 2 ** attempt, 4000),
+        );
       });
-  }, [activeTab, pending, start.history, setActiveTab]);
+  }, [activeTab, pending, start.history, setActiveTab, attempt]);
 
   // The shown tab closed (here, from ⌘K or MCP): the one beside it shows.
   const previous = useRef<Tab[]>(view.tabs);

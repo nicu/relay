@@ -12,6 +12,7 @@ import type {
 } from '../../shared/conversations';
 import { rowsOf, transaction, type Database } from './database';
 import { parseJson } from './json';
+import { escapeLike } from '../../shared/text-match';
 
 /** A conversation with every message row, to put back on undo. */
 export interface ConversationSnapshot {
@@ -193,8 +194,7 @@ function toMessage(row: MessageRow): ConversationMessage {
 }
 
 /** `text` for a LIKE pattern, `%` and `_` taken literally. */
-const likePattern = (text: string) =>
-  `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+const likePattern = (text: string) => `%${escapeLike(text)}%`;
 
 export function createConversationsRepository(
   db: Database,

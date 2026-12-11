@@ -53,3 +53,16 @@ describe('resizedEntry', () => {
     expect(resizedEntry(entry, { hours: 30, ...step }).seconds).toBe(15 * 3600);
   });
 });
+
+describe('movedEntry across a clock change', () => {
+  it('lands at the clock time on a 23-hour day', () => {
+    // Clocks went on an hour on 29 Mar 2026 (Europe/Bucharest).
+    const entry = {
+      startedAt: new Date(2026, 2, 28, 9).getTime(),
+      seconds: 3600,
+    };
+    expect(
+      movedEntry(entry, { day: '2026-03-29', hours: 0, ...step }).startedAt,
+    ).toBe(new Date(2026, 2, 29, 9).getTime());
+  });
+});

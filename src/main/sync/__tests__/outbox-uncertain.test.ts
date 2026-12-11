@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Dropped, ME, outboxHarness, T0, TODO } from './outbox-harness';
+import {
+  Dropped,
+  ME,
+  outboxHarness,
+  refused,
+  T0,
+  TODO,
+} from './outbox-harness';
 
 // A send whose answer was lost may be in Jira: nothing folds into it or drops
 // it, and the look for it finds it by what was sent.
@@ -60,6 +67,33 @@ describe('a comment whose answer was lost', () => {
     await h.flush();
     expect(h.jira.issueComments.addComment).toHaveBeenCalledTimes(2);
     expect(h.jira.issueComments.updateComment).toHaveBeenCalledTimes(1);
+    expect(h.ops()).toEqual([]);
+  });
+
+  it('isn’t cancelled by undo while it may be in Jira', async () => {
+    const h = await lostComment('One');
+    const [op] = h.ops();
+    // Undo falls back to sending the inverse.
+    expect(h.outbox.cancel(op.id)).toBe(false);
+    expect(h.ops()).toHaveLength(1);
+  });
+
+  it('is discarded when asked, even while it may be in Jira', async () => {
+    const h = await lostComment('One');
+    const [op] = h.ops();
+    // Read again after, so what did reach Jira shows.
+    h.outbox.discard(op.id);
+    expect(h.ops()).toEqual([]);
+  });
+
+  it('can be discarded once Jira refuses it', async () => {
+    const h = await lostComment('One');
+    h.jira.issueComments.addComment.mockRejectedValueOnce(refused(400));
+    h.outbox.kick({ now: true });
+    await h.flush();
+    const [op] = h.ops();
+    expect(op.state).toBe('failed');
+    h.outbox.discard(op.id);
     expect(h.ops()).toEqual([]);
   });
 

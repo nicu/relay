@@ -171,7 +171,7 @@ const config: ForgeConfig = {
       draft: true,
       prerelease: false,
     }),
-    // OLD_RELEASES_REPO, where apps up to 1.1.0 look: the first release
+    // nicu/relay-releases, where apps up to 1.1.0 look: the first release
     // published here goes there too, so they find it and look here from
     // then on. Removed after that release (docs/updates.md › Moved here).
     new SignedPublisherGitHub({

@@ -1,17 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { WindowFrameLayout } from '../WindowFrameLayout';
+import { WindowFrameLayout } from '../../layouts/WindowFrameLayout';
+import { useInspectorPresence } from '../useInspectorPresence';
 
 function Frame({ open, place }: { open: boolean; place: string }) {
+  const inspector = useInspectorPresence(open, place, <p>Peek</p>);
   return (
     <WindowFrameLayout
       sidebarMode="full"
       inspectorOpen={open}
-      place={place}
+      inspectorMotion={inspector}
       titleBar={null}
       sidebar={null}
       main={null}
-      inspector={<p>Peek</p>}
+      inspector={inspector.content}
     />
   );
 }

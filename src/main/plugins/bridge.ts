@@ -106,6 +106,30 @@ export function cleanFileName(name: unknown): string {
   return base || 'export.txt';
 }
 
+/**
+ * Kinds the system's app only shows: nothing in them runs, or only in the
+ * browser's sandbox (an HTML invoice, to check a template).
+ */
+const INERT_EXTENSIONS = new Set([
+  'html',
+  'htm',
+  'pdf',
+  'csv',
+  'tsv',
+  'txt',
+  'md',
+  'json',
+  'png',
+  'jpg',
+  'jpeg',
+]);
+
+/** Whether a plugin's file may open in the system's app; any other is shown in its folder. */
+export function opensInItsApp(name: string): boolean {
+  const ext = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase();
+  return ext !== undefined && INERT_EXTENSIONS.has(ext);
+}
+
 function fileOf(raw: unknown): PluginFile {
   if (!isParams(raw)) throw new Error('A file is { name, contents }.');
   const { name, contents, as } = raw as {

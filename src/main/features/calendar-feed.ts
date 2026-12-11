@@ -3,6 +3,7 @@ import {
   withFeedDaysOff,
   type CalendarFeed,
 } from '../../shared/calendar';
+import { errorMessage } from '../../shared/errors';
 import type { Preferences } from '../../shared/settings';
 import { NotAFeedError, outOfOfficeDays } from '../calendar/ics';
 import type { AppContext } from '../core/context';
@@ -69,9 +70,12 @@ export function registerCalendarFeed(context: AppContext) {
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
       } catch {
+        if (context.scope.closed) return;
         update({ error: `Can’t reach ${url.host}.` });
         return;
       }
+      // The account closed (a switch) while it downloaded: nothing to keep.
+      if (context.scope.closed) return;
       if (!response.ok) {
         update({
           error:
@@ -82,6 +86,7 @@ export function registerCalendarFeed(context: AppContext) {
         return;
       }
       const text = await response.text();
+      if (context.scope.closed) return;
       // The URL may have changed or gone while the feed downloaded.
       if (secrets.get('calendar.feedUrl') !== stored) return;
       const daysOff = outOfOfficeDays(text, {
@@ -91,6 +96,7 @@ export function registerCalendarFeed(context: AppContext) {
       settings.set('calendar.feed', { daysOff, readAt });
       update({ daysOff, readAt, error: null });
     } catch (error) {
+      if (context.scope.closed) return;
       update({
         error:
           error instanceof NotAFeedError
@@ -98,10 +104,15 @@ export function registerCalendarFeed(context: AppContext) {
             : 'The calendar feed couldn’t be read.',
       });
       if (!(error instanceof NotAFeedError)) {
-        console.warn('[calendar] could not read the feed', error);
+        // Never the feed's address: its path is often its secret.
+        context.errors.record({
+          source: 'sync',
+          command: 'calendar.refreshFeed',
+          message: `The calendar feed couldn’t be read: ${errorMessage(error)}`,
+        });
       }
     } finally {
-      update({ reading: false });
+      if (!context.scope.closed) update({ reading: false });
     }
   };
   /** One read at a time; a request during one waits for it to end. */

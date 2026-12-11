@@ -1,5 +1,12 @@
 // Matching typed text against labels, for search highlights and ranking.
 
+/** Text matched literally inside a regular expression. */
+export const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Text matched literally by SQL `LIKE … ESCAPE '\'` (`%` and `_` are wildcards). */
+export const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
+
 /**
  * `[start, end)` of `query` in `text`, ignoring case and surrounding spaces;
  * undefined when the query is blank or absent.

@@ -13,8 +13,9 @@ import {
 } from './activity';
 import {
   addDays,
+  atClock,
+  dayEnd,
   dayStart,
-  HOUR_MS,
   isDayOff,
   isoDate,
   parseIsoDate,
@@ -440,8 +441,9 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     }
 
     const midnight = dayStart(day);
+    const nextMidnight = dayEnd(day);
     const inDay = (w: { startedAt: number }) =>
-      w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS;
+      w.startedAt >= midnight && w.startedAt < nextMidnight;
     const kept = (input.kept ?? []).filter(inDay);
     const keptKeys = new Set(kept.map((k) => k.issueKey));
     const busy = intervals([...input.logged.filter(inDay), ...kept]);
@@ -470,7 +472,7 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
       steps,
       minSteps,
     );
-    let cursor = midnight + input.workFrom * HOUR_MS;
+    let cursor = atClock(day, input.workFrom * 3600);
     fresh.forEach((issue, index) => {
       const seconds = shares[index] * step;
       if (seconds === 0) return;
@@ -523,8 +525,9 @@ export function fitDay(input: {
   const step = Math.max(1, input.stepMinutes) * 60;
   const capacity = Math.round((input.dayHours * 3600) / step) * step;
   const midnight = dayStart(input.day);
+  const nextMidnight = dayEnd(input.day);
   const inDay = (w: { startedAt: number }) =>
-    w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS;
+    w.startedAt >= midnight && w.startedAt < nextMidnight;
   const loose = input.drafts
     .filter((d) => !d.pinned && inDay(d))
     .sort((a, b) => a.startedAt - b.startedAt);
@@ -538,7 +541,7 @@ export function fitDay(input: {
 
   // The free stretches from the work day's start, the last one open.
   const gaps: { start: number; end: number }[] = [];
-  let cursor = midnight + input.workFrom * HOUR_MS;
+  let cursor = atClock(input.day, input.workFrom * 3600);
   for (const interval of busy) {
     if (interval.end <= cursor) continue;
     if (interval.start > cursor)

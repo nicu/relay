@@ -1,9 +1,0 @@
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.heading {
-  margin-bottom: var(--sp-2);
-}

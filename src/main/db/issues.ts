@@ -332,17 +332,22 @@ export interface IssueRepository {
   onSynced(listener: (keys: string[]) => void): void;
 }
 
-/** Everything filed under an issue's key, moved by `rename` (to, from). */
+/**
+ * Everything filed under an issue's key, moved by `rename` (to, from). A sync
+ * may have stored the Jira key before the create settled: the tables keyed by
+ * the issue keep what it stored (`OR IGNORE`), and `RENAME_LEFTOVERS` drops
+ * the temporary key's copy, so the rename never trips on a unique key.
+ */
 const RENAMES = [
-  'UPDATE issue_lists SET issue_key = ? WHERE issue_key = ?',
-  'UPDATE issue_details SET key = ? WHERE key = ?',
+  'UPDATE OR IGNORE issue_lists SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE OR IGNORE issue_details SET key = ? WHERE key = ?',
   'UPDATE issue_comments SET issue_key = ? WHERE issue_key = ?',
   'UPDATE issue_attachments SET issue_key = ? WHERE issue_key = ?',
   'UPDATE issue_worklogs SET issue_key = ? WHERE issue_key = ?',
   'UPDATE worklogs SET issue_key = ? WHERE issue_key = ?',
   'UPDATE issue_local_links SET issue_key = ? WHERE issue_key = ?',
-  'UPDATE issue_seen SET key = ? WHERE key = ?',
-  'UPDATE issue_transitions SET key = ? WHERE key = ?',
+  'UPDATE OR IGNORE issue_seen SET key = ? WHERE key = ?',
+  'UPDATE OR IGNORE issue_transitions SET key = ? WHERE key = ?',
   // The Assistant's chats that tag it, and its drafts, follow it (a
   // draft's, a new issue's): ?1 the new key, ?2 the old.
   `UPDATE conversations SET
@@ -353,6 +358,14 @@ const RENAMES = [
       OR EXISTS (SELECT 1 FROM json_each(conversations.tags) WHERE value = ?2)`,
   `UPDATE conversation_messages SET draft = json_set(draft, '$.issueKey', ?1)
    WHERE json_valid(draft) AND json_extract(draft, '$.issueKey') = ?2`,
+];
+
+/** What `RENAMES`' `OR IGNORE` left under the temporary key (from). */
+const RENAME_LEFTOVERS = [
+  'DELETE FROM issue_lists WHERE issue_key = ?',
+  'DELETE FROM issue_details WHERE key = ?',
+  'DELETE FROM issue_seen WHERE key = ?',
+  'DELETE FROM issue_transitions WHERE key = ?',
 ];
 
 /**
@@ -458,6 +471,17 @@ export function createIssueRepository(db: Database): IssueRepository {
      ON CONFLICT (key) DO UPDATE SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
        .map((column) => `${column} = excluded.${column}`)
        .join(', ')}`,
+  );
+  // A row from Jira never replaces a later one stored: a list read that began
+  // before a push lands after it, its op gone, with Jira's copy from before
+  // (as list-changes' `keep`). The same update is written (a richer read).
+  const upsertFromJira = db.prepare(
+    `INSERT INTO issues (${ISSUE_COLUMNS.join(', ')})
+     VALUES (${ISSUE_COLUMNS.map((column) => `:${column}`).join(', ')})
+     ON CONFLICT (key) DO UPDATE SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
+       .map((column) => `${column} = excluded.${column}`)
+       .join(', ')}
+     WHERE excluded.updated_at >= issues.updated_at`,
   );
   const clearList = db.prepare('DELETE FROM issue_lists WHERE list = ?');
   const joinList = db.prepare(
@@ -592,7 +616,7 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     replaceList(view, rows) {
       transaction(db, () => {
-        for (const row of rows) upsert.run({ ...row });
+        for (const row of rows) upsertFromJira.run({ ...row });
         clearList.run(view);
         rows.forEach((row, position) => addToList.run(view, row.key, position));
         pruneOrphans.run();
@@ -601,7 +625,7 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     patch(view, { rows, keys }) {
       transaction(db, () => {
-        for (const row of rows) upsert.run({ ...row });
+        for (const row of rows) upsertFromJira.run({ ...row });
         clearList.run(view);
         keys.forEach((key, position) =>
           restoreEntry.run(view, position, null, key),
@@ -613,7 +637,7 @@ export function createIssueRepository(db: Database): IssueRepository {
     addToList(view, rows) {
       transaction(db, () => {
         for (const row of rows) {
-          upsert.run({ ...row });
+          upsertFromJira.run({ ...row });
           joinList.run(view, row.key);
         }
         synced(rows);
@@ -625,7 +649,7 @@ export function createIssueRepository(db: Database): IssueRepository {
         const kept = (selectListKeys.all(view) as { issue_key: string }[])
           .map((row) => row.issue_key)
           .filter((key) => !keys.includes(key));
-        for (const row of rows) upsert.run({ ...row });
+        for (const row of rows) upsertFromJira.run({ ...row });
         clearList.run(view);
         [...keys, ...kept]
           .slice(0, cap)
@@ -636,7 +660,7 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     addAt(view, row, at) {
       transaction(db, () => {
-        upsert.run({ ...row });
+        upsertFromJira.run({ ...row });
         putAt.run(view, row.key, at);
         synced([row]);
       });
@@ -706,7 +730,7 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     upsertRows(rows) {
       transaction(db, () => {
-        for (const row of rows) upsert.run({ ...row });
+        for (const row of rows) upsertFromJira.run({ ...row });
         synced(rows);
       });
     },
@@ -722,6 +746,7 @@ export function createIssueRepository(db: Database): IssueRepository {
         if (!row) return;
         upsert.run({ ...row, key: to, id });
         for (const sql of RENAMES) db.prepare(sql).run(to, from);
+        for (const sql of RENAME_LEFTOVERS) db.prepare(sql).run(from);
         db.prepare('DELETE FROM issues WHERE key = ?').run(from);
       });
     },

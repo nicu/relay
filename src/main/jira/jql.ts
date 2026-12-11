@@ -6,6 +6,7 @@ import {
   projectDoneJql,
   projectIssuesJql,
 } from '../../shared/involvement';
+import { jqlString } from '../../shared/jql';
 import { LIST_MAX } from '../../shared/list-membership';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 
@@ -77,9 +78,7 @@ export function jqlSyntaxError(error: unknown): string | null {
   return messages.length ? messages.join(' ') : error.message;
 }
 
-/** `"…"` for JQL: backslashes and quotes escaped. */
-export const jqlString = (text: string) =>
-  `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+export { jqlString };
 
 /**
  * One issue by key, as typed (⌘K's "Look up … in Jira"): `key = "X"`. Null
@@ -247,7 +246,7 @@ export async function fetchChangedIssues(
   since: number,
   extraFields: string[] = [],
 ): Promise<IssueRow[] | null> {
-  const jql = changedIssuesJql(projects.map(jqlString), since);
+  const jql = changedIssuesJql(projects, since);
   const rows: IssueRow[] = [];
   let nextPageToken: string | undefined;
   for (let page = 0; page < CHANGED_PAGES; page++) {

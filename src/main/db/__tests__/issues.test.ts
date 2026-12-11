@@ -277,3 +277,40 @@ describe('what changed since it was opened', () => {
     expect(issues.changedSinceSeen([], 'me').size).toBe(0);
   });
 });
+
+describe('renaming a created issue to its Jira key', () => {
+  it('settles even when a sync already stored the Jira key', () => {
+    const db = testDatabase();
+    const issues = createIssueRepository(db);
+    issues.replaceList('assigned', [row('NEW-1')]);
+    issues.markSeen('NEW-1', 1);
+    // A sync read the created issue before its create settled.
+    issues.replaceList('assigned', [row('NEW-1'), row('NW-5')]);
+    issues.markSeen('NW-5', 2);
+
+    issues.rename('NEW-1', 'NW-5', '10005');
+
+    expect(issues.has('NEW-1')).toBe(false);
+    expect(issues.row('NW-5')?.id).toBe('10005');
+    expect(issues.list('assigned').map((one) => one.key)).toEqual(['NW-5']);
+    expect(db.prepare('SELECT key FROM issue_seen ORDER BY key').all()).toEqual(
+      [{ key: 'NW-5' }],
+    );
+  });
+});
+
+describe('a row from Jira older than the one stored', () => {
+  it('leaves the later copy, and takes the same or a later one', () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.upsertRows([row('NW-1', { summary: 'Pushed', updated_at: 20 })]);
+    // A list read begun before the push lands after it.
+    issues.replaceList('assigned', [
+      row('NW-1', { summary: 'Before', updated_at: 10 }),
+    ]);
+    expect(issues.row('NW-1')?.summary).toBe('Pushed');
+    expect(issues.list('assigned').map((one) => one.key)).toEqual(['NW-1']);
+
+    issues.upsertRows([row('NW-1', { summary: 'Later', updated_at: 30 })]);
+    expect(issues.row('NW-1')?.summary).toBe('Later');
+  });
+});

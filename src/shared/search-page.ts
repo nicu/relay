@@ -9,6 +9,7 @@ import type { Decision } from './decisions';
 import { parseSearch, pillQuery, queryPills, termText } from './issue-search';
 import { passesTabFilter, type TabFilter } from './quick-open';
 import type { IssueTab } from './tabs';
+import { markNeedles, wordsAround } from './excerpt';
 
 /** The Search page with nothing searched. */
 export const SEARCH_PAGE = 'search';
@@ -110,8 +111,6 @@ export const needleOf = (word: string) =>
     ? word.slice(0, -1)
     : word;
 
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /** Every place a word of `words` is in `text`, marked; one run when none is. */
 export function markWords(
   text: string,
@@ -119,15 +118,8 @@ export function markWords(
 ): ExcerptRun[] {
   const needles = [...new Set(words.map(needleOf).filter(Boolean))]
     // The longest first, so `price list` wins over `price`.
-    .sort((a, b) => b.length - a.length)
-    .map(escaped);
-  if (!text) return [];
-  if (needles.length === 0) return [{ text }];
-  return text
-    .split(new RegExp(`(${needles.join('|')})`, 'gi'))
-    .flatMap((piece, index) =>
-      piece ? [index % 2 ? { text: piece, hit: true } : { text: piece }] : [],
-    );
+    .sort((a, b) => b.length - a.length);
+  return markNeedles(text, needles);
 }
 
 /** How many of `words` a text holds (each counted once). */
@@ -169,23 +161,13 @@ export function matchLine(
 
 /** `line` cut to LINE_WORDS words around the first word of `words` in it. */
 function around(line: string, words: readonly string[]): string {
-  const parts = [...line.matchAll(/\S+/g)];
-  if (parts.length <= LINE_WORDS) return line;
   const lower = line.toLowerCase();
   const at = Math.min(
     ...words
       .map((word) => lower.indexOf(needleOf(word)))
       .filter((index) => index >= 0),
   );
-  const hit = Math.max(
-    0,
-    parts.findIndex((part) => part.index + part[0].length > at),
-  );
-  const from = Math.max(0, Math.min(hit - 5, parts.length - LINE_WORDS));
-  const to = from + LINE_WORDS;
-  const last = parts[to - 1];
-  const cut = line.slice(parts[from].index, last.index + last[0].length);
-  return `${from > 0 ? '…' : ''}${cut}${to < parts.length ? '…' : ''}`;
+  return wordsAround(line, at, { size: LINE_WORDS, before: 5, fill: true });
 }
 
 // ── Ranking ─────────────────────────────────────────────────────────

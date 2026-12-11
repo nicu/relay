@@ -73,8 +73,3 @@ export type OutsideSource = (typeof OUTSIDE_SOURCES)[number];
 
 /** What a query can read: a table, or a source outside the database. */
 export type Source = Table | OutsideSource;
-
-const SOURCES = new Set<string>([...TABLES, ...OUTSIDE_SOURCES]);
-
-export const isSource = (value: unknown): value is Source =>
-  typeof value === 'string' && SOURCES.has(value);

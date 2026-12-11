@@ -59,8 +59,12 @@ export interface WorklogRepository {
   ): Worklog[];
   /** A week's rows as sync stored them (for incremental merges). */
   weekRows(week: string): WorklogRow[];
-  /** Makes these rows the week's whole content. */
-  replaceWeek(week: string, rows: WorklogRow[]): void;
+  /**
+   * Makes these rows the week's whole content. `readSince`: when Jira's read
+   * began; a worklog the app wrote or removed after it (a push landing
+   * meanwhile, its op gone) keeps what the app holds over the older read.
+   */
+  replaceWeek(week: string, rows: WorklogRow[], readSince?: number): void;
   clear(): void;
   /** One stored worklog as a row, whatever its week. */
   row(id: string): WorklogRow | null;
@@ -73,6 +77,9 @@ export interface WorklogRepository {
    */
   onSynced(listener: (week: string) => void): void;
 }
+
+/** How long the app's own writes outrank a read of Jira begun before them. */
+const WRITE_MEMORY = 60 * 60_000;
 
 export function createWorklogRepository(db: Database): WorklogRepository {
   const select = db.prepare(
@@ -105,6 +112,15 @@ export function createWorklogRepository(db: Database): WorklogRepository {
   );
   const removeOne = db.prepare('DELETE FROM worklogs WHERE id = ?');
   const listeners: ((week: string) => void)[] = [];
+  /** When the app last wrote or removed each worklog, this run (`replaceWeek`). */
+  const written = new Map<string, number>();
+  const wrote = (id: string) => {
+    const now = Date.now();
+    written.set(id, now);
+    // A read outlives no hour: older marks can't matter.
+    for (const [one, at] of written)
+      if (at < now - WRITE_MEMORY) written.delete(one);
+  };
 
   return {
     week(week) {
@@ -122,10 +138,19 @@ export function createWorklogRepository(db: Database): WorklogRepository {
     weekRows(week) {
       return rowsOf<WorklogRow>(select.all(week));
     },
-    replaceWeek(week, rows) {
+    replaceWeek(week, rows, readSince) {
+      const newer = new Set(
+        readSince === undefined
+          ? []
+          : [...written].flatMap(([id, at]) => (at >= readSince ? [id] : [])),
+      );
       transaction(db, () => {
+        const kept = rowsOf<WorklogRow>(select.all(week)).filter((row) =>
+          newer.has(row.id),
+        );
         removeWeek.run(week);
-        for (const row of rows) upsert.run({ ...row });
+        for (const row of rows) if (!newer.has(row.id)) upsert.run({ ...row });
+        for (const row of kept) upsert.run({ ...row });
         for (const listener of listeners) listener(week);
       });
     },
@@ -137,9 +162,11 @@ export function createWorklogRepository(db: Database): WorklogRepository {
     },
     put(row) {
       upsert.run({ ...row });
+      wrote(row.id);
     },
     remove(id) {
       removeOne.run(id);
+      wrote(id);
     },
     onSynced(listener) {
       listeners.push(listener);

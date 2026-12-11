@@ -56,6 +56,42 @@ describe('SyncEngine', () => {
     expect(heard).toHaveBeenCalled();
   });
 
+  it('keeps no status of an issue that synced fine, only of one that failed', async () => {
+    const { sync, host, syncState } = setup();
+    sync.register(TOPIC, async () => undefined);
+    sync.registerFamily('issue:', (topic) => async () => {
+      if (topic === 'issue:NW-2') throw new Error('Gone');
+    });
+    await sync.refresh(TOPIC);
+    await sync.read('issue:NW-1' as Topic);
+    await sync.read('issue:NW-2' as Topic);
+
+    // Windows still hear it went idle.
+    expect(
+      host.statuses.map(({ topic, state }) => `${topic} ${state}`),
+    ).toContain('issue:NW-1 idle');
+    expect(
+      sync
+        .status()
+        .map((status) => status.topic)
+        .sort(),
+    ).toEqual(['issue:NW-2', TOPIC]);
+    // Nor of those a past run synced.
+    const next = new SyncEngine(syncState, () => false, {
+      online: () => true,
+      announceStatus: () => undefined,
+    });
+    expect(
+      next
+        .status()
+        .map((status) => status.topic)
+        .sort(),
+    ).toEqual(['issue:NW-2', TOPIC]);
+
+    sync.reset();
+    expect(sync.status()).toEqual([]);
+  });
+
   it('reports syncing, then idle', async () => {
     const { sync, host } = setup();
     sync.register(TOPIC, async () => undefined);

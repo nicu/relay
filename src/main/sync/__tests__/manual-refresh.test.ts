@@ -2,7 +2,7 @@
 import { createErrorLog } from '../../errors/log';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { testDatabase } from '../../../test/db';
@@ -19,6 +19,12 @@ import { issueHarness, refused } from './issue-data-harness';
 // rule): what a topic reads with it, and was read by hand since, counts.
 const WEEKS = ['2026-11-09', '2026-11-16'];
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => (resolve = done));
+  return { promise, resolve };
+}
 
 function setup() {
   const harness = issueHarness();
@@ -51,21 +57,53 @@ function setup() {
     data,
   );
   const reads = new Map<Topic, number>();
-  // Counted as they reach Jira: these answer before Inbox and Activity do.
-  data.sync.registerFamily('worklogs:', (topic) => async () => {
+  const watchers = new Set<() => void>();
+  const count = (topic: Topic) => {
     reads.set(topic, (reads.get(topic) ?? 0) + 1);
-    await wait(5);
-  });
+    for (const watcher of watchers) watcher();
+  };
+  // Counted as they reach Jira. My work and the weeks answer at once; Inbox's
+  // and Activity's own searches wait for the gate, so a test says when they
+  // answer: after the reads by hand are over, as ⌘R's quick ones are.
+  let gate = deferred();
+  data.sync.registerFamily('worklogs:', (topic) => async () => count(topic));
   jira.answers.search = async (jql) => {
-    const mine = jql.startsWith('assignee = currentUser() AND');
-    if (mine) {
-      const topic = topics.list('assigned');
-      reads.set(topic, (reads.get(topic) ?? 0) + 1);
+    if (jql.startsWith('assignee = currentUser() AND')) {
+      count(topics.list('assigned'));
+      return [];
     }
-    await wait(mine ? 5 : 25);
+    await gate.promise;
     return [];
   };
-  return { ...harness, reads };
+  /** Resolves once each of these has been read and its read is over. */
+  const readOver = (expected: readonly Topic[]) =>
+    new Promise<void>((resolve) => {
+      const watcher = () => {
+        if (!expected.every((topic) => reads.has(topic))) return;
+        watchers.delete(watcher);
+        void Promise.all(
+          expected.map((topic) => data.sync.settled(topic)),
+        ).then(() => resolve());
+      };
+      watchers.add(watcher);
+      watcher();
+    });
+  /**
+   * Runs `run`, holds Inbox's and Activity's searches until `byHand` are
+   * read and over, then lets them answer.
+   */
+  const byHandFirst = async (
+    byHand: readonly Topic[],
+    run: () => Promise<unknown>,
+  ) => {
+    gate = deferred();
+    const all = run();
+    await readOver(byHand);
+    gate.resolve();
+    await all;
+  };
+  const open = () => gate.resolve();
+  return { ...harness, reads, byHandFirst, open };
 }
 
 // The families registered first win: the weeks are counted by a stand-in.
@@ -80,50 +118,66 @@ const shown = [
 ];
 const once = new Map(shown.map((topic) => [topic, 1]));
 
+afterEach(() => vi.useRealTimers());
+
 describe('a manual refresh', () => {
   it('⌘R with Inbox shown reads My work and each week once', async () => {
-    const { data, reads } = setup();
-    await Promise.all(
-      [...shown, topics.inbox()].map((topic) =>
-        data.sync.refresh(topic, { force: true }),
+    const { data, reads, byHandFirst } = setup();
+    await byHandFirst(shown, () =>
+      Promise.all(
+        [...shown, topics.inbox()].map((topic) =>
+          data.sync.refresh(topic, { force: true }),
+        ),
       ),
     );
     expect(reads).toEqual(once);
   });
 
   it('whichever is asked first', async () => {
-    const { data, reads } = setup();
-    await Promise.all(
-      [topics.inbox(), ...shown].map((topic) =>
-        data.sync.refresh(topic, { force: true }),
+    const { data, reads, byHandFirst } = setup();
+    await byHandFirst(shown, () =>
+      Promise.all(
+        [topics.inbox(), ...shown].map((topic) =>
+          data.sync.refresh(topic, { force: true }),
+        ),
       ),
     );
     expect(reads).toEqual(once);
   });
 
   it('Refresh Everything does too', async () => {
-    const { data, reads } = setup();
+    const { data, reads, byHandFirst } = setup();
     for (const week of WEEKS) await data.sync.read(topics.worklogs(week));
     reads.clear();
-    await data.sync.refreshAll({ force: true });
+    // The weeks are read by hand (recently read); My work maybe only with Inbox.
+    const weeks = WEEKS.map((week) => topics.worklogs(week));
+    await byHandFirst(weeks, () => data.sync.refreshAll({ force: true }));
     expect(reads).toEqual(once);
   });
 
   it('⌘R with Activity shown reads each week once', async () => {
-    const { data, reads } = setup();
+    // A Wednesday in the second week: Activity's later reads take this week
+    // and last, the weeks shown.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 18, 12) });
+    const { data, reads, byHandFirst, open } = setup();
     const activity = topics.activity();
+    const weeks = WEEKS.map((week) => topics.worklogs(week));
+    open();
     await data.sync.refresh(activity, { force: true });
     reads.clear();
-    await Promise.all(
-      [...WEEKS.map((week) => topics.worklogs(week)), activity].map((topic) =>
-        data.sync.refresh(topic, { force: true }),
+    await byHandFirst(weeks, () =>
+      Promise.all(
+        [...weeks, activity].map((topic) =>
+          data.sync.refresh(topic, { force: true }),
+        ),
       ),
     );
-    for (const [topic, count] of reads) expect(count, topic).toBe(1);
+    expect(reads).toEqual(new Map(weeks.map((topic) => [topic, 1])));
   });
 
   it('Inbox alone still reads them', async () => {
-    const { data, reads } = setup();
+    const { data, reads, open } = setup();
+    open();
     await data.sync.refresh(topics.inbox(), { force: true });
     expect(reads).toEqual(once);
   });

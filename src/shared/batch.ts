@@ -5,7 +5,11 @@
 import type { IssueStatus, MoveAsks } from './data/models';
 import { movesUnknown } from './field-choices';
 import { plural } from './format';
-import { planColumnMove, type IssueColumn } from './workflow';
+import {
+  planColumnMove,
+  sameStatusIdOrName,
+  type IssueColumn,
+} from './workflow';
 
 /** How a change to several issues went, issue by issue. */
 export interface BatchOutcome {
@@ -42,9 +46,6 @@ export type BatchMoveStep =
   | { key: string; do: 'already' }
   | { key: string; do: 'cannot'; reason: string };
 
-const sameStatus = (a: { id?: string; name: string }, b: IssueStatus) =>
-  a.id === b.id || a.name.toLowerCase() === b.name.toLowerCase();
-
 /**
  * A move of several issues whose workflows may differ: each goes to the
  * status of that name its own workflow leads to (the id where it has it,
@@ -57,13 +58,13 @@ export function planBatchMove(
   to: { id?: string; name: string },
 ): BatchMoveStep[] {
   return issues.map(({ key, status, moves }) => {
-    if (sameStatus(to, status)) return { key, do: 'already' };
+    if (sameStatusIdOrName(to, status)) return { key, do: 'already' };
     if (typeof moves === 'string') {
       return { key, do: 'cannot', reason: movesUnknown(moves) };
     }
     const move =
       moves.find((one) => one.id === to.id) ??
-      moves.find((one) => sameStatus({ name: to.name }, one));
+      moves.find((one) => sameStatusIdOrName({ name: to.name }, one));
     return move
       ? { key, do: 'move', statusId: move.id }
       : {
@@ -93,7 +94,8 @@ export function batchMoveChoices(
   for (const { moves } of issues) {
     if (typeof moves === 'string') continue;
     for (const move of moves) {
-      if (choices.some((one) => sameStatus({ name: move.name }, one))) continue;
+      if (choices.some((one) => sameStatusIdOrName({ name: move.name }, one)))
+        continue;
       const count = planBatchMove(issues, move).filter(
         (step) => step.do === 'move',
       ).length;
@@ -128,7 +130,9 @@ export function planColumnMoveMany(
     if (plan?.state !== 'one' && plan?.state !== 'several') continue;
     const fits = plan.state === 'one' ? [plan.to] : plan.to;
     for (const to of fits) {
-      const same = choices.find((one) => sameStatus({ name: to.name }, one));
+      const same = choices.find((one) =>
+        sameStatusIdOrName({ name: to.name }, one),
+      );
       if (same) same.count += 1;
       else choices.push({ ...to, count: 1 });
     }

@@ -1,24 +1,29 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Surface } from '../primitives';
-import { usePresence } from '../primitives/presence';
+import type { Presence } from '../primitives/presence';
 import styles from './WindowFrameLayout.module.css';
 
 /** `hidden`: closed entirely, the page's card reaching the window's left. */
 export type SidebarMode = 'full' | 'rail' | 'hidden';
 
+/** The right panel's coming and going (`useInspectorPresence`). */
+export interface InspectorMotion {
+  mounted: boolean;
+  state: Presence;
+  ref: RefObject<HTMLElement | null>;
+}
+
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
   inspectorOpen: boolean;
-  /**
-   * Where the window is (its tab and page): when it changes, the right
-   * panel shows or hides at once instead of sliding.
-   */
-  place?: string;
+  /** Whether the right panel is drawn, and sliding in or out. */
+  inspectorMotion: InspectorMotion;
   /** The right panel's tone against the page (preference `panelTone`). */
   inspectorTone?: 'panel-darker' | 'area' | 'panel-lighter';
   titleBar: ReactNode;
   sidebar: ReactNode;
   main: ReactNode;
+  /** What the right panel shows (while leaving, what it last showed). */
   inspector: ReactNode;
   /** Dragged sidebar width in px (full mode); `--sidebar-w` when absent. */
   sidebarWidth?: number;
@@ -53,7 +58,7 @@ interface WindowFrameLayoutProps {
 export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
-  place,
+  inspectorMotion: panel,
   inspectorTone = 'area',
   titleBar,
   sidebar,
@@ -69,28 +74,6 @@ export function WindowFrameLayout({
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
-  // The right panel slides in and, closing, back out the way it came, still
-  // showing what it last showed (the page no longer gives it anything).
-  // Only a toggle on the same page slides it: going to another page or tab
-  // shows or hides it at once, as does what the new place restores in the
-  // frames after (a tab's peek, from its snapshot).
-  const [lastPlace, setLastPlace] = useState(place);
-  const [settling, setSettling] = useState(false);
-  const moved = place !== lastPlace;
-  if (moved) {
-    setLastPlace(place);
-    setSettling(true);
-  }
-  useEffect(() => {
-    if (!settling) return;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => setSettling(false));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [settling, place]);
-  const panel = usePresence<HTMLElement>(inspectorOpen, moved || settling);
-  const [lastInspector, setLastInspector] = useState(inspector);
-  if (inspectorOpen && inspector !== lastInspector) setLastInspector(inspector);
   const leaving = panel.state === 'leaving';
   // Only a toggle on the same page moves it: arriving with another page or
   // tab, it's mounted straight to shown, without the slide.
@@ -183,9 +166,7 @@ export function WindowFrameLayout({
                 inert={leaving}
                 ref={panel.ref}
               >
-                <div className={styles.inspectorBody}>
-                  {leaving ? lastInspector : inspector}
-                </div>
+                <div className={styles.inspectorBody}>{inspector}</div>
               </Surface>
             )}
             {overlay}

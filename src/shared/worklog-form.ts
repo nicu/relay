@@ -3,7 +3,7 @@
 
 import { isoDate, parseDuration } from './calendar';
 import type { Worklog, WorklogDraft } from './data/models';
-import { formatDuration } from './format';
+import { formatDuration, hhmmAt } from './format';
 
 export interface WorklogFormValues {
   /** As typed: `1h 30m`, `90m`, `1:30`. */
@@ -17,10 +17,6 @@ export interface WorklogFormValues {
   issue?: string;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const clock = (date: Date) =>
-  `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
 /** A worklog's form, from when it started and how long (now, empty: new time). */
 export function worklogFormValues(
   started = new Date(),
@@ -30,7 +26,7 @@ export function worklogFormValues(
   return {
     duration: seconds ? formatDuration(seconds) : '',
     date: isoDate(started),
-    time: clock(started),
+    time: hhmmAt(started),
     comment,
   };
 }

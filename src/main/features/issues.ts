@@ -1,6 +1,6 @@
 import { net, powerMonitor, webContents } from 'electron';
 import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
-import { isTopic, parseTopic, type Topic } from '../../shared/data/topics';
+import { isTopic, parseTopic } from '../../shared/data/topics';
 
 /** Sync status changes this close together reach the windows as one. */
 const STATUS_BATCH_MS = 50;
@@ -93,19 +93,21 @@ export function registerIssues(
   jiraText?: IssueDataDeps['jiraText'],
 ): IssueData {
   const { commands, stores, settings, db } = context;
-  // Each topic's sync status (store `sync.status`): changes within a
-  // moment go to the windows together, so a sync of many issues isn't a
-  // broadcast per issue.
-  const statuses = new Map<Topic, TopicSyncStatus>();
+  // Each topic's sync status (store `sync.status`), as the engine keeps
+  // them (an issue or week that synced fine is let go; reset forgets all):
+  // changes within a moment go to the windows together, so a sync of many
+  // issues isn't a broadcast per issue.
   stores.define('sync.status', []);
   let pending: ReturnType<typeof setTimeout> | null = null;
-  const onStatus = (status: TopicSyncStatus) => {
-    statuses.set(status.topic, status);
+  const onStatus = () => {
     pending ??= setTimeout(() => {
       pending = null;
-      stores.set('sync.status', [...statuses.values()]);
+      stores.set('sync.status', sync.status());
     }, STATUS_BATCH_MS);
   };
+  context.scope.add(() => {
+    if (pending) clearTimeout(pending);
+  });
   // Before the lists: Triage's and the epics' read only shown projects.
   registerProjects(context);
   const { data, reads, site } = createIssueData({

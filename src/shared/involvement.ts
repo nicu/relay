@@ -7,6 +7,9 @@
 // - Mentioned: issues outside those roles where someone @mentioned the user
 //   within the keep window. Rules look at them too.
 
+import { DAY_MS } from './calendar';
+import { jqlDate, jqlString } from './jql';
+
 /**
  * A contributor worked on the issue: was assigned it, or moved, edited or
  * logged time on it (kept locally once seen, `issue_worked_on`), so an issue
@@ -55,8 +58,7 @@ export const workedOnJql =
  * JQL: issues where the user has any role, a contributor's included, so an
  * issue passed on to test still arrives whether or not they watch it.
  */
-export const involvedJql = () =>
-  `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR ${workedOnJql})`;
+export const involvedJql = `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR ${workedOnJql})`;
 
 /**
  * JQL: the user's issues done before the sync window (`SYNC_DAYS`), newest
@@ -65,16 +67,7 @@ export const involvedJql = () =>
  * JQL compares dates, so it reads up to the day after, re-reading a little.
  */
 export const olderInvolvedJql = (syncDays: number, before?: number) =>
-  `${involvedJql()} AND statusCategory = Done AND updated < -${syncDays}d${before === undefined ? '' : ` AND updated < "${jqlDay(before + 2 * DAY)}"`} ORDER BY updated DESC`;
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** A date as JQL takes it: "2026/12/07". */
-const jqlDay = (ms: number) => {
-  const date = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
-};
+  `${involvedJql} AND statusCategory = Done AND updated < -${syncDays}d${before === undefined ? '' : ` AND updated < "${jqlDate(before + 2 * DAY_MS)}"`} ORDER BY updated DESC`;
 
 /**
  * JQL: what the user worked on, open or done within the keep window, and
@@ -86,7 +79,7 @@ export const workedOnKeptJql = (keepDays: number, since?: number) =>
 
 /** JQL: the involved set within the keep window. */
 export const involvedKeptJql = (keepDays: number) =>
-  `${involvedJql()} AND ${keptJql(keepDays)}`;
+  `${involvedJql} AND ${keptJql(keepDays)}`;
 
 /**
  * JQL: issues whose comments, description or the given rich-text fields
@@ -106,28 +99,28 @@ export const mentionsMeJql = (richFieldIds: readonly string[] = []) =>
 
 /**
  * JQL: everything in one project, every type, as Jira lists it: open, or
- * changed within the keep window; most recently updated first. Only a key's
- * own characters reach the query.
+ * changed within the keep window; most recently updated first.
  */
 export const projectIssuesJql = (projectKey: string, keepDays: number) =>
-  `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND ${keptJql(keepDays)} ORDER BY updated DESC`;
+  `project = ${jqlString(projectKey)} AND ${keptJql(keepDays)} ORDER BY updated DESC`;
 
 /**
  * JQL: every done issue in one project, epics and subtasks aside (its
  * page's figures and burn-up count neither), most recently resolved first.
- * Only a key's own characters reach the query.
  */
 export const projectDoneJql = (projectKey: string) =>
-  `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND statusCategory = Done AND type != Epic AND type not in subTaskIssueTypes() ORDER BY resolved DESC`;
+  `project = ${jqlString(projectKey)} AND statusCategory = Done AND type != Epic AND type not in subTaskIssueTypes() ORDER BY resolved DESC`;
 
 /**
  * JQL: what changed since `since` (epoch ms) that My work, Triage or Epics
- * may hold or have held: the projects' (`projects` quoted), the user's, and
+ * may hold or have held: the projects' (keys, quoted here), the user's, and
  * what was taken off them lately, wherever it is.
  */
 export const changedIssuesJql = (projects: readonly string[], since: number) =>
   `(${[
-    ...(projects.length > 0 ? [`project in (${projects.join(', ')})`] : []),
+    ...(projects.length > 0
+      ? [`project in (${projects.map(jqlString).join(', ')})`]
+      : []),
     'assignee = currentUser()',
     'assignee CHANGED FROM currentUser() AFTER -1d',
   ].join(' OR ')}) AND updated >= ${Math.floor(since)} ORDER BY updated DESC`;

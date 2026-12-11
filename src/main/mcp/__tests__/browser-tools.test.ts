@@ -56,6 +56,24 @@ describe('browser_record_stop', () => {
   });
 });
 
+describe('browser_wait_for_user', () => {
+  it('shows the user who asks, before the asker’s words', async () => {
+    const { run } = setup();
+    const wait = browserTools({ commands: { run } } as never).find(
+      (one) => one.name === 'browser_wait_for_user',
+    )!;
+    await wait.run({ tab: 'c1.1', message: 'Press Pay.' }, READER);
+    expect(run).toHaveBeenCalledWith(
+      'browser.waitForUser',
+      {
+        tab: 'c1.1',
+        message: `${READER.client.label} (an MCP app) asks: Press Pay.`,
+      },
+      null,
+    );
+  });
+});
+
 // Acting in a tab (docs/plans/browser-bridge.md › Interaction): the
 // `browser` effect asks once per site, not per call.
 describe('asking once per site', () => {

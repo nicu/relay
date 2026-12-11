@@ -10,6 +10,7 @@ import {
   termText,
   withoutLast,
   SEARCH_OPERATORS,
+  searchTimeRange,
   searchOperator,
   searchOperatorLabel,
 } from '../issue-search';
@@ -125,5 +126,24 @@ describe('mentioned:', () => {
       { kind: 'operator', name: 'mentioned', value: 'NW-1', negated: false },
       { kind: 'operator', name: 'mentioned', value: 'PAY-2', negated: true },
     ]);
+  });
+});
+
+describe('searchTimeRange, relative', () => {
+  const local = (...parts: [number, number, number, number]) =>
+    new Date(...parts).getTime();
+
+  it('goes back a month by the calendar, clamped to its last day', () => {
+    const now = local(2026, 2, 31, 12); // 31 Mar, noon
+    expect(searchTimeRange('-1m', now)).toEqual({
+      after: local(2026, 1, 28, 12),
+    });
+  });
+
+  it('goes back days at the same clock time across a clock change', () => {
+    const now = local(2026, 3, 1, 12); // 1 Apr; clocks went on 29 Mar
+    expect(searchTimeRange('7d', now)).toEqual({
+      after: local(2026, 2, 25, 12),
+    });
   });
 });

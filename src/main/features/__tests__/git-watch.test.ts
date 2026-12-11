@@ -131,3 +131,43 @@ describe('the git watcher', () => {
     ]);
   });
 });
+
+describe('watching linked repositories', () => {
+  it('watches only what is linked now when the list changes while git answers', async () => {
+    const one = tempRepo().repo;
+    const two = { ...tempRepo().repo, id: 'repo-2' };
+    let prefs = { ...DEFAULT_PREFERENCES, repositories: [one] };
+    const listeners: ((id: string) => void)[] = [];
+    const watched: string[] = [];
+    registerGitWatch(
+      {
+        settings: { get: () => undefined, set: () => undefined },
+        stores: {
+          get: (id: string) => (id === 'playbooks' ? [] : prefs),
+          subscribe: (listener: (id: string) => void) =>
+            void listeners.push(listener),
+        },
+        commands: { handle: () => undefined, run: async () => undefined },
+        scope: {
+          closed: false,
+          interval: () => undefined,
+          add: () => undefined,
+        },
+      } as never,
+      {
+        issue: () => null,
+        watchFolder: (dir) => {
+          watched.push(dir);
+          return () => undefined;
+        },
+      },
+    );
+    // Relinked before git answered for the first: only the second is watched.
+    prefs = { ...prefs, repositories: [two] };
+    for (const listener of listeners) listener('app.preferences');
+    await vi.waitFor(() => expect(watched).toHaveLength(1));
+    await new Promise((done) => setTimeout(done, 200));
+    expect(watched).toHaveLength(1);
+    expect(watched[0]).toContain(two.path.split('/').at(-1));
+  });
+});

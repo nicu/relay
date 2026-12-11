@@ -288,6 +288,11 @@ export interface FieldActions {
   offScreen?: readonly string[];
   /** Plugins' buttons beside the status (`useStatusActions`). */
   statusActions?: StatusAction[];
+  /**
+   * Whether the issue's project has a release to pick: false hides an
+   * empty Fix version; unknown shows it.
+   */
+  versions?: boolean;
 }
 
 /** A row's change, unless the issue's screen lacks its field. */
@@ -405,10 +410,21 @@ export function fieldChanges(
   };
 }
 
-/** An issue's Details: status, people, priority, type, epic, sprint… */
+/**
+ * An issue's Details: status, people, priority, type, epic, sprint… A row
+ * that has no value and can't be set here isn't shown (Epic, Sprint,
+ * Priority, Fix version: docs/modules.md › Shown when there's something).
+ */
 export function issueFieldViews(
   data: IssueDetails,
-  { change, editor, openRelease, offScreen, statusActions }: FieldActions,
+  {
+    change,
+    editor,
+    openRelease,
+    offScreen,
+    statusActions,
+    versions,
+  }: FieldActions,
 ): FieldView[] {
   const changed = data.pendingFields.fields;
   const { issue } = data;
@@ -438,13 +454,17 @@ export function issueFieldViews(
       mark: syncMarkView('reporter', changed.reporter),
       ...when(can.reporter, 'issues.changeReporter'),
     },
-    {
-      label: 'Priority',
-      value: data.priority ?? 'None',
-      dot: priority ? { priority } : undefined,
-      mark: syncMarkView('priority', changed.priority),
-      ...when(can.priority, 'issues.changePriority'),
-    },
+    ...(data.priority || can.priority
+      ? [
+          {
+            label: 'Priority',
+            value: data.priority ?? 'None',
+            dot: priority ? { priority } : undefined,
+            mark: syncMarkView('priority', changed.priority),
+            ...when(can.priority, 'issues.changePriority'),
+          },
+        ]
+      : []),
     { label: 'Type', value: issue.type },
     ...(epic || data.epicChoices.length > 0
       ? [
@@ -467,18 +487,22 @@ export function issueFieldViews(
           },
         ]
       : []),
-    {
-      label: 'Fix version',
-      value: listValue(data.fixVersions),
-      mark: syncMarkView('fix versions', changed.fixVersions),
-      ...when(can.fixVersions, 'issues.changeFixVersions'),
-      opens: openRelease
-        ? data.fixVersions.map((name) => ({
-            name,
-            onOpen: () => openRelease(name),
-          }))
-        : undefined,
-    },
+    ...(data.fixVersions.length > 0 || (can.fixVersions && versions !== false)
+      ? [
+          {
+            label: 'Fix version',
+            value: listValue(data.fixVersions),
+            mark: syncMarkView('fix versions', changed.fixVersions),
+            ...when(can.fixVersions, 'issues.changeFixVersions'),
+            opens: openRelease
+              ? data.fixVersions.map((name) => ({
+                  name,
+                  onOpen: () => openRelease(name),
+                }))
+              : undefined,
+          },
+        ]
+      : []),
     ...sizeField(data, editor, offScreen),
     {
       label: 'Labels',

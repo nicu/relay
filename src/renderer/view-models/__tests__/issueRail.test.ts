@@ -236,6 +236,35 @@ describe('issueFieldViews', () => {
     expect(field(chosen, 'Sprint')?.onChange).toBeUndefined();
   });
 
+  it('shows an empty Fix version only while its project has a release', () => {
+    const none = issueFieldViews(details(), { ...actions(), versions: false });
+    expect(field(none, 'Fix version')).toBeUndefined();
+    const some = issueFieldViews(details(), { ...actions(), versions: true });
+    expect(field(some, 'Fix version')).toBeDefined();
+    // Not known yet: shown.
+    expect(
+      field(issueFieldViews(details(), actions()), 'Fix version'),
+    ).toBeDefined();
+    const set = issueFieldViews(details({ fixVersions: ['4.2'] }), {
+      ...actions(),
+      versions: false,
+    });
+    expect(field(set, 'Fix version')?.value).toBe('4.2');
+  });
+
+  it('shows no empty Priority the site won’t let you set', () => {
+    const off = issueFieldViews(details({ priority: undefined }), {
+      ...actions(),
+      offScreen: ['priority'],
+    });
+    expect(field(off, 'Priority')).toBeUndefined();
+    const settable = issueFieldViews(
+      details({ priority: undefined }),
+      actions(),
+    );
+    expect(field(settable, 'Priority')?.value).toBe('None');
+  });
+
   it('prefers Points to the Estimate', () => {
     const both = issueFieldViews(
       details({ points: { value: 3 }, estimate: '2h' }),

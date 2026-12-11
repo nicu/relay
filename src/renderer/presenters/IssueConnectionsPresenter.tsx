@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RailHint, RailSection, Text, type RailAction } from '../primitives';
+import { RailSection, type RailAction } from '../primitives';
 import styles from './IssueConnectionsPresenter.module.css';
 
 /**
@@ -7,7 +7,9 @@ import styles from './IssueConnectionsPresenter.module.css';
  * the issues tied to this one by their text or its code and not linked
  * (`RelatedRowPresenter`s, each over where: `MentionRowPresenter`s and
  * `DevRowPresenter`s), then the web links added here
- * (`LinkRowPresenter`s); Open all and + add one. Folded until opened.
+ * (`LinkRowPresenter`s); Open all and + add one. Folded until opened;
+ * not drawn while it holds nothing, until ⌘K's Add web link… opens its
+ * field (`issues.addWebLink`).
  */
 export function IssueConnectionsPresenter({
   count,
@@ -27,6 +29,7 @@ export function IssueConnectionsPresenter({
   onOpenAll: () => void;
   onAdd: () => void;
 }) {
+  if (count === 0 && !adder) return null;
   const actions: RailAction[] = [
     ...(links > 0
       ? [
@@ -49,14 +52,6 @@ export function IssueConnectionsPresenter({
       footer={adder && <div className={styles.adder}>{adder}</div>}
     >
       {tree}
-      {count === 0 && !adder && (
-        <RailHint testId="issue-connections-hint">
-          <Text variant="meta">
-            Issues that name this one or share its code, and links for it: the
-            docs, designs and threads.
-          </Text>
-        </RailHint>
-      )}
     </RailSection>
   );
 }

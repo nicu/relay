@@ -1,3 +1,4 @@
+import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand, useCommandOffered } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -28,6 +29,8 @@ function IssueRail({ issueKey }: { issueKey: string }) {
   const editor = useRailFieldEditor(issueKey);
   const { offScreen } = useStore('jira.siteFields');
   const statusActions = useStatusActions(data?.issue);
+  // An empty Fix version shows only while its project has a release.
+  const releases = useUpcomingReleases().data;
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
@@ -49,6 +52,9 @@ function IssueRail({ issueKey }: { issueKey: string }) {
           : undefined,
         offScreen: offScreen[issueKeyProject(data.issue.key)],
         statusActions,
+        versions: releases?.some((release) =>
+          release.projects.includes(issueKeyProject(data.issue.key)),
+        ),
       })}
       related
     />

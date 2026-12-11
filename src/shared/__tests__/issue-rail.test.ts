@@ -43,16 +43,6 @@ describe('linkUrl', () => {
 
 describe('developmentHint', () => {
   it('says how rows were found', () => {
-    expect(developmentHint('A-1', true, true)).toMatch(/Found by the key A-1/);
-  });
-
-  it('says a browser sign-in cannot read it', () => {
-    expect(developmentHint('A-1', false, true)).toMatch(/API token/);
-  });
-
-  it('says how to link something', () => {
-    expect(developmentHint('A-1', false, false)).toMatch(
-      /when A-1 is in its name/,
-    );
+    expect(developmentHint('A-1')).toMatch(/Found by the key A-1/);
   });
 });

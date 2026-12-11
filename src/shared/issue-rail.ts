@@ -27,17 +27,11 @@ export function linkUrl(typed: string) {
   return /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
 }
 
-/** Where Development's rows come from, or why there are none. */
-export function developmentHint(
-  issueKey: string,
-  hasDevelopment: boolean,
-  /** The browser sign-in can't read Jira's development info (main skips it). */
-  browserSignIn: boolean,
-) {
-  if (hasDevelopment) {
-    return `Found by the key ${issueKey} in branch names, PR titles and commit messages.`;
-  }
-  return browserSignIn
-    ? 'Jira shares development info only when signed in with an API token.'
-    : `Nothing from GitHub or Bitbucket yet. Jira links a branch, commit or PR when ${issueKey} is in its name.`;
+/**
+ * Where Development's rows come from. With none the section isn't drawn,
+ * whatever the reason (nothing linked yet, or a browser sign-in, which
+ * Jira's dev-status API doesn't answer).
+ */
+export function developmentHint(issueKey: string) {
+  return `Found by the key ${issueKey} in branch names, PR titles and commit messages.`;
 }

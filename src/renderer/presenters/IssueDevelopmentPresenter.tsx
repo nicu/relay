@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react';
-import {
-  RailHint,
-  RailSection,
-  SkeletonLines,
-  type RailAction,
-} from '../primitives';
+import { RailHint, RailSection, type RailAction } from '../primitives';
 
 /**
  * Development: branches, pull requests, commits and checks from Jira, as a
- * (virtual) list of `DevRowPresenter`s, and how they were found.
+ * (virtual) list of `DevRowPresenter`s, and how they were found. Drawn only
+ * once Jira reports some: nothing while it's read, nor when there's none.
  */
 export function IssueDevelopmentPresenter({
   list,
@@ -17,14 +13,12 @@ export function IssueDevelopmentPresenter({
   onOpenAll,
 }: {
   list: ReactNode;
-  /**
-   * `none`: Jira reports nothing; `blank` / `loader`: not fetched yet (the
-   * loader's phase: nothing, then the loader).
-   */
-  state: 'ready' | 'blank' | 'loader' | 'none';
+  /** `none`: nothing from Jira (yet): not drawn. */
+  state: 'ready' | 'none';
   hint: string;
   onOpenAll?: () => void;
 }) {
+  if (state !== 'ready') return null;
   const actions: RailAction[] = onOpenAll
     ? [{ label: 'Open in browser', icon: 'external', onClick: onOpenAll }]
     : [];
@@ -34,16 +28,8 @@ export function IssueDevelopmentPresenter({
       title="Development"
       actions={actions}
     >
-      {state === 'loader' && (
-        <SkeletonLines testId="issue-development-loader" widths={[0.7, 0.45]} />
-      )}
-      {state === 'none' && (
-        <RailHint testId="issue-development-hint">{hint}</RailHint>
-      )}
-      {state === 'ready' && list}
-      {state === 'ready' && (
-        <RailHint testId="issue-development-hint">{hint}</RailHint>
-      )}
+      {list}
+      <RailHint testId="issue-development-hint">{hint}</RailHint>
     </RailSection>
   );
 }

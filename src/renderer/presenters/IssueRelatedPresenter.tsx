@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { RailHint, RailSection, Text } from '../primitives';
+import { RailSection } from '../primitives';
 
 /**
  * Related: the parent, subtasks and linked issues, grouped by how they
  * relate, as a (virtual) list of `GroupHeaderPresenter` `rail`s and
- * `RelatedRowPresenter`s. `onAdd` links another issue (+). A rail section,
- * shown empty with a hint, in the page's rail and the issue panel alike.
+ * `RelatedRowPresenter`s. `onAdd` links another issue (+). A rail section
+ * in the page's rail and the issue panel alike, only while it holds
+ * something: linking one is ⌥L, the row menu's and ⌘K's.
  */
 export function IssueRelatedPresenter({
   count,
@@ -16,7 +17,7 @@ export function IssueRelatedPresenter({
   list: ReactNode;
   onAdd?: () => void;
 }) {
-  if (count === 0 && !onAdd) return null;
+  if (count === 0) return null;
   return (
     <RailSection
       testId="issue-related"
@@ -27,13 +28,6 @@ export function IssueRelatedPresenter({
       }
     >
       {list}
-      {count === 0 && (
-        <RailHint testId="issue-related-hint">
-          <Text variant="meta">
-            Link what blocks this issue, what it blocks, and what it relates to.
-          </Text>
-        </RailHint>
-      )}
     </RailSection>
   );
 }

@@ -7,11 +7,10 @@ import { useStore } from './useStore';
 
 /**
  * View › Sync on every view of issues: Refresh (`view.refresh`) and Fetch
- * Everything (`issues.fetchEverything`, its progress while it runs); and
- * the header's quiet line: Fetch Everything's progress or error, else the
- * view's own (`status`).
+ * Everything (`issues.fetchEverything`, its progress while it runs). The
+ * progress itself is the sidebar's footer's (`SidebarStatusContainer`).
  */
-export function useSyncMenu(status?: string) {
+export function useSyncMenu() {
   const { acceleratorFor } = usePlatform();
   const fetchAll = useStore('issues.fetchEverything');
   const progress = fetchProgress(fetchAll);
@@ -38,10 +37,5 @@ export function useSyncMenu(status?: string) {
       run: () => {},
     },
   ];
-  return {
-    entries,
-    status: fetchAll.running
-      ? `Fetching everything · ${progress.toLowerCase()}`
-      : (fetchAll.error ?? status),
-  };
+  return { entries };
 }

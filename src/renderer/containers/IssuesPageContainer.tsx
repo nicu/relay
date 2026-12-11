@@ -57,7 +57,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
     timeline: !!timeline,
     calendar: calendarLayout,
   });
-  const sync = useSyncMenu(props.status);
+  const sync = useSyncMenu();
   const pipe = useIssueViewGroups({ ...props, mode, now, extra: sync.entries });
   const { view, filters, people, releaseCalendar, groups, issues } = pipe;
   const { display } = view;
@@ -222,7 +222,6 @@ export function IssuesViewContainer(props: IssuesViewProps) {
       // A calendar of releases counts them in its bar.
       count={read.data && !releaseCalendar ? issues.length : undefined}
       controls={controls}
-      status={sync.status}
     />
   );
 

@@ -15,8 +15,6 @@ interface IssuesViewHeaderPresenterProps {
   count?: number;
   /** New issue, Display, sort and the layout switch, when the view has them. */
   controls?: IssueViewControls;
-  /** A quiet line before the actions ("Fetching details 40 of 120"). */
-  status?: string;
   /**
    * A view of one day (Standup's): `Today ‹ ›  Sun, Nov 15` after the title
    * and count, so the title stays where every issues view has it.
@@ -39,14 +37,14 @@ interface IssuesViewHeaderPresenterProps {
 }
 
 /**
- * `Title  count` on the left; status, then the list's controls (the header
- * sits right over the list, so sort and Display are beside it).
+ * `Title  count` on the left, then the list's controls (the header sits
+ * right over the list, so sort and Display are beside it). Sync progress
+ * is the sidebar's footer's alone, never a header's.
  */
 export function IssuesViewHeaderPresenter({
   title,
   count,
   controls,
-  status,
   day,
   views,
   panelToggle,
@@ -59,11 +57,6 @@ export function IssuesViewHeaderPresenter({
       onCustomize={controls?.onCustomize}
       actions={
         <>
-          {status && (
-            <Text testId="issues-view-status" variant="meta">
-              {status}
-            </Text>
-          )}
           {/* Called, not mounted: its fragment's buttons fold one by one. */}
           {controls && IssueViewControlsPresenter(controls)}
           {views && (

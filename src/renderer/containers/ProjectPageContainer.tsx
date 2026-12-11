@@ -72,13 +72,6 @@ export function ProjectPageContainer({
       page ? releaseIssues(page, filters.release ?? []) : [],
     [page],
   );
-  // Epics whose issues are still coming, while any are.
-  const epicTotal = page?.epics.length ?? 0;
-  const waiting = roadmap?.syncing.length ?? 0;
-  const syncing =
-    waiting > 0
-      ? `Syncing · ${epicTotal - waiting} of ${epicTotal} epics`
-      : undefined;
   return (
     <IssuesPageContainer
       key={pageId}
@@ -121,7 +114,6 @@ export function ProjectPageContainer({
       defaultMode="timeline"
       burnupLine
       newIssue={newIssue}
-      status={syncing}
       timeline={(list, shown) => (
         <ProjectRoadmapContainer
           projectKey={projectKey}

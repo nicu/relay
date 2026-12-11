@@ -121,8 +121,6 @@ export interface IssuesViewProps {
   dayNotes?: Readonly<Record<string, string>>;
   /** What New issue presets (a project's page: its project). */
   newIssue?: CommandParams<'issues.create'>;
-  /** A quiet line in the header while nothing else is said there ("Syncing · 3 of 8 epics"). */
-  status?: string;
   /**
    * Issues beyond the list that its filters reach (a project's Release: its
    * epics' issues done before the keep window), shown with it, each once.

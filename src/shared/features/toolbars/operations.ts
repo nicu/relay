@@ -21,13 +21,19 @@ export const TOOLBAR_COMMANDS = {
   }),
   /**
    * Customize toolbar…: one toolbar's controls, a box each, ticked while it
-   * shows, under Show all; it stays open as boxes change. A header's
-   * Configure toolbar… names its own; none (⌘K): the shown page's (`toolbarsOf`).
+   * shows, under Show all; it stays open as boxes change. A bar's Configure
+   * toolbar… names its toolbar and the controls it draws (`items`); none
+   * (⌘K): the shown page's own (`toolbarsOf`).
    */
   'toolbars.customize': command({
     host: 'window',
     title: 'Customize toolbar…',
     palette: { section: 'view', keywords: 'buttons header hide show' },
-    input: z.object({ toolbar: toolbar.optional() }).optional(),
+    input: z
+      .object({
+        toolbar: toolbar.optional(),
+        items: z.array(z.string()).optional(),
+      })
+      .optional(),
   }),
 };

@@ -20,7 +20,8 @@ export function useToolbar(id: ToolbarId): ToolbarView {
   const hidden = useStore('app.preferences').toolbars[id];
   return {
     hidden,
-    onCustomize: () => void runCommand('toolbars.customize', { toolbar: id }),
+    onCustomize: (items) =>
+      void runCommand('toolbars.customize', { toolbar: id, items }),
   };
 }
 
@@ -33,11 +34,11 @@ export function useToolbar(id: ToolbarId): ToolbarView {
 export function useToolbarCustomizer(page: PageView) {
   const openMenu = useContextMenu();
   const own = toolbarsOf(page)[0];
-  const rows = useLiveRows((toolbar: ToolbarId) => {
+  const rows = useLiveRows((toolbar: ToolbarId, drawn?: string[]) => {
     const prefs = readStore('app.preferences');
     return toolbarCustomizerRows(
       toolbar,
-      toolbarItems(toolbar, prefs.modules, page.id),
+      toolbarItems(toolbar, prefs.modules, { page: page.id, drawn }),
       prefs.toolbars[toolbar],
       (items, hidden) =>
         void runCommand('toolbars.setHidden', { toolbar, items, hidden }),
@@ -48,8 +49,9 @@ export function useToolbarCustomizer(page: PageView) {
     (params) => {
       const toolbar = params?.toolbar ?? own;
       if (!toolbar) return;
-      void openMenu(rows(toolbar), undefined, {
-        live: () => rows(toolbar),
+      const drawn = params?.items;
+      void openMenu(rows(toolbar, drawn), undefined, {
+        live: () => rows(toolbar, drawn),
       });
     },
     own !== undefined,

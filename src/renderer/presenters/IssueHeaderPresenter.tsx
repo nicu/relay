@@ -61,7 +61,8 @@ export function IssueHeaderPresenter({
       dense={view.size === 'peek'}
       // Under a way back it is the pane's second row: its toolbar's.
       toolbar={!!crumb}
-      hidden={[...(view.toolbar?.hidden ?? []), ...(controls?.hidden ?? [])]}
+      // An epic's New issue is the issue toolbar's here (`TOOLBARS.issue`).
+      hidden={view.toolbar?.hidden}
       onCustomize={view.toolbar?.onCustomize}
       actions={
         <>

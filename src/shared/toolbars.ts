@@ -15,8 +15,8 @@ export interface ToolbarItem {
   label: string;
   /** Listed only while this module is on. */
   module?: ModuleId;
-  /** Listed only on these pages, the only ones that draw it. */
-  pages?: readonly string[];
+  /** Listed by ⌘K only on the pages that draw it (by the page's id). */
+  drawnOn?: (page: string) => boolean;
 }
 
 export interface ToolbarDefinition {
@@ -41,6 +41,12 @@ export const TOOLBARS: Record<ToolbarId, ToolbarDefinition> = {
       { id: 'copyLink', label: 'Copy link' },
       { id: 'openInTab', label: 'Open in tab' },
       { id: 'openInBrowser', label: 'Open in browser' },
+      // An epic's page draws its list's New issue in the epic's header.
+      {
+        id: 'newIssue',
+        label: 'New issue',
+        drawnOn: (page) => page.startsWith('epic:'),
+      },
     ],
     hidden: ['attach', 'copyLink', 'openInBrowser'],
   },
@@ -56,7 +62,7 @@ export const TOOLBARS: Record<ToolbarId, ToolbarDefinition> = {
         id: 'views',
         label: 'My work | Standup',
         module: 'standup',
-        pages: ['my-work'],
+        drawnOn: (page) => page === 'my-work',
       },
     ],
     hidden: [],
@@ -125,18 +131,21 @@ export function toolbarWithHidden(
 }
 
 /**
- * The controls a toolbar lists while these modules are on, on this page
- * (`page`'s id): those it may draw there.
+ * The controls a toolbar's checklist lists while these modules are on:
+ * those its bar draws (`drawn`, the ids a Configure toolbar… sends), else
+ * (⌘K) those it may draw on this page (`page`'s id).
  */
 export const toolbarItems = (
   id: ToolbarId,
   modules?: ModulesOn,
-  page?: string,
+  { page, drawn }: { page?: string; drawn?: readonly string[] } = {},
 ) =>
   TOOLBARS[id].items.filter(
     (item) =>
       moduleOn(modules, item.module ?? null) &&
-      (!item.pages || page === undefined || item.pages.includes(page)),
+      (drawn
+        ? drawn.includes(item.id)
+        : !item.drawnOn || page === undefined || item.drawnOn(page)),
   );
 
 /**

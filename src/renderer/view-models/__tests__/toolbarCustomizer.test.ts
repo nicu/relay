@@ -43,10 +43,18 @@ describe('toolbarCustomizerRows', () => {
     ]);
   });
 
-  it('offers My work | Standup on My work only, where it’s drawn', () => {
+  it('⌘K offers My work | Standup on My work only, where it’s drawn', () => {
     const ids = (page: string) =>
-      toolbarItems('issues', MODULES_ALL, page).map((item) => item.id);
+      toolbarItems('issues', MODULES_ALL, { page }).map((item) => item.id);
     expect(ids('my-work')).toContain('views');
     expect(ids('project:CARS')).not.toContain('views');
+  });
+
+  it('a bar’s Configure lists only what that bar draws', () => {
+    // A project's header draws New issue; its filter bar View and Layouts.
+    const ids = (drawn: string[]) =>
+      toolbarItems('issues', MODULES_ALL, { drawn }).map((item) => item.id);
+    expect(ids(['newIssue'])).toEqual(['newIssue']);
+    expect(ids(['display', 'layout'])).toEqual(['display', 'layout']);
   });
 });

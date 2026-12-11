@@ -10,8 +10,11 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 export interface ToolbarView {
   /** Its controls kept in the ⋯ (`HeaderItem` ids). */
   hidden: readonly string[];
-  /** Configure toolbar…: its checklist (the ⋯'s last row, or its own button). */
-  onCustomize: () => void;
+  /**
+   * Configure toolbar… (the ⋯'s last row, or its own button): the checklist
+   * of the controls its bar draws (`items`, `HeaderItem` ids).
+   */
+  onCustomize: (items: string[]) => void;
 }
 
 /** The checklist's rows: Show all, then a box per control (`toolbarItems`). */

@@ -94,7 +94,7 @@ export function HeaderBar({
   actions?: ReactNode;
   controls?: boolean;
   hidden?: readonly string[];
-  onCustomize?: () => void;
+  onCustomize?: (items: string[]) => void;
   /** The title; none when the tabs lead the row. */
   children?: ReactNode;
 }) {
@@ -114,12 +114,14 @@ export function HeaderBar({
       (a, b) => priorityOf(a.item) - priorityOf(b.item) || a.index - b.index,
     )
     .map(({ item }) => String(item.key));
+  // Configure toolbar… names the controls this bar draws.
+  const configure = configureOf(onCustomize, items);
   const fold = useFold(
     order,
     Boolean(tabs),
     // The ⋯ stays (hidden ones), or Configure takes its place as it goes.
-    kept.size > 0 || !!onCustomize,
-    configureEntries(onCustomize),
+    kept.size > 0 || !!configure,
+    configureEntries(configure),
   );
   const ownRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -197,7 +199,7 @@ export function HeaderBar({
             {withConfigure(
               shown.map(drawItem),
               shown,
-              folded.length === 0 && onCustomize,
+              folded.length === 0 && configure,
               testPart(target, 'configure'),
             )}
           </div>
@@ -401,6 +403,20 @@ const isHidden = (item: ReactElement, hidden: readonly string[]) => {
   return id !== undefined && hidden.includes(id);
 };
 
+/** Configure toolbar… for these items: their `HeaderItem` ids, sent. */
+const configureOf = (
+  onCustomize: ((items: string[]) => void) | undefined,
+  items: ReactElement[],
+) =>
+  onCustomize &&
+  (() =>
+    onCustomize(
+      items.flatMap((item) => {
+        const id = itemProps(item).id;
+        return id === undefined ? [] : [id];
+      }),
+    ));
+
 /** Configure toolbar…, the ⋯ menu's last row. */
 const configureEntries = (onCustomize: (() => void) | undefined) =>
   onCustomize
@@ -457,7 +473,7 @@ export function ToolbarItems({
   testId?: TestId;
   hidden?: readonly string[];
   /** Configure toolbar…: the ⋯'s last row, else a button of its own. */
-  onCustomize?: () => void;
+  onCustomize?: (items: string[]) => void;
   children: ReactNode;
 }) {
   const headerMenu = useContext(HeaderMenuContext);
@@ -477,12 +493,13 @@ export function ToolbarItems({
     if (!stash || !button) return;
     const entries = tidy([
       ...[...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
-      ...configureEntries(onCustomize),
+      ...configureEntries(configure),
     ]);
     setOpen(true);
     void headerMenu.open(entries, button).finally(() => setOpen(false));
   };
   const target = testId ?? 'toolbar';
+  const configure = configureOf(onCustomize, items);
   return (
     <span className={styles.group}>
       {folded.length > 0 && (
@@ -509,7 +526,7 @@ export function ToolbarItems({
       {withConfigure(
         shown,
         shown,
-        folded.length === 0 && onCustomize,
+        folded.length === 0 && configure,
         testPart(target, 'configure'),
       )}
     </span>

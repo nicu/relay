@@ -51,17 +51,21 @@ describe('roles', { timeout: 20_000 }, () => {
     await app.run('modules.disable', { module: 'triage' });
     await app.run('modules.disable', { module: 'releases' });
     await app.run('modules.disable', { module: 'rules' });
+    await app.run('modules.disable', { module: 'playbooks' });
 
     await app.run('modules.applyRoles', { roles: ['productOwner'] });
     const modules = () => app!.store('app.preferences').modules;
     expect(modules().triage).toBe(true);
     expect(modules().releases).toBe(true);
+    // Every role's, so anyone can shape their Inbox.
+    expect(modules().rules).toBe(true);
     // Not a product owner's: left as it was.
-    expect(modules().rules).toBe(false);
-    expect(app.store('app.undo').undoLabel).toBe('Turn on 2 features');
+    expect(modules().playbooks).toBe(false);
+    expect(app.store('app.undo').undoLabel).toBe('Turn on 3 features');
 
     await app.run('app.undo');
     expect(modules().triage).toBe(false);
     expect(modules().releases).toBe(false);
+    expect(modules().rules).toBe(false);
   });
 });

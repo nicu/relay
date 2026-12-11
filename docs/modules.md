@@ -28,19 +28,19 @@ A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixe
 
 ## Roles
 
-A fresh install asks once, right after connecting, **How will you use Relay?** (setup step `roles`, `SetupRolesContainer`): a box per role, several at once, then Continue or Skip. Each role turns on the modules its work needs (`ROLES`, `src/shared/roles.ts`), only ever on, so several add up and every switch stays the user's:
+A fresh install asks once, right after connecting, **How will you use Relay?** (setup step `roles`, `SetupRolesContainer`): a box per role, several at once, then Continue or Skip. Each role turns on the modules its work needs (`ROLES`, `src/shared/roles.ts`), only ever on, so several add up and every switch stays the user's. Every role turns on Rules, so anyone can shape their Inbox:
 
-| role          | turns on                                                                  |
-| ------------- | ------------------------------------------------------------------------- |
-| Developer     | nothing: the core                                                         |
-| Contractor    | Plugins, and the Invoice plugin to read (asks first, as its switch would) |
-| Tech lead     | Standup and handover, Assistant, AI apps                                  |
-| Product owner | Triage, Releases                                                          |
-| Everything    | every module                                                              |
+| role          | turns on                                                                         |
+| ------------- | -------------------------------------------------------------------------------- |
+| Developer     | Rules                                                                            |
+| Contractor    | Rules, Plugins, and the Invoice plugin to read (asks first, as its switch would) |
+| Tech lead     | Rules, Standup and handover, Assistant, AI apps                                  |
+| Product owner | Rules, Triage, Releases                                                          |
+| Everything    | every module                                                                     |
 
 - Continue runs `modules.applyRoles { roles }`: one undo step for the modules it turned on; a role's plugin gets its access (`plugins.setAccess`) only where it has none, after the window's ask (`askFromWindow`). Continue or Skip, the step is remembered and isn't asked again.
 - Asked only while every module is off (a fresh install's core); an install from before has them all on. Settings › Features › Choose by role, and ⌘K's Choose features by role… (`setup.chooseRoles`), open the step again; Run Setup… offers it too.
-- Rules and Playbooks are in no role but Everything: their switches turn them on.
+- Playbooks is in no role but Everything: its switch turns it on. Skipping the step leaves Rules off too, as on any fresh install.
 
 ## Finding one that's off
 

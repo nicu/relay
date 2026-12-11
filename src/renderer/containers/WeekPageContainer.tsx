@@ -12,6 +12,7 @@ import { useWeekDrafts } from '../hooks/useWeekDrafts';
 import { useWeekEntries } from '../hooks/useWeekEntries';
 import { useWeekNavigation } from '../hooks/useWeekNavigation';
 import { usePanelToggle } from '../hooks/usePanelToggle';
+import { useToolbar } from '../hooks/useToolbar';
 import { useWeekSelection } from '../hooks/useWeekSelection';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -55,6 +56,7 @@ export function WeekPageContainer() {
   });
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
   const panelToggle = usePanelToggle();
+  const toolbar = useToolbar('timesheet');
   const plugins = usePluginSlot('timesheet.header', {
     range,
     date,
@@ -129,6 +131,7 @@ export function WeekPageContainer() {
           pluginActions={plugins.actions}
           pluginMenuPriority={PLUGIN_MENU_PRIORITY}
           onPluginAction={plugins.run}
+          toolbar={toolbar}
         />
       }
       body={body}

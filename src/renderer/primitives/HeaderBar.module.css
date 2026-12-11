@@ -110,3 +110,13 @@
     animation: none;
   }
 }
+
+/* `ToolbarItems`: a row's controls in another bar, spaced as its own, and
+   the ⋯'s hidden ones stashed at it, as a header's are. */
+.group {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+}

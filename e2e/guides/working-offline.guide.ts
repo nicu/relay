@@ -13,6 +13,7 @@ import {
   show,
   sidebarStatus,
   waiting,
+  issueMenu,
 } from '../helpers';
 import { expect, test } from './shots';
 
@@ -109,7 +110,7 @@ test('files attached while offline', async ({ app, page, shot }) => {
 
   // Two files from the header's paperclip: a screenshot and some notes.
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-header-attach').click();
+  await issueMenu(page, 'attach-file');
   await (
     await chooser
   ).setFiles([

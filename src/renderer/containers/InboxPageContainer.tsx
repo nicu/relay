@@ -3,6 +3,7 @@ import { anyUnread } from '../../shared/inbox-items';
 import { inboxPaletteSelection, itemsOf } from '../../shared/inbox-selection';
 import { inboxEmptyDetail } from '../../shared/inbox-notes';
 import { runCommand, useCommandOffered } from '../hooks/useCommands';
+import { useToolbar } from '../hooks/useToolbar';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxDisplayMenu } from '../hooks/useInboxDisplayMenu';
 import { useInboxList } from '../hooks/useInboxList';
@@ -62,6 +63,7 @@ export function InboxPageContainer() {
 
   // Rules is a module (Settings › Features): its link only while it's on.
   const rulesShown = useCommandOffered('nav.rules');
+  const toolbar = useToolbar('inbox');
   const header = (
     <ListPageHeaderPresenter
       title="Inbox"
@@ -89,6 +91,7 @@ export function InboxPageContainer() {
         onChange: list.setFilter,
       }}
       panelToggle={panelToggle}
+      toolbar={toolbar}
     />
   );
 

@@ -42,6 +42,7 @@ import { ISSUE_NAVIGATION_COMMANDS } from './features/issues/navigation';
 import { ISSUE_VIEW_COMMANDS } from './features/issues/views';
 import { JIRA_COMMANDS } from './features/jira/operations';
 import { MODULE_COMMANDS } from './features/modules/operations';
+import { TOOLBAR_COMMANDS } from './features/toolbars/operations';
 import { NAVIGATION_COMMANDS } from './features/navigation/operations';
 import { RELEASE_COMMANDS } from './features/releases/operations';
 import { REVIEW_COMMANDS } from './features/review/operations';
@@ -122,6 +123,7 @@ const DEFINED_COMMANDS = {
   ...ISSUE_VIEW_COMMANDS,
   ...JIRA_COMMANDS,
   ...MODULE_COMMANDS,
+  ...TOOLBAR_COMMANDS,
   ...NAVIGATION_COMMANDS,
   ...RELEASE_COMMANDS,
   ...REVIEW_COMMANDS,

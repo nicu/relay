@@ -208,6 +208,16 @@ export const shownTab = (page: Page) =>
 export const pick = (page: Page, item: string) =>
   page.getByTestId(`menu-item-${item}`).click();
 
+/**
+ * An issue header's control that waits in its ⋯ (Customize toolbar,
+ * docs/toolbars.md: Attach file, Copy link, Open in browser): the ⋯, then
+ * its row (`attach-file`).
+ */
+export async function issueMenu(page: Page, item: string) {
+  await page.getByTestId('issue-header-more').first().click();
+  await pick(page, item);
+}
+
 /** Clicks a chip of the issue shown, then its menu's row. */
 export async function choose(page: Page, chip: Locator, item: string) {
   await chip.click();

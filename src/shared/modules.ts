@@ -21,7 +21,8 @@ export type ModuleId =
   | 'playbooks'
   | 'assistant'
   | 'aiApps'
-  | 'plugins';
+  | 'plugins'
+  | 'activity';
 
 /** Which modules are on, each by id. */
 export type ModulesOn = Record<ModuleId, boolean>;
@@ -142,6 +143,17 @@ export const MODULES: readonly ModuleDefinition[] = [
     keywords: 'invoice work report extensions',
     prefixes: ['plugins.'],
     settings: ['plugins'],
+  },
+  {
+    // The page only: `activity.*` also feeds Standup and timesheet drafts.
+    id: 'activity',
+    title: 'Activity',
+    description:
+      'A bird’s-eye view of what you did: commits, branches and Jira changes on a calendar, to check what Relay sees.',
+    keywords: 'heatmap commits git signals debug diagnostics',
+    commands: ['nav.activity'],
+    pages: ['activity'],
+    settings: ['activity'],
   },
 ];
 

@@ -1,10 +1,12 @@
 import type { HeaderViews } from '../view-models/issuesView';
 import type { PanelToggleView } from '../view-models/panelToggle';
+import type { ToolbarView } from '../view-models/toolbarCustomizer';
 import { headerPanelToggle } from './PanelTogglePresenter';
 import type { Ref } from 'react';
 import {
   GhostButton,
   HeaderBar,
+  HeaderItem,
   Segmented,
   Text,
   type IconName,
@@ -46,6 +48,11 @@ interface ListPageHeaderPresenterProps<F extends string> {
   };
   /** The right side's toggle, last (a split page's selected item). */
   panelToggle?: PanelToggleView;
+  /**
+   * Customize toolbar (Inbox's, docs/toolbars.md): the links by their id,
+   * the menu as `display` and the filter as `filter`, kept in its ⋯.
+   */
+  toolbar?: ToolbarView;
 }
 
 /**
@@ -67,11 +74,14 @@ export function ListPageHeaderPresenter<F extends string>({
   filter,
   views,
   panelToggle,
+  toolbar,
 }: ListPageHeaderPresenterProps<F>) {
   return (
     <HeaderBar
       testId="list-page-header"
       controls
+      hidden={toolbar?.hidden}
+      onCustomize={toolbar?.onCustomize}
       actions={
         <>
           {newLabel && onNew && (
@@ -84,31 +94,36 @@ export function ListPageHeaderPresenter<F extends string>({
             />
           )}
           {links.map((link) => (
-            <GhostButton
-              key={link.id}
-              testId={`list-page-header-${link.id}`}
-              icon={link.icon}
-              label={link.label}
-              onClick={link.onClick}
-            />
+            <HeaderItem key={link.id} id={link.id}>
+              <GhostButton
+                testId={`list-page-header-${link.id}`}
+                icon={link.icon}
+                label={link.label}
+                onClick={link.onClick}
+              />
+            </HeaderItem>
           ))}
-          <GhostButton
-            testId="list-page-header-menu"
-            icon="sliders"
-            label={menuLabel}
-            popup="menu"
-            pressed={menuOpen}
-            buttonRef={menuButtonRef}
-            onClick={onOpenMenu}
-          />
-          {filter && (
-            <Segmented
-              testId="list-page-header-filter"
-              label={filter.label}
-              options={filter.options}
-              value={filter.value}
-              onChange={filter.onChange}
+          <HeaderItem id="display">
+            <GhostButton
+              testId="list-page-header-menu"
+              icon="sliders"
+              label={menuLabel}
+              popup="menu"
+              pressed={menuOpen}
+              buttonRef={menuButtonRef}
+              onClick={onOpenMenu}
             />
+          </HeaderItem>
+          {filter && (
+            <HeaderItem id="filter">
+              <Segmented
+                testId="list-page-header-filter"
+                label={filter.label}
+                options={filter.options}
+                value={filter.value}
+                onChange={filter.onChange}
+              />
+            </HeaderItem>
           )}
           {views && (
             <Segmented

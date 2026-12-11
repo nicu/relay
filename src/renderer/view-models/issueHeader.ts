@@ -8,6 +8,7 @@ import type { IssueLinkActions } from '../primitives';
 import type { DraftActions } from './draftActions';
 import type { PinToolView } from './issuePanel';
 import type { PanelToggleView } from './panelToggle';
+import type { ToolbarView } from './toolbarCustomizer';
 
 /** An issue at the size it shows: beside a list, or as its own page. */
 export type IssueSize = 'peek' | 'full';
@@ -52,4 +53,6 @@ export interface IssueHeaderView {
   openInBrowser: IssueHeaderAction;
   /** Its own page: the rail's toggle, last. */
   panelToggle?: PanelToggleView;
+  /** Customize toolbar: the controls kept in its ⋯, and its right-click. */
+  toolbar?: ToolbarView;
 }

@@ -1,4 +1,4 @@
-import { HeaderBar, Segmented, Text } from '../primitives';
+import { HeaderBar, HeaderItem, Segmented, Text } from '../primitives';
 import { IssueViewControlsPresenter } from './IssueViewControlsPresenter';
 import type { IssueViewControls, HeaderViews } from '../view-models/issuesView';
 import { headerPanelToggle } from './PanelTogglePresenter';
@@ -55,6 +55,8 @@ export function IssuesViewHeaderPresenter({
     <HeaderBar
       testId="issues-view-header"
       controls
+      hidden={controls?.hidden}
+      onCustomize={controls?.onCustomize}
       actions={
         <>
           {status && (
@@ -65,13 +67,15 @@ export function IssuesViewHeaderPresenter({
           {/* Called, not mounted: its fragment's buttons fold one by one. */}
           {controls && IssueViewControlsPresenter(controls)}
           {views && (
-            <Segmented
-              testId={views.testId ?? 'issues-view-views'}
-              label="View"
-              options={views.options}
-              value={views.value}
-              onChange={views.onChange}
-            />
+            <HeaderItem id="views">
+              <Segmented
+                testId={views.testId ?? 'issues-view-views'}
+                label="View"
+                options={views.options}
+                value={views.value}
+                onChange={views.onChange}
+              />
+            </HeaderItem>
           )}
           {headerPanelToggle(panelToggle)}
         </>

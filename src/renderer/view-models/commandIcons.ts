@@ -7,6 +7,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'modules.enable': 'lucide:blocks',
   'modules.disable': 'lucide:blocks',
   'projects.choose': 'lucide:list-checks',
+  'toolbars.customize': 'lucide:panel-top',
   'issues.peek': 'sidebar-right',
   'tabs.open': 'plus',
   'issues.openInTab': 'plus',

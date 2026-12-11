@@ -13,7 +13,15 @@ import {
   inJira,
   allSent,
 } from '../fake-jira';
-import { openIssue, pick, ready, redo, undo, waiting } from '../helpers';
+import {
+  openIssue,
+  pick,
+  ready,
+  redo,
+  undo,
+  waiting,
+  issueMenu,
+} from '../helpers';
 
 /** A file tile under the description, by its name. */
 const fileTile = (page: Page, name: string) =>
@@ -27,7 +35,7 @@ async function attach(
   mimeType = 'text/plain',
 ) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-header-attach').click();
+  await issueMenu(page, 'attach-file');
   await (await chooser).setFiles({ name, mimeType, buffer: content });
 }
 

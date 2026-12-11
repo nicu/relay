@@ -16,6 +16,7 @@ import {
 } from './CalendarStepperPresenter';
 import { headerPanelToggle } from './PanelTogglePresenter';
 import type { PanelToggleView } from '../view-models/panelToggle';
+import type { ToolbarView } from '../view-models/toolbarCustomizer';
 import type { HeaderViews } from '../view-models/issuesView';
 
 interface WeekHeaderPresenterProps {
@@ -56,6 +57,11 @@ interface WeekHeaderPresenterProps {
   }[];
   /** The right panel's toggle, last: when the page's panel hides. */
   panelToggle?: PanelToggleView;
+  /**
+   * Customize toolbar (the Timesheet's, docs/toolbars.md): Export, Drafts
+   * and View by id, kept in its ⋯; the stepper and the range never.
+   */
+  toolbar?: ToolbarView;
 }
 
 /**
@@ -86,15 +92,18 @@ export function WeekHeaderPresenter({
   views,
   tools = [],
   panelToggle,
+  toolbar,
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
       testId="week-header"
       controls
+      hidden={toolbar?.hidden}
+      onCustomize={toolbar?.onCustomize}
       actions={
         <>
           {pluginActions.length > 0 && (
-            <HeaderItem priority={pluginMenuPriority}>
+            <HeaderItem priority={pluginMenuPriority} id="export">
               <HeaderMenu
                 testId="week-header-export"
                 icon="lucide:share"
@@ -124,26 +133,30 @@ export function WeekHeaderPresenter({
             />
           ))}
           {onToggleDrafts && (
-            <GhostButton
-              testId="week-header-drafts"
-              icon="pencil"
-              label="Drafts"
-              popup="menu"
-              pressed={draftsOpen ?? false}
-              buttonRef={draftsButtonRef}
-              onClick={onToggleDrafts}
-            />
+            <HeaderItem id="drafts">
+              <GhostButton
+                testId="week-header-drafts"
+                icon="pencil"
+                label="Drafts"
+                popup="menu"
+                pressed={draftsOpen ?? false}
+                buttonRef={draftsButtonRef}
+                onClick={onToggleDrafts}
+              />
+            </HeaderItem>
           )}
           {showDisplay && (
-            <GhostButton
-              testId="week-header-view"
-              icon="sliders"
-              label="View"
-              popup="menu"
-              pressed={displayOpen ?? false}
-              buttonRef={displayButtonRef}
-              onClick={onToggleDisplay}
-            />
+            <HeaderItem id="display">
+              <GhostButton
+                testId="week-header-view"
+                icon="sliders"
+                label="View"
+                popup="menu"
+                pressed={displayOpen ?? false}
+                buttonRef={displayButtonRef}
+                onClick={onToggleDisplay}
+              />
+            </HeaderItem>
           )}
           {range && onRangeChange && (
             <CalendarRangePresenter range={range} onChange={onRangeChange} />

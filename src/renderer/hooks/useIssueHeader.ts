@@ -18,13 +18,15 @@ import { draftActions, useTimerToggle } from './useIssueActions';
 import { usePanelToggle } from './usePanelToggle';
 import { usePlatform } from './usePlatform';
 import { useTabsView } from './useTabs';
+import { useToolbar } from './useToolbar';
 
 /**
  * An issue's header at either size (docs/ui-structure.md › One issue view):
  * its key (on its page the trail before it, the status and assignee chips
  * after), then Pin, the timer, Log time, Attach, Copy link, the
  * way out (Open in tab beside a list, the rail's toggle on its page), Open
- * in browser and Ask. Its own page adds the trail before the key.
+ * in browser and Ask. Attach, Copy link and Open in browser wait in its ⋯
+ * until the user shows them (Customize toolbar, docs/toolbars.md). Its own page adds the trail before the key.
  */
 export function useIssueHeader(
   issueKey: string,
@@ -46,6 +48,7 @@ export function useIssueHeader(
   const linkFor = useIssueLinks();
   const timer = useTimerToggle(issueKey, from);
   const panelToggle = usePanelToggle();
+  const toolbar = useToolbar('issue');
   const pinned = issueTabs(useTabsView()).some(
     (tab) => tab.key === issueKey && tab.pinned,
   );
@@ -123,5 +126,6 @@ export function useIssueHeader(
       () => void runCommand('issues.openInBrowser', { key: issueKey }),
     ),
     panelToggle: full ? panelToggle : undefined,
+    toolbar,
   };
 }

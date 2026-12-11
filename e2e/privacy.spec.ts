@@ -12,6 +12,7 @@ import {
   run,
   show,
   storedErrors,
+  issueMenu,
 } from './helpers';
 
 /** A model API key, as Settings › Model keeps it (`assistant.setApiKey`). */
@@ -355,7 +356,7 @@ test('opening anything outside the app only records it', async ({
   await trapSystem(app);
   await openIssue(page, 'NW-118');
 
-  await page.getByTestId('issue-header-open-in-browser').click();
+  await issueMenu(page, 'open-in-browser');
   await expect
     .poll(() => outbound(app))
     .toContainEqual({

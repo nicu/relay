@@ -26,6 +26,7 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `features.assistant` |  › Assistant | module |  |  |
 | `features.aiApps` |  › AI apps | module |  |  |
 | `features.plugins` |  › Plugins | module |  |  |
+| `features.activity` |  › Activity | module |  |  |
 
 ### Appearance (`appearance`)
 

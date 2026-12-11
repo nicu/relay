@@ -701,6 +701,13 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `timesheet.unpinDrafts` | main | no |  | Unpin timesheet drafts |
 | `timesheet.unpinDraftsSelected` | window | no |  | Unpin timesheet drafts |
 
+## toolbars
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `toolbars.customize` | window | no |  | Customize toolbar… |
+| `toolbars.setHidden` | main | no |  | Show or hide toolbar controls |
+
 ## triage
 
 | command | host | outside callers | keys | title |

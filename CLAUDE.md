@@ -17,6 +17,8 @@ Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a t
 
 Layout comes from structure (grid tracks, flex, stacking alternatives in one cell), not `calc()` or hard-coded sizes; a token only for a real design value.
 
+A header's control is a `HeaderItem` with an `id` listed in its toolbar (`src/shared/toolbars.ts`), so the user can keep it in the ⋯: read [docs/toolbars.md](docs/toolbars.md).
+
 `.oxlintrc.json` enforces the direction: presenters, layouts and `view-models/` never reach hooks, data or containers, primitives nothing above them, `src/main` never the renderer, `src/shared` neither.
 
 ## Headless first: everything runs without a UI

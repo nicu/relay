@@ -63,6 +63,10 @@ export const HeaderMenuContext = createContext<{
  * folds as one, a `HeaderItem` too, whose `priority` says which fold first
  * (else the first ones). Folded ones stay mounted, out of sight, so their rows
  * press the real buttons.
+ *
+ * `hidden`: the `HeaderItem` ids the user keeps in the ⋯ (Customize
+ * toolbar, docs/toolbars.md), folded whatever the room. `onCustomize`: a
+ * right-click on the bar that nothing under it took asks for the checklist.
  */
 export function HeaderBar({
   testId,
@@ -73,6 +77,8 @@ export function HeaderBar({
   tabs,
   actions,
   controls,
+  hidden = NONE,
+  onCustomize,
   children,
 }: {
   testId?: TestId;
@@ -83,19 +89,28 @@ export function HeaderBar({
   tabs?: ReactNode;
   actions?: ReactNode;
   controls?: boolean;
+  hidden?: readonly string[];
+  onCustomize?: () => void;
   /** The title; none when the tabs lead the row. */
   children?: ReactNode;
 }) {
   const target = testId ?? 'header-bar';
   const items = foldable(actions);
+  // Those kept in the ⋯ whatever the room; the rest fold as it narrows.
+  const kept = new Set(
+    items
+      .filter((item) => isHidden(item, hidden))
+      .map((item) => String(item.key)),
+  );
   // Lowest priority folds first; among equals, the first in the row.
   const order = items
+    .filter((item) => !kept.has(String(item.key)))
     .map((item, index) => ({ item, index }))
     .sort(
       (a, b) => priorityOf(a.item) - priorityOf(b.item) || a.index - b.index,
     )
     .map(({ item }) => String(item.key));
-  const fold = useFold(order, Boolean(tabs));
+  const fold = useFold(order, Boolean(tabs), kept.size > 0);
   const ownRef = useCallback(
     (element: HTMLDivElement | null) => {
       fold.barRef.current = element;
@@ -116,7 +131,7 @@ export function HeaderBar({
   const rowClass = [styles.row, controls && styles.controls]
     .filter(Boolean)
     .join(' ');
-  const foldedKeys = new Set(order.slice(0, fold.count));
+  const foldedKeys = new Set([...kept, ...order.slice(0, fold.count)]);
   const folded = items.filter((item) => foldedKeys.has(String(item.key)));
   const shown = items.filter((item) => !foldedKeys.has(String(item.key)));
   const drawItem = (item: ReactElement) => (
@@ -137,7 +152,12 @@ export function HeaderBar({
     </span>
   );
   return (
-    <div {...testAttrs(target)} ref={ownRef} className={className}>
+    <div
+      {...testAttrs(target)}
+      ref={ownRef}
+      className={className}
+      onContextMenu={customizeOn(onCustomize)}
+    >
       {children && (
         <div
           {...testAttrs(testPart(target, 'title'))}
@@ -342,18 +362,106 @@ export function HeaderMenu({
 /**
  * One item of a header's actions, folding as one, with how long it stays:
  * lower `priority` folds into the ⋯ first (default 0, then by position).
+ * `id`: its control's in Customize toolbar (`TOOLBARS`), so the user can
+ * keep it in the ⋯.
  */
 export function HeaderItem({
   children,
 }: {
-  priority: number;
+  priority?: number;
+  id?: string;
   children: ReactNode;
 }) {
   return <>{children}</>;
 }
 
-const priorityOf = (item: ReactElement) =>
-  item.type === HeaderItem ? (item.props as { priority: number }).priority : 0;
+const NONE: readonly string[] = [];
+
+const itemProps = (item: ReactElement) =>
+  item.type === HeaderItem
+    ? (item.props as { priority?: number; id?: string })
+    : {};
+
+const priorityOf = (item: ReactElement) => itemProps(item).priority ?? 0;
+
+const isHidden = (item: ReactElement, hidden: readonly string[]) => {
+  const id = itemProps(item).id;
+  return id !== undefined && hidden.includes(id);
+};
+
+/** A right-click that nothing under it took: the toolbar's checklist. */
+const customizeOn = (onCustomize: (() => void) | undefined) =>
+  onCustomize &&
+  ((event: { defaultPrevented: boolean; preventDefault: () => void }) => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    onCustomize();
+  });
+
+/**
+ * A row's controls that aren't a header's (an epic's filter bar): each
+ * child shown, but those whose `HeaderItem` id is `hidden`, which a ⋯ before
+ * them holds, as a `HeaderBar`'s does; no folding for room.
+ */
+export function ToolbarItems({
+  testId,
+  hidden = NONE,
+  onCustomize,
+  children,
+}: {
+  testId?: TestId;
+  hidden?: readonly string[];
+  onCustomize?: () => void;
+  children: ReactNode;
+}) {
+  const headerMenu = useContext(HeaderMenuContext);
+  const stashRef = useRef<HTMLSpanElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const items = foldable(children);
+  const folded = items.filter((item) => isHidden(item, hidden));
+  const shown = items.filter((item) => !isHidden(item, hidden));
+  const openMenu = () => {
+    if (open) {
+      headerMenu.close();
+      return;
+    }
+    const stash = stashRef.current;
+    const button = buttonRef.current;
+    if (!stash || !button) return;
+    const entries = tidy(
+      [...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
+    );
+    setOpen(true);
+    void headerMenu.open(entries, button).finally(() => setOpen(false));
+  };
+  return (
+    <span className={styles.group} onContextMenu={customizeOn(onCustomize)}>
+      {folded.length > 0 && (
+        <>
+          <ToolButton
+            testId={testPart(testId ?? 'toolbar', 'more')}
+            size="header"
+            icon="more"
+            label="More"
+            popup
+            expanded={open}
+            buttonRef={buttonRef}
+            onClick={openMenu}
+          />
+          <span ref={stashRef} className={styles.stash} aria-hidden>
+            {folded.map((item) => (
+              <span key={item.key} className={styles.item}>
+                {item}
+              </span>
+            ))}
+          </span>
+        </>
+      )}
+      {shown}
+    </span>
+  );
+}
 
 /** The actions as separate items: fragments opened, nothing empty. */
 function foldable(node: ReactNode, prefix = ''): ReactElement[] {
@@ -384,7 +492,7 @@ const SLACK = 0.5;
  * render and whenever a region resizes; widths of items not shown are the
  * last ones measured, so a wrong guess corrects itself on the next pass.
  */
-function useFold(keys: string[], hasTabs: boolean) {
+function useFold(keys: string[], hasTabs: boolean, alwaysMore: boolean) {
   const barRef = useRef<HTMLDivElement | null>(null);
   const leadRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -445,7 +553,11 @@ function useFold(keys: string[], hasTabs: boolean) {
     if (squeezed) setSqueezed(false);
     if (shownCount > 0) {
       const next = widths.current.get(keys[shownCount - 1]) ?? 0;
-      const grows = shownCount === 1 ? next - moreWidth.current : next + rowGap;
+      // The ⋯ leaves with the last one back, unless it keeps hidden ones.
+      const grows =
+        shownCount === 1 && !alwaysMore
+          ? next - moreWidth.current
+          : next + rowGap;
       if (room - grows >= -SLACK) setCount(shownCount - 1);
     }
   });

@@ -6,6 +6,7 @@ import {
   FilterCount,
   GhostButton,
   Icon,
+  ToolbarItems,
 } from '../primitives';
 import { IssueViewControlsPresenter } from './IssueViewControlsPresenter';
 import type { IssueViewControls } from '../view-models/issuesView';
@@ -92,7 +93,16 @@ export function IssueFilterBarPresenter({
         />
       )}
       <FilterCount testId="issue-filter-bar-count">{count}</FilterCount>
-      {controls && <IssueViewControlsPresenter {...controls} />}
+      {controls && (
+        <ToolbarItems
+          testId="issue-filter-bar-controls"
+          hidden={controls.hidden}
+          onCustomize={controls.onCustomize}
+        >
+          {/* Called, not mounted: the ⋯ holds those the user hides. */}
+          {IssueViewControlsPresenter(controls)}
+        </ToolbarItems>
+      )}
     </FilterBar>
   );
 }

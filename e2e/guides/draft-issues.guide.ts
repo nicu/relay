@@ -3,7 +3,15 @@
 // yourself, a draft with a comment and a file, and publishing one to Jira.
 
 import type { Page } from '@playwright/test';
-import { issueRow, openEpic, palette, ready, show, waiting } from '../helpers';
+import {
+  issueRow,
+  openEpic,
+  palette,
+  ready,
+  show,
+  waiting,
+  issueMenu,
+} from '../helpers';
 import { expect, test } from './shots';
 
 const drafts = (page: Page) =>
@@ -88,7 +96,7 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await page.getByTestId('issue-composer-comment').click();
   await expect(page.getByTestId('comment-body')).toContainText('purchasing');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-header-attach').click();
+  await issueMenu(page, 'attach-file');
   await (
     await chooser
   ).setFiles({

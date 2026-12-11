@@ -16,6 +16,7 @@ Defined once in `src/shared/modules.ts` (`MODULES`), in the order Settings › F
 | `assistant` | the Assistant and Skills, Settings › AI model, `assistant.*`, `skills.*`, `agents.*` (Open in)                               |
 | `aiApps`    | Settings › Access and Trusted sites, Captures, `mcp.*`, `browser.*`, `captures.*`; the MCP server only listens while it's on |
 | `plugins`   | Settings › Plugins, `plugins.*`                                                                                              |
+| `activity`  | the Activity page and its place in Settings › Diagnostics (`nav.activity`); `activity.*` stays, as Standup and drafts use it |
 
 A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixes`), Settings sections and pages in Settings (`settings`), and the kind of `automation.*` it answers (`automationKind`). Anything not named by a module is the core's.
 

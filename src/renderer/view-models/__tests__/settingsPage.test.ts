@@ -263,13 +263,7 @@ describe('selectOptions', () => {
     selectOptions(openTo, value, modules).map((option) => option.value);
 
   it('offers Open to only the pages whose feature is on', () => {
-    expect(values('last')).toEqual([
-      'last',
-      'inbox',
-      'my-work',
-      'timesheet',
-      'activity',
-    ]);
+    expect(values('last')).toEqual(['last', 'inbox', 'my-work', 'timesheet']);
     expect(values('last', MODULES_ALL)).toEqual(
       openTo.options.map((option) => option.value),
     );

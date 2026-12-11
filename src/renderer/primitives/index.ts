@@ -39,6 +39,7 @@ export {
   HeaderMenuContext,
   type HeaderMenuItem,
   type HeaderMenuEntry,
+  ToolbarItems,
 } from './HeaderBar';
 export { Icon, type IconName } from './Icon';
 export { IssueTypeIcon, IssueTypeSlot } from './IssueTypeIcon';

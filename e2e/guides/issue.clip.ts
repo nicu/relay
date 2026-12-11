@@ -374,11 +374,12 @@ test('attach files, then the image viewer', async ({ page, clip }) => {
       { flash: page.getByTestId('issue-header-key') },
     );
     await clip.caption(
-      'Click the paperclip at the top to attach files, or press ⇧⌘U. Dropping them works too.',
-      { flash: page.getByTestId('issue-header-attach') },
+      'Open the ⋯ at the top and choose Attach file, or press ⇧⌘U. Dropping files works too.',
+      { flash: page.getByTestId('issue-header-more') },
     );
     const chooser = page.waitForEvent('filechooser');
-    await clip.click(page.getByTestId('issue-header-attach'));
+    await clip.click(page.getByTestId('issue-header-more'));
+    await clip.click(page.getByTestId('menu-item-attach-file'));
     await (
       await chooser
     ).setFiles([

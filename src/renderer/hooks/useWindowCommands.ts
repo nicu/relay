@@ -14,6 +14,7 @@ import { usePlaybookCommands } from './usePlaybookCommands';
 import { useRuleCommands } from './useRuleCommands';
 import { useTabCommands } from './useTabCommands';
 import { useTimesheetCommands } from './useTimesheetCommands';
+import { useToolbarCustomizer } from './useToolbar';
 import { useViewRefresh } from './useViewRefresh';
 import type { WindowDialogs } from './useWindowDialogs';
 
@@ -51,6 +52,7 @@ export function useWindowCommands({
     inboxItems,
   });
   useTabCommands({ navigation });
+  useToolbarCustomizer(page);
   useRuleCommands({
     navigation,
     inboxItems,

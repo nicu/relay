@@ -22,7 +22,8 @@ import styles from './IssueHeaderPresenter.module.css';
 /**
  * One issue's header at either size (docs/ui-structure.md › One issue
  * view): `PAY › ⚡ Supplier portal › ▢ PAY-2318 ● In review  👤 You ……
- * ☆ ▷ ◷ 📎 🔗 | ↗ ⧉ ✦`. Its own page leads with the trail (project, epic,
+ * ⋯ ☆ ▷ ◷`, as Linear's: Attach, Copy link and Open in browser wait in the
+ * ⋯ until the user shows them (`view.toolbar`, docs/toolbars.md). Its own page leads with the trail (project, epic,
  * parent) and ends with the rail's toggle; beside a list, the key alone,
  * and Open in tab. A draft starts with `🗑 [Publish] |`; Inbox's item puts
  * its triage (`triage`) first; an epic's page adds `| + New issue`
@@ -60,6 +61,8 @@ export function IssueHeaderPresenter({
       dense={view.size === 'peek'}
       // Under a way back it is the pane's second row: its toolbar's.
       toolbar={!!crumb}
+      hidden={[...(view.toolbar?.hidden ?? []), ...(controls?.hidden ?? [])]}
+      onCustomize={view.toolbar?.onCustomize}
       actions={
         <>
           {view.draft && (
@@ -68,7 +71,7 @@ export function IssueHeaderPresenter({
             </HeaderItem>
           )}
           {triage}
-          <HeaderItem priority={TOOL}>
+          <HeaderItem priority={TOOL} id="pin">
             <ToolButton
               size="header"
               testId="issue-header-pin"
@@ -79,7 +82,7 @@ export function IssueHeaderPresenter({
             />
           </HeaderItem>
           {view.timer && (
-            <HeaderItem priority={DECIDE}>
+            <HeaderItem priority={DECIDE} id="timer">
               <ToolButton
                 size="header"
                 testId="issue-header-timer"
@@ -91,7 +94,7 @@ export function IssueHeaderPresenter({
             </HeaderItem>
           )}
           {view.logTime && (
-            <HeaderItem priority={TOOL}>
+            <HeaderItem priority={TOOL} id="logTime">
               <ToolButton
                 size="header"
                 testId="issue-header-log-time"
@@ -101,7 +104,7 @@ export function IssueHeaderPresenter({
               />
             </HeaderItem>
           )}
-          <HeaderItem priority={TOOL}>
+          <HeaderItem priority={TOOL} id="attach">
             <ToolButton
               size="header"
               testId="issue-header-attach"
@@ -110,7 +113,7 @@ export function IssueHeaderPresenter({
               {...view.attach}
             />
           </HeaderItem>
-          <HeaderItem priority={LEAVE}>
+          <HeaderItem priority={LEAVE} id="copyLink">
             <ToolButton
               size="header"
               testId="issue-header-copy-link"
@@ -119,26 +122,25 @@ export function IssueHeaderPresenter({
               {...view.copyLink}
             />
           </HeaderItem>
-          <HeaderItem priority={LEAVE}>
-            <>
-              <Divider vertical />
-              {view.openInTab && (
-                <ToolButton
-                  size="header"
-                  testId="issue-header-open-in-tab"
-                  icon="arrow-up-right"
-                  label="Open in tab"
-                  {...view.openInTab}
-                />
-              )}
+          {view.openInTab && (
+            <HeaderItem priority={LEAVE} id="openInTab">
               <ToolButton
                 size="header"
-                testId="issue-header-open-in-browser"
-                icon="external"
-                label="Open in browser"
-                {...view.openInBrowser}
+                testId="issue-header-open-in-tab"
+                icon="arrow-up-right"
+                label="Open in tab"
+                {...view.openInTab}
               />
-            </>
+            </HeaderItem>
+          )}
+          <HeaderItem priority={LEAVE} id="openInBrowser">
+            <ToolButton
+              size="header"
+              testId="issue-header-open-in-browser"
+              icon="external"
+              label="Open in browser"
+              {...view.openInBrowser}
+            />
           </HeaderItem>
           {controls && (
             <>

@@ -33,6 +33,7 @@ import { INBOX_PREFERENCES } from './features/inbox/preferences';
 import { INBOX_ROWS } from './features/inbox/settings-rows';
 import { ISSUES_PREFERENCES } from './features/issues/preferences';
 import { MODULES_PREFERENCES } from './features/modules/preferences';
+import { TOOLBARS_PREFERENCES } from './features/toolbars/preferences';
 import { MODULES_ROWS } from './features/modules/settings-rows';
 import { NAVIGATION_PREFERENCES } from './features/navigation/preferences';
 import { NAVIGATION_ROWS } from './features/navigation/settings-rows';
@@ -78,6 +79,7 @@ function collect<const T extends readonly object[]>(...parts: T): Collected<T> {
 const PREFERENCE_DEFINITIONS = collect(
   APP_PREFERENCES,
   MODULES_PREFERENCES,
+  TOOLBARS_PREFERENCES,
   NAVIGATION_PREFERENCES,
   CALENDAR_PREFERENCES,
   WORKLOGS_PREFERENCES,

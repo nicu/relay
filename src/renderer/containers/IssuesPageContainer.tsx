@@ -24,6 +24,7 @@ import {
   viewModeOptions,
 } from '../view-models/issuesView';
 import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
+import { useToolbar } from '../hooks/useToolbar';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { IssuesViewBodyContainer } from './IssuesViewBodyContainer';
 
@@ -127,8 +128,10 @@ export function IssuesViewContainer(props: IssuesViewProps) {
   );
 
   // View, the calendar's period and the layout switch: in the header, or,
-  // under a head, in the filter bar.
+  // under a head, in the filter bar; those the user hides in its ⋯.
+  const listToolbar = useToolbar('issues');
   const viewControls: IssueViewControls = {
+    ...listToolbar,
     // The page's tools: each a command by id, its shortcut beside it.
     tools: props.tools?.map((tool) => ({
       // `button-releases-move-to-next-selected`: the action, wherever drawn.
@@ -190,6 +193,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
   );
 
   const controls: IssueViewControls = {
+    ...listToolbar,
     onNewIssue: () => void runCommand('issues.create', props.newIssue),
     newIssueShortcut: shortcutFor('issues.create'),
     ...(head ? {} : viewControls),

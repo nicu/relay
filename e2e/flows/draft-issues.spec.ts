@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { API, expect, test } from '../fake-jira';
-import { issueRow, ready, show, toast, waiting } from '../helpers';
+import { issueRow, ready, show, toast, waiting, issueMenu } from '../helpers';
 
 // Publishing a draft from its own page: it waits for Jira, then opens the
 // issue Jira made, its comment and file after it; refused, it stays the
@@ -22,7 +22,7 @@ async function draftWithCommentAndFile(page: Page, summary: string) {
   await page.getByTestId('issue-composer-comment').click();
   await expect(page.getByTestId('comment-body')).toContainText('old prices');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-header-attach').click();
+  await issueMenu(page, 'attach-file');
   await (
     await chooser
   ).setFiles({

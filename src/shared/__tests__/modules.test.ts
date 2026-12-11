@@ -62,6 +62,8 @@ describe('feature modules', () => {
     expect(moduleOfPage('issue:NW-1')).toBe(null);
     expect(pageOn(MODULES_NEW, 'timesheet')).toBe(true);
     expect(pageOn(MODULES_NEW, 'rules')).toBe(false);
+    // Activity, a debug view, is a feature too: off on a fresh install.
+    expect(pageOn(MODULES_NEW, 'activity')).toBe(false);
     expect(settingsOn(MODULES_NEW, 'access')).toBe(false);
     expect(settingsOn(MODULES_NEW, 'model')).toBe(false);
     expect(settingsOn(MODULES_NEW, 'features')).toBe(true);

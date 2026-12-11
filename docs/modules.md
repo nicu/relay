@@ -43,6 +43,18 @@ One question, asked where things are offered: `commandOn`, `pageOn`, `settingsOn
 - **MCP**: a module's tool families are tagged where the toolset is made (`main/mcp/tools/index.ts`); while it's off, its tools that read or draft stay, those that change something aren't served. The server itself listens only while AI apps is on.
 - **Main never refuses**: `context.commands.run` runs a module's command whatever its state, so automation, rules and plugins already on keep working.
 
+## Shown when there's something
+
+A feature that's on still shows a row, section or control only while the user's data gives it something to show; an empty one isn't drawn, and comes back as soon as it holds something. What it does stays a command, so its shortcut, menu rows and ⌘K row work all along.
+
+- **Sidebar**: Triage while issues wait there (with how many), Releases while the site has a release (`sidebarPages`); either stays while its page is shown. Neither is read while its feature is off.
+- **An issue**: Development once Jira reports a branch, commit or pull request; Connections while it holds something or Add web link…'s field is open; Linked work while it holds something (⌥L links one); the Worklogs tab once read with a worklog (Log time is the header's). Details leaves out a row with no value that can't be set: Epic and Sprint without choices, Priority the site won't let you set, Fix version while the project has no release (`issueFieldViews`).
+- **Lists**: a group with no issues has no header (`useIssueViewGroups`; a board keeps it as a column). The Filter menu and pinned pills leave out a field with nothing to pick but its none (No release, No epic), unless a filter on it stands.
+- **Settings**: Assistant reads their code and Your commit emails once a repository is linked (`shownWhen: 'repositories'`); Errors and Captures in its sidebar once they hold something (their badge and ⌘K open them meanwhile).
+- **The status bar**: only while the Assistant is on.
+
+A new row, section or page follows the same rule: if it can be empty, decide what makes it show, and keep its action reachable from ⌘K.
+
 ## Adding a feature
 
 A new page, command family or Settings section belongs to the core or to one module: name it in that module's definition, or add a module (its id, title and one-line description for someone who never used it). A new MCP tool family is wrapped with its module in `createMcpToolset`. Tests: `src/shared/__tests__/modules.test.ts`, `src/main/__tests__/flows/modules.test.ts`, `e2e/flows/features.spec.ts`.

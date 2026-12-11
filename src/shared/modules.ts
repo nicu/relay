@@ -32,6 +32,8 @@ export interface ModuleDefinition {
   title: string;
   /** One line on what it's for, for someone who never used it. */
   description: string;
+  /** Other words ⌘K finds its Turn on and Turn off rows by. */
+  keywords: string;
   /** Its commands: every id that starts with one of these… */
   prefixes?: readonly string[];
   /** …and these, one by one. */
@@ -52,6 +54,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Triage',
     description:
       'A page of new issues waiting for an owner, with suggested epics, assignees and look-alikes.',
+    keywords: 'new issues owner assign suggestions',
     prefixes: ['triage.'],
     commands: ['nav.triage'],
     pages: ['triage'],
@@ -61,6 +64,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Releases',
     description:
       'A page for each release across your projects: its issues, what’s left and its release notes.',
+    keywords: 'release notes fix version',
     prefixes: ['releases.'],
     commands: ['nav.releases'],
     pages: ['releases'],
@@ -71,6 +75,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Standup and handover',
     description:
       'What you did yesterday and plan today, and a handover before time off, ready to copy.',
+    keywords: 'daily yesterday today time off',
     prefixes: ['standup.', 'handover.'],
     pages: ['standup'],
   },
@@ -79,6 +84,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Rules',
     description:
       'Choose what reaches Inbox and what notifies you. While off, Inbox keeps using the default rules.',
+    keywords: 'inbox notifications notify filter automation',
     prefixes: ['rules.'],
     commands: ['nav.rules'],
     automationKind: 'rule',
@@ -90,6 +96,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Playbooks',
     description:
       'Steps run on an issue in one go: move it, assign it, start a timer, comment.',
+    keywords: 'automation steps workflow',
     prefixes: ['playbooks.'],
     commands: ['nav.playbooks'],
     automationKind: 'playbook',
@@ -101,6 +108,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Assistant',
     description:
       'An AI model that drafts answers, comments and fields from an issue and its code, and opens an issue in AI apps.',
+    keywords: 'ai model chat claude gpt skills draft open in',
     prefixes: ['assistant.', 'skills.', 'agents.', 'quickActions.'],
     commands: [
       'nav.assistant',
@@ -120,6 +128,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'AI apps',
     description:
       'Let AI apps on this computer, such as Claude, read and change your Jira data through Relay, and act in your browser.',
+    keywords: 'mcp claude codex chatgpt browser access',
     prefixes: ['mcp.', 'browser.', 'captures.'],
     commands: ['nav.captures'],
     pages: ['captures'],
@@ -130,12 +139,17 @@ export const MODULES: readonly ModuleDefinition[] = [
     title: 'Plugins',
     description:
       'Add commands and buttons from plugins, such as Invoice for invoices and work reports.',
+    keywords: 'invoice work report extensions',
     prefixes: ['plugins.'],
     settings: ['plugins'],
   },
 ];
 
 export const MODULE_IDS = MODULES.map((one) => one.id);
+
+/** A module's name, as Settings › Features and ⌘K say it. */
+export const moduleTitle = (id: ModuleId) =>
+  MODULES.find((one) => one.id === id)?.title ?? id;
 
 /** A fresh install's: the core only. */
 export const MODULES_NEW: ModulesOn = Object.fromEntries(
@@ -218,12 +232,22 @@ export const moduleOn = (
   module: ModuleId | null,
 ) => module === null || (modules?.[module] ?? true);
 
-/** Whether a command is offered while these modules are on. */
-export const commandOn = (
+/**
+ * Whether a command is offered while these modules are on: its module's
+ * on, and Turn on / Turn off only for a module they'd change.
+ */
+export function commandOn(
   modules: ModulesOn | undefined,
   id: CommandId,
   params?: unknown,
-) => moduleOn(modules, moduleOfCommand(id, params));
+): boolean {
+  if (id === 'modules.enable' || id === 'modules.disable') {
+    const module = (params as { module?: ModuleId } | undefined)?.module;
+    if (!module || !modules) return true;
+    return modules[module] === (id === 'modules.disable');
+  }
+  return moduleOn(modules, moduleOfCommand(id, params));
+}
 
 /** Whether a page shows while these modules are on. */
 export const pageOn = (modules: ModulesOn | undefined, page: string) =>

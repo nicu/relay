@@ -51,3 +51,29 @@ test('turning Triage off in Settings › Features takes it out of the sidebar an
   await page.getByTestId('command-palette-input').fill('triage');
   await expect(goToTriage(page).first()).toBeVisible();
 });
+
+test('⌘K turns a feature on by its name or what it does, and off again', async ({
+  page,
+}) => {
+  await ready(page);
+  // Everything's on in the demo: no Turn on row for Releases, only Turn off.
+  await palette(page, 'releases');
+  const turnOn = page
+    .locator('[data-testid="palette-item"]')
+    .filter({ hasText: 'Turn on Releases' });
+  const turnOff = page
+    .locator('[data-testid="palette-item"]')
+    .filter({ hasText: 'Turn off Releases' });
+  await expect(turnOn).toHaveCount(0);
+  await turnOff.click();
+  await expect(
+    page.locator('[data-testid="sidebar-nav"][data-nav-id="releases"]'),
+  ).toHaveCount(0);
+
+  // Found by what it does too: "release notes" offers Turn on Releases.
+  await palette(page, 'release notes');
+  await turnOn.click();
+  await expect(
+    page.locator('[data-testid="sidebar-nav"][data-nav-id="releases"]'),
+  ).toBeVisible();
+});

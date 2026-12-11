@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { IssueColumn } from '../../shared/workflow';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandOffered } from '../hooks/useCommands';
 import type { useIssueViewCalendar } from '../hooks/useIssueViewCalendar';
 import type { useIssueViewKeys } from '../hooks/useIssueViewKeys';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
@@ -58,6 +58,8 @@ export function IssuesViewBodyContainer({
   /** Under a page's head: the issues scroll with it. */
   underHead: boolean;
 }) {
+  // A release opens from here only while Releases is on.
+  const releasesOn = useCommandOffered('releases.open');
   if (body.kind === 'wait') {
     return (
       body.loader && (
@@ -98,8 +100,10 @@ export function IssuesViewBodyContainer({
         dayNotes={dayNotes}
         dayReleases={calendar.dayReleases}
         // A release opens in a new tab: the calendar stays where it was.
-        onOpenRelease={(name) =>
-          void runCommand('releases.open', { name, tab: true })
+        onOpenRelease={
+          releasesOn
+            ? (name) => void runCommand('releases.open', { name, tab: true })
+            : undefined
         }
       />
     );

@@ -187,13 +187,6 @@ export function registerSettings(
     ),
   );
 
-  const setModule = (module: keyof Preferences['modules'], on: boolean) => {
-    const prefs = stores.get('app.preferences');
-    save(normalize({ ...prefs, modules: { ...prefs.modules, [module]: on } }));
-  };
-  commands.handle('modules.enable', ({ module }) => setModule(module, true));
-  commands.handle('modules.disable', ({ module }) => setModule(module, false));
-
   commands.handle('settings.reset', async (_params, origin) => {
     // The features shown stay: a reset is about how they behave.
     save({

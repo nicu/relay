@@ -10,7 +10,7 @@ import { fieldChanges } from '../view-models/issueRail';
 import { syncMarkView } from '../view-models/syncStatus';
 import { issueKeyProject } from '../../shared/issue-key';
 import { useStore } from './useStore';
-import { runCommand } from './useCommands';
+import { runCommand, useCommandOffered } from './useCommands';
 import { useStatusActions } from './useStatusActions';
 
 /**
@@ -29,6 +29,8 @@ export function useIssueLabels(
   { palette = false }: { palette?: boolean } = {},
 ): IssueLabelsView | undefined {
   const { offScreen } = useStore('jira.siteFields');
+  // A fix version links to its release only while Releases is on.
+  const releasesOn = useCommandOffered('releases.open');
   const statusActions = useStatusActions(
     issue && { key: issueKey, status: issue.status },
     { palette },
@@ -61,7 +63,9 @@ export function useIssueLabels(
     epic: epic ? epicView(epic) : undefined,
     sprint: data?.sprint,
     fixVersions: data?.fixVersions,
-    onFixVersion: (name) => void runCommand('releases.open', { name }),
+    onFixVersion: releasesOn
+      ? (name) => void runCommand('releases.open', { name })
+      : undefined,
     blockers,
     onBlockedBy:
       blockers[0] &&

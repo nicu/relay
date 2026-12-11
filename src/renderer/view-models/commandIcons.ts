@@ -4,6 +4,9 @@ import type { IconName } from '../primitives';
 // A command's mark in ⌘K; a command not here gets the chevron.
 const ICONS: Partial<Record<CommandId, IconName>> = {
   'settings.open': 'gear',
+  'modules.enable': 'lucide:blocks',
+  'modules.disable': 'lucide:blocks',
+  'projects.choose': 'lucide:list-checks',
   'issues.peek': 'sidebar-right',
   'tabs.open': 'plus',
   'issues.openInTab': 'plus',

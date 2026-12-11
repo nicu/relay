@@ -12,7 +12,7 @@ import {
   useEpicChildren,
   useEpicPage,
 } from '../data/useEpicPage';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandOffered } from '../hooks/useCommands';
 import { epicCursorView } from '../hooks/useIssueCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -49,6 +49,8 @@ export function EpicPageContainer({
   /** The issue page's header; given New issue and the view's controls. */
   header: (controls?: IssueViewControls) => ReactNode;
 }) {
+  // A release opens from here only while Releases is on.
+  const releasesOn = useCommandOffered('releases.open');
   const epic = useEpicPage(issueKey);
   const read = useEpicChildren(issueKey);
   const now = useNow();
@@ -148,8 +150,9 @@ export function EpicPageContainer({
                 void runCommand('issues.changeStatus', { key: issueKey }),
               onAssignee: () =>
                 void runCommand('issues.changeAssignee', { key: issueKey }),
-              onFixVersion: (name) =>
-                void runCommand('releases.open', { name }),
+              onFixVersion: releasesOn
+                ? (name) => void runCommand('releases.open', { name })
+                : undefined,
             })}
           />
         ),

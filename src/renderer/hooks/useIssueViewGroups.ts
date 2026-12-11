@@ -19,7 +19,7 @@ import {
   type IssueViewGroup,
 } from '../view-models/issueRow';
 import type { IssuesViewProps } from '../view-models/issuesView';
-import { runCommand } from './useCommands';
+import { runCommand, useCommandOffered } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { useIssueDisplay } from './useIssueDisplay';
 import { useIssueFilters } from './useIssueFilters';
@@ -68,6 +68,8 @@ export function useIssueViewGroups(
     extra: () => MenuEntry[];
   },
 ) {
+  // A release's Open only while Releases is on (Settings › Features).
+  const releasesOn = useCommandOffered('releases.open');
   const { viewId, read, mode, now, ownGrouping, pinned, lanes } = props;
   const { keep, more, tagOf, suggestedOf, projectKey } = props;
   // Every issue shares one epic (an epic's page): rows don't repeat it.
@@ -208,7 +210,7 @@ export function useIssueViewGroups(
       ...grouped.map((group) => ({
         ...group,
         issues: group.issues.map(item),
-        ...releaseGroupOpen(group, openRelease),
+        ...releaseGroupOpen(group, releasesOn ? openRelease : undefined),
       })),
     ];
   }, [
@@ -226,6 +228,7 @@ export function useIssueViewGroups(
     boardGroups,
     schedule,
     sharedEpic,
+    releasesOn,
   ]);
 
   // What a calendar and a Timeline draw: drafts and what the filters let

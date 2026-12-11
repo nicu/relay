@@ -14,6 +14,15 @@ let app: TestApp | undefined;
 afterEach(() => app?.close());
 
 describe('feature modules', { timeout: 20_000 }, () => {
+  it('turned off from a window, a module comes back with undo', async () => {
+    app = await createTestApp();
+    await app.run('modules.disable', { module: 'triage' });
+    expect(app.store('app.preferences').modules.triage).toBe(false);
+    expect(app.store('app.undo').undoLabel).toBe('Turn off Triage');
+    await app.run('app.undo');
+    expect(app.store('app.preferences').modules.triage).toBe(true);
+  });
+
   it('turned off, a module keeps its MCP reads and loses its writes', async () => {
     app = await createTestApp();
     expect(app.store('app.preferences').modules).toEqual(MODULES_ALL);

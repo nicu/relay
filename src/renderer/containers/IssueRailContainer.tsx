@@ -1,5 +1,5 @@
 import { useIssueDetails } from '../data/useIssueDetails';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandOffered } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
 import { useStatusActions } from '../hooks/useStatusActions';
@@ -22,6 +22,8 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
+  // A fix version links to its release only while Releases is on.
+  const releasesOn = useCommandOffered('releases.open');
   const data = details.data;
   const editor = useRailFieldEditor(issueKey);
   const { offScreen } = useStore('jira.siteFields');
@@ -42,7 +44,9 @@ function IssueRail({ issueKey }: { issueKey: string }) {
         change: (command) => () =>
           void runCommand(command, { key: data.issue.key }),
         editor,
-        openRelease: (name) => void runCommand('releases.open', { name }),
+        openRelease: releasesOn
+          ? (name) => void runCommand('releases.open', { name })
+          : undefined,
         offScreen: offScreen[issueKeyProject(data.issue.key)],
         statusActions,
       })}

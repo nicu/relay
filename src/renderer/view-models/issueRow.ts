@@ -132,9 +132,10 @@ export interface IssueViewGroup {
  */
 export const releaseGroupOpen = (
   group: { id: string; title: string },
-  onOpen: (name: string) => void,
+  /** None while Releases is off (Settings › Features): no Open. */
+  onOpen: ((name: string) => void) | undefined,
 ): Pick<IssueViewGroup, 'open'> =>
-  group.id.startsWith('release:') && group.id !== 'release:none'
+  onOpen && group.id.startsWith('release:') && group.id !== 'release:none'
     ? {
         open: {
           label: `Open ${group.title}`,

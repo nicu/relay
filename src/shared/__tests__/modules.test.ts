@@ -35,6 +35,14 @@ describe('feature modules', () => {
     expect(commandOn(only({ triage: true }), 'triage.acceptAll')).toBe(true);
   });
 
+  it('offers Turn on only for a module that’s off, Turn off only for one that’s on', () => {
+    const triage = { module: 'triage' };
+    expect(commandOn(MODULES_NEW, 'modules.enable', triage)).toBe(true);
+    expect(commandOn(MODULES_NEW, 'modules.disable', triage)).toBe(false);
+    expect(commandOn(MODULES_ALL, 'modules.enable', triage)).toBe(false);
+    expect(commandOn(MODULES_ALL, 'modules.disable', triage)).toBe(true);
+  });
+
   it('a command for several kinds belongs to its kind’s module', () => {
     expect(moduleOfCommand('automation.new', { kind: 'rule' })).toBe('rules');
     expect(moduleOfCommand('automation.new', { kind: 'playbook' })).toBe(

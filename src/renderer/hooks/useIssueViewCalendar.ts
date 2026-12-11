@@ -3,7 +3,7 @@ import type { Issue } from '../../shared/data/models';
 import type { IssueDisplay } from '../../shared/issue-display';
 import type { ReleaseMark } from '../../shared/release-lanes';
 import { releaseGroupOpen, type IssueViewGroup } from '../view-models/issueRow';
-import { runCommand } from './useCommands';
+import { runCommand, useCommandOffered } from './useCommands';
 import { useIssueCalendar } from './useIssueCalendar';
 
 const openRelease = (name: string) =>
@@ -38,6 +38,8 @@ export function useIssueViewCalendar({
   now: number;
   dayReleases?: Readonly<Record<string, readonly ReleaseMark[]>>;
 }) {
+  // A release's Open only while Releases is on (Settings › Features).
+  const releasesOn = useCommandOffered('releases.open');
   const calendar = useIssueCalendar({
     place,
     enabled,
@@ -53,9 +55,9 @@ export function useIssueViewCalendar({
     () =>
       calendar.dayGroups.map((group) => ({
         ...group,
-        ...releaseGroupOpen(group, openRelease),
+        ...releaseGroupOpen(group, releasesOn ? openRelease : undefined),
       })),
-    [calendar.dayGroups],
+    [calendar.dayGroups, releasesOn],
   );
   const [dayFolded, setDayFolded] = useState<string[]>([]);
   return {

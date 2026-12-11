@@ -21,9 +21,15 @@ A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixe
 
 ## State
 
-- Preference `modules` (`ModulesOn`, app-wide: about the user, not the Jira account), changed only by the main commands `modules.enable { module }` and `modules.disable { module }`, so a plugin or a script turns one on as Settings does.
+- Preference `modules` (`ModulesOn`, app-wide: about the user, not the Jira account), changed only by the main commands `modules.enable { module }` and `modules.disable { module }` (`features/modules.ts`), so a plugin or a script turns one on as Settings does.
 - Its default is everything on, as before modules (unit tests and fixtures build on it). The first time an install opens with this version, main chooses once (`modulesAtFirstOpen`, `features/settings.ts`): an install that stored preferences or a place before keeps everything; the demo (`RELAY_DEMO`, e2e and the headless test app) has everything; a fresh install gets the core (`MODULES_NEW`). The choice is stored at once.
 - Reset all settings keeps the modules as they are.
+
+## Finding one that's off
+
+- **⌘K**: Turn on <module> for each module that's off, Turn off <module> for each that's on (`modules.enable` / `modules.disable` rows, each its own `section: 'app'` so ⌘K asks of each row; `commandOn` offers them only when they'd change something). Found by the module's name or its `keywords` ("mcp" finds Turn on AI apps, "invoice" Turn on Plugins).
+- **Undo**: from a window each is an undo step (`features/modules.ts`, registered once undo is there): "Turned on Triage · Undo ⌘Z".
+- **Links into it**: a link that would open a module's page draws as plain text while it's off: a fix version on an issue, its rail and an epic's header, a release group's Open, a calendar's release (`useCommandOffered('releases.open')`).
 
 ## The gate
 

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { arrangeProjects } from '../../shared/projects';
 import { pageView, peekListView, RELEASE_PAGE } from '../../shared/pages';
 import { layoutOf } from '../../shared/view-state';
+import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
@@ -81,6 +82,9 @@ export function WindowFrameContainer() {
   );
 
   const assigned = useIssueList('assigned');
+  // Triage's and Releases' sidebar rows wait for something to show.
+  const triageList = useIssueList('triage', prefs.modules.triage);
+  const upcomingReleases = useUpcomingReleases(prefs.modules.releases);
   useWindowCommands({
     navigation,
     page,
@@ -121,6 +125,9 @@ export function WindowFrameContainer() {
     modules: prefs.modules,
     unread: inboxUnread,
     open,
+    triage: triageList.data?.length,
+    releases: upcomingReleases.data?.length,
+    current: page.id,
   });
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');

@@ -159,3 +159,48 @@ describe('sidebarPages with feature modules', () => {
     ]);
   });
 });
+
+describe('sidebarPages waiting for something to show', () => {
+  const items: NavListItem[] = [
+    { id: 'inbox', label: 'Inbox', icon: 'inbox-clear' },
+    { id: 'triage', label: 'Triage', icon: 'triage' },
+    { id: 'releases', label: 'Releases', icon: 'release' },
+  ];
+  const shown = (facts: {
+    triage?: number;
+    releases?: number;
+    current?: string;
+  }) =>
+    sidebarPages(items, {
+      assistantOn: true,
+      unread: 0,
+      open: [],
+      ...facts,
+    });
+
+  it('drops Triage with nothing waiting and Releases with no release', () => {
+    expect(shown({ triage: 0, releases: 0 }).map((item) => item.id)).toEqual([
+      'inbox',
+    ]);
+  });
+
+  it('counts what waits in Triage', () => {
+    const triage = shown({ triage: 3, releases: 1 }).find(
+      (item) => item.id === 'triage',
+    );
+    expect(triage?.trailing).toBe('3');
+  });
+
+  it('keeps the page shown, and both until they’re read', () => {
+    expect(
+      shown({ triage: 0, releases: 0, current: 'triage' }).map(
+        (item) => item.id,
+      ),
+    ).toEqual(['inbox', 'triage']);
+    expect(shown({}).map((item) => item.id)).toEqual([
+      'inbox',
+      'triage',
+      'releases',
+    ]);
+  });
+});

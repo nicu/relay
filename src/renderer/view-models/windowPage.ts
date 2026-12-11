@@ -26,7 +26,11 @@ export function peekCrumbName(title: PageTitle): string {
  * `unread`, as main counts it), My work everything open on your plate, and
  * as its badge those that block someone's open issue; the Assistant only
  * once a model is set up; a module's pages only while it's on (Triage,
- * Releases; docs/modules.md). The Timesheet's count is `withPageCounts`.
+ * Releases; docs/modules.md). Triage and Releases also wait for something
+ * to show (docs/modules.md › Shown when there's something): Triage while
+ * an issue waits, with how many, Releases while the site has a release;
+ * either stays while it's the page shown. The Timesheet's count is
+ * `withPageCounts`.
  */
 export function sidebarPages(
   items: NavListItem[],
@@ -35,20 +39,37 @@ export function sidebarPages(
     modules = MODULES_ALL,
     unread,
     open,
+    triage,
+    releases,
+    current,
   }: {
     assistantOn: boolean;
     modules?: ModulesOn;
     unread: number;
     open: readonly Issue[];
+    /** Issues waiting in Triage; unknown until read, shown meanwhile. */
+    triage?: number;
+    /** The site's releases (`useUpcomingReleases`); unknown: shown. */
+    releases?: number;
+    /** The page shown: its row stays, empty or not. */
+    current?: string;
   },
 ): NavListItem[] {
   const byId = new Map(items.map((item) => [item.id, item]));
+  const waits = (id: string, count: number | undefined) =>
+    id === current || count === undefined || count > 0;
   return WORK_PAGES.flatMap((id) => {
     const item = byId.get(id);
-    return item && pageOn(modules, id) && (assistantOn || id !== 'assistant')
+    return item &&
+      pageOn(modules, id) &&
+      (assistantOn || id !== 'assistant') &&
+      (id !== 'triage' || waits(id, triage)) &&
+      (id !== 'releases' || waits(id, releases))
       ? [item]
       : [];
   }).map((item) => {
+    if (item.id === 'triage' && triage)
+      return { ...item, trailing: String(triage) };
     if (item.id === 'inbox') return { ...item, badge: unread };
     if (item.id === 'my-work') {
       // What blocks someone is My work's own notice, not a second number.

@@ -10,7 +10,7 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 export interface ToolbarView {
   /** Its controls kept in the ⋯ (`HeaderItem` ids). */
   hidden: readonly string[];
-  /** A right-click on it: its checklist. */
+  /** Configure toolbar…: its checklist (the ⋯'s last row, or its own button). */
   onCustomize: () => void;
 }
 

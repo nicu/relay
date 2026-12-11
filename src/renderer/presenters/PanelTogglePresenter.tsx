@@ -44,7 +44,7 @@ const PANEL_TOGGLE_PRIORITY = 100;
 export function headerPanelToggle(toggle: PanelToggleView | undefined) {
   if (!toggle) return null;
   return (
-    <HeaderItem key="panel-toggle" priority={PANEL_TOGGLE_PRIORITY}>
+    <HeaderItem key="panel-toggle" priority={PANEL_TOGGLE_PRIORITY} last>
       <PanelTogglePresenter side="right" size="header" {...toggle} />
     </HeaderItem>
   );

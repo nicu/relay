@@ -388,7 +388,7 @@ export interface MenuButtonControl {
 export interface IssueViewControls {
   /** Customize toolbar: the controls kept in its ⋯ (docs/toolbars.md). */
   hidden?: readonly string[];
-  /** A right-click on its bar: the checklist. */
+  /** Configure toolbar…: the checklist. */
   onCustomize?: () => void;
   /** New issue (⌘N); none where there's no project to create in. */
   onNewIssue?: () => void;

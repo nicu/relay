@@ -22,7 +22,7 @@ export const TOOLBAR_COMMANDS = {
   /**
    * Customize toolbar…: one toolbar's controls, a box each, ticked while it
    * shows, under Show all; it stays open as boxes change. A header's
-   * right-click names its own; none (⌘K): the shown page's (`toolbarsOf`).
+   * Configure toolbar… names its own; none (⌘K): the shown page's (`toolbarsOf`).
    */
   'toolbars.customize': command({
     host: 'window',

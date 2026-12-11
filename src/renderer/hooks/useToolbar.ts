@@ -14,7 +14,7 @@ import { readStore, useStore } from './useStore';
 
 /**
  * A header's Customize toolbar (docs/toolbars.md): the controls the user
- * keeps in its ⋯, and its right-click, which opens its own checklist.
+ * keeps in its ⋯, and Configure toolbar…, which opens its own checklist.
  */
 export function useToolbar(id: ToolbarId): ToolbarView {
   const hidden = useStore('app.preferences').toolbars[id];
@@ -27,8 +27,8 @@ export function useToolbar(id: ToolbarId): ToolbarView {
 /**
  * Customize toolbar… (`toolbars.customize`): a live checklist of one
  * toolbar's controls, those drawn on the shown page, whose boxes run
- * `toolbars.setHidden`, as Show all does. A header's right-click names its
- * toolbar; ⌘K opens the page's own. Only on a page that has one.
+ * `toolbars.setHidden`, as Show all does. A toolbar's Configure names its
+ * own; ⌘K opens the page's own. Only on a page that has one.
  */
 export function useToolbarCustomizer(page: PageView) {
   const openMenu = useContextMenu();

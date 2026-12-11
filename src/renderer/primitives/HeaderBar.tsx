@@ -25,6 +25,8 @@ import styles from './HeaderBar.module.css';
 export type HeaderMenuEntry =
   | {
       label: string;
+      /** Its test id, where its label isn't enough (`menu-item-toolbars-customize`). */
+      testId?: string;
       /** The button's icon, before the label. */
       lead?: ReactNode;
       checked?: boolean;
@@ -65,8 +67,10 @@ export const HeaderMenuContext = createContext<{
  * press the real buttons.
  *
  * `hidden`: the `HeaderItem` ids the user keeps in the ⋯ (Customize
- * toolbar, docs/toolbars.md), folded whatever the room. `onCustomize`: a
- * right-click on the bar that nothing under it took asks for the checklist.
+ * toolbar, docs/toolbars.md), folded whatever the room. `onCustomize`:
+ * Configure toolbar…, the ⋯ menu's last row, or while nothing is folded a
+ * small button of its own, last before the panel toggle (`HeaderItem`'s
+ * `last`).
  */
 export function HeaderBar({
   testId,
@@ -110,7 +114,13 @@ export function HeaderBar({
       (a, b) => priorityOf(a.item) - priorityOf(b.item) || a.index - b.index,
     )
     .map(({ item }) => String(item.key));
-  const fold = useFold(order, Boolean(tabs), kept.size > 0);
+  const fold = useFold(
+    order,
+    Boolean(tabs),
+    // The ⋯ stays (hidden ones), or Configure takes its place as it goes.
+    kept.size > 0 || !!onCustomize,
+    configureEntries(onCustomize),
+  );
   const ownRef = useCallback(
     (element: HTMLDivElement | null) => {
       fold.barRef.current = element;
@@ -152,12 +162,7 @@ export function HeaderBar({
     </span>
   );
   return (
-    <div
-      {...testAttrs(target)}
-      ref={ownRef}
-      className={className}
-      onContextMenu={customizeOn(onCustomize)}
-    >
+    <div {...testAttrs(target)} ref={ownRef} className={className}>
       {children && (
         <div
           {...testAttrs(testPart(target, 'title'))}
@@ -189,7 +194,12 @@ export function HeaderBar({
                 />
               </span>
             )}
-            {shown.map(drawItem)}
+            {withConfigure(
+              shown.map(drawItem),
+              shown,
+              folded.length === 0 && onCustomize,
+              testPart(target, 'configure'),
+            )}
           </div>
           {folded.length > 0 && (
             <div
@@ -370,6 +380,8 @@ export function HeaderItem({
 }: {
   priority?: number;
   id?: string;
+  /** The bar's very last (the panel toggle): Configure toolbar goes before it. */
+  last?: boolean;
   children: ReactNode;
 }) {
   return <>{children}</>;
@@ -379,7 +391,7 @@ const NONE: readonly string[] = [];
 
 const itemProps = (item: ReactElement) =>
   item.type === HeaderItem
-    ? (item.props as { priority?: number; id?: string })
+    ? (item.props as { priority?: number; id?: string; last?: boolean })
     : {};
 
 const priorityOf = (item: ReactElement) => itemProps(item).priority ?? 0;
@@ -389,14 +401,47 @@ const isHidden = (item: ReactElement, hidden: readonly string[]) => {
   return id !== undefined && hidden.includes(id);
 };
 
-/** A right-click that nothing under it took: the toolbar's checklist. */
-const customizeOn = (onCustomize: (() => void) | undefined) =>
-  onCustomize &&
-  ((event: { defaultPrevented: boolean; preventDefault: () => void }) => {
-    if (event.defaultPrevented) return;
-    event.preventDefault();
-    onCustomize();
-  });
+/** Configure toolbar…, the ⋯ menu's last row. */
+const configureEntries = (onCustomize: (() => void) | undefined) =>
+  onCustomize
+    ? [
+        { separator: true as const },
+        {
+          label: 'Configure toolbar…',
+          testId: 'menu-item-toolbars-customize',
+          lead: <Icon name="lucide:settings-2" size="sm" />,
+          run: onCustomize,
+        },
+      ]
+    : [];
+
+/**
+ * The drawn items, and Configure toolbar's own button while nothing is in
+ * a ⋯ (`configure`): last, but before a `last` item (the panel toggle).
+ */
+function withConfigure(
+  drawn: ReactNode[],
+  items: ReactElement[],
+  configure: false | undefined | (() => void),
+  testId: TestId | undefined,
+): ReactNode[] {
+  if (!configure) return drawn;
+  const button = (
+    <span key="configure" className={styles.item}>
+      <ToolButton
+        testId={testId}
+        size="header"
+        icon="lucide:settings-2"
+        label="Configure toolbar…"
+        onClick={configure}
+      />
+    </span>
+  );
+  const at = items.findIndex((item) => itemProps(item).last);
+  return at < 0
+    ? [...drawn, button]
+    : [...drawn.slice(0, at), button, ...drawn.slice(at)];
+}
 
 /**
  * A row's controls that aren't a header's (an epic's filter bar): each
@@ -411,6 +456,7 @@ export function ToolbarItems({
 }: {
   testId?: TestId;
   hidden?: readonly string[];
+  /** Configure toolbar…: the ⋯'s last row, else a button of its own. */
   onCustomize?: () => void;
   children: ReactNode;
 }) {
@@ -429,18 +475,20 @@ export function ToolbarItems({
     const stash = stashRef.current;
     const button = buttonRef.current;
     if (!stash || !button) return;
-    const entries = tidy(
-      [...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
-    );
+    const entries = tidy([
+      ...[...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
+      ...configureEntries(onCustomize),
+    ]);
     setOpen(true);
     void headerMenu.open(entries, button).finally(() => setOpen(false));
   };
+  const target = testId ?? 'toolbar';
   return (
-    <span className={styles.group} onContextMenu={customizeOn(onCustomize)}>
+    <span className={styles.group}>
       {folded.length > 0 && (
         <>
           <ToolButton
-            testId={testPart(testId ?? 'toolbar', 'more')}
+            testId={testPart(target, 'more')}
             size="header"
             icon="more"
             label="More"
@@ -458,7 +506,12 @@ export function ToolbarItems({
           </span>
         </>
       )}
-      {shown}
+      {withConfigure(
+        shown,
+        shown,
+        folded.length === 0 && onCustomize,
+        testPart(target, 'configure'),
+      )}
     </span>
   );
 }
@@ -492,7 +545,13 @@ const SLACK = 0.5;
  * render and whenever a region resizes; widths of items not shown are the
  * last ones measured, so a wrong guess corrects itself on the next pass.
  */
-function useFold(keys: string[], hasTabs: boolean, alwaysMore: boolean) {
+function useFold(
+  keys: string[],
+  hasTabs: boolean,
+  alwaysMore: boolean,
+  /** Rows after the folded ones' (Configure toolbar…). */
+  extra: HeaderMenuEntry[],
+) {
   const barRef = useRef<HTMLDivElement | null>(null);
   const leadRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -598,9 +657,10 @@ function useFold(keys: string[], hasTabs: boolean, alwaysMore: boolean) {
     const stash = stashRef.current;
     const button = moreButtonRef.current;
     if (!stash || !button) return;
-    const entries = tidy(
-      [...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
-    );
+    const entries = tidy([
+      ...[...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
+      ...extra,
+    ]);
     setOpen(true);
     void headerMenu.open(entries, button).finally(() => setOpen(false));
   };

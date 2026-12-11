@@ -50,6 +50,7 @@ import { registerDaysOff } from '../features/days-off';
 import { registerFilters } from '../features/filters';
 import { registerSetup } from '../features/setup';
 import { registerUndo } from '../features/undo';
+import { registerProjectCommands } from '../features/projects';
 import { registerCalendarFeed } from '../features/calendar-feed';
 import { registerSearch } from '../features/search';
 import { registerWeek } from '../features/week';
@@ -237,6 +238,7 @@ export function openAccount(base: AppBase): AccountContext {
     const undo = registerUndo(context);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
+    registerProjectCommands(context, undo.record);
     registerDaysOff(context, { record: undo.record, settings: preferences });
     registerSetup(context);
     const coreQueries = createQueries({

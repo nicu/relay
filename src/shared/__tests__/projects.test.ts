@@ -4,6 +4,7 @@ import { MockIssueRef, MockIssueStatus } from '../../test/mocks/models.mock';
 import {
   arrangeProjects,
   arrangementAfter,
+  arrangementWithHidden,
   NO_ARRANGEMENT,
   shownProjectKeys,
   projectEpics,
@@ -188,5 +189,17 @@ describe('pinned and hidden projects', () => {
     expect(arrangementAfter(hidden, 'NW', 'show')).toEqual(NO_ARRANGEMENT);
     // Twice is once.
     expect(arrangementAfter(pinned, 'NW', 'pin')).toEqual(pinned);
+  });
+});
+
+describe('arrangementWithHidden', () => {
+  it('hides several at once, unpinning them, and shows them again', () => {
+    const pinned = arrangementAfter(NO_ARRANGEMENT, 'SHIP', 'pin');
+    const hidden = arrangementWithHidden(pinned, ['SHIP', 'OPS'], true);
+    expect(hidden).toEqual({ pinned: [], hidden: ['SHIP', 'OPS'] });
+    expect(arrangementWithHidden(hidden, ['OPS'], false)).toEqual({
+      pinned: [],
+      hidden: ['SHIP'],
+    });
   });
 });

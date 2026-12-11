@@ -3,7 +3,7 @@
 // `projects.arrangement`.
 
 import { z } from 'zod';
-import { command } from '../../operations';
+import { command, noInput } from '../../operations';
 
 const input = z.object({ key: z.string() });
 
@@ -18,4 +18,20 @@ export const PROJECT_COMMANDS = {
   'projects.hide': command({ host: 'main', title: 'Hide project', input }),
   /** Brings a hidden project back to the sidebar and Triage. */
   'projects.show': command({ host: 'main', title: 'Show project', input }),
+  /** Hides or shows several projects at once, one undo step (Hide all, Show all). */
+  'projects.setHidden': command({
+    host: 'main',
+    title: 'Show or hide projects',
+    input: z.object({ keys: z.array(z.string()), hidden: z.boolean() }),
+  }),
+  /**
+   * Choose projects…: every project with a box, ticked while it shows in
+   * the sidebar, and Show all / Hide all; it stays open as boxes change.
+   */
+  'projects.choose': command({
+    host: 'window',
+    title: 'Choose projects…',
+    palette: { section: 'view' },
+    input: noInput,
+  }),
 };

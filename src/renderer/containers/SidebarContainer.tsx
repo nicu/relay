@@ -73,7 +73,7 @@ export function SidebarContainer({
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
-  const rowMenu = useSidebarRowMenu(projects);
+  const rowMenu = useSidebarRowMenu(projects, hiddenProjects);
   // Running timers (docs/plans/playbooks.md › Timers): their section ticks
   // with the clock while any runs.
   const timers = useStore('timers');

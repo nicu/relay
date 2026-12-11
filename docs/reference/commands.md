@@ -497,8 +497,10 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
+| `projects.choose` | window | no |  | Choose projects… |
 | `projects.hide` | main | no |  | Hide project |
 | `projects.pin` | main | no |  | Pin project |
+| `projects.setHidden` | main | no |  | Show or hide projects |
 | `projects.show` | main | no |  | Show project |
 | `projects.unpin` | main | no |  | Unpin project |
 

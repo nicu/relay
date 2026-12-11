@@ -231,6 +231,21 @@ export function arrangementAfter(
   }
 }
 
+/**
+ * The arrangement with these projects hidden (each unpinned, as `hide`
+ * does) or shown: Choose projects…'s Hide all and Show all, or one box.
+ */
+export function arrangementWithHidden(
+  arrangement: ProjectArrangement,
+  keys: readonly string[],
+  hidden: boolean,
+): ProjectArrangement {
+  return keys.reduce(
+    (next, key) => arrangementAfter(next, key, hidden ? 'hide' : 'show'),
+    arrangement,
+  );
+}
+
 /** The projects shown, pinned first in the order pinned, then the hidden. */
 export function arrangeProjects<T extends { key: string }>(
   projects: readonly T[],

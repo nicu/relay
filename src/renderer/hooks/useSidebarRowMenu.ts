@@ -3,6 +3,8 @@ import type { ProjectNavItem, SidebarRow } from '../view-models/sidebar';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useNavMenu } from './useNavMenu';
+import { useProjectChooser } from './useProjectChooser';
+import { useMemo } from 'react';
 
 type ProjectCommand =
   | 'projects.pin'
@@ -20,13 +22,31 @@ const foldEntries = (row: SidebarRow): MenuEntry[] =>
  * A sidebar row's menu: a page's, a project's, a running timer's, or a
  * section heading's. Each that folds has Collapse All and Expand All.
  */
-export function useSidebarRowMenu(projects: ProjectNavItem[]) {
+export function useSidebarRowMenu(
+  projects: ProjectNavItem[],
+  hiddenProjects: ProjectNavItem[] = [],
+) {
   const navMenu = useNavMenu();
   const openMenu = useContextMenu();
+  const chooseProjects = useProjectChooser(
+    useMemo(() => [...projects, ...hiddenProjects], [projects, hiddenProjects]),
+  );
 
   return (row: SidebarRow, at?: { x: number; y: number }) => {
     if (row.kind === 'nav') void navMenu(row.item.id, row.item.label, at);
     const folds = foldEntries(row);
+    // Projects' heading: Choose projects… (a checklist of them all), then
+    // its folds.
+    if (row.kind === 'heading' && row.id === 'epics') {
+      void openMenu(
+        [
+          commandEntry('projects.choose', () => chooseProjects(at)),
+          ...(folds.length > 0 ? [{ separator: true as const }, ...folds] : []),
+        ],
+        at,
+      );
+      return;
+    }
     if (row.kind === 'heading' && folds.length > 0) void openMenu(folds, at);
     if (row.kind === 'timer') {
       const key = row.issueKey;

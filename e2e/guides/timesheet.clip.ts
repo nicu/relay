@@ -60,9 +60,9 @@ test('drafts: create, see why, adjust, accept, undo', async ({
       'The Timesheet shows the hours she has logged on a calendar. Press G, then T, to open it.',
       { flash: timesheetNav(page) },
     );
-    await clip.click(
-      page.locator('[data-testid="sidebar-nav"][data-nav-id="timesheet"]'),
-    );
+    // As the caption says: G, then T.
+    await clip.keys('g');
+    await clip.keys('t');
     await expect(page.getByTestId('week-calendar')).toBeVisible();
     await clip.caption(
       'Each day is a column, and yesterday and today are still empty.',

@@ -13,7 +13,7 @@ This page follows him through that day. Each short video shows one thing he need
 There's nothing to set up. Relay copies your Jira issues to your computer, so everything below works offline too.
 
 - **Branch names** that Relay copies for you follow the pattern in **Settings › Repositories**.
-- **Development** (branches, pull requests, checks) shows what GitHub tells Jira. To see it, connect GitHub to Jira itself, not to Relay.
+- **Development** (branches, pull requests, checks) shows what GitHub tells Jira, once it has told Jira something about the issue. To see it, connect GitHub to Jira itself, not to Relay.
 
 ## Everyday
 
@@ -87,25 +87,25 @@ Starting on an issue? Right-click it and choose **Copy branch name**. The issue'
 
 ### 6. Show what an issue is waiting on
 
-When one issue can't finish before another, link them. Click **Link to issue** (⌘L), choose how they relate, then choose the other issue.
+When one issue can't finish before another, link them. Press **⌘L** (or **Link to issue** in the issue's menu or ⌘K), choose how they relate, then choose the other issue. **Linked work** shows once an issue has a link.
 
 The link goes to Jira too, so everyone sees it.
 
 <Clip
   name="issue/link"
-  alt="NW-118 can't finish before NW-121: Link to issue, Blocked by, NW-121, and Linked work lists it under Blocked by."
+  alt="NW-118 can't finish before NW-121: ⌘L, Blocked by, NW-121, and Linked work lists it under Blocked by."
   caption="Link to issue (⌘L), or Blocked by (⌥B): everyone sees what an issue waits on, here and in Jira."
 />
 
 ### 7. Attach screenshots and files
 
-Click the paperclip at the top of an issue (⇧⌘U), or drop files onto it or onto a comment. They're attached in Jira for the whole team.
+Open the ⋯ at the top of an issue and choose **Attach file** (⇧⌘U), or drop files onto it or onto a comment. They're attached in Jira for the whole team.
 
 Relay keeps a copy on your computer, so they open offline. ⌘Z takes an attachment back.
 
 <Clip
   name="issue/attach"
-  alt="Two screenshots of an error screen attached to NW-118 with the paperclip at the top; both appear on the issue."
+  alt="Two screenshots of an error screen attached to NW-118 from the ⋯ menu's Attach file; both appear on the issue."
   caption="Attach files with the paperclip (⇧⌘U), or drop them on the issue."
 />
 
@@ -145,6 +145,8 @@ Press ⇧⌘Z to redo.
 
 ## Little-known
 
+- **Attach file, Copy link and Open in browser** are in the ⋯ at the top of an issue. **Configure toolbar…**, at the end of that menu, puts any of them back on the toolbar.
+
 **Connections** lists issues that mention this one in their text, but aren't linked to it. Click **Link** to make it a real Jira link.
 
 <Clip
@@ -181,4 +183,5 @@ Press ⇧⌘Z to redo.
 - **Offline?** Every change shows at once, with a small mark until Jira has it. It waits in the outbox, Relay's queue of changes, and goes when you're back online.
 - **Undo after a restart?** The undo history starts fresh each time Relay opens.
 - **A move your workflow can't make** isn't offered. While a status change still waits for Jira, the status menu says so.
+- **A section with nothing in it** (Development, Connections, Linked work, Worklogs) isn't shown until it has something. Linking an issue is ⌘L, the row's menu or ⌘K.
 - **Deleting someone else's comment** asks first. Undo, in the message that follows, brings it back.

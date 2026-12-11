@@ -76,6 +76,11 @@ test('edit a playbook', async ({ page, clip }) => {
     );
     await clip.keys('Mod+K');
     await clip.type('Playbooks');
+    // ↵ runs the first row: the page, not Turn off Playbooks.
+    await expect(page.getByTestId('palette-item').first()).toHaveAttribute(
+      'data-item-id',
+      'palette:nav.playbooks',
+    );
     await clip.keys('Enter');
     await expect(page.getByTestId('playbooks-page')).toBeVisible();
     await clip.caption(

@@ -207,8 +207,8 @@ export const FOCUS_KEYS: Partial<Record<CommandId, string>> = {
 };
 
 /**
- * `G` then a letter, while no field has focus: where it goes. The first
- * five work pages; ⌘1–9 reach all of them.
+ * `G` then a letter, while no field has focus: where it goes. Five work
+ * pages; the sidebar, ⌘K and the Go menu reach them all (⌘1–9 are tabs).
  */
 export const GO_KEYS: Partial<Record<CommandId, string>> = {
   'nav.inbox': 'I',

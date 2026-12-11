@@ -29,20 +29,20 @@ It reads, in turn:
 4. **Images**: the image attachments on those issues, and a video's preview picture (not the video).
 5. **Avatars**: the pictures of the people on them.
 
-While it runs, the title bar reads **Syncing**. Click it to see how far along each step is, and **Stop** to end it after the request under way. What was read stays.
+While it runs, the sync status at the foot of the sidebar reads **Syncing**. Click it to see how far along each step is, and **Stop** to end it after the request under way. What was read stays.
 
 <Shot
   name="offline/fetch-everything"
   alt="Fetching everything: Epics done, Issues 0 of 17 under way, then Links, Images and Avatars to come, and Stop."
 />
 
-If the connection goes while it runs, it stops and says where. What it couldn't read (an issue Jira won't give you) is listed under **Sync failed** in the title bar, and the rest goes on. Each step also runs on its own from ⌘K: **Fetch Epics**, **Fetch Issues**, **Fetch Links**, **Fetch Images** and **Fetch Avatars**.
+If the connection goes while it runs, it stops and says where. What it couldn't read (an issue Jira won't give you) is listed under **Sync failed** in the sync status, and the rest goes on. Each step also runs on its own from ⌘K: **Fetch Epics**, **Fetch Issues**, **Fetch Links**, **Fetch Images** and **Fetch Avatars**.
 
 Images follow your attachment settings: with **Cache attachments** off, none are kept, and the cache's size limit still applies (see [Where it's kept](#where-its-kept)).
 
 **Getting ready for a trip:**
 
-1. Run **Fetch Everything** while you're online, and wait until the title bar says **Synced**.
+1. Run **Fetch Everything** while you're online, and wait until the sync status says **Synced**.
 2. Look at the Timesheet weeks you'll need, so the time logged there is on your computer too.
 3. Open any issue you'll need that isn't yours or in your Inbox; opening it keeps it.
 
@@ -79,7 +79,7 @@ An issue's files are listed under its description, under **Attachments**, each a
 
 **Attaching to the issue.** Any of:
 
-- the paperclip in the issue's header, or **⇧⌘U**;
+- **Attach file** in the issue's ⋯ menu, or **⇧⌘U**;
 - **Attach a file to …** in ⌘K;
 - drop files on the issue.
 

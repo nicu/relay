@@ -6,7 +6,7 @@ import { RailSection } from '../primitives';
  * relate, as a (virtual) list of `GroupHeaderPresenter` `rail`s and
  * `RelatedRowPresenter`s. `onAdd` links another issue (+). A rail section
  * in the page's rail and the issue panel alike, only while it holds
- * something: linking one is ⌥L, the row menu's and ⌘K's.
+ * something: linking one is ⌘L (⌥L on a list's row), the row menu's and ⌘K's.
  */
 export function IssueRelatedPresenter({
   count,

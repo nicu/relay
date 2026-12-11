@@ -245,6 +245,11 @@ test('> for commands only', async ({ page, clip }) => {
     await clip.caption(
       'Now the Releases command is listed, with no issues in the way.',
     );
+    // ↵ runs the first row: Releases, not Turn off Releases.
+    await expect(page.getByTestId('palette-item').first()).toHaveAttribute(
+      'data-item-id',
+      'palette:nav.releases',
+    );
     await clip.caption('Press ↵ to run it.');
     await clip.spotlight(null);
     await clip.keys('Enter');

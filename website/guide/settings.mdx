@@ -23,16 +23,16 @@ The tab is named after what it shows (**Settings › General**, **Settings › R
 
 The sections are in groups:
 
-| Group           | Sections                                      |
-| --------------- | --------------------------------------------- |
-| **App**         | General, Appearance, Keyboard, Notifications  |
-| **Work**        | Schedule, Timesheet                           |
-| **Automation**  | Rules, Playbooks, Skills, Trusted sites       |
-| **Connections** | Jira, Repositories, AI model, Access, Plugins |
-| **Diagnostics** | Errors, Captures, Activity                    |
-| **Data**        | Data & privacy, About                         |
+| Group           | Sections                                               |
+| --------------- | ------------------------------------------------------ |
+| **App**         | General, Features, Appearance, Keyboard, Notifications |
+| **Work**        | Schedule, Timesheet                                    |
+| **Automation**  | Rules, Playbooks, Skills, Trusted sites                |
+| **Connections** | Jira, Repositories, AI model, Access, Plugins          |
+| **Diagnostics** | Errors, Captures, Activity                             |
+| **Data**        | Data & privacy, About                                  |
 
-A section with nothing to show is left out: **Skills** shows once an AI model is set up, and **Trusted sites** once you've trusted a site.
+A section with nothing to show is left out: **Skills** shows once an AI model is set up, **Trusted sites** once you've trusted a site, and **Errors** and **Captures** once they hold something (their badge and ⌘K open them meanwhile). A feature that's off takes its sections with it.
 
 ## Searching settings
 
@@ -47,7 +47,8 @@ The search at the top of the sidebar is focused when Settings opens. Type, and t
 
 ## What each section holds
 
-- **General**: what Relay does at login and which page it opens to; updates and the version.
+- **General**: what Relay does at login and which page it opens to (only pages whose feature is on); updates and the version.
+- **Features**: a switch for each part of Relay beyond Inbox, My work, the Timesheet, Search, epics and projects: Triage, Releases, Standup and handover, Rules, Playbooks, the Assistant, AI apps, Plugins and Activity. Off hides it, with its pages, settings and ⌘K rows; nothing is deleted. Playbooks, Plugins and Activity start off. ⌘K's **Turn on …** and **Turn off …** do the same, and ⌘Z undoes them.
 - **Appearance**: theme, colour, font size, the window's frame, and what the sidebar shows.
 - **Keyboard**: **Search from anywhere** (⌥Space by default) and every shortcut, each one changeable: click it, then press the new keys.
 - **Notifications**: what notifies you, the sound, quiet hours and the morning digest.
@@ -56,11 +57,11 @@ The search at the top of the sidebar is focused when Settings opens. Type, and t
 - **Rules**, **Playbooks** and **Skills**: the pages of those names (see [Inbox and rules](inbox-and-rules.mdx), [Playbooks and timers](playbooks.mdx) and [Skills](skills.mdx)).
 - **Trusted sites**: websites where AI apps may act in your browser without asking each time. A site gets here only when you allow it from a review; **Remove** takes it away.
 - **Jira**: your account and how often Relay syncs.
-- **Repositories**: the clones whose commits count toward your timesheet, your commit emails, and whether the Assistant reads their code.
+- **Repositories**: the clones whose commits count toward your timesheet, and once one is linked, your commit emails and whether the Assistant reads their code.
 - **AI model**: the Assistant's model (an API, a server you run, or Claude Code or Codex on your computer), and **Open in** for outside AI apps (see [The Assistant](assistant.mdx)).
 - **Access**: what connected AI apps and plugins may do, and the local MCP server (see [MCP and access](mcp-and-access.mdx)).
 - **Plugins**: the plugins on your computer, each On or Off (see [Plugins](using-plugins.mdx)).
-- **Errors**, **Captures** and **Activity**: the diagnostics pages (see [Errors, captures and activity](diagnostics.mdx)).
+- **Errors**, **Captures** and **Activity**: the diagnostics pages (see [Errors, captures and activity](diagnostics.mdx)). Activity is a feature you turn on in **Features**.
 - **Data & privacy**: the database, reading everything from Jira again, resetting settings, and signing out with all data removed.
 - **About**: release notes, logs, reporting an issue, and **Licenses**, a page of its own (**Settings › Licenses**) listing the open-source packages Relay is made of.
 

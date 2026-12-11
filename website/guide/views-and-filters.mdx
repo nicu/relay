@@ -5,9 +5,9 @@ description: My work, Triage, Releases and the project, epic and release pages a
 
 Every list of issues in Relay is the same list over different issues, so they all work the same way: a list, a board or a timeline, the View menu, the filter bar, the keys and the selection.
 
-- **My work** (⌘2): the issues assigned to you, grouped by what to do next ([My work, Standup and Triage](my-work-and-triage.mdx)).
-- **Triage** (⌘3): new work nobody has picked up, with suggestions.
-- **Releases** (⌘5): your releases and what's in each ([Releases](releases.mdx)).
+- **My work** (G then M): the issues assigned to you, grouped by what to do next ([My work, Standup and Triage](my-work-and-triage.mdx)).
+- **Triage**: new work nobody has picked up, with suggestions; in the sidebar while issues wait there.
+- **Releases** (G then R): your releases and what's in each ([Releases](releases.mdx)).
 - **A project's, an epic's or a release's page**, with a head over the same list ([Projects, epics and releases](projects-epics-releases.mdx)).
 - **Standup** and the **Search** page's issues.
 
@@ -15,7 +15,7 @@ Each view keeps its layout, grouping and sorting as you last set them, also afte
 
 ## The list
 
-The list groups issues, each group with its count: by **status** in workflow order (To Do, In Progress, In Review, Done), or as the View menu says (My work starts grouped by **Next**). Each row shows the issue's status, type, key and summary, its epic, its priority, its due date (red once late), and when it last changed. A dot after the title means someone else changed it since you last opened it. Board cards show the priority and due date too. A group folds with the arrow beside its name. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
+The list groups issues, each group with its count: by **status** in workflow order (To Do, In Progress, In Review, Done), or as the View menu says (My work starts grouped by **Next**). Each row shows the issue's status, type, key and summary, its epic, its priority, its due date (red once late), and when it last changed. A dot after the title means someone else changed it since you last opened it. Board cards show the priority and due date too. A group folds with the arrow beside its name. A group with nothing in it isn't shown in the list; a board keeps it as a column. On My work, [draft issues](draft-issues.mdx) you haven't published come first, in a Drafts group of their own.
 
 Click a row, or move to it with ↑ ↓, and **Space** peeks at the issue beside the list: its status, assignee, priority and epic, its description, and its comments, activity and worklogs, where you can work on it without leaving the list.
 
@@ -71,6 +71,8 @@ The bar under the header narrows the issues. Click **Filter** (⇧⌘F) to open 
 - **Due**: overdue, in the next 7 or 30 days, or no due date.
 - **Pull request**: has one, or doesn't.
 
+A field with nothing to pick is left out: **Release** shows once an issue in the list has one.
+
 <Shot
   name="views/filter"
   alt="The filter menu open from the Priority: High pill, with the Priority submenu showing Medium (6) and High (2, checked), and Any."
@@ -107,7 +109,7 @@ The **key strip** under the list shows these keys as you work. ⌘/ hides or sho
 
 ## Development: branches, pull requests and checks
 
-When your Jira is connected to GitHub or Bitbucket, an issue's rail has a **Development** section: the branches, pull requests and commits that name the issue's key, and how their checks went. An open pull request shows its review (Approved, Changes requested, In review), a closed one how it closed. Click a row to open it in your browser.
+When your Jira is connected to GitHub or Bitbucket, an issue's rail has a **Development** section once Jira reports something for it: the branches, pull requests and commits that name the issue's key, and how their checks went. An open pull request shows its review (Approved, Changes requested, In review), a closed one how it closed. Click a row to open it in your browser.
 
 <Shot
   name="issues/development-page"

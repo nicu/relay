@@ -3,7 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import { API, expect, test, refreshAfter, allSent } from '../fake-jira';
-import { openIssue, pick, ready, undo } from '../helpers';
+import { openIssue, pick, press, ready, undo } from '../helpers';
 
 /** A row of Related, by the other issue's key. */
 const relatedRow = (page: Page, key: string) =>
@@ -17,7 +17,8 @@ test('link a blocker, remove the link, undo: Jira has it the right way round', a
   await ready(page);
   await openIssue(page, 'NW-118');
 
-  await page.getByTestId('issue-related-link-to-issue').click();
+  // No link yet, so no Linked work section: ⌘L links the issue shown.
+  await press(page, 'Mod+L');
   await pick(page, 'blocked-by');
   await page
     .getByTestId('menu-item-issue')

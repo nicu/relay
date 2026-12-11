@@ -89,7 +89,7 @@ function groups(): ShortcutGroup[] {
     },
     {
       title: 'Automation',
-      note: 'On the Automation page: Rules, Playbooks and Skills, each on the list shown.',
+      note: 'On the Rules, Playbooks and Skills pages, each on its own list.',
       ids: rules,
     },
     {

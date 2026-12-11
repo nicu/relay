@@ -205,6 +205,16 @@ describe('the settings sidebar', () => {
     expect(automation(false)).toEqual(['Rules', 'Playbooks', 'Trusted sites']);
   });
 
+  it('leaves out an empty Errors or Captures, but for the one shown', () => {
+    const ids = (active?: 'errors') =>
+      settingsNav({ empty: ['errors', 'captures'], active }).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+    expect(ids()).not.toContain('errors');
+    expect(ids()).not.toContain('captures');
+    expect(ids('errors')).toContain('errors');
+  });
+
   it('lists Features, and only the sections and pages of the modules that are on', () => {
     const ids = settingsNav({ modules: MODULES_CORE }).flatMap((group) =>
       group.items.map((item) => item.id),

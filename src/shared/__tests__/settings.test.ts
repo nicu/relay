@@ -120,10 +120,22 @@ describe('rows shown for the provider, platform and frame', () => {
     assistant: { provider, baseUrl, model: 'm' },
     mcpServer: false,
     browserSites: [] as string[],
+    repositories: [] as Preferences['repositories'],
   });
   const mac = { platform: 'darwin', glass: false, theme: 'system' as const };
   const shown = (id: string, p: ReturnType<typeof prefs>) =>
     rowShown(row(id), p, mac);
+
+  it('shows code and commit email rows only once a repository is linked', () => {
+    expect(shown('repositories.useCode', prefs('off'))).toBe(false);
+    expect(shown('repositories.commitEmails', prefs('off'))).toBe(false);
+    expect(shown('repositories.branchName', prefs('off'))).toBe(true);
+    const linked = {
+      ...prefs('off'),
+      repositories: [{ path: '/code/app' }] as Preferences['repositories'],
+    };
+    expect(shown('repositories.useCode', linked)).toBe(true);
+  });
 
   it('asks for an API key only where one is used', () => {
     expect(shown('model.apiKey', prefs('anthropic'))).toBe(true);

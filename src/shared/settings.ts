@@ -368,7 +368,9 @@ export type RowShownWhen =
   /** The local MCP server is on. */
   | 'mcpServer'
   /** Some site may be acted on without asking. */
-  | 'browserSites';
+  | 'browserSites'
+  /** A repository is linked (Settings › Repositories). */
+  | 'repositories';
 
 export interface SettingRow {
   /** Stable id: `<section>.<name>`. */
@@ -458,7 +460,10 @@ export const SETTINGS_ICONS: Record<SettingsSectionId, string> = {
 /** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
 export function rowShown(
   row: Pick<SettingRow, 'shownWhen'>,
-  prefs: Pick<Preferences, 'assistant' | 'mcpServer' | 'browserSites'>,
+  prefs: Pick<
+    Preferences,
+    'assistant' | 'mcpServer' | 'browserSites' | 'repositories'
+  >,
   window: { platform: string; glass: boolean; theme: ThemePreference },
 ): boolean {
   const { provider, baseUrl } = prefs.assistant;
@@ -475,6 +480,8 @@ export function rowShown(
       return prefs.mcpServer;
     case 'browserSites':
       return prefs.browserSites.length > 0;
+    case 'repositories':
+      return prefs.repositories.length > 0;
     case 'linux':
       return window.platform === 'linux';
     case 'endpoint':

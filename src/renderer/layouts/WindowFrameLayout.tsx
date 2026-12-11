@@ -136,7 +136,11 @@ export function WindowFrameLayout({
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
-        <div className={styles.work}>
+        <div
+          className={
+            statusBar ? styles.work : `${styles.work} ${styles.noStatusBar}`
+          }
+        >
           <Surface tone="area" rounded framed className={styles.panes}>
             <Surface
               testId="window-frame-main"

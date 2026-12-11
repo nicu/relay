@@ -199,11 +199,14 @@ export function WindowFrameContainer() {
                 <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
               }
               overlay={chatShown && <WindowChatOverlayContainer />}
+              // Only while it has something: the Assistant's runs and chats.
               statusBar={
-                <StatusBarContainer
-                  assistantOn={assistantOn}
-                  chatShown={chatShown}
-                />
+                assistantOn && (
+                  <StatusBarContainer
+                    assistantOn={assistantOn}
+                    chatShown={chatShown}
+                  />
+                )
               }
               find={<FindInPageContainer />}
               toast={<ToastContainer />}

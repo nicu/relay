@@ -340,10 +340,18 @@ export function settingsNav({
   assistantOn = true,
   modules = MODULES_ALL,
   shown = () => true,
+  empty = [],
+  active,
 }: {
   assistantOn?: boolean;
   modules?: ModulesOn;
   shown?: (row: SettingRow) => boolean;
+  /**
+   * Pages with nothing in them yet (Errors, Captures): left out, but for
+   * the one shown. They open from their badge and ⌘K all the same.
+   */
+  empty?: readonly SettingsNavId[];
+  active?: SettingsNavId;
 } = {}) {
   return SETTINGS_NAV.map((group) => ({
     name: group.name,
@@ -351,6 +359,7 @@ export function settingsNav({
       .filter(
         (id) =>
           navShown(id, assistantOn, modules) &&
+          (id === active || !empty.includes(id)) &&
           (isSettingsPageId(id) || sectionShown(settingsSection(id), shown)),
       )
       .map(navEntry),

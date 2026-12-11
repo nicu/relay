@@ -114,14 +114,15 @@ test('Rules, Errors and the other pages that live in Settings show its sidebar, 
     page.locator(`[data-testid="settings-nav-item"][data-section-id="${id}"]`);
   await expect(item('rules')).toHaveAttribute('aria-current', /.+/);
 
-  // Its sidebar goes to the others, and to a section.
-  await item('errors').click();
+  // Its sidebar goes to the others, and to a section. (Errors and
+  // Captures are listed only once they hold something.)
+  await item('playbooks').click();
   await expect(page.getByTestId('list-page-header-heading')).toHaveText(
-    'Errors',
+    'Playbooks',
   );
   await expect(shownTab(page)).toHaveAttribute(
     'aria-label',
-    'Settings › Errors',
+    'Settings › Playbooks',
   );
   await item('jira').click();
   await expect(shownTab(page)).toHaveAttribute('aria-label', 'Settings › Jira');

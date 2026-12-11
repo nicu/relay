@@ -1,3 +1,5 @@
+import { useErrors } from '../data/useErrors';
+import { useCaptures } from '../data/useCaptures';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { assistantOn as assistantShown } from '../../shared/assistant';
 import {
@@ -6,6 +8,7 @@ import {
   searchSettings,
   type Preferences,
   type SettingRow,
+  type SettingsNavId,
 } from '../../shared/settings';
 import { glassSupported } from '../../shared/window-frame';
 import { usePlatform } from '../hooks/usePlatform';
@@ -58,6 +61,14 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
     });
   // Skills goes with the model, as its page does.
   const assistantOn = assistantShown(prefs);
+  // Errors and Captures wait for something to show (their badge and ⌘K
+  // open them meanwhile).
+  const errors = useErrors(null).data?.items;
+  const captures = useCaptures().data;
+  const empty: SettingsNavId[] = [
+    ...(errors?.length === 0 ? (['errors'] as const) : []),
+    ...(captures?.length === 0 ? (['captures'] as const) : []),
+  ];
   const results = searching
     ? settingsResults(searchSettings(query, shown), query, {
         assistantOn,
@@ -137,7 +148,13 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
           />
         ) : (
           <SettingsNavPresenter
-            groups={settingsNav({ assistantOn, modules: prefs.modules, shown })}
+            groups={settingsNav({
+              assistantOn,
+              modules: prefs.modules,
+              shown,
+              empty,
+              active,
+            })}
             activeId={active}
             compact={compact}
             onSelect={showSection}

@@ -10,10 +10,10 @@ import { StatusBarLayout } from '../layouts/StatusBarLayout';
 import { ChatRunsPresenter } from '../presenters/ChatRunsPresenter';
 
 /**
- * The window's status bar, under the page and the side panel. Its end is
- * the Assistant's (once a model is set up): its runs (the chats it is
- * answering in, waiting on you in, or has an answer you haven't seen in),
- * ✦ for the chat (⌘J) and Chats. A run shows its chat in the floating chat
+ * The window's status bar, under the page and the side panel, while it has
+ * something to show: the Assistant's, once a model is set up. Its runs (the
+ * chats it is answering in, waiting on you in, or has an answer you haven't
+ * seen in), ✦ for the chat (⌘J) and Chats; with no model, no bar. A run shows its chat in the floating chat
  * (`assistant.open { chat }`), or folds it back. Handles the window chat's
  * commands (`useChatCommands`), so Chats opens from its button.
  */
@@ -25,11 +25,8 @@ export function StatusBarContainer({
   /** The floating chat shows. */
   chatShown: boolean;
 }) {
-  return (
-    <StatusBarLayout
-      end={assistantOn && <AssistantRunsContainer shown={chatShown} />}
-    />
-  );
+  if (!assistantOn) return null;
+  return <StatusBarLayout end={<AssistantRunsContainer shown={chatShown} />} />;
 }
 
 function AssistantRunsContainer({ shown }: { shown: boolean }) {

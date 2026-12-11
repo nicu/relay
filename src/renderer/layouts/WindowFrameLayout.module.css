@@ -45,6 +45,12 @@
   margin-right: var(--sp-8);
 }
 
+/* No status bar (nothing in it): the card stands off the window's bottom
+   edge as the sidebar's rows do. */
+.noStatusBar {
+  margin-bottom: var(--sp-8);
+}
+
 /* No sidebar: the card stands off the window's left edge as off its right. */
 .sidebarHidden > .work {
   margin-left: var(--sp-8);

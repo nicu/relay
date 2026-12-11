@@ -25,6 +25,8 @@ export const REPOSITORIES_ROWS = [
     description:
       'Answers and drafts may read branches, commits and files linked to the issue. Off, a new chat starts without its Code chip.',
     control: { type: 'toggle', pref: 'useCode' },
+    // Nothing to read, nor commits to find, until one is linked.
+    shownWhen: 'repositories',
   }),
   settingRow({
     section: 'repositories',
@@ -40,6 +42,7 @@ export const REPOSITORIES_ROWS = [
       pref: 'commitEmails',
       placeholder: 'you@company.com',
     },
+    shownWhen: 'repositories',
   }),
   settingRow({
     section: 'repositories',

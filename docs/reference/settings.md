@@ -123,8 +123,8 @@ Its own page, shown with the settings sidebar.
 | row | label | control | preference | shown when |
 | --- | --- | --- | --- | --- |
 | `repositories.repos` | Linked › Repositories | repos |  |  |
-| `repositories.useCode` | Linked › Assistant reads their code | toggle | `useCode` |  |
-| `repositories.commitEmails` | Linked › Your commit emails | text | `commitEmails` |  |
+| `repositories.useCode` | Linked › Assistant reads their code | toggle | `useCode` | `"repositories"` |
+| `repositories.commitEmails` | Linked › Your commit emails | text | `commitEmails` | `"repositories"` |
 | `repositories.branchName` | Linked › Branch name | select | `branchName` |  |
 
 ### AI model (`model`)

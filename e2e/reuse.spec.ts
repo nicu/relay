@@ -911,6 +911,11 @@ test.describe('every control has a test id', () => {
     await sweep(page, 'Issue');
     await page.getByTestId('issue-tabs-activity').click();
     await sweep(page, 'Issue, activity');
+    // No worklogs yet, so no Worklogs tab: log an hour first.
+    await page.getByTestId('issue-header-log-time').click();
+    await page.getByTestId('worklog-fields-duration').fill('1h');
+    await page.getByTestId('log-time-submit').click();
+    await expect(page.getByTestId('log-time')).toHaveCount(0);
     await page.getByTestId('issue-tabs-worklogs').click();
     await sweep(page, 'Issue, worklogs');
     await openEpic(page, 'NW-100');

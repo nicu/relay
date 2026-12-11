@@ -58,7 +58,6 @@ test('Standup’s Timeline draws its issues, grouped by its sections', async ({
   await expect(list.getByTestId('group-header-title')).toHaveText([
     /\S/,
     'Today',
-    'Blockers',
   ]);
   const listed = await list.getByTestId('issue-row').count();
 
@@ -69,7 +68,6 @@ test('Standup’s Timeline draws its issues, grouped by its sections', async ({
   await expect(main.getByTestId('group-header-title')).toHaveText([
     /\S/,
     'Today',
-    'Blockers',
   ]);
   await expect(page.getByTestId('timeline-row-bar').first()).toHaveAttribute(
     'title',

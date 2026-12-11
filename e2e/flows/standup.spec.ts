@@ -18,11 +18,11 @@ test('the standup is a view of My work, drawn as My work draws issues', async ({
   await expect(page.getByTestId('activity-page')).toHaveCount(0);
   const list = page.getByTestId('list-issues');
   // Grouped by its sections first: Yesterday (or the last working day),
-  // Today, Blockers; each issue with its activity as a pill.
+  // Today (Blockers holds nothing in the demo: a list leaves it out, the
+  // board keeps its column); each issue with its activity as a pill.
   await expect(list.getByTestId('group-header-title')).toHaveText([
     /\S/,
     'Today',
-    'Blockers',
   ]);
   const row = list.getByTestId('issue-row').first();
   await expect(row.getByTestId('issue-row-tag')).toHaveText(/\S/);

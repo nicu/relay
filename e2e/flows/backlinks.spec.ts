@@ -113,7 +113,7 @@ test('⌘K links an issue that mentions the one shown', async ({ page }) => {
     .locator('[data-testid="menu-item-issue"][data-issue-key="NW-221"]')
     .click();
   await expect(linkedWork(page, 'NW-221')).toBeVisible();
-  await openConnections(page);
+  // Linked, it's no connection any more (and NW-112 has none left to show).
   await expect(connected(page, 'NW-221')).toHaveCount(0);
 });
 

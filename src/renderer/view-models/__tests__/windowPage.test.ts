@@ -63,7 +63,8 @@ describe('sidebarPages', () => {
         { id: 'errors', label: 'Errors', icon: 'warning' },
         { id: 'releases', label: 'Releases', icon: 'release' },
       ],
-      facts,
+      // Something waits in Triage, and the site has a release.
+      { ...facts, triage: 2, releases: 1 },
     );
     expect(shown.map((item) => item.id)).toEqual([
       'inbox',
@@ -151,6 +152,8 @@ describe('sidebarPages with feature modules', () => {
       modules: { ...MODULES_CORE, releases: true },
       unread: 0,
       open: [],
+      triage: 1,
+      releases: 1,
     });
     expect(shown.map((item) => item.id)).toEqual([
       'inbox',
@@ -191,16 +194,12 @@ describe('sidebarPages waiting for something to show', () => {
     expect(triage?.trailing).toBe('3');
   });
 
-  it('keeps the page shown, and both until they’re read', () => {
+  it('keeps the page shown, and neither before it’s read', () => {
     expect(
       shown({ triage: 0, releases: 0, current: 'triage' }).map(
         (item) => item.id,
       ),
     ).toEqual(['inbox', 'triage']);
-    expect(shown({}).map((item) => item.id)).toEqual([
-      'inbox',
-      'triage',
-      'releases',
-    ]);
+    expect(shown({}).map((item) => item.id)).toEqual(['inbox']);
   });
 });

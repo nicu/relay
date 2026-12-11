@@ -191,9 +191,8 @@ test('a release grouped by Readiness, moved on from the bar', async ({
     change: { grouping: 'readiness' },
   });
   const main = page.getByTestId('window-frame-main');
+  // Blocked and Not started hold nothing in 4.2: a list leaves them out.
   await expect(main.getByTestId('group-header-title')).toHaveText([
-    'Blocked',
-    'Not started',
     'In review or QA',
     'In progress',
     'Done',

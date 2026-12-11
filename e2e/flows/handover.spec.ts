@@ -58,10 +58,10 @@ test('My work grouped by Next: whoever waits on an issue puts it first', async (
   // Next is My work's grouping until another is picked.
   await show(page, 'myWork');
   const main = page.getByTestId('window-frame-main');
+  // Up next holds nothing in the demo: a list leaves it out.
   await expect(main.getByTestId('group-header-title')).toHaveText([
     'Others wait on you',
     'In progress',
-    'Up next',
     'Later',
   ]);
   // NW-204 blocks Tom's NW-212, NW-112 waits on your review, NW-118 on a

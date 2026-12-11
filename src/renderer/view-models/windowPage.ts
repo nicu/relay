@@ -47,9 +47,12 @@ export function sidebarPages(
     modules?: ModulesOn;
     unread: number;
     open: readonly Issue[];
-    /** Issues waiting in Triage; unknown until read, shown meanwhile. */
+    /**
+     * Issues waiting in Triage; unknown until read, and hidden meanwhile, so
+     * a row never shows and then goes (the sidebar would jump).
+     */
     triage?: number;
-    /** The site's releases (`useUpcomingReleases`); unknown: shown. */
+    /** The site's releases (`useUpcomingReleases`); unknown: hidden. */
     releases?: number;
     /** The page shown: its row stays, empty or not. */
     current?: string;
@@ -57,7 +60,7 @@ export function sidebarPages(
 ): NavListItem[] {
   const byId = new Map(items.map((item) => [item.id, item]));
   const waits = (id: string, count: number | undefined) =>
-    id === current || count === undefined || count > 0;
+    id === current || (count ?? 0) > 0;
   return WORK_PAGES.flatMap((id) => {
     const item = byId.get(id);
     return item &&

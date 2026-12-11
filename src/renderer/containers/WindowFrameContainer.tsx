@@ -155,8 +155,8 @@ export function WindowFrameContainer() {
                 <TitleBarContainer
                   sidebarMode={sidebarMode}
                   navigation={navigation}
-                />
                   leadRef={lead.ref}
+                />
               }
               sidebar={
                 // Settings swaps the app's sidebar for its sections (Linear's).

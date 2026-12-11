@@ -15,6 +15,8 @@ export interface ToolbarItem {
   label: string;
   /** Listed only while this module is on. */
   module?: ModuleId;
+  /** Listed only on these pages, the only ones that draw it. */
+  pages?: readonly string[];
 }
 
 export interface ToolbarDefinition {
@@ -50,7 +52,12 @@ export const TOOLBARS: Record<ToolbarId, ToolbarDefinition> = {
       { id: 'newIssue', label: 'New issue' },
       { id: 'display', label: 'View' },
       { id: 'layout', label: 'Layouts' },
-      { id: 'views', label: 'My work | Standup', module: 'standup' },
+      {
+        id: 'views',
+        label: 'My work | Standup',
+        module: 'standup',
+        pages: ['my-work'],
+      },
     ],
     hidden: [],
   },
@@ -117,13 +124,24 @@ export function toolbarWithHidden(
   return hide ? [...rest, ...items] : rest;
 }
 
-/** The controls a toolbar lists while these modules are on. */
-export const toolbarItems = (id: ToolbarId, modules?: ModulesOn) =>
-  TOOLBARS[id].items.filter((item) => moduleOn(modules, item.module ?? null));
+/**
+ * The controls a toolbar lists while these modules are on, on this page
+ * (`page`'s id): those it may draw there.
+ */
+export const toolbarItems = (
+  id: ToolbarId,
+  modules?: ModulesOn,
+  page?: string,
+) =>
+  TOOLBARS[id].items.filter(
+    (item) =>
+      moduleOn(modules, item.module ?? null) &&
+      (!item.pages || page === undefined || item.pages.includes(page)),
+  );
 
 /**
- * The toolbars a page draws, its own first: a list's, then the issue a
- * peek or its panel shows.
+ * The toolbars a page draws, its own first (what ⌘K's Customize toolbar…
+ * opens): a list's, then the issue a peek or its panel shows.
  */
 export function toolbarsOf(
   page: Pick<

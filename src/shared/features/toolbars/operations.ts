@@ -3,8 +3,10 @@
 // so MCP and plugins can too; `toolbars.customize` is the window's checklist.
 
 import { z } from 'zod';
-import { command, noInput } from '../../operations';
+import { command } from '../../operations';
 import { TOOLBAR_IDS, type ToolbarId } from '../../toolbars';
+
+const toolbar = z.enum(TOOLBAR_IDS as [ToolbarId, ...ToolbarId[]]);
 
 export const TOOLBAR_COMMANDS = {
   /** Keeps a toolbar's controls in its ⋯ (`hidden`), or shows them. */
@@ -12,19 +14,20 @@ export const TOOLBAR_COMMANDS = {
     host: 'main',
     title: 'Show or hide toolbar controls',
     input: z.object({
-      toolbar: z.enum(TOOLBAR_IDS as [ToolbarId, ...ToolbarId[]]),
+      toolbar,
       items: z.array(z.string()),
       hidden: z.boolean(),
     }),
   }),
   /**
-   * Customize toolbar…: the shown page's toolbars, a box per control, ticked
-   * while it shows, under Show all; it stays open as boxes change.
+   * Customize toolbar…: one toolbar's controls, a box each, ticked while it
+   * shows, under Show all; it stays open as boxes change. A header's
+   * right-click names its own; none (⌘K): the shown page's (`toolbarsOf`).
    */
   'toolbars.customize': command({
     host: 'window',
     title: 'Customize toolbar…',
     palette: { section: 'view', keywords: 'buttons header hide show' },
-    input: noInput,
+    input: z.object({ toolbar: toolbar.optional() }).optional(),
   }),
 };

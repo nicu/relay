@@ -23,6 +23,20 @@ How Relay starts and behaves on your computer.
 - **Check for updates automatically**: At startup and every few hours, from GitHub. Nothing downloads until you ask.
 - **Version**
 
+### Features
+
+Relay starts simple. Turn on more as you need it: nothing is lost when one is off, only hidden.
+
+- **Triage**: A page of new issues waiting for an owner, with suggested epics, assignees and look-alikes.
+- **Releases**: A page for each release across your projects: its issues, what’s left and its release notes.
+- **Standup and handover**: What you did yesterday and plan today, and a handover before time off, ready to copy.
+- **Rules**: Choose what reaches Inbox and what notifies you. While off, Inbox keeps using the default rules.
+- **Playbooks**: Steps run on an issue in one go: move it, assign it, start a timer, comment.
+- **Assistant**: An AI model that drafts answers, comments and fields from an issue and its code, and opens an issue in AI apps.
+- **AI apps**: Let AI apps on this computer, such as Claude, read and change your Jira data through Relay, and act in your browser.
+- **Plugins**: Add commands and buttons from plugins, such as Invoice for invoices and work reports.
+- **Activity**: A bird’s-eye view of what you did: commits, branches and Jira changes on a calendar, to check what Relay sees.
+
 ### Appearance
 
 Theme, the window’s frame and what the sidebar shows.

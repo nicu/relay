@@ -55,12 +55,6 @@ This page is made from Relay itself, so it always matches the version it documen
 | Find previous                       | `⇧⌘G`  | `Ctrl Shift G`         |
 | Back                                | `⌘[`   | `Ctrl [`               |
 | Forward                             | `⌘]`   | `Ctrl ]`               |
-| Inbox                               | `⌘1`   | `Ctrl 1`               |
-| My work                             | `⌘2`   | `Ctrl 2`               |
-| Triage                              | `⌘3`   | `Ctrl 3`               |
-| Releases                            | `⌘5`   | `Ctrl 5`               |
-| Timesheet                           | `⌘4`   | `Ctrl 4`               |
-| Assistant                           | `⌘6`   | `Ctrl 6`               |
 | Close window                        | `⇧⌘W`  | `Ctrl Shift W`         |
 | Move to next release                | `⌥⌘V`  | `Ctrl Alt V`           |
 | Add to this release                 | `⌥⇧⌘V` | `Ctrl Alt Shift V`     |
@@ -120,11 +114,20 @@ They act on the tab strip: the shown tab, or a new one.
 | New tab               | `⌘T`  | `Ctrl T`          |
 | Next tab              | `⇧⌘]` | `Ctrl Shift ]`    |
 | Previous tab          | `⇧⌘[` | `Ctrl Shift [`    |
+| Show tab 1            | `⌘1`  | `Ctrl 1`          |
+| Show tab 2            | `⌘2`  | `Ctrl 2`          |
+| Show tab 3            | `⌘3`  | `Ctrl 3`          |
+| Show tab 4            | `⌘4`  | `Ctrl 4`          |
+| Show tab 5            | `⌘5`  | `Ctrl 5`          |
+| Show tab 6            | `⌘6`  | `Ctrl 6`          |
+| Show tab 7            | `⌘7`  | `Ctrl 7`          |
+| Show tab 8            | `⌘8`  | `Ctrl 8`          |
+| Last tab              | `⌘9`  | `Ctrl 9`          |
 | Pin/unpin tab         | `⌥⌘P` | `Ctrl Alt P`      |
 
 ## Automation
 
-On the Automation page: Rules, Playbooks and Skills, each on the list shown.
+On the Rules, Playbooks and Skills pages, each on its own list.
 
 | Command                     | macOS   | Windows and Linux |
 | --------------------------- | ------- | ----------------- |

@@ -247,6 +247,13 @@ test('Triage: accept a suggestion', async ({ page, clip, jira }) => {
     });
   await ready(page);
   await putOn(page, 'triage', ['NW-310', 'NW-313', 'NW-312']);
+  // The sidebar read Triage as the app opened, before these links were in
+  // Jira: read it again now, so its suggestions have them.
+  await show(page, 'triage');
+  await run(page, 'view.refresh');
+  await expect(
+    issueRow(page, 'NW-310').getByTestId('issue-row-suggested'),
+  ).toBeVisible();
   await show(page, 'myWork');
   const epic = page.locator(
     '[data-testid="triage-suggestion"][data-kind="epic"]',

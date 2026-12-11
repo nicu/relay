@@ -119,8 +119,8 @@ export function HeaderBar({
   const fold = useFold(
     order,
     Boolean(tabs),
-    // The ⋯ stays (hidden ones), or Configure takes its place as it goes.
-    kept.size > 0 || !!configure,
+    // The ⋯ stays while it keeps hidden ones.
+    kept.size > 0,
     configureEntries(configure),
   );
   const ownRef = useCallback(
@@ -199,7 +199,8 @@ export function HeaderBar({
             {withConfigure(
               shown.map(drawItem),
               shown,
-              folded.length === 0 && configure,
+              // Only in room the controls leave: it never folds one.
+              folded.length === 0 && fold.gearFits && configure,
               testPart(target, 'configure'),
             )}
           </div>
@@ -443,7 +444,7 @@ function withConfigure(
 ): ReactNode[] {
   if (!configure) return drawn;
   const button = (
-    <span key="configure" className={styles.item}>
+    <span key="configure" className={styles.item} data-configure>
       <ToolButton
         testId={testId}
         size="header"
@@ -579,6 +580,9 @@ function useFold(
   const headerMenu = useContext(HeaderMenuContext);
   const widths = useRef(new Map<string, number>());
   const moreWidth = useRef(0);
+  // Configure toolbar…'s button, with its gap: room the controls never give.
+  const gearWidth = useRef(0);
+  const [gearFits, setGearFits] = useState(true);
   const [count, setCount] = useState(0);
   const [squeezed, setSqueezed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -619,7 +623,18 @@ function useFold(
       leadMin = lead.scrollWidth;
       lead.style.width = width;
     }
-    const room = avail - leadMin - (tabs?.scrollWidth ?? 0) - row.offsetWidth;
+    // The room as if Configure's button weren't there: it takes only what
+    // the controls leave, so it never folds one.
+    const gear = row.querySelector<HTMLElement>('[data-configure]');
+    if (gear) gearWidth.current = gear.offsetWidth + rowGap;
+    const room =
+      avail -
+      leadMin -
+      (tabs?.scrollWidth ?? 0) -
+      row.offsetWidth +
+      (gear ? gearWidth.current : 0);
+    const fits = room - gearWidth.current >= -SLACK;
+    if (fits !== gearFits) setGearFits(fits);
 
     if (room < -SLACK) {
       if (shownCount < total) setCount(shownCount + 1);
@@ -692,6 +707,7 @@ function useFold(
     stashRef,
     count: shownCount,
     squeezed,
+    gearFits,
     open,
     back,
     openMenu,

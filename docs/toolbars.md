@@ -1,6 +1,6 @@
 # Customize toolbar
 
-A header shows the page's daily verbs; the rest waits in its ⋯, one click away, with its shortcut beside it, as Linear's issue page does. Anyone can change which is which: Configure toolbar…, the ⋯ menu's last row (or, on a toolbar with no ⋯, a small settings button at its end, before the panel toggle), opens a checklist of the controls that bar draws (a project's header: New issue; its filter bar: View and Layouts); Customize toolbar… in ⌘K opens the page's own. A box shows or hides a control at once and the menu stays open; Show all brings every one out. A hidden control's shortcut and ⌘K row keep working.
+A header shows the page's daily verbs; the rest waits in its ⋯, one click away, with its shortcut beside it, as Linear's issue page does. Anyone can change which is which: Configure toolbar…, the ⋯ menu's last row (or, on a toolbar with no ⋯, a small settings button at its end, before the panel toggle, only in room the controls leave: it never pushes one into a ⋯; with no room it steps aside and ⌘K's Customize toolbar… is the way), opens a checklist of the controls that bar draws (a project's header: New issue; its filter bar: View and Layouts); Customize toolbar… in ⌘K opens the page's own. A box shows or hides a control at once and the menu stays open; Show all brings every one out. A hidden control's shortcut and ⌘K row keep working.
 
 ## Toolbars
 

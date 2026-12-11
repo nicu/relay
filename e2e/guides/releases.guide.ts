@@ -20,12 +20,13 @@ test('releases, a release, and a project’s roadmap', async ({ page, shot }) =>
     view: 'release:#4.2',
     change: { grouping: 'readiness' },
   });
+  // Nothing in 4.2 is blocked or unstarted: a list leaves those groups out.
   await expect(
     page
       .getByTestId('window-frame-main')
       .getByTestId('group-header-title')
       .first(),
-  ).toHaveText('Blocked');
+  ).toHaveText('In review or QA');
   await shot('projects/release');
 
   // A project opens on its roadmap: a burn-up, then a row per epic.

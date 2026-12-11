@@ -41,7 +41,13 @@ describe('settings sections', () => {
     expect(SETTINGS_NAV).toEqual([
       {
         name: 'App',
-        items: ['general', 'appearance', 'keyboard', 'notifications'],
+        items: [
+          'general',
+          'features',
+          'appearance',
+          'keyboard',
+          'notifications',
+        ],
       },
       { name: 'Work', items: ['schedule', 'timesheet'] },
       { name: 'Automation', items: ['rules', 'playbooks', 'skills', 'sites'] },

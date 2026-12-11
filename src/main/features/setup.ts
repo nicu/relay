@@ -3,7 +3,6 @@
 // every step that applies. Each step's choice is its feature's own command;
 // this only keeps which step shows (`setup.flow`) and which were skipped.
 
-import { MODULE_IDS } from '../../shared/modules';
 import { commitEmailsOf } from '../../shared/settings';
 import { SETUP_STEPS, type SetupStepId } from '../../shared/setup';
 import { gitUserEmail } from '../activity/git-commits';
@@ -23,13 +22,6 @@ export function registerSetup(context: AppContext) {
 
   const prefs = () => stores.get('app.preferences');
   const checks: Record<SetupStepId, StepCheck> = {
-    // How you'll use Relay: a fresh install, every module off, asks once
-    // which roles it's for (docs/modules.md › Roles). An install from
-    // before has them all on, so it's never asked; Run Setup… offers it.
-    roles: {
-      applies: () => true,
-      needed: async () => MODULE_IDS.every((id) => !prefs().modules[id]),
-    },
     // A linked repository where git has no user.email: Activity finds none
     // of its commits until Relay knows the user's. A missing folder or one
     // that isn't git is another problem (Settings › Repositories shows it).
@@ -80,8 +72,6 @@ export function registerSetup(context: AppContext) {
     const queue = SETUP_STEPS.filter((id) => checks[id].applies());
     if (queue.length > 0) await show(queue);
   });
-
-  commands.handle('setup.chooseRoles', () => show(['roles']));
 
   commands.handle('setup.skip', async ({ step }) => {
     if (!skipped().includes(step))

@@ -7,7 +7,7 @@ import {
   withPageCounts,
 } from '../windowPage';
 import { pageTitle } from '../../../shared/pages';
-import { MODULES_NEW } from '../../../shared/modules';
+import { MODULES_CORE } from '../../../shared/modules';
 
 describe('peekCrumbName', () => {
   it('names the page under a peek', () => {
@@ -148,7 +148,7 @@ describe('sidebarPages with feature modules', () => {
     ];
     const shown = sidebarPages(items, {
       assistantOn: true,
-      modules: { ...MODULES_NEW, releases: true },
+      modules: { ...MODULES_CORE, releases: true },
       unread: 0,
       open: [],
     });

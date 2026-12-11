@@ -42,7 +42,7 @@ Read [docs/epic-page.md](docs/epic-page.md) before touching the epic page or pla
 
 ## Feature modules: start simple
 
-- A fresh install shows the core (Inbox, My work, Timesheet, Search, epics, projects); everything else is a module the user turns on in Settings › Features (`src/shared/modules.ts`). Off is hidden, never removed.
+- The core (Inbox, My work, Timesheet, Search, epics, projects) is always there; everything else is a module with a switch in Settings › Features (`src/shared/modules.ts`). A fresh install turns on the everyday ones (`MODULES_ON_AT_FIRST`); Playbooks, Plugins and Activity start off. Off is hidden, never removed.
 - A new page, command family, Settings section or MCP tool family belongs to the core or to one module, named in its definition.
 
 Read [docs/modules.md](docs/modules.md) before adding a page, a command family, a Settings section or an MCP tool family.

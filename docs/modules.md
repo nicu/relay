@@ -1,6 +1,6 @@
 # Feature modules
 
-Relay starts simple and grows with its user. A fresh install shows the **core**: Inbox, My work, the Timesheet and timers, Search, epics and projects, and the Settings they need. Everything else is a **module** that the user turns on in Settings › Features as they get comfortable with Relay. A module that's off is hidden, not removed: its data stays, and what runs on its own keeps running.
+Relay starts simple and grows with its user. The **core** is always there: Inbox, My work, the Timesheet and timers, Search, epics and projects, and the Settings they need. Everything else is a **module**. A fresh install turns on the everyday ones (`MODULES_ON_AT_FIRST`: Triage, Releases, Standup and handover, Rules, Assistant, AI apps); Playbooks, Plugins (and with them Invoice) and Activity wait until the user turns them on in Settings › Features or with ⌘K's Turn on rows. There's no setup step choosing them: a switch each is all it takes. A module that's off is hidden, not removed: its data stays, and what runs on its own keeps running.
 
 ## The modules
 
@@ -23,24 +23,8 @@ A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixe
 ## State
 
 - Preference `modules` (`ModulesOn`, app-wide: about the user, not the Jira account), changed only by the main commands `modules.enable { module }` and `modules.disable { module }` (`features/modules.ts`), so a plugin or a script turns one on as Settings does.
-- Its default is everything on, as before modules (unit tests and fixtures build on it). The first time an install opens with this version, main chooses once (`modulesAtFirstOpen`, `features/settings.ts`): an install that stored preferences or a place before keeps everything; the demo (`RELAY_DEMO`, e2e and the headless test app) has everything; a fresh install gets the core (`MODULES_NEW`). The choice is stored at once.
+- Its default is everything on, as before modules (unit tests and fixtures build on it). The first time an install opens with this version, main chooses once (`modulesAtFirstOpen`, `features/settings.ts`): an install that stored preferences or a place before keeps everything; the demo (`RELAY_DEMO`, e2e and the headless test app) has everything; a fresh install gets the core and the everyday modules (`MODULES_NEW`). The choice is stored at once.
 - Reset all settings keeps the modules as they are.
-
-## Roles
-
-A fresh install asks once, right after connecting, **How will you use Relay?** (setup step `roles`, `SetupRolesContainer`): a box per role, several at once, then Continue or Skip. Each role turns on the modules its work needs (`ROLES`, `src/shared/roles.ts`), only ever on, so several add up and every switch stays the user's. Every role turns on Rules, so anyone can shape their Inbox:
-
-| role          | turns on                                                                         |
-| ------------- | -------------------------------------------------------------------------------- |
-| Developer     | Rules                                                                            |
-| Contractor    | Rules, Plugins, and the Invoice plugin to read (asks first, as its switch would) |
-| Tech lead     | Rules, Standup and handover, Assistant, AI apps                                  |
-| Product owner | Rules, Triage, Releases                                                          |
-| Everything    | every module                                                                     |
-
-- Continue runs `modules.applyRoles { roles }`: one undo step for the modules it turned on; a role's plugin gets its access (`plugins.setAccess`) only where it has none, after the window's ask (`askFromWindow`). Continue or Skip, the step is remembered and isn't asked again.
-- Asked only while every module is off (a fresh install's core); an install from before has them all on. Settings › Features › Choose by role, and ⌘K's Choose features by role… (`setup.chooseRoles`), open the step again; Run Setup… offers it too.
-- Playbooks is in no role but Everything: its switch turns it on. Skipping the step leaves Rules off too, as on any fresh install.
 
 ## Finding one that's off
 

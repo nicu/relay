@@ -391,7 +391,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
-| `modules.applyRoles` | main | setup |  | Turn on features for roles |
 | `modules.disable` | main | setup |  | Turn off feature |
 | `modules.enable` | main | setup |  | Turn on feature |
 
@@ -589,7 +588,6 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | command | host | outside callers | keys | title |
 | --- | --- | --- | --- | --- |
 | `setup.afterConnect` | main | no |  | Finish connecting |
-| `setup.chooseRoles` | main | no |  | Choose features by role… |
 | `setup.complete` | main | no |  | Continue |
 | `setup.run` | main | no |  | Run setup… |
 | `setup.skip` | main | no |  | Skip |

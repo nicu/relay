@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULES_ALL, MODULES_NEW } from '../modules';
+import { MODULES_ALL, MODULES_CORE } from '../modules';
 import {
   readToolbars,
   TOOLBARS_DEFAULT,
@@ -44,7 +44,7 @@ describe('toolbars', () => {
   });
 
   it('lists a feature’s control only while it’s on', () => {
-    const ids = (modules = MODULES_NEW) =>
+    const ids = (modules = MODULES_CORE) =>
       toolbarItems('inbox', modules).map((item) => item.id);
     expect(ids()).toEqual(['display', 'filter']);
     expect(ids(MODULES_ALL)).toEqual(['rules', 'display', 'filter']);

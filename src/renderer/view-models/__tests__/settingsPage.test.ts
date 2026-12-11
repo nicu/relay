@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MODULES_ALL, MODULES_NEW } from '../../../shared/modules';
+import { MODULES_ALL, MODULES_CORE } from '../../../shared/modules';
 import { APP_ROWS } from '../../../shared/features/app/settings-rows';
 import { searchSettings } from '../../../shared/settings';
 import type { UpdateStatus } from '../../../shared/updates';
@@ -206,7 +206,7 @@ describe('the settings sidebar', () => {
   });
 
   it('lists Features, and only the sections and pages of the modules that are on', () => {
-    const ids = settingsNav({ modules: MODULES_NEW }).flatMap((group) =>
+    const ids = settingsNav({ modules: MODULES_CORE }).flatMap((group) =>
       group.items.map((item) => item.id),
     );
     expect(ids).toContain('features');
@@ -215,7 +215,7 @@ describe('the settings sidebar', () => {
       expect(ids).not.toContain(off);
     // Nor does its search find them.
     const found = settingsResults(searchSettings('mcp'), 'mcp', {
-      modules: MODULES_NEW,
+      modules: MODULES_CORE,
     }).map((result) => result.section);
     expect(found).not.toContain('access');
   });
@@ -259,7 +259,7 @@ describe('the settings sidebar', () => {
 describe('selectOptions', () => {
   const openTo = APP_ROWS.find((row) => row.id === 'general.openTo')
     ?.control as Parameters<typeof selectOptions>[0];
-  const values = (value: unknown, modules = MODULES_NEW) =>
+  const values = (value: unknown, modules = MODULES_CORE) =>
     selectOptions(openTo, value, modules).map((option) => option.value);
 
   it('offers Open to only the pages whose feature is on', () => {

@@ -1,7 +1,8 @@
 // Feature modules (docs/modules.md): what Relay shows beyond its core, each
-// turned on or off as a whole. A fresh install starts with the core only
-// (Inbox, My work, the Timesheet and timers, Search, epics and projects);
-// the user turns more on in Settings › Features as they get comfortable.
+// turned on or off as a whole. The core (Inbox, My work, the Timesheet and
+// timers, Search, epics and projects) is always there; a fresh install also
+// turns on what most use every day (`MODULES_ON_AT_FIRST`), and the rest
+// waits in Settings › Features.
 //
 // A module owns command ids (by prefix or one by one), pages and Settings
 // sections; its MCP tool families are tagged where the toolset is made
@@ -163,8 +164,27 @@ export const MODULE_IDS = MODULES.map((one) => one.id);
 export const moduleTitle = (id: ModuleId) =>
   MODULES.find((one) => one.id === id)?.title ?? id;
 
-/** A fresh install's: the core only. */
+/**
+ * What a fresh install turns on besides the core: what most people use
+ * every day. Playbooks, Plugins (with Invoice) and Activity wait in
+ * Settings › Features and ⌘K's Turn on rows.
+ */
+export const MODULES_ON_AT_FIRST: readonly ModuleId[] = [
+  'triage',
+  'releases',
+  'standup',
+  'rules',
+  'assistant',
+  'aiApps',
+];
+
+/** A fresh install's: the core and `MODULES_ON_AT_FIRST`. */
 export const MODULES_NEW: ModulesOn = Object.fromEntries(
+  MODULE_IDS.map((id) => [id, MODULES_ON_AT_FIRST.includes(id)]),
+) as ModulesOn;
+
+/** The core alone: every module off. */
+export const MODULES_CORE: ModulesOn = Object.fromEntries(
   MODULE_IDS.map((id) => [id, false]),
 ) as ModulesOn;
 
@@ -176,7 +196,7 @@ export const MODULES_ALL: ModulesOn = Object.fromEntries(
 /**
  * What an install that never chose starts with: an install from before
  * modules (`before`: it stored preferences or a place) keeps everything it
- * showed, as does the demo; a fresh one starts with the core.
+ * showed, as does the demo; a fresh one starts with `MODULES_NEW`.
  */
 export const modulesAtFirstOpen = (facts: {
   before: boolean;

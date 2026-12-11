@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { commandOn, MODULES_NEW } from '../../../shared/modules';
+import { commandOn, MODULES_CORE } from '../../../shared/modules';
 import type { MenuEntry } from '../../hooks/useContextMenu';
 import { commandEntry, entriesOn } from '../commandEntry';
 
 const run = () => {};
 const shown = (id: Parameters<typeof commandOn>[1], params: unknown) =>
-  commandOn(MODULES_NEW, id, params);
+  commandOn(MODULES_CORE, id, params);
 const labels = (entries: MenuEntry[]) =>
   entries.map((entry) =>
     'label' in entry

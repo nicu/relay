@@ -54,20 +54,6 @@ export const APP_COMMANDS = {
     },
     input: noInput,
   }),
-  /**
-   * How you'll use Relay: the roles step alone in the setup window, from
-   * Settings › Features and ⌘K (docs/modules.md › Roles).
-   */
-  'setup.chooseRoles': command({
-    host: 'main',
-    title: 'Choose features by role…',
-    palette: {
-      section: 'app',
-      keywords:
-        'role developer contractor tech lead product owner turn on features',
-    },
-    input: noInput,
-  }),
   /** Leaves a step, not offered again on its own. */
   'setup.skip': command({
     host: 'main',

@@ -1,7 +1,7 @@
 // Feature modules (docs/modules.md): Settings › Features turns a part of
 // Relay off and on. Off, its sidebar row and ⌘K rows go; on again, they're
-// back. The demo starts with every one on; a fresh install's core-only
-// start is src/shared/__tests__/modules.test.ts's.
+// back. The demo starts with every one on; a fresh install's start
+// (the everyday features on) is src/shared/__tests__/modules.test.ts's.
 
 import { expect, test } from '../app';
 import { palette, preferences, press, ready, run } from '../helpers';

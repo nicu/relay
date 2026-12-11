@@ -10,7 +10,6 @@ import { SetupTokenPresenter } from '../presenters/SetupTokenPresenter';
 import { SetupWaitingPresenter } from '../presenters/SetupWaitingPresenter';
 import { DialogTitleBarContainer } from './DialogTitleBarContainer';
 import { SetupGitEmailContainer } from './SetupGitEmailContainer';
-import { SetupRolesContainer } from './SetupRolesContainer';
 
 const SECRET_STORE: Record<Platform, string> = {
   macos: 'your Keychain',
@@ -99,7 +98,6 @@ export function SetupContainer() {
       // Connected: a needed step, else main opens the app and closes this
       // window.
       case 'connected':
-        if (flow?.queue[0] === 'roles') return <SetupRolesContainer />;
         if (flow?.queue[0] === 'gitEmail') return <SetupGitEmailContainer />;
         if (flow?.checking)
           return (

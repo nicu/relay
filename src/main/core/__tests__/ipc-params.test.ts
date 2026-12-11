@@ -110,29 +110,6 @@ describe('a window widening access asks the user first', () => {
       );
     });
 
-    it('asks before a contractor’s role turns on Invoice, as its switch would', () => {
-      const invoice: PluginInfo = {
-        ...plugin('read'),
-        manifest: {
-          ...plugin('read').manifest,
-          id: 'invoice',
-          name: 'Invoice',
-        },
-      };
-      const roles = (list: string[], before = {}) =>
-        askFromWindow(
-          'modules.applyRoles',
-          { roles: list },
-          prefs({ pluginAccess: before }),
-          [invoice],
-        );
-      expect(roles(['contractor'])?.message).toBe(
-        'Let Invoice read your Jira data?',
-      );
-      expect(roles(['contractor'], { invoice: 'read' })).toBeNull();
-      expect(roles(['productOwner'])).toBeNull();
-    });
-
     it('asks nothing for a plugin it doesn’t know or an odd access', () => {
       expect(
         askFromWindow(

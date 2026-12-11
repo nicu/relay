@@ -4,6 +4,7 @@
 
 import type { Issue, WorklogDraft } from '../../shared/data/models';
 import { plural } from '../../shared/format';
+import { MODULES_ALL, pageOn, type ModulesOn } from '../../shared/modules';
 import { WORK_PAGES, type PageTitle } from '../../shared/pages';
 import type { IconName } from '../primitives';
 
@@ -24,16 +25,19 @@ export function peekCrumbName(title: PageTitle): string {
  * docs/settings.md › Pages in Settings): Inbox counts what's new for you (its
  * `unread`, as main counts it), My work everything open on your plate, and
  * as its badge those that block someone's open issue; the Assistant only
- * once a model is set up. The Timesheet's count is `withPageCounts`.
+ * once a model is set up; a module's pages only while it's on (Triage,
+ * Releases; docs/modules.md). The Timesheet's count is `withPageCounts`.
  */
 export function sidebarPages(
   items: NavListItem[],
   {
     assistantOn,
+    modules = MODULES_ALL,
     unread,
     open,
   }: {
     assistantOn: boolean;
+    modules?: ModulesOn;
     unread: number;
     open: readonly Issue[];
   },
@@ -41,7 +45,9 @@ export function sidebarPages(
   const byId = new Map(items.map((item) => [item.id, item]));
   return WORK_PAGES.flatMap((id) => {
     const item = byId.get(id);
-    return item && (assistantOn || id !== 'assistant') ? [item] : [];
+    return item && pageOn(modules, id) && (assistantOn || id !== 'assistant')
+      ? [item]
+      : [];
   }).map((item) => {
     if (item.id === 'inbox') return { ...item, badge: unread };
     if (item.id === 'my-work') {

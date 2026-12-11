@@ -22,9 +22,58 @@ export function commandEntry(
     label: COMMANDS[id].title,
     ...extra,
     testId: commandTestId('menu-item', id),
+    command: id,
     run,
   };
 }
+
+/**
+ * A menu without the command rows `shown` refuses (a module that's off,
+ * docs/modules.md), inside its submenus too, and without the separators and
+ * headers that leaves with nothing to set apart.
+ */
+export function entriesOn(
+  entries: readonly MenuEntry[],
+  shown: (id: CommandId, params: unknown) => boolean,
+): MenuEntry[] {
+  let removed = false;
+  const kept = entries.flatMap((entry): MenuEntry[] => {
+    if (!('label' in entry)) return [entry];
+    if (entry.command && !shown(entry.command, entry.commandParams)) {
+      removed = true;
+      return [];
+    }
+    const { submenu } = entry;
+    if (!submenu) return [entry];
+    return [
+      {
+        ...entry,
+        // Read as it was: a submenu given at once stays at once.
+        submenu: () => {
+          const rows = submenu();
+          return rows instanceof Promise
+            ? rows.then((loaded) => entriesOn(loaded, shown))
+            : entriesOn(rows, shown);
+        },
+      },
+    ];
+  });
+  if (!removed) return kept;
+  // A header with no row under it goes; then a separator first, last or
+  // right before another.
+  const headed = kept.filter(
+    (entry, at) => !('header' in entry) || isRow(kept[at + 1]),
+  );
+  return headed.filter(
+    (entry, at) =>
+      !('separator' in entry) ||
+      (at > 0 &&
+        at < headed.length - 1 &&
+        !('separator' in (headed[at + 1] as MenuEntry))),
+  );
+}
+
+const isRow = (entry: MenuEntry | undefined) => !!entry && 'label' in entry;
 
 /** A command's title, where a control names it (a button, a hover action). */
 export const commandTitle = (id: CommandId) => COMMANDS[id].title;

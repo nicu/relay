@@ -387,6 +387,13 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `mcp.renameClient` | main | no |  | Rename MCP client |
 | `mcp.revealToken` | main | no |  | Copy MCP token |
 
+## modules
+
+| command | host | outside callers | keys | title |
+| --- | --- | --- | --- | --- |
+| `modules.disable` | main | setup |  | Turn off feature |
+| `modules.enable` | main | setup |  | Turn on feature |
+
 ## myWork
 
 | command | host | outside callers | keys | title |

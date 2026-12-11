@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { assistantSetUp } from '../../shared/assistant';
-import { currentPage, isAssistantPage, releasePage } from '../../shared/pages';
+import { assistantOn as assistantShown } from '../../shared/assistant';
+import { pageOn, settingsOn } from '../../shared/modules';
+import {
+  currentPage,
+  isAssistantPage,
+  releasePage,
+  settingsNavOf,
+  settingsPage,
+} from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { useCommandHandler } from './useCommands';
 import { showStandup } from './useActivityCursor';
@@ -85,11 +92,22 @@ export function useWindowPage() {
 
   // No model set up: no Assistant anywhere (its pages, its side panel). Its
   // pages close when the model goes (or a restored place names one).
-  const assistantOn = assistantSetUp(prefs.assistant);
+  const assistantOn = assistantShown(prefs);
   const onAssistantPage = isAssistantPage(navigation.activeId);
   useEffect(() => {
     if (!assistantOn && onAssistantPage) navigation.go('inbox');
   }, [assistantOn, onAssistantPage, navigation]);
+
+  // A module turned off (Settings › Features) takes its pages with it: its
+  // page goes to Inbox, its part of Settings to Features, where it went.
+  const activeId = navigation.activeId;
+  const settingsNav = settingsNavOf(activeId);
+  const moduleOff = !pageOn(prefs.modules, activeId);
+  const settingsOff = !!settingsNav && !settingsOn(prefs.modules, settingsNav);
+  useEffect(() => {
+    if (moduleOff) navigation.go('inbox');
+    else if (settingsOff) navigation.go(settingsPage('features'));
+  }, [moduleOff, settingsOff, navigation]);
 
   return { navigation, prefs, assistantOn };
 }

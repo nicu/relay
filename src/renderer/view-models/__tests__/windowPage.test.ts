@@ -7,6 +7,7 @@ import {
   withPageCounts,
 } from '../windowPage';
 import { pageTitle } from '../../../shared/pages';
+import { MODULES_NEW } from '../../../shared/modules';
 
 describe('peekCrumbName', () => {
   it('names the page under a peek', () => {
@@ -133,6 +134,28 @@ describe('withPageCounts', () => {
       undefined,
       undefined,
       undefined,
+    ]);
+  });
+});
+
+describe('sidebarPages with feature modules', () => {
+  it('leaves out the pages of a module that’s off', () => {
+    const items: NavListItem[] = [
+      { id: 'inbox', label: 'Inbox', icon: 'inbox-clear' },
+      { id: 'triage', label: 'Triage', icon: 'triage' },
+      { id: 'timesheet', label: 'Timesheet', icon: 'calendar' },
+      { id: 'releases', label: 'Releases', icon: 'release' },
+    ];
+    const shown = sidebarPages(items, {
+      assistantOn: true,
+      modules: { ...MODULES_NEW, releases: true },
+      unread: 0,
+      open: [],
+    });
+    expect(shown.map((item) => item.id)).toEqual([
+      'inbox',
+      'timesheet',
+      'releases',
     ]);
   });
 });

@@ -87,6 +87,15 @@ export function assistantSetUp(settings: AssistantSettings): boolean {
 }
 
 /**
+ * The Assistant shows: its module is on (Settings › Features) and a model
+ * is set up. What hides it without a model hides it with the module off.
+ */
+export const assistantOn = (prefs: {
+  assistant: AssistantSettings;
+  modules: { assistant: boolean };
+}) => prefs.modules.assistant && assistantSetUp(prefs.assistant);
+
+/**
  * The stored preference `repos` of earlier versions: Jira project key → a
  * local folder holding its code. Read into `repositories`
  * (`repositoriesFromRepoMap`) while that has never been saved.

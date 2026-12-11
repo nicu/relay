@@ -20,6 +20,8 @@ import type { TabsFeature } from './tabs';
 import type { JiraService } from './jira-connection';
 import { deleteAccountSecrets } from '../secrets';
 import { repositoriesOf } from '../db/repositories';
+import { DEMO_DIR } from '../demo';
+import { modulesAtFirstOpen } from '../../shared/modules';
 
 /**
  * Started by the login item (macOS): open no window until the Dock icon is
@@ -98,6 +100,20 @@ export function registerSettings(
   if (!settings.get('app.place') && loaded.openTo === 'inbox') {
     loaded.openTo = 'last';
   }
+  // Feature modules (docs/modules.md), chosen once (`modulesAtFirstOpen`)
+  // and stored at once, so the next launch, which has a place by then,
+  // doesn't take a fresh install for an old one.
+  const appStored = appSettings.get('app.preferences') as
+    | Record<string, unknown>
+    | undefined;
+  const modulesChosen = !!appStored && Object.hasOwn(appStored, 'modules');
+  if (!modulesChosen) {
+    const before =
+      appStored !== undefined ||
+      settings.get('account.preferences') !== undefined ||
+      settings.get('app.place') !== undefined;
+    loaded.modules = modulesAtFirstOpen({ before, demo: !!DEMO_DIR });
+  }
   stores.define('app.preferences', loaded);
   // Each preference where it's kept (PREFERENCE_SCOPE): the app's in
   // app.db, this account's in its database.
@@ -111,6 +127,13 @@ export function registerSettings(
     settings.set('account.preferences', preferencesIn('account', prefs));
     stores.set('app.preferences', prefs);
   };
+
+  // Only the choice: the rest stays as stored, for the migrations that read it.
+  if (!modulesChosen)
+    appSettings.set('app.preferences', {
+      ...appStored,
+      modules: loaded.modules,
+    });
 
   // Open at login (in the background on macOS, see `openedAtLogin`). Only
   // packaged builds apply it, so a dev run never registers the bare
@@ -164,8 +187,19 @@ export function registerSettings(
     ),
   );
 
+  const setModule = (module: keyof Preferences['modules'], on: boolean) => {
+    const prefs = stores.get('app.preferences');
+    save(normalize({ ...prefs, modules: { ...prefs.modules, [module]: on } }));
+  };
+  commands.handle('modules.enable', ({ module }) => setModule(module, true));
+  commands.handle('modules.disable', ({ module }) => setModule(module, false));
+
   commands.handle('settings.reset', async (_params, origin) => {
-    save(DEFAULT_PREFERENCES);
+    // The features shown stay: a reset is about how they behave.
+    save({
+      ...DEFAULT_PREFERENCES,
+      modules: stores.get('app.preferences').modules,
+    });
     await commands.run('app.setTheme', { theme: 'system' }, origin.window);
   });
 

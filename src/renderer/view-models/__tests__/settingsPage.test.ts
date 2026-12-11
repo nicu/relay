@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { MODULES_NEW } from '../../../shared/modules';
 import { searchSettings } from '../../../shared/settings';
 import type { UpdateStatus } from '../../../shared/updates';
 import {
@@ -200,6 +201,21 @@ describe('the settings sidebar', () => {
       'Trusted sites',
     ]);
     expect(automation(false)).toEqual(['Rules', 'Playbooks', 'Trusted sites']);
+  });
+
+  it('lists Features, and only the sections and pages of the modules that are on', () => {
+    const ids = settingsNav({ modules: MODULES_NEW }).flatMap((group) =>
+      group.items.map((item) => item.id),
+    );
+    expect(ids).toContain('features');
+    expect(ids).toContain('timesheet');
+    for (const off of ['rules', 'playbooks', 'model', 'access', 'plugins'])
+      expect(ids).not.toContain(off);
+    // Nor does its search find them.
+    const found = settingsResults(searchSettings('mcp'), 'mcp', {
+      modules: MODULES_NEW,
+    }).map((result) => result.section);
+    expect(found).not.toContain('access');
   });
 
   it('finds a page that lives in Settings by its name or its group', () => {

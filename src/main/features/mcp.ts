@@ -448,7 +448,8 @@ export function registerMcp(
         key,
         // Its failed calls are recorded as the toolset was made.
         toolset,
-        serverOn: () => prefs().mcpServer,
+        // Off with AI apps' module too (Settings › Features).
+        serverOn: () => prefs().mcpServer && prefs().modules.aiApps,
         assistantsLevel: () => prefs().assistantAccess,
         clientRemoved: (id) => void requests.denyClient(id, Date.now()),
         errors: context.errors,

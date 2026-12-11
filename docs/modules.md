@@ -1,0 +1,41 @@
+# Feature modules
+
+Relay starts simple and grows with its user. A fresh install shows the **core**: Inbox, My work, the Timesheet and timers, Search, epics and projects, and the Settings they need. Everything else is a **module** that the user turns on in Settings › Features as they get comfortable with Relay. A module that's off is hidden, not removed: its data stays, and what runs on its own keeps running.
+
+## The modules
+
+Defined once in `src/shared/modules.ts` (`MODULES`), in the order Settings › Features lists them:
+
+| module      | what it shows                                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `triage`    | the Triage page, `triage.*`                                                                                                  |
+| `releases`  | the Releases page and each release's page (`release:`), `releases.*`                                                         |
+| `standup`   | My work's Standup view, `standup.*`, `handover.*`                                                                            |
+| `rules`     | the Rules page, `rules.*`, `automation.*` for rules, Inbox's Rules link                                                      |
+| `playbooks` | the Playbooks page, `playbooks.*`, `automation.*` for playbooks                                                              |
+| `assistant` | the Assistant and Skills, Settings › AI model, `assistant.*`, `skills.*`, `agents.*` (Open in)                               |
+| `aiApps`    | Settings › Access and Trusted sites, Captures, `mcp.*`, `browser.*`, `captures.*`; the MCP server only listens while it's on |
+| `plugins`   | Settings › Plugins, `plugins.*`                                                                                              |
+
+A module owns command ids (`prefixes`, `commands`), pages (`pages`, `pagePrefixes`), Settings sections and pages in Settings (`settings`), and the kind of `automation.*` it answers (`automationKind`). Anything not named by a module is the core's.
+
+## State
+
+- Preference `modules` (`ModulesOn`, app-wide: about the user, not the Jira account), changed only by the main commands `modules.enable { module }` and `modules.disable { module }`, so a plugin or a script turns one on as Settings does.
+- Its default is everything on, as before modules (unit tests and fixtures build on it). The first time an install opens with this version, main chooses once (`modulesAtFirstOpen`, `features/settings.ts`): an install that stored preferences or a place before keeps everything; the demo (`RELAY_DEMO`, e2e and the headless test app) has everything; a fresh install gets the core (`MODULES_NEW`). The choice is stored at once.
+- Reset all settings keeps the modules as they are.
+
+## The gate
+
+One question, asked where things are offered: `commandOn`, `pageOn`, `settingsOn` (`shared/modules.ts`).
+
+- **Commands**: `runCommand` and `canRunCommand` (`hooks/useCommands.ts`) refuse a command of a module that's off, so ⌘K doesn't list it and its shortcut does nothing. Buttons that run a command directly ask `useCommandOffered(id)` (Inbox's Rules link, My work's Standup switch).
+- **Menus**: every menu a window opens drops the rows of commands whose module is off (`entriesOn`, `requestMenu`), in submenus too, with the separators and headers that leaves bare. A row knows its command when it's built with `commandEntry` / `useCommandEntry`. The app menu hides its items the same way (`main/menu.ts`).
+- **Pages**: the sidebar leaves out a module's pages (`sidebarPages`), Settings' sidebar and search its sections and pages (`settingsNav`, `settingsResults`). A shown page whose module goes off leaves: to Inbox, or to Settings › Features from a part of Settings (`useWindowPage`).
+- **The Assistant**: `assistantOn(prefs)` (`shared/assistant.ts`) is its module on and a model set up; everything that hid the Assistant without a model hides it with the module off.
+- **MCP**: a module's tool families are tagged where the toolset is made (`main/mcp/tools/index.ts`); while it's off, its tools that read or draft stay, those that change something aren't served. The server itself listens only while AI apps is on.
+- **Main never refuses**: `context.commands.run` runs a module's command whatever its state, so automation, rules and plugins already on keep working.
+
+## Adding a feature
+
+A new page, command family or Settings section belongs to the core or to one module: name it in that module's definition, or add a module (its id, title and one-line description for someone who never used it). A new MCP tool family is wrapped with its module in `createMcpToolset`. Tests: `src/shared/__tests__/modules.test.ts`, `src/main/__tests__/flows/modules.test.ts`, `e2e/flows/features.spec.ts`.

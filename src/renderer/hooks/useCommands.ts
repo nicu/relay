@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { assistantSetUp } from '../../shared/assistant';
+import { assistantOn } from '../../shared/assistant';
+import { commandOn } from '../../shared/modules';
 import {
   COMMANDS,
   needsAssistant,
@@ -8,7 +9,7 @@ import {
   type CommandResult,
 } from '../../shared/commands';
 import { closeMenu } from './menuHost';
-import { readStore } from './useStore';
+import { readStore, useStore } from './useStore';
 
 type Handler = (params: unknown) => unknown;
 
@@ -55,7 +56,7 @@ export function runCommand<K extends CommandId>(
   id: K,
   params: CommandParams<K>,
 ): Promise<CommandResult<K> | undefined> {
-  if (!offered(id)) return Promise.resolve(undefined);
+  if (!offered(id, params)) return Promise.resolve(undefined);
   if (COMMANDS[id].host === 'window') {
     dispatchLocal(id, params);
     return Promise.resolve(undefined);
@@ -63,23 +64,40 @@ export function runCommand<K extends CommandId>(
   return window.relay.commands.run(id, params);
 }
 
-/** A model is set up (Settings › Model): the Assistant and skills show. */
+/** A model is set up (Settings › Model), its module on: the Assistant and skills show. */
 export function assistantReady() {
-  return assistantSetUp(readStore('app.preferences').assistant);
+  return assistantOn(readStore('app.preferences'));
 }
 
-/** The Assistant's commands only once a model is set up (`needsAssistant`). */
-function offered(id: CommandId) {
-  return !needsAssistant(id) || assistantReady();
+/**
+ * Only commands of the modules that are on (Settings › Features,
+ * docs/modules.md), and the Assistant's only once a model is set up
+ * (`needsAssistant`).
+ */
+function offered(id: CommandId, params?: unknown) {
+  const prefs = readStore('app.preferences');
+  return (
+    commandOn(prefs.modules, id, params) &&
+    (!needsAssistant(id) || assistantOn(prefs))
+  );
+}
+
+/**
+ * Whether a button or link for the command shows: its module is on and,
+ * for the Assistant's, a model is set up. Follows Settings › Features.
+ */
+export function useCommandOffered(id: CommandId, params?: unknown) {
+  useStore('app.preferences');
+  return offered(id, params);
 }
 
 /**
  * Whether running the command would do anything here: main-hosted commands
  * always can; window-hosted ones only while some view handles them. Neither
- * while it needs the Assistant and no model is set up.
+ * while its module is off, or it needs the Assistant and no model is set up.
  */
 export function canRunCommand(id: CommandId, params?: unknown) {
-  if (!offered(id)) return false;
+  if (!offered(id, params)) return false;
   return (
     COMMANDS[id].host === 'main' ||
     [...(handlers.get(id) ?? [])].some((handler) => takes(handler, params))

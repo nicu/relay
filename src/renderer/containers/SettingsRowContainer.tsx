@@ -32,6 +32,7 @@ import {
   SettingsSelectRowContainer,
   SettingsTextRowContainer,
   SettingsToggleRowContainer,
+  SettingsModuleRowContainer,
 } from './SettingsPrefRowsContainer';
 import {
   SettingsCalendarFeedRowContainer,
@@ -47,6 +48,7 @@ const ROWS: {
   [T in SettingControl['type']]: ComponentType<SettingsRowOf<T>>;
 } = {
   toggle: SettingsToggleRowContainer,
+  module: SettingsModuleRowContainer,
   select: SettingsSelectRowContainer,
   seed: SettingsSeedRowContainer,
   background: SettingsBackgroundRowContainer,

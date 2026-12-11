@@ -38,6 +38,13 @@ Read [docs/commands.md](docs/commands.md) › Commands (Host).
 
 Read [docs/epic-page.md](docs/epic-page.md) before touching the epic page or planning its next parts.
 
+## Feature modules: start simple
+
+- A fresh install shows the core (Inbox, My work, Timesheet, Search, epics, projects); everything else is a module the user turns on in Settings › Features (`src/shared/modules.ts`). Off is hidden, never removed.
+- A new page, command family, Settings section or MCP tool family belongs to the core or to one module, named in its definition.
+
+Read [docs/modules.md](docs/modules.md) before adding a page, a command family, a Settings section or an MCP tool family.
+
 ## Commands and stores: everything is piped by name
 
 - Every action is a named **command** in `src/shared/commands.ts`; clicks, shortcuts, menus, the tray, MCP tools and other commands all run it by id (`runCommand` in the renderer, `context.commands.run` in main). No trigger calls a feature directly.

@@ -4,6 +4,7 @@
 // order here is the order clients list them in.
 
 import { createRunMade } from '../../../shared/asking';
+import { MODULES_ALL, type ModuleId } from '../../../shared/modules';
 import { errorRefs } from '../../errors/log';
 import type { McpToolDef, McpToolset } from '../types';
 import type { PluginInfo } from '../../../shared/plugins/manifest';
@@ -45,6 +46,19 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
       input.online ??
       (() => !input.sync.status().some((s) => s.state === 'offline')),
   };
+  // A module's tools (docs/modules.md): while it's off (Settings ›
+  // Features), only those that read or draft are served.
+  const modules = () =>
+    deps.stores.get('app.preferences')?.modules ?? MODULES_ALL;
+  const of = (module: ModuleId, list: McpToolDef[]): McpToolDef[] =>
+    list.map((one) =>
+      one.mode === 'read' || one.mode === 'draft'
+        ? one
+        : {
+            ...one,
+            available: () => modules()[module] && (one.available?.() ?? true),
+          },
+    );
   const tools = [
     ...issueReadTools(deps),
     ...searchTools(deps),
@@ -58,19 +72,19 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...attachmentTools(deps),
     ...worklogTools(deps),
     ...draftTools(deps),
-    ...ruleReadTools(deps),
-    ...ruleDraftingTools(deps),
-    ...ruleChangeTools(deps),
+    ...of('rules', ruleReadTools(deps)),
+    ...of('rules', ruleDraftingTools(deps)),
+    ...of('rules', ruleChangeTools(deps)),
     ...tabTools(deps),
-    ...libraryTools(deps),
-    ...releaseTools(deps),
+    ...of('assistant', libraryTools(deps)),
+    ...of('releases', releaseTools(deps)),
     ...decisionTools(deps),
     ...timerTools(deps),
-    ...playbookTools(deps),
+    ...of('playbooks', playbookTools(deps)),
     ...changeSetTools(deps),
-    ...handoverTools(deps),
-    ...triageTools(deps),
-    ...browserTools(deps),
+    ...of('standup', handoverTools(deps)),
+    ...of('triage', triageTools(deps)),
+    ...of('aiApps', browserTools(deps)),
   ];
   const record = (list: McpToolDef[]) =>
     input.errors ? recordFailures(list, input.errors) : list;
@@ -82,7 +96,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     const stored: unknown = deps.stores.get('plugins.list');
     const list = Array.isArray(stored) ? (stored as PluginInfo[]) : [];
     if (plugins?.list !== list)
-      plugins = { list, tools: record(pluginTools(deps, list)) };
+      plugins = { list, tools: record(of('plugins', pluginTools(deps, list))) };
     return plugins.tools;
   };
   return { tools: () => [...recorded, ...ofPlugins()] };

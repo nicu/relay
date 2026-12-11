@@ -29,6 +29,24 @@ export function SettingsToggleRowContainer(props: SettingsRowOf<'toggle'>) {
   );
 }
 
+/** A feature module on or off (Settings › Features, docs/modules.md). */
+export function SettingsModuleRowContainer(props: SettingsRowOf<'module'>) {
+  const { row, control, prefs } = props;
+  return (
+    <SettingsRowPresenter {...props}>
+      <Switch
+        label={row.label}
+        checked={prefs.modules[control.module]}
+        onChange={(checked) =>
+          void runCommand(checked ? 'modules.enable' : 'modules.disable', {
+            module: control.module,
+          })
+        }
+      />
+    </SettingsRowPresenter>
+  );
+}
+
 /** One of a preference's values, from a menu. */
 export function SettingsSelectRowContainer(props: SettingsRowOf<'select'>) {
   const { row, control, prefs } = props;

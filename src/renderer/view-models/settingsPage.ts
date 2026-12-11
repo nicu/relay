@@ -10,6 +10,7 @@ import {
 } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpClient, McpStatus } from '../../shared/mcp';
+import { MODULES_ALL, settingsOn, type ModulesOn } from '../../shared/modules';
 import { isAssistantPage, PAGE_NAMES } from '../../shared/pages';
 import {
   isSettingsPageId,
@@ -314,9 +315,15 @@ function navEntry(id: SettingsNavId): SettingsNavEntry {
   };
 }
 
-/** Skills goes with the model, as its page does (`isAssistantPage`). */
-const navShown = (id: SettingsNavId, assistantOn: boolean) =>
-  assistantOn || !isAssistantPage(id);
+/**
+ * Only its module's while it's on (Settings › Features); Skills goes with
+ * the model, as its page does (`isAssistantPage`).
+ */
+const navShown = (
+  id: SettingsNavId,
+  assistantOn: boolean,
+  modules: ModulesOn,
+) => settingsOn(modules, id) && (assistantOn || !isAssistantPage(id));
 
 /**
  * The settings sidebar: its sections and the pages that live in Settings,
@@ -325,9 +332,11 @@ const navShown = (id: SettingsNavId, assistantOn: boolean) =>
  */
 export function settingsNav({
   assistantOn = true,
+  modules = MODULES_ALL,
   shown = () => true,
 }: {
   assistantOn?: boolean;
+  modules?: ModulesOn;
   shown?: (row: SettingRow) => boolean;
 } = {}) {
   return SETTINGS_NAV.map((group) => ({
@@ -335,7 +344,7 @@ export function settingsNav({
     items: group.items
       .filter(
         (id) =>
-          navShown(id, assistantOn) &&
+          navShown(id, assistantOn, modules) &&
           (isSettingsPageId(id) || sectionShown(settingsSection(id), shown)),
       )
       .map(navEntry),
@@ -372,7 +381,10 @@ export interface SettingsResult extends SettingsTarget {
 export function settingsResults(
   hits: SettingsSearchHit[],
   query = '',
-  { assistantOn = true } = {},
+  {
+    assistantOn = true,
+    modules = MODULES_ALL,
+  }: { assistantOn?: boolean; modules?: ModulesOn } = {},
 ): SettingsResult[] {
   // In the sidebar's order: a page that lives in Settings matches on its
   // name or its group's (Automation lists Rules, Playbooks and Skills).
@@ -382,9 +394,9 @@ export function settingsResults(
     ...SETTINGS_NAV.flatMap((group) =>
       group.items.filter(
         (id) =>
-          !isSettingsPageId(id) ||
+          (!isSettingsPageId(id) && settingsOn(modules, id)) ||
           (!!text &&
-            navShown(id, assistantOn) &&
+            navShown(id, assistantOn, modules) &&
             (PAGE_NAMES[id].title.toLowerCase().includes(text) ||
               group.name.toLowerCase().includes(text))),
       ),

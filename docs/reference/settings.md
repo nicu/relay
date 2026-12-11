@@ -14,6 +14,19 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `general.autoUpdate` | Updates › Check for updates automatically | toggle | `autoUpdate` |  |
 | `general.version` | Updates › Version | update |  |  |
 
+### Features (`features`)
+
+| row | label | control | preference | shown when |
+| --- | --- | --- | --- | --- |
+| `features.triage` |  › Triage | module |  |  |
+| `features.releases` |  › Releases | module |  |  |
+| `features.standup` |  › Standup and handover | module |  |  |
+| `features.rules` |  › Rules | module |  |  |
+| `features.playbooks` |  › Playbooks | module |  |  |
+| `features.assistant` |  › Assistant | module |  |  |
+| `features.aiApps` |  › AI apps | module |  |  |
+| `features.plugins` |  › Plugins | module |  |  |
+
 ### Appearance (`appearance`)
 
 | row | label | control | preference | shown when |

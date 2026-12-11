@@ -14,6 +14,7 @@ import type { ThemePreference } from './window-frame';
 import { DAY_MS } from './calendar';
 import type { PlainCommandId } from './commands';
 import { renamedId, renamedKeys } from './renamed';
+import type { ModuleId } from './modules';
 import type { PlacedSettingRow, Preference } from './preferences';
 import { ACCESS_PREFERENCES } from './features/access/preferences';
 import { ACCESS_ROWS } from './features/access/settings-rows';
@@ -31,6 +32,8 @@ import { CALENDAR_ROWS } from './features/calendar/settings-rows';
 import { INBOX_PREFERENCES } from './features/inbox/preferences';
 import { INBOX_ROWS } from './features/inbox/settings-rows';
 import { ISSUES_PREFERENCES } from './features/issues/preferences';
+import { MODULES_PREFERENCES } from './features/modules/preferences';
+import { MODULES_ROWS } from './features/modules/settings-rows';
 import { NAVIGATION_PREFERENCES } from './features/navigation/preferences';
 import { NAVIGATION_ROWS } from './features/navigation/settings-rows';
 import { PLAYBOOKS_PREFERENCES } from './features/playbooks/preferences';
@@ -74,6 +77,7 @@ function collect<const T extends readonly object[]>(...parts: T): Collected<T> {
 /** Every preference, by key, in the order they're read and kept. */
 const PREFERENCE_DEFINITIONS = collect(
   APP_PREFERENCES,
+  MODULES_PREFERENCES,
   NAVIGATION_PREFERENCES,
   CALENDAR_PREFERENCES,
   WORKLOGS_PREFERENCES,
@@ -234,6 +238,8 @@ export function normalizePreferences(value: unknown): Preferences {
 
 export type SettingsSectionId =
   | 'general'
+  /** Feature modules: a switch each (docs/modules.md). */
+  | 'features'
   | 'appearance'
   | 'keyboard'
   | 'notifications'
@@ -285,6 +291,8 @@ export type SettingControl =
   | { type: 'slider'; pref: 'contrast' | 'frameContrast' | 'frameOpacity' }
   /** The Jira account card. */
   | { type: 'account' }
+  /** A feature module on or off (preference `modules`, `modules.enable`). */
+  | { type: 'module'; module: ModuleId }
   /** The keymap editor: every bindable command, grouped. */
   | { type: 'shortcuts' }
   /** Shows the Licenses page (the open-source packages Relay ships with). */
@@ -407,7 +415,7 @@ export const SETTINGS_NAV: {
 }[] = [
   {
     name: 'App',
-    items: ['general', 'appearance', 'keyboard', 'notifications'],
+    items: ['general', 'features', 'appearance', 'keyboard', 'notifications'],
   },
   { name: 'Work', items: ['schedule', 'timesheet'] },
   { name: 'Automation', items: ['rules', 'playbooks', 'skills', 'sites'] },
@@ -422,6 +430,7 @@ export const SETTINGS_NAV: {
 /** Each section's icon: its row in the settings sidebar, and its tab. */
 export const SETTINGS_ICONS: Record<SettingsSectionId, string> = {
   general: 'sliders',
+  features: 'lucide:blocks',
   appearance: 'contrast',
   notifications: 'bell',
   keyboard: 'keyboard',
@@ -493,6 +502,13 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
       { id: 'general.startup', title: 'Startup' },
       { id: 'general.updates', title: 'Updates' },
     ],
+  },
+  {
+    id: 'features',
+    title: 'Features',
+    description:
+      'Relay starts simple. Turn on more as you need it: nothing is lost when one is off, only hidden.',
+    groups: [{ id: 'features.modules', title: '' }],
   },
   {
     id: 'appearance',
@@ -615,6 +631,7 @@ const SETTINGS_LAYOUT: (Omit<SettingsSection, 'groups'> & {
 /** Every feature's rows; where each goes is its own `section`, `group` and `order`. */
 const SETTING_ROWS: readonly PlacedSettingRow[] = [
   ...APP_ROWS,
+  ...MODULES_ROWS,
   ...APPEARANCE_ROWS,
   ...NAVIGATION_ROWS,
   ...INBOX_ROWS,

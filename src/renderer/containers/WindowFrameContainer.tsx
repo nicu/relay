@@ -118,6 +118,7 @@ export function WindowFrameContainer() {
   );
   const navItems = sidebarPages(navigation.items, {
     assistantOn,
+    modules: prefs.modules,
     unread: inboxUnread,
     open,
   });

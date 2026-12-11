@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { anyUnread } from '../../shared/inbox-items';
 import { inboxPaletteSelection, itemsOf } from '../../shared/inbox-selection';
 import { inboxEmptyDetail } from '../../shared/inbox-notes';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandOffered } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxDisplayMenu } from '../hooks/useInboxDisplayMenu';
 import { useInboxList } from '../hooks/useInboxList';
@@ -60,18 +60,24 @@ export function InboxPageContainer() {
   const viewRef = useRef<HTMLDivElement>(null);
   const panelToggle = usePanelToggle();
 
+  // Rules is a module (Settings › Features): its link only while it's on.
+  const rulesShown = useCommandOffered('nav.rules');
   const header = (
     <ListPageHeaderPresenter
       title="Inbox"
       count={all.length}
-      links={[
-        {
-          id: 'rules',
-          icon: 'flow',
-          label: 'Rules',
-          onClick: () => void runCommand('nav.rules', undefined),
-        },
-      ]}
+      links={
+        rulesShown
+          ? [
+              {
+                id: 'rules',
+                icon: 'flow',
+                label: 'Rules',
+                onClick: () => void runCommand('nav.rules', undefined),
+              },
+            ]
+          : []
+      }
       menuLabel="View"
       menuOpen={displayMenu.open}
       menuButtonRef={displayMenu.buttonRef}

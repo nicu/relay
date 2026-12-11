@@ -1,7 +1,8 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron';
 import { CALENDAR_LAYOUT_SHOWN } from '../shared/issue-calendar';
 import { isRunning } from '../shared/timers';
-import { assistantSetUp } from '../shared/assistant';
+import { assistantOn as assistantShown } from '../shared/assistant';
+import { commandOn, MODULES_ALL } from '../shared/modules';
 import {
   COMMANDS,
   needsAssistant,
@@ -65,9 +66,17 @@ export function installAppMenu(
   let keymap: Keymap = effectiveKeymap();
   const assistantOn = () => {
     try {
-      return assistantSetUp(stores.get('app.preferences').assistant);
+      return assistantShown(stores.get('app.preferences'));
     } catch {
       return false;
+    }
+  };
+  // The modules on (Settings › Features); all before an account opens.
+  const modules = () => {
+    try {
+      return stores.get('app.preferences').modules;
+    } catch {
+      return MODULES_ALL;
     }
   };
 
@@ -126,8 +135,10 @@ export function installAppMenu(
       label: COMMANDS[id].title,
       accelerator: shownKey(binding),
       registerAccelerator: false,
-      // The Assistant's items only once a model is set up.
-      visible: !needsAssistant(id) || assistantOn(),
+      // Only its module's on, and the Assistant's once a model is set up.
+      visible:
+        commandOn(modules(), id, params) &&
+        (!needsAssistant(id) || assistantOn()),
       click: (_menuItem, win) => {
         // Settings… and Go's pages are the main window's, open or not.
         if (inMainWindow(id)) void runInMainWindow(context, id, params);

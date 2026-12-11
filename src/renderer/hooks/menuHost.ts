@@ -1,4 +1,7 @@
+import { commandOn } from '../../shared/modules';
+import { entriesOn } from '../view-models/commandEntry';
 import { createLocalStore, useLocalStore } from './localStore';
+import { readStore } from './useStore';
 import { holdFocus, type FloatingAnchor } from '../primitives';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 
@@ -20,7 +23,8 @@ let nextId = 1;
 
 /**
  * Opens a menu (one at a time: a new one closes the open one). Resolves
- * once it has closed and the chosen entry, if any, has run.
+ * once it has closed and the chosen entry, if any, has run. A command's row
+ * whose module is off (Settings › Features) isn't in it.
  */
 export function requestMenu(
   entries: MenuEntry[],
@@ -32,7 +36,9 @@ export function requestMenu(
   return new Promise((resolve) => {
     const request: MenuRequest = {
       id: nextId++,
-      entries,
+      entries: entriesOn(entries, (id, params) =>
+        commandOn(readStore('app.preferences').modules, id, params),
+      ),
       anchor,
       options,
       close: (chosen) => {

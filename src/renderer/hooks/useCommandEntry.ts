@@ -20,6 +20,7 @@ export function useCommandEntry() {
       accelerator: acceleratorFor(id),
       // A command for several kinds reads as its kind's row (New rule).
       ...kindLabel(id, params),
+      commandParams: params,
       ...extra,
     });
 

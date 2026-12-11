@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { assistantSetUp } from '../../shared/assistant';
+import { assistantOn as assistantShown } from '../../shared/assistant';
 import {
   DEFAULT_PREFERENCES,
   rowShown,
@@ -57,9 +57,12 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
       theme,
     });
   // Skills goes with the model, as its page does.
-  const assistantOn = assistantSetUp(prefs.assistant);
+  const assistantOn = assistantShown(prefs);
   const results = searching
-    ? settingsResults(searchSettings(query, shown), query, { assistantOn })
+    ? settingsResults(searchSettings(query, shown), query, {
+        assistantOn,
+        modules: prefs.modules,
+      })
     : [];
   // The result picked or under the arrows; a new search starts with none.
   const [cursor, setCursor] = useState<{ query: string; key: string }>();
@@ -134,7 +137,7 @@ export function SettingsSidebarContainer({ compact }: { compact: boolean }) {
           />
         ) : (
           <SettingsNavPresenter
-            groups={settingsNav({ assistantOn, shown })}
+            groups={settingsNav({ assistantOn, modules: prefs.modules, shown })}
             activeId={active}
             compact={compact}
             onSelect={showSection}

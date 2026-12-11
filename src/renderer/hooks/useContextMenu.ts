@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
+import type { CommandId } from '../../shared/commands';
 import { isMenuKey, menuAnchor } from '../primitives/menuAnchor';
 import { closeMenu, lastPointer, requestMenu } from './menuHost';
 
@@ -16,6 +17,12 @@ export type MenuEntry =
        * so its id names the action, not its words. Else from the label.
        */
       testId?: string;
+      /**
+       * The command the row runs (`commandEntry`) and its params: a menu
+       * leaves it out while its module is off (`entriesOn`).
+       */
+      command?: CommandId;
+      commandParams?: unknown;
       accelerator?: string;
       enabled?: boolean;
       checked?: boolean;

@@ -246,6 +246,7 @@ test('hide changes like this', async ({ page, clip }) => {
     await clip.click(row(page, /Hide changes like this/));
     const dialog = page.getByTestId('rule-from-event');
     await expect(dialog).toBeVisible();
+    // A condition row by its field's label, as the editor draws it.
     const condition = (field: string) =>
       dialog.locator(
         `[data-testid="rule-condition-row"][data-field="${field}"]`,
@@ -261,10 +262,10 @@ test('hide changes like this', async ({ page, clip }) => {
     await clip.caption(
       'Remove the From and Changed by rows, so it hides every move to In Progress.',
       {
-        flash: [condition('statusFrom'), condition('changedBy')],
+        flash: [condition('Status moved from'), condition('Changed by')],
       },
     );
-    for (const field of ['statusFrom', 'changedBy']) {
+    for (const field of ['Status moved from', 'Changed by']) {
       await clip.click(
         condition(field).getByTestId('rule-condition-row-remove'),
       );

@@ -37,7 +37,7 @@ interface ListPageHeaderPresenterProps<F extends string> {
   menuOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
   onOpenMenu: () => void;
-  /** The page's views, right-most (Automation's `Rules | Playbooks | Skills`). */
+  /** The page's views, right-most. */
   views?: HeaderViews;
   /** The filter switch, after the menu; none on a page without one. */
   filter?: {

@@ -1,4 +1,3 @@
-import { useAutomationViews } from '../hooks/useAutomationViews';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { usePlaybooksPage } from '../hooks/usePlaybooksPage';
@@ -20,7 +19,6 @@ export function PlaybooksPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = usePlaybooksPage();
   const { importing } = page;
-  const views = useAutomationViews('playbooks');
   return (
     <ListPageLayout
       testId="playbooks-page"
@@ -35,7 +33,6 @@ export function PlaybooksPageContainer() {
           menuOpen={page.playbooksMenu.open}
           menuButtonRef={page.playbooksMenu.buttonRef}
           onOpenMenu={page.openPlaybooksMenu}
-          views={views}
         />
       }
       body={<KeyedListLayout list={<PlaybooksListContainer page={page} />} />}

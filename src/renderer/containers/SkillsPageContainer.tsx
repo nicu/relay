@@ -1,4 +1,3 @@
-import { useAutomationViews } from '../hooks/useAutomationViews';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSkillsPage } from '../hooks/useSkillsPage';
@@ -24,7 +23,6 @@ export function SkillsPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = useSkillsPage();
   const { importing } = page;
-  const views = useAutomationViews('skills');
   return (
     <ListPageLayout
       testId="skills-page"
@@ -39,7 +37,6 @@ export function SkillsPageContainer() {
           menuOpen={page.skillsMenu.open}
           menuButtonRef={page.skillsMenu.buttonRef}
           onOpenMenu={page.openSkillsMenu}
-          views={views}
         />
       }
       body={<KeyedListLayout list={<SkillsListContainer page={page} />} />}

@@ -267,7 +267,7 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
       ? [{ separator: true }]
       : [];
   }
-  return buttons.map((button) => {
+  const rows: HeaderMenuEntry[] = buttons.map((button) => {
     const pressed = button.getAttribute('aria-pressed');
     return {
       label: nameOf(button),
@@ -278,6 +278,11 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
       run: () => button.click(),
     };
   });
+  // A HeaderMenu's rows (Export's) belong together: a separator each side
+  // (`tidy` drops one at either end or twice in a row).
+  return item.querySelector('[data-fold-trigger]')
+    ? [{ separator: true }, ...rows, { separator: true }]
+    : rows;
 }
 
 /** No separator first, last or twice in a row. */

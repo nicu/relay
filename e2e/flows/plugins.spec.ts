@@ -97,7 +97,7 @@ test('Invoice’s Work report: a plugin’s button on the Timesheet shows the mo
   await shownPdf(app, page, 4);
 });
 
-test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
+test('Export folds into ⋯ first, its items rows of the ⋯ menu, set apart', async ({
   app,
   page,
 }) => {
@@ -122,6 +122,12 @@ test('Export folds into ⋯ first, its items rows of the ⋯ menu', async ({
   // Both of Invoice's actions are rows of the ⋯ menu itself.
   await more.click();
   await expect(page.getByTestId('menu-item-make-invoice')).toBeVisible();
+  // Export's rows together: a separator ends them (none starts them, first).
+  await expect(
+    page.locator(
+      '[data-testid="menu-item-make-work-report"] + [role="separator"]',
+    ),
+  ).toHaveCount(1);
   await pick(page, 'make-work-report');
   await shownPdf(app, page, 1);
 });

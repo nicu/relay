@@ -5,10 +5,16 @@
 // or opening it (from MCP). With no window: e2e/flows/plugins.spec.ts keeps
 // its button, the viewer and the save dialog.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CommandParams } from '../../../shared/commands';
+import { BUS_IPC } from '../../../shared/bridge';
+import type {
+  CommandId,
+  CommandParams,
+  CommandResult,
+} from '../../../shared/commands';
+import { recordTables } from '../../db/tables';
 import { createTestApp, type TestApp } from '../../../test/app';
 
 vi.mock('electron', () => import('../../../test/electron'));
@@ -223,5 +229,164 @@ describe('a plugin', { timeout: 30_000 }, () => {
     expect(readFileSync(opened(app).at(-1)!, 'utf8')).toContain(
       `Mine: INV-${year}-007`,
     );
+  });
+});
+
+/**
+ * A plugin of the user's in the plugins folder, read on Refresh and turned
+ * on at read & write: `comment` comments on the issue named twice, each a
+ * Jira write that asks first (Ask before changes is on in the demo), and
+ * answers what each ask came to.
+ */
+async function installCommenter(app: TestApp) {
+  const folder = path.join(app.folder, 'plugins', 'commenter');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    path.join(folder, 'plugin.json'),
+    JSON.stringify({
+      id: 'commenter',
+      name: 'Commenter',
+      version: '1.0.0',
+      description: 'Comments twice.',
+      access: 'read-write',
+      commands: [
+        {
+          name: 'comment',
+          title: 'Comment twice',
+          effect: 'jira',
+          input: {
+            type: 'object',
+            properties: { key: { type: 'string' } },
+            required: ['key'],
+          },
+        },
+      ],
+    }),
+  );
+  writeFileSync(
+    path.join(folder, 'index.js'),
+    `module.exports = { commands: { async comment({ params }, relay) {
+      const first = await relay.mutate('issueCommentAdd', { key: params.key, body: 'First' });
+      const second = await relay.mutate('issueCommentAdd', { key: params.key, body: 'Second' });
+      return { first, second };
+    } } };`,
+  );
+  await app.run('plugins.refresh');
+  app.approveNextDialog();
+  await app.run('plugins.setAccess', {
+    plugin: 'commenter',
+    access: 'read-write',
+  });
+}
+
+/** A second window of the app, running commands as the first does. */
+function secondWindow(app: TestApp) {
+  const page = app.electron.openPage();
+  const event = { sender: page, senderFrame: { url: page.getURL() } };
+  return {
+    page,
+    run: <K extends CommandId>(id: K, params: CommandParams<K>) =>
+      app.electron.handlers.get(BUS_IPC.run)!(event, id, params) as Promise<
+        CommandResult<K>
+      >,
+  };
+}
+
+/** The reviews main opened in a page, by request id, in order. */
+const reviewsIn = (page: { sent: unknown[][] }) =>
+  page.sent
+    .filter(
+      ([channel, id]) =>
+        channel === BUS_IPC.dispatch && id === 'changes.review',
+    )
+    .map(([, , params]) => (params as { id: string }).id);
+
+/** The asks waiting in the review, oldest first. */
+const waiting = async (app: TestApp) => app.read('mcpRequests', {});
+
+describe('a plugin’s runs from windows', { timeout: 30_000 }, () => {
+  it('keeps each window’s run its own: one ending leaves the other asking in its own window', async () => {
+    app = await createTestApp();
+    await installCommenter(app);
+    const first = app.electron.pages[0]!;
+    const other = secondWindow(app);
+
+    // Each window runs it on its own issue; each first comment asks there.
+    const one = app.run('plugins.run', {
+      command: 'commenter.comment',
+      params: { key: 'NW-118' },
+    });
+    await vi.waitFor(async () => expect(await waiting(app!)).toHaveLength(1));
+    const two = other.run('plugins.run', {
+      command: 'commenter.comment',
+      params: { key: 'NW-119' },
+    });
+    await vi.waitFor(async () => expect(await waiting(app!)).toHaveLength(2));
+    const [ofOne, ofTwo] = await waiting(app);
+    expect(ofOne).toMatchObject({ summary: 'comment twice (NW-118)' });
+    expect(ofTwo).toMatchObject({ summary: 'comment twice (NW-119)' });
+    expect(reviewsIn(first)).toEqual([ofOne!.id]);
+    expect(reviewsIn(other.page)).toEqual([ofTwo!.id]);
+
+    // The second window's run is turned down twice, and ends.
+    await app.mutate('mcpRequestDeny', { id: ofTwo!.id });
+    await vi.waitFor(async () => expect(await waiting(app!)).toHaveLength(2));
+    const again = (await waiting(app)).find((one) => one.id !== ofOne!.id)!;
+    expect(again.summary).toBe('comment twice (NW-119)');
+    await app.mutate('mcpRequestDeny', { id: again.id });
+    await expect(two).resolves.toMatchObject({
+      first: { status: 'denied' },
+      second: { status: 'denied' },
+    });
+
+    // The first window's run goes on as its own: its next ask is its
+    // issue's, in its window.
+    await app.mutate('mcpRequestDeny', { id: ofOne!.id });
+    await vi.waitFor(async () => expect(await waiting(app!)).toHaveLength(1));
+    const [next] = await waiting(app);
+    expect(next).toMatchObject({ summary: 'comment twice (NW-118)' });
+    expect(reviewsIn(first)).toEqual([ofOne!.id, next!.id]);
+    expect(reviewsIn(other.page)).toEqual([ofTwo!.id, again.id]);
+    await app.mutate('mcpRequestDeny', { id: next!.id });
+    await expect(one).resolves.toMatchObject({
+      first: { status: 'denied' },
+      second: { status: 'denied' },
+    });
+  });
+
+  it('turns down an ask still waiting when the account closes, and stops listening for it', async () => {
+    app = await createTestApp();
+    await installCommenter(app);
+    // The listeners on the account's writes made from here on, and those
+    // still listening.
+    const recorder = recordTables(app.account.db);
+    const listen = recorder.onWritten.bind(recorder);
+    const listening = new Set<object>();
+    vi.spyOn(recorder, 'onWritten').mockImplementation((listener) => {
+      const stop = listen(listener);
+      const one = {};
+      listening.add(one);
+      return () => {
+        listening.delete(one);
+        stop();
+      };
+    });
+
+    const run = app.run('plugins.run', {
+      command: 'commenter.comment',
+      params: { key: 'NW-118' },
+    });
+    const ended = run.then(
+      () => true,
+      () => true,
+    );
+    await vi.waitFor(async () => expect(await waiting(app!)).toHaveLength(1));
+    expect(listening.size).toBeGreaterThan(0);
+
+    await app.close();
+    app = undefined;
+
+    await expect(ended).resolves.toBe(true);
+    expect(listening.size).toBe(0);
   });
 });

@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { atClock } from '../../../shared/calendar';
+import { settle } from '../../../test/settle';
 import {
   dayAcross,
   DROP_SETTLE_MS,
   dropReleaseAt,
   pxPerHour,
+  useBlockDrag,
   WRITTEN_SETTLE_MS,
 } from '../useBlockDrag';
+import { onDay, pointer, press } from './dragHelpers';
 
 describe('how tall an hour is for a block’s edge', () => {
   it('is the time grid’s hour where there is one', () => {
@@ -70,5 +75,63 @@ describe('the day across from a point off the grid', () => {
     expect(dayAcross(month, 50, 150)).toBe('w2');
     expect(dayAcross(month, 50, 400)).toBe('w2');
     expect(dayAcross(month, 50, -30)).toBe('w1');
+  });
+});
+
+describe('dragging a Timesheet block to another day', () => {
+  // Monday 9:00 for an hour.
+  const entry = {
+    id: 'worklog-1',
+    startedAt: atClock('2026-12-07', 9 * 3600),
+    seconds: 3600,
+  };
+  const moves = () =>
+    globalThis.fakeBridge.calls.filter((call) => call.name === 'worklogs.move');
+
+  let restore: () => void;
+  beforeEach(() => {
+    restore = onDay();
+  });
+  afterEach(() => restore());
+
+  function dragToTuesday() {
+    const hook = renderHook(() => useBlockDrag({ entries: [entry] }));
+    act(() => hook.result.current.onMoveStart(entry, press(50)));
+    act(() => pointer('pointermove', 150));
+    expect(hook.result.current.dragging).toBe('worklog-1');
+    return hook;
+  }
+
+  it('moves its worklog to the day it’s dropped on', async () => {
+    dragToTuesday();
+    act(() => pointer('pointerup', 150));
+    await act(() => settle());
+    expect(moves()).toEqual([
+      expect.objectContaining({
+        params: {
+          id: 'worklog-1',
+          startedAt: atClock('2026-12-08', 9 * 3600),
+        },
+      }),
+    ]);
+  });
+
+  it('puts it back on Escape, and the drop moves nothing', async () => {
+    const { result } = dragToTuesday();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(result.current.dragging).toBeNull();
+    act(() => pointer('pointerup', 150));
+    await act(() => settle());
+    expect(moves()).toEqual([]);
+  });
+
+  it('moves nothing when the Timesheet closes mid-drag and the pointer is let go after', async () => {
+    const { unmount } = dragToTuesday();
+    unmount();
+    pointer('pointerup', 150);
+    await settle();
+    expect(moves()).toEqual([]);
   });
 });

@@ -59,7 +59,7 @@ const releaseDetails = (app: ElectronApplication) =>
     ).releaseDetails?.(),
   );
 
-// Sam is on call, on a train with no signal: NW-118 still needs its update.
+// Sam, the team's tester, is on a train with no signal: NW-118 still needs its update.
 test('offline: keep working, then the outbox', async ({ app, page, clip }) => {
   await ready(page);
   await openIssue(page, 'NW-118');

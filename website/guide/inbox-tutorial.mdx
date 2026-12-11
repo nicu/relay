@@ -1,10 +1,10 @@
 ---
 title: 'Tutorial: an Inbox that only holds what matters'
-description: 'Follow Sam, on call, through a morning in Inbox: read, done, snooze, act on several at once, then tune the rules that decide what shows.'
+description: 'Follow Sam, the tester, through a morning in Inbox: read, done, snooze, act on several at once, then tune the rules that decide what shows.'
 sidebar_label: 'Tutorial: Inbox and rules'
 ---
 
-**Sam** is on call this week. Jira sends a notice for almost every change, and Sam can't read them all, but can't miss the one that matters either.
+**Sam** tests what the Northwind team builds. Jira sends a notice for almost every change, and Sam can't read them all, but can't miss the one that matters either: an issue handed over to test, or a question about one.
 
 Relay's **Inbox** solves that. It lists only the Jira changes that one of your **rules** says need you; everything else is kept out of the way, never deleted.
 
@@ -58,22 +58,22 @@ Some items need nothing from you. Tick their boxes and act on all of them in one
 
 ### 4. Hide a kind of change you never need
 
-If a kind of change keeps showing up and never matters, Relay can write the rule that hides it for you.
+If a kind of change keeps showing up and never matters, Relay can write the rule that hides it for you. Sam added a rule that sends every status move on the team's issues to Inbox, but a move back to In Progress leaves Sam nothing to test.
 
 <Clip
   name="inbox/hide-like-this"
-  alt="Right-click NW-112, where Priya commented, and choose Hide changes like this. A rule named Hide comments by Priya Nair is filled in, and Create rule saves it."
-  caption="Right-click an item › Hide changes like this… drafts a rule from that very change. One click, and that kind of noise stays out."
+  alt="Right-click NW-204, which Tom moved back to In Progress, and choose Hide changes like this. The rule is filled in from that move; the From and Changed by rows are removed, it's named Hide moves to In Progress, and Create rule saves it."
+  caption="Right-click an item › Hide changes like this… drafts a rule from that very change. Remove what's too narrow, and that kind of move stays out."
 />
 
-### 5. Turn a rule off, and see Inbox change now
+### 5. Turn off a rule that isn't yours to act on
 
-Rules live on the **Rules** page, opened from the button at the top of Inbox. Switching one off stops it for new changes; Relay then offers to apply it to what's already in Inbox.
+Rules live on the **Rules** page, opened from the button at the top of Inbox. A rule stays off until you switch it on again, so turn off one you never act on, not one you only need less of this week: off, it can't tell you about what you'd miss. When a rule's items are already in Inbox, Relay offers to take them out too.
 
 <Clip
   name="rules/turn-off"
-  alt="Rules opened from Inbox's header. The Mentioned me rule is switched off, Relay says what that would take out of Inbox, and Apply does it. Back in Inbox, Priya's mention on NW-118 is gone."
-  caption="A rule's switch (Space) applies to new changes. Apply also takes out what's already in Inbox. Hidden, not deleted."
+  alt="Rules opened from Inbox's header. In progress, no update for 3 working days, which flags quiet work, is switched off: chasing stalled work isn't a tester's job."
+  caption="A rule's switch (Space) turns it off until you turn it on again. Nothing it held is deleted."
 />
 
 ### 6. Write your own rule

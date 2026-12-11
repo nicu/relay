@@ -41,7 +41,7 @@ How to make a clip, from working out the feature as a user to recording it: [cli
 | **Dana, freelancer**       | Bills hours to two clients | Timesheet, drafts, timers, invoice, work report, calendar days off          |
 | **Theo, tech lead**        | Lives in git and reviews   | Repos, signals, Assistant, Open in…, agents, skills, playbooks, standup     |
 | **Priya, product manager** | Runs epics and releases    | Projects, epics, releases, notes, bulk updates, triage, decisions, timeline |
-| **Sam, on call**           | Must not miss what matters | Inbox, rules, snooze, notifications, menu bar, offline                      |
+| **Sam, tester**            | Must not miss what matters | Inbox, rules, snooze, notifications, menu bar, offline                      |
 | **Alex, power user**       | Keyboard only              | Tabs, ⌘P/⌘K, palette, shortcuts, views, search operators, MCP, plugins      |
 
 ## Inventory

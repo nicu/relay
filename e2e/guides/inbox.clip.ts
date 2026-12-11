@@ -1,4 +1,4 @@
-// Sam's on-call morning (docs/plans/docs-tutorials.md › Personas): Jira
+// Sam the tester's morning (docs/plans/docs-tutorials.md › Personas): Jira
 // sends everything, Inbox holds only what one of Sam's rules sent there. Sam
 // works through it, snoozes what can wait, and tunes the rules. The clips of
 // website/guide/inbox-tutorial.mdx, each a small story that stands alone.
@@ -8,7 +8,7 @@
 // NW-215 closed by Tom.
 
 import type { Page } from '@playwright/test';
-import { inboxRow, ready, ruleAsks, show } from '../helpers';
+import { addRule, inboxRow, ready, ruleAsks, show } from '../helpers';
 import { expect, test } from './clips';
 
 const rule = (page: Page, name: string) =>
@@ -189,98 +189,134 @@ test('several at once', async ({ page, clip }) => {
 
 test('hide changes like this', async ({ page, clip }) => {
   await ready(page);
-  await inboxRow(page, 'NW-204').click();
+  // Sam's own rule, as a tester's Inbox would have it: every status move
+  // someone else makes on Sam's issues. Applied, so Tom's move of NW-204
+  // back to In Progress (hidden by the built-ins) heads its item.
+  await addRule(
+    page,
+    {
+      id: 'clip-status-moves',
+      name: 'Status changed by someone else',
+      enabled: true,
+      when: { kind: 'change' },
+      event: {
+        match: 'all',
+        conditions: [
+          { field: 'change', op: 'is', value: ['status'] },
+          // `ME` (src/shared/rules/model.ts): whoever uses Relay.
+          { field: 'changedBy', op: 'isNot', value: [{ id: 'me' }] },
+        ],
+      },
+      // The built-ins' MY_ISSUES: assigned, reported or worked on.
+      if: {
+        match: 'all',
+        conditions: [
+          {
+            field: 'role',
+            op: 'is',
+            value: ['assignee', 'reporter', 'contributor'],
+          },
+        ],
+      },
+      // oxlint-disable-next-line unicorn/no-thenable -- a rule's Then, as it's stored.
+      then: [{ do: 'needs_me', reason: 'Moved' }],
+      options: { stopOnMatch: false },
+    },
+    true,
+  );
+  const item = inboxRow(page, 'NW-204');
+  await expect(item.getByTestId('inbox-item-summary')).toContainText(
+    'In Progress',
+  );
+  await inboxRow(page, 'NW-118').click();
   await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await clip.record('inbox/hide-like-this', async () => {
     await clip.caption(
-      'Inbox lists the Jira changes your rules say need you. Some are just noise.',
+      'Sam tests the team’s work, so a rule sends every status move on it to Inbox.',
     );
     await clip.caption(
-      'Priya commented on NW-112. When you’re on call, her comments can wait.',
-      { flash: inboxRow(page, 'NW-112').getByTestId('inbox-item-summary') },
+      'Tom moved NW-204 back to In Progress. There’s nothing to test until it’s ready again.',
+      { flash: item.getByTestId('inbox-item-summary') },
     );
-    await clip.click(inboxRow(page, 'NW-112'), { button: 'right' });
+    await clip.click(item, { button: 'right' });
     await clip.caption(
       'Right-click the item and choose Hide changes like this.',
-      {
-        flash: row(page, /Hide changes like this/),
-      },
+      { flash: row(page, /Hide changes like this/) },
     );
     await clip.click(row(page, /Hide changes like this/));
     const dialog = page.getByTestId('rule-from-event');
     await expect(dialog).toBeVisible();
-    const name = dialog.getByTestId('input-rule-name');
-    await expect(name).toHaveValue('Hide comments by Priya Nair');
+    const condition = (field: string) =>
+      dialog.locator(
+        `[data-testid="rule-condition-row"][data-field="${field}"]`,
+      );
     await clip.caption(
       'A rule is a check Relay runs on each Jira change, to decide what reaches Inbox.',
     );
-    await clip.spotlight(name);
+    await clip.spotlight(dialog);
     await clip.caption(
-      'This one is filled in from that change: hide comments made by Priya.',
+      'This one is filled in from that change: moved from In Review to In Progress, by Tom.',
     );
     await clip.spotlight(null);
-    await clip.caption('Click Create rule to keep it.', {
-      flash: dialog.getByTestId('rule-from-event-create'),
-    });
+    await clip.caption(
+      'Remove the From and Changed by rows, so it hides every move to In Progress.',
+      {
+        flash: [condition('statusFrom'), condition('changedBy')],
+      },
+    );
+    for (const field of ['statusFrom', 'changedBy']) {
+      await clip.click(
+        condition(field).getByTestId('rule-condition-row-remove'),
+      );
+      await expect(condition(field)).toHaveCount(0);
+    }
+    const name = dialog.getByTestId('input-rule-name');
+    await clip.caption(
+      'Name it Hide moves to In Progress, then click Create rule to keep it.',
+      { flash: name },
+    );
+    await clip.click(name);
+    await clip.keys('Mod+A');
+    await clip.type('Hide moves to In Progress');
     await clip.click(dialog.getByTestId('rule-from-event-create'));
     await expect(page.getByTestId('toast-message').first()).toContainText(
-      'Hide comments by Priya Nair',
+      'Hide moves to In Progress',
     );
     await clip.caption(
-      'From now on, that kind of change stays out of your Inbox.',
+      'From now on, work going into In Progress stays out of Sam’s Inbox. Moves toward testing still come in.',
     );
   });
 });
 
-test('a rule off, applied to Inbox now', async ({ page, clip }) => {
+test('a rule off, for good', async ({ page, clip }) => {
   await ready(page);
   await inboxRow(page, 'NW-204').click();
   await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await clip.record('rules/turn-off', async () => {
     await clip.caption(
-      'You’re on call this week, so mentions in comments can wait until it’s over.',
+      'Sam tests what the team builds. Chasing work that has stalled is someone else’s job.',
     );
     await clip.caption(
       'What reaches your Inbox is decided by rules. Open them with the Rules button.',
       { flash: page.getByTestId('list-page-header-rules') },
     );
     await clip.click(page.getByTestId('list-page-header-rules'));
-    const mentioned = rule(page, 'Mentioned me');
-    await expect(mentioned).toBeVisible();
-    await clip.spotlight(mentioned);
+    const stalled = rule(page, 'In progress, no update for 3 working days');
+    const toggle = stalled.getByTestId('rule-row-enabled');
+    await expect(stalled).toBeVisible();
+    await clip.spotlight(stalled);
     await clip.caption(
-      'Each rule is a simple check. Mentioned me sends you every comment that mentions you.',
+      'Each rule is a simple check. This one flags your issues in progress that have gone quiet.',
     );
     await clip.caption(
-      'Its switch turns the rule off. Press Space to do the same.',
-      {
-        flash: mentioned.getByTestId('rule-row-enabled'),
-      },
-    );
-    await clip.spotlight(null);
-    await clip.click(mentioned.getByTestId('rule-row-enabled'));
-    await expect(page.getByTestId('save-impact-text')).toBeVisible();
-    await clip.spotlight(page.getByTestId('save-impact-text'));
-    await clip.caption(
-      'The rule is off. Relay says which items already in Inbox that would take out.',
+      'Its switch turns the rule off, until you turn it on again. Press Space to do the same.',
+      { flash: toggle },
     );
     await clip.spotlight(null);
-    await clip.caption('Click Apply to take those items out now.', {
-      flash: page.getByTestId('save-impact-apply'),
-    });
-    await clip.click(page.getByTestId('save-impact-apply'));
+    await clip.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await clip.caption(
-      'Now go back to Inbox. Press G, then I, to jump there.',
-      {
-        flash: inboxNav(page),
-      },
-    );
-    await clip.keys('g');
-    await clip.keys('i');
-    await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
-    await clip.caption('Priya’s mention on NW-118 has left the list.');
-    await clip.caption(
-      'It’s hidden, not deleted. Switch the rule back on next week.',
+      'Sam’s Inbox won’t flag quiet work any more. Nothing it held was deleted.',
     );
   });
 });

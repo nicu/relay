@@ -1,4 +1,4 @@
-// More of Sam's on-call Inbox (docs/plans/docs-tutorials.md › Personas),
+// More of Sam the tester's Inbox (docs/plans/docs-tutorials.md › Personas),
 // beside inbox.clip.ts: an item opening at what put it there, grouped by
 // issue, unread from a change on, what notifies, and the rules' quieter
 // tools: Notify me when…, Re-check Inbox and a rule's heads-up. Clips for
@@ -144,7 +144,7 @@ test('what notifies, and the badge', async ({ page, clip }) => {
   await inboxCalm(page);
   await clip.record('inbox/notifications', async () => {
     await clip.caption(
-      'When you’re on call, you choose what should ping you, and when.',
+      'Sam can’t miss a handover to test, so Sam chooses what should ping, and when.',
     );
     await clip.spotlight(inboxNav(page).getByTestId('sidebar-nav-badge'));
     await clip.caption(

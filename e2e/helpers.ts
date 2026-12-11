@@ -10,6 +10,7 @@ import type {
 } from '../src/shared/commands';
 import type { IssueListView } from '../src/shared/data/topics';
 import type { DemoSeed } from '../src/shared/demo-seed';
+import type { Rule } from '../src/shared/rules/model';
 import type { Preferences } from '../src/shared/settings';
 import { expect } from './app';
 
@@ -298,16 +299,14 @@ type JiraAction =
   | { do: 'add_to_release'; version: string };
 
 /**
- * A rule that wants a Jira change, and what it leaves after a sync: an ask.
- * Rules only ask on a sync, which the demo never has, so the rule is saved as
- * the app saves one and its ask seeded as the engine stores it; the review
- * then reads it like any other (never Inbox).
+ * A rule saved as the app saves one, at the top of the list, not undoable.
+ * `apply`: Inbox's stored changes are decided again with it, as Create
+ * rule's Apply to these does.
  */
-export async function ruleAsks(page: Page, key: string, action: JiraAction) {
-  const id = `e2e-${key}-${action.do}`;
-  await page.evaluate(
-    ([id, action]) => {
-      const { data } = (
+export const addRule = (page: Page, rule: Rule, apply = false) =>
+  page.evaluate(
+    ([rule, apply]) =>
+      (
         window as unknown as {
           relay: {
             data: {
@@ -319,32 +318,32 @@ export async function ruleAsks(page: Page, key: string, action: JiraAction) {
             };
           };
         }
-      ).relay;
-      return data.mutate(
-        'ruleCreate',
-        {
-          rule: {
-            id,
-            name: 'Wants a Jira change',
-            enabled: true,
-            when: { kind: 'state' },
-            event: { match: 'all', conditions: [] },
-            if: {
-              match: 'all',
-              conditions: [
-                { field: 'status', op: 'is', value: ['In Progress'] },
-              ],
-            },
-            // oxlint-disable-next-line unicorn/no-thenable -- a rule's Then, as it's stored.
-            then: [action],
-            options: { stopOnMatch: false },
-          },
-        },
-        { undoable: false },
-      );
-    },
-    [id, action] as const,
+      ).relay.data.mutate('ruleCreate', { rule, apply }, { undoable: false }),
+    [rule, apply] as const,
   );
+
+/**
+ * A rule that wants a Jira change, and what it leaves after a sync: an ask.
+ * Rules only ask on a sync, which the demo never has, so the rule is saved as
+ * the app saves one and its ask seeded as the engine stores it; the review
+ * then reads it like any other (never Inbox).
+ */
+export async function ruleAsks(page: Page, key: string, action: JiraAction) {
+  const id = `e2e-${key}-${action.do}`;
+  await addRule(page, {
+    id,
+    name: 'Wants a Jira change',
+    enabled: true,
+    when: { kind: 'state' },
+    event: { match: 'all', conditions: [] },
+    if: {
+      match: 'all',
+      conditions: [{ field: 'status', op: 'is', value: ['In Progress'] }],
+    },
+    // oxlint-disable-next-line unicorn/no-thenable -- a rule's Then, as it's stored.
+    then: [action],
+    options: { stopOnMatch: false },
+  });
   await seed(page, {
     ruleAsks: [{ id: `ask:${id}`, ruleId: id, issueKey: key, action }],
   });

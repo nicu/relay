@@ -11,6 +11,7 @@ import { useWindowChatControl } from '../hooks/useWindowChatControl';
 import { useWindowCommands } from '../hooks/useWindowCommands';
 import { useWindowDialogs } from '../hooks/useWindowDialogs';
 import { useWindowPage } from '../hooks/useWindowPage';
+import { useContentWidth } from '../hooks/useContentWidth';
 import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
 import { SettingsPageContext, useSettingsPage } from '../hooks/useSettingsPage';
@@ -66,7 +67,9 @@ export function WindowFrameContainer() {
   const splitEmpty = split.page === page.id && split.empty === true;
   // The page's view's layout: the Releases page's calendar has no peek.
   const viewLayout = layoutOf(useStore('views'), page.id);
-  const panels = useWindowPanels(page, splitEmpty, viewLayout);
+  // The title bar's lights and buttons over the sidebar: its least width.
+  const lead = useContentWidth<HTMLDivElement>();
+  const panels = useWindowPanels(page, splitEmpty, viewLayout, lead.width);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
   const { inspectorOpen, inspectorToggles, peeking, railShown } = panels;
   // A peek's toggle is pressed while it peeks: the Timesheet's side shows
@@ -153,6 +156,7 @@ export function WindowFrameContainer() {
                   sidebarMode={sidebarMode}
                   navigation={navigation}
                 />
+                  leadRef={lead.ref}
               }
               sidebar={
                 // Settings swaps the app's sidebar for its sections (Linear's).

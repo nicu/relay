@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { runCommand } from '../hooks/useCommands';
 import type { Navigation } from '../hooks/useNavigation';
 import { usePlatform } from '../hooks/usePlatform';
@@ -15,16 +16,19 @@ import { stripGroups } from '../view-models/tabStrip';
 interface TitleBarContainerProps {
   sidebarMode: SidebarMode;
   navigation: Navigation;
+  /** Measures the lead column's content: the sidebar's least width. */
+  leadRef?: Ref<HTMLDivElement>;
 }
 
 /**
- * The row at the top (docs/ui-structure.md › Window chrome): the window's
- * controls or ≡ menu, the sidebar toggle, Recently viewed, back and forward,
- * then the tabs (always one) and +.
+ * The row at the top (docs/ui-structure.md › Window chrome): over the
+ * sidebar the window's controls or ≡ menu, the sidebar toggle, Recently
+ * viewed, back and forward; over the page the tabs (always one) and +.
  */
 export function TitleBarContainer({
   sidebarMode,
   navigation,
+  leadRef,
 }: TitleBarContainerProps) {
   const { platform, shortcutFor } = usePlatform();
   const controls = useWindowControls();
@@ -47,6 +51,7 @@ export function TitleBarContainer({
     <TitleBarLayout
       platform={platform}
       sidebarMode={sidebarMode}
+      leadRef={leadRef}
       lead={lead}
       leadCaptions={
         platform === 'linux' && <WindowCaptionsContainer side="lead" />

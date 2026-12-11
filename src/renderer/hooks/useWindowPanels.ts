@@ -24,6 +24,9 @@ export function useWindowPanels(
   page: PageView,
   empty = false,
   viewLayout?: string,
+  /** What the title bar's lead column needs (its lights and buttons): the
+   *  sidebar is never narrower, so the tabs start where the card does. */
+  leadWidth = 0,
 ) {
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'relay.sidebar',
@@ -68,7 +71,7 @@ export function useWindowPanels(
   const sidebarWidth = useResizableSize({
     key: 'relay.sidebarWidth',
     fallback: useTokenPx('--sidebar-w'),
-    min: useTokenPx('--sidebar-min-w'),
+    min: Math.max(useTokenPx('--sidebar-min-w'), leadWidth),
     max: useTokenPx('--sidebar-max-w'),
     edge: 'right',
   });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { Platform } from '../../shared/window-frame';
 import { Surface } from '../primitives';
 import type { SidebarMode } from './WindowFrameLayout';
@@ -6,13 +6,16 @@ import styles from './TitleBarLayout.module.css';
 
 interface TitleBarLayoutProps {
   platform: Platform;
-  /** Over the sidebar the lead column is exactly as wide; over the rail or none it hugs its content. */
+  /** Over the sidebar the lead column is exactly as wide (the tabs start
+   *  where the page's card does); over the rail or none it hugs its content. */
   sidebarMode: SidebarMode;
+  /** The lead column, to measure what its content needs. */
+  leadRef?: Ref<HTMLDivElement>;
   /** The window's controls (macOS) or the ≡ menu at the start of the row. */
   lead?: ReactNode;
   /** At the lead column's end (the sidebar toggle). */
   leadAction: ReactNode;
-  /** Recently viewed, back and forward. */
+  /** Recently viewed, back and forward, at the lead column's end. */
   history: ReactNode;
   /** The tab strip and its +. */
   tabs: ReactNode;
@@ -23,8 +26,9 @@ interface TitleBarLayoutProps {
 }
 
 /**
- * The one row at the top: the window's controls or menu, the sidebar
- * toggle, Recently viewed, back and forward, then the tabs. Empty space
+ * The one row at the top, as Linear's: over the sidebar the window's
+ * controls or menu, then at its end the sidebar toggle, Recently viewed,
+ * back and forward; over the page the tabs. Empty space
  * drags the window, and a double-click on it does what the system says
  * (Electron's drag regions follow macOS's "double-click a title bar" and
  * maximise elsewhere); everything on it is `no-drag`.
@@ -32,6 +36,7 @@ interface TitleBarLayoutProps {
 export function TitleBarLayout({
   platform,
   sidebarMode,
+  leadRef,
   lead,
   leadAction,
   history,
@@ -48,6 +53,7 @@ export function TitleBarLayout({
     >
       {leadCaptions}
       <div
+        ref={leadRef}
         data-testid="title-bar-lead"
         className={
           sidebarMode === 'full'
@@ -57,13 +63,11 @@ export function TitleBarLayout({
       >
         {lead}
         <span className={styles.leadAction}>{leadAction}</span>
-      </div>
-      <div className={styles.middle}>
         <div data-testid="title-bar-history" className={styles.history}>
           {history}
         </div>
-        {tabs}
       </div>
+      <div className={styles.middle}>{tabs}</div>
       {captions}
     </Surface>
   );

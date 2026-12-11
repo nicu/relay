@@ -24,8 +24,10 @@
   height: var(--titlebar-h-linux);
 }
 
-/* As wide as the sidebar, its toggle at the sidebar's edge; the traffic
-   lights (or the ≡ menu) at its start. */
+/* As wide as the sidebar, so the tabs start where the page's card does: the
+   traffic lights (or the ≡ menu) at its start, the sidebar toggle, Recently
+   viewed, back and forward at its end. The sidebar is never narrower than
+   they need (useContentWidth, the sidebar's least width). */
 .lead {
   display: flex;
   flex: 0 0 var(--sidebar-size, var(--sidebar-w));
@@ -66,14 +68,13 @@
   margin-left: auto;
 }
 
-/* Recently viewed, back and forward, then the strip; the space after it
-   is the drag region, never less than a little (the strip scrolls first). */
+/* The strip, from the card's edge; the space after it is the drag region,
+   never less than a little (the strip scrolls first). */
 .middle {
   display: flex;
   flex: 1;
   align-self: stretch;
   align-items: center;
-  gap: var(--sp-8);
   min-width: 0;
   padding-right: var(--sp-32);
 }

@@ -6,7 +6,12 @@
   height: 100%;
   margin: 0 var(--sp-8);
   padding: 0 var(--sp-8);
+  /* A clear edge, as a menu's row (Palette's item): fills stop a hair
+     short, so two lit rows in a row (the selection, one hovered or marked)
+     never merge into one block. */
+  border: var(--hairline) solid transparent;
   border-radius: var(--radius-md);
+  background-clip: padding-box;
   /* Unselected rows recede; hover and the selection bring them forward. */
   color: var(--muted);
   font-size: var(--text-base);
@@ -21,14 +26,14 @@
 }
 
 .row:not(.heading):hover:not(.active) {
-  background: var(--hover-control);
+  background-color: var(--hover-control);
   color: var(--text);
 }
 
 /* What the page has selected or shows is this row's: tinted, under the
    page's own selection. */
 .marked {
-  background: var(--selected-row);
+  background-color: var(--selected-row);
 }
 
 .focused:not(.active) {
@@ -36,7 +41,7 @@
 }
 
 .active {
-  background: var(--sel);
+  background-color: var(--sel);
   box-shadow: var(--raised-accent-sm);
   color: var(--on-sel);
   /* Type and status glyphs (IssueTypeIcon, StatusIcon) hold on the fill. */
@@ -172,6 +177,9 @@
 .heading {
   align-items: flex-end;
   padding: 0;
+  /* Its box is the headingBox, at the slot's bottom; on the rail it's a
+     hairline itself. */
+  border: 0;
   font-size: var(--text-micro);
   line-height: var(--line-micro);
   font-weight: var(--weight-strong);
@@ -321,17 +329,18 @@
   background: var(--sel);
 }
 
+/* Halfway between two rows: past the row's clear edge. */
 .drop_before::before {
-  top: calc(-1 * var(--sp-2) / 2);
+  top: calc(-1 * var(--sp-2) / 2 - var(--hairline));
 }
 
 .drop_after::after {
-  bottom: calc(-1 * var(--sp-2) / 2);
+  bottom: calc(-1 * var(--sp-2) / 2 - var(--hairline));
 }
 
 .drop_into,
 .drop_into:hover:not(.active) {
-  background: var(--sel-soft);
+  background-color: var(--sel-soft);
   box-shadow: inset 0 0 0 var(--hairline) var(--sel);
 }
 

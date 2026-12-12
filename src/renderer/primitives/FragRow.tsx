@@ -40,6 +40,8 @@ interface FragPartProps {
   /** Accessible name when the text alone is unclear. */
   label?: string;
   expanded?: boolean;
+  /** Before its words: the value's marks (a status's icon, a face). */
+  lead?: ReactNode;
   /** Takes focus when its dialog opens (a value left to pick). */
   autoFocus?: boolean;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -53,6 +55,7 @@ export function FragPart({
   chevron,
   label,
   expanded,
+  lead,
   autoFocus,
   onClick,
   children,
@@ -68,6 +71,7 @@ export function FragPart({
       aria-expanded={expanded}
       onClick={onClick}
     >
+      {lead && <span className={styles.lead}>{lead}</span>}
       <span className={styles.text}>{children}</span>
       {chevron && (
         <span className={styles.chevron}>

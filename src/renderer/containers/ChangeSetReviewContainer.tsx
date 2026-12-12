@@ -1,3 +1,4 @@
+import { KeyedTextContainer } from './KeyedTextContainer';
 import { useEffect, useRef } from 'react';
 import {
   changeSetNote,
@@ -83,6 +84,7 @@ export function ChangeSetReviewContainer({
   return (
     <ChangeSetDialogPresenter
       title={changeSetText(set)}
+      heading={<KeyedTextContainer text={changeSetText(set)} />}
       meta={meta}
       note={changeSetNote(set.source)}
       rows={review.rows}

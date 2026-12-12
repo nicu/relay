@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { RuleToken as RuleTokenData } from '../../shared/rules/text';
 import {
   Facts,
@@ -14,7 +15,8 @@ import styles from './McpRequestPresenter.module.css';
 interface McpRequestPresenterProps {
   clientLabel: string;
   tool: string;
-  summary: string;
+  /** In words; its keys drawn when it's a `KeyedTextContainer`. */
+  summary: ReactNode;
   /** Rules this write would overwrite, already labelled (“Blocked” (built-in)). */
   replaces: string[];
   /** The rules it would save or import, each as its sentence. */

@@ -1,3 +1,5 @@
+import { statusKind } from '../../shared/workflow';
+import { statusLead } from '../view-models/menuLeads';
 import { useRef, type MouseEvent } from 'react';
 import type {
   Playbook,
@@ -45,7 +47,13 @@ export function usePlaybookEditor(playbook: Playbook, focusEditor: number) {
   const skills = (useSkills().data ?? []).filter(
     (skill) => skill.scope === 'issue',
   );
-  const statuses = useRuleStatusChoices().choices.map((choice) => choice.name);
+  const statusChoices = useRuleStatusChoices().choices;
+  const statuses = statusChoices.map((choice) => choice.name);
+  // A Move to step's statuses wear their icons.
+  const statusMark = (name: string) => {
+    const choice = statusChoices.find((one) => one.name === name);
+    return choice ? statusLead(statusKind({ id: '', ...choice })) : undefined;
+  };
 
   usePlaybookDrafts();
   const id = playbook.id;
@@ -134,6 +142,8 @@ export function usePlaybookEditor(playbook: Playbook, focusEditor: number) {
       [
         ...values.map((value) => ({
           label: value.label,
+          lead:
+            step.action.kind === 'move' ? statusMark(value.label) : undefined,
           checked: value.checked,
           run: () => set(value.action),
         })),

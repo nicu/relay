@@ -1,3 +1,4 @@
+import { KeyedTextContainer } from './KeyedTextContainer';
 import {
   mcpRequestNote,
   mcpRequestText,
@@ -38,6 +39,7 @@ export function McpRequestReviewContainer({
     <ReviewDialogPresenter
       testId="mcp-request-dialog"
       title={mcpRequestText(request)}
+      heading={<KeyedTextContainer text={mcpRequestText(request)} />}
       meta={meta}
       note={mcpRequestNote(request.clientLabel, request.plugin)}
       noteTestId="mcp-request-note"
@@ -57,6 +59,7 @@ export function McpRequestReviewContainer({
     >
       <McpRequestPresenter
         {...mcpRequestView(request)}
+        summary={<KeyedTextContainer text={request.summary} />}
         detailsOpen={decision.detailsOpen(id)}
         onToggleDetails={() => decision.toggleDetails(id)}
         error={error && cleanIpcError(error)}

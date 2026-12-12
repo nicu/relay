@@ -1,10 +1,8 @@
+import { IssueKeyPresenter } from '../presenters/IssueKeyPresenter';
+import { personLead } from '../view-models/menuLeads';
 import { IssueSubjectContainer } from './IssueSubjectContainer';
 import { useState } from 'react';
-import {
-  decidedOn,
-  decisionDay,
-  decisionSourceText,
-} from '../../shared/decisions';
+import { decidedOn, decisionDay } from '../../shared/decisions';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { bindingLabel } from '../../shared/keymap';
@@ -43,12 +41,30 @@ export function DecisionDialogContainer({
     void run.then(onClose, (failed: unknown) => setError(errorMessage(failed)));
   };
 
-  const where = decisionSourceText(start.source);
-  const about = [
-    ...(start.decidedBy ? [`Decided by ${start.decidedBy.name}`] : []),
-    ...(where ? [where] : []),
-    'kept in Relay, not Jira',
-  ].join(' · ');
+  // Who decided, with their face, and where, its key as keys are drawn.
+  const { decidedBy, source } = start;
+  const about = (
+    <>
+      {decidedBy && (
+        <>
+          {personLead(decidedBy, { size: 'xs' })} Decided by {decidedBy.name}{' '}
+          ·{' '}
+        </>
+      )}
+      {source && (
+        <>
+          {source.kind === 'comment' ? 'Comment on ' : ''}
+          <IssueKeyPresenter
+            testId="decision-about-key"
+            issueKey={source.issueKey}
+            inText
+          />{' '}
+          ·{' '}
+        </>
+      )}
+      kept in Relay, not Jira
+    </>
+  );
 
   return (
     <DecisionDialogPresenter

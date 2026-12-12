@@ -1,3 +1,4 @@
+import { moveOptionLead } from '../view-models/menuLeads';
 import { IssueSubjectContainer } from './IssueSubjectContainer';
 import { useEffect, useRef, useState } from 'react';
 import type { MoveAsks, MoveFieldValue } from '../../shared/data/models';
@@ -164,6 +165,7 @@ export function MoveIssueContainer({
             options={(field.options ?? []).map((option) => ({
               value: option.id,
               label: option.name,
+              lead: moveOptionLead(field.id, option.name),
             }))}
             value={ids[0] ?? ''}
             shown={names.length ? names.join(', ') : `Pick ${field.name}`}

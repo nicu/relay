@@ -51,6 +51,42 @@ export interface ConditionValueContext {
   onIssues: (event: MouseEvent<HTMLElement>) => void;
   /** `typing`: from a text field. */
   onValue: (value: ConditionValue, typing?: boolean) => void;
+  /** A status's icon by its name, from the site's statuses. */
+  statusOf?: (name: string) => StatusKind | undefined;
+}
+
+/** A picked value's mark before the words: a status's icon, a face. */
+export type ConditionValueMark =
+  | { kind: 'status'; status: StatusKind }
+  | { kind: 'person'; name: string };
+
+/** What a row's value shows before its words, as its picker's rows do. */
+export function valueMarks(
+  row: ConditionRow,
+  statusOf: (name: string) => StatusKind | undefined = () => undefined,
+): ConditionValueMark[] {
+  if (!Array.isArray(row.value)) return [];
+  const { kind } = FIELDS[row.field];
+  if (kind === 'status')
+    return (row.value as StatusRef[]).flatMap((ref) => {
+      const status = statusOf(ref.name);
+      return status ? [{ kind: 'status' as const, status }] : [];
+    });
+  if (kind === 'category')
+    return (row.value as string[]).map((category) => ({
+      kind: 'status' as const,
+      status: statusKind({
+        id: category,
+        name: '',
+        category: category as StatusCategory,
+      }),
+    }));
+  if (kind === 'user')
+    return (row.value as UserRef[]).map((user) => ({
+      kind: 'person' as const,
+      name: userName(user),
+    }));
+  return [];
 }
 
 /**
@@ -113,7 +149,14 @@ export function conditionValueView(
     case 'filled':
       return { mode: 'none' };
     default:
-      return { mode: 'picker', text: valueText(row), open, onOpen, autoFocus };
+      return {
+        mode: 'picker',
+        text: valueText(row),
+        open,
+        onOpen,
+        autoFocus,
+        marks: valueMarks(row, context.statusOf),
+      };
   }
 }
 
@@ -300,6 +343,8 @@ export type ConditionValueView =
       open: boolean;
       /** Focused as its dialog opens: the value left to pick. */
       autoFocus?: boolean;
+      /** Before its words: its statuses' icons, its people's faces. */
+      marks?: ConditionValueMark[];
     }
   | {
       mode: 'number';

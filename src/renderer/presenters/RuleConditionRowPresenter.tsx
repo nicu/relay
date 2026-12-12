@@ -1,11 +1,13 @@
 import type { MouseEvent, ReactNode } from 'react';
 import {
+  Avatar,
   Button,
   FragInput,
   FragPart,
   FragRemove,
   FragRow,
   Notice,
+  StatusIcon,
 } from '../primitives';
 import type {
   ConditionValueView,
@@ -62,6 +64,19 @@ export function RuleConditionRowPresenter({
             variant={value.text ? 'grow' : 'placeholder'}
             expanded={value.open}
             autoFocus={value.autoFocus}
+            lead={
+              value.marks?.length ? (
+                <>
+                  {value.marks.map((mark, index) =>
+                    mark.kind === 'status' ? (
+                      <StatusIcon key={index} kind={mark.status} />
+                    ) : (
+                      <Avatar key={index} name={mark.name} size="xs" />
+                    ),
+                  )}
+                </>
+              ) : undefined
+            }
             onClick={value.onOpen}
           >
             {value.text || 'Value'}

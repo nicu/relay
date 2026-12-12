@@ -151,3 +151,11 @@
   background: var(--widget-hi);
   color: var(--text);
 }
+
+/* A value's marks before its words: a status's icon, a face, side by side. */
+.lead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}

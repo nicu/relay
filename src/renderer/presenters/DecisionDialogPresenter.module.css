@@ -3,3 +3,8 @@
   flex-direction: column;
   gap: var(--sp-12);
 }
+
+/* Its sentence, a face and a key in the run of its text. */
+.about > * {
+  vertical-align: middle;
+}

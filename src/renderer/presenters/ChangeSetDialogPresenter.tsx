@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ChangeSetRowView } from '../view-models/changeSetReview';
 import { ChangeSetReviewPresenter } from './ChangeSetReviewPresenter';
 import { ReviewDialogPresenter } from './ReviewDialogPresenter';
@@ -11,6 +12,7 @@ import { ReviewDialogPresenter } from './ReviewDialogPresenter';
  */
 export function ChangeSetDialogPresenter({
   title,
+  heading,
   meta,
   note,
   rows,
@@ -27,6 +29,8 @@ export function ChangeSetDialogPresenter({
 }: {
   /** "Extract tickets proposes 3 changes from PAY-12". */
   title: string;
+  /** The title with its issue keys drawn (`KeyedTextContainer`). */
+  heading?: ReactNode;
   /** Where it stands among those waiting: "1 of 3". */
   meta?: string;
   /** Who proposes them, and that nothing is written until applied. */
@@ -48,6 +52,7 @@ export function ChangeSetDialogPresenter({
     <ReviewDialogPresenter
       testId="change-set-dialog"
       title={title}
+      heading={heading}
       meta={meta}
       note={note}
       noteTestId="change-set-note"

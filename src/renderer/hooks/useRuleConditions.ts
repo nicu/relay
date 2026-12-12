@@ -1,3 +1,4 @@
+import { statusKind } from '../../shared/workflow';
 import type { MouseEvent } from 'react';
 import type { Issue } from '../../shared/data/models';
 import {
@@ -154,6 +155,10 @@ export function useRuleConditions(
       onOpen,
       onIssues: (event) => issueMenu(path, event),
       onValue: (value, typing) => setValue(path, value, typing),
+      statusOf: (name) => {
+        const choice = statuses.choices.find((one) => one.name === name);
+        return choice ? statusKind({ id: '', ...choice }) : undefined;
+      },
     });
 
   const warningsFor = (path: RowPath) =>

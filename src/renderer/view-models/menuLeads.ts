@@ -81,3 +81,14 @@ export function filterChoiceLead(choice: FilterChoice) {
   if (level) return dotLead({ priority: level });
   return undefined;
 }
+
+/** A Jira field's value as it's drawn elsewhere: a priority's dot, a release's icon. */
+export function moveOptionLead(fieldId: string, name: string) {
+  if (fieldId === 'priority') {
+    const level = priorityLevel(name);
+    return level ? dotLead({ priority: level }) : undefined;
+  }
+  if (fieldId === 'fixVersions' || fieldId === 'versions')
+    return iconLead('release');
+  return undefined;
+}

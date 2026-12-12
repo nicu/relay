@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import {
   useLiveRows,
   useMenuButton,
@@ -6,7 +7,12 @@ import {
 import { SettingsSelectPresenter } from '../presenters/SettingsSelectPresenter';
 
 export type SettingsSelectOption<T> =
-  | { value: T; label: string }
+  | {
+      value: T;
+      label: string;
+      /** Its value's mark (a priority's dot, a release's icon): `menuLeads`. */
+      lead?: ReactElement;
+    }
   | { separator: true };
 
 /**
@@ -43,6 +49,7 @@ export function SettingsSelectContainer<T>({
       const run = () => onSelect(option.value);
       return {
         label: option.label,
+        lead: option.lead,
         checked: isChecked ? isChecked(option.value) : option === current,
         ...(several ? { toggle: run } : {}),
         run,
@@ -55,6 +62,11 @@ export function SettingsSelectContainer<T>({
       value={
         shown ??
         (current && !('separator' in current) ? current.label : String(value))
+      }
+      lead={
+        current && !('separator' in current) && !several
+          ? current.lead
+          : undefined
       }
       open={menu.open}
       buttonRef={menu.buttonRef}

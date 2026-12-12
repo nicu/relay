@@ -30,7 +30,7 @@ export function DecisionDialogPresenter({
   /** `2026-11-12`. */
   day: string;
   /** "Ana Pop · Comment on PAY-12": who decided and where. */
-  about?: string;
+  about?: ReactNode;
   error?: string;
   saveLabel: string;
   saveShortcut: string;
@@ -94,7 +94,7 @@ export function DecisionDialogPresenter({
         />
         {about && (
           <Text testId="decision-about" variant="detailMuted">
-            {about}
+            <span className={styles.about}>{about}</span>
           </Text>
         )}
         {error && (

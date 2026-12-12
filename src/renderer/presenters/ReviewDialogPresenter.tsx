@@ -19,6 +19,7 @@ interface ReviewDecision {
 export function ReviewDialogPresenter({
   testId,
   title,
+  heading,
   meta,
   note,
   noteTestId,
@@ -29,6 +30,8 @@ export function ReviewDialogPresenter({
 }: {
   testId: string;
   title: string;
+  /** The title with its issue keys drawn (`KeyedTextContainer`). */
+  heading?: ReactNode;
   /** Where it stands among those waiting: "1 of 3". */
   meta?: string;
   /** Who asks, and that nothing is written until accepted. */
@@ -55,6 +58,7 @@ export function ReviewDialogPresenter({
     <Dialog
       testId={testId}
       title={title}
+      heading={heading}
       meta={meta}
       closable
       onDismiss={onClose}

@@ -4,6 +4,7 @@ import {
   conditionPicker,
   conditionValueView,
   conditionWarnings,
+  valueMarks,
 } from '../ruleCondition';
 
 const context = (onValue = vi.fn()) => ({
@@ -191,5 +192,43 @@ describe('conditionPicker', () => {
     expect(add?.('PAY')).toEqual({ clear: true });
     expect(add?.('')).toEqual({ clear: true });
     expect(add?.('APP')).toEqual({ clear: true, value: ['PAY', 'APP'] });
+  });
+});
+
+describe('valueMarks', () => {
+  it('leads statuses with their icons and people with their faces', () => {
+    const status: ConditionRow = {
+      field: 'status',
+      op: 'is',
+      value: [
+        { id: '1', name: 'QA' },
+        { id: '9', name: 'Gone' },
+      ],
+    };
+    // A status the site no longer has goes without.
+    expect(
+      valueMarks(status, (name) => (name === 'QA' ? 'inQA' : undefined)),
+    ).toEqual([{ kind: 'status', status: 'inQA' }]);
+    expect(
+      valueMarks({
+        field: 'statusCategory',
+        op: 'isNot',
+        value: ['done'],
+      }),
+    ).toEqual([{ kind: 'status', status: 'ready' }]);
+    expect(
+      valueMarks({
+        field: 'assignee',
+        op: 'is',
+        value: [{ id: 'a', name: 'Priya Nair' }],
+      }),
+    ).toEqual([{ kind: 'person', name: 'Priya Nair' }]);
+  });
+
+  it('has none for words or numbers', () => {
+    expect(
+      valueMarks({ field: 'loggedTime', op: 'moreThan', value: 8 }),
+    ).toEqual([]);
+    expect(valueMarks({ field: 'label', op: 'is', value: ['ux'] })).toEqual([]);
   });
 });

@@ -10,6 +10,11 @@ interface DialogProps {
   testId?: TestId;
   title: string;
   /**
+   * The title as drawn, when it names issues (`KeyedTextContainer`: their
+   * keys as keys are drawn); `title` stays its name and label.
+   */
+  heading?: ReactNode;
+  /**
    * What it's about, after the title: an issue's key with its type's icon
    * (`IssueSubjectContainer`), never a key spelled into the title.
    */
@@ -34,6 +39,7 @@ interface DialogProps {
 export function Dialog({
   testId,
   title,
+  heading,
   subject,
   meta,
   metaMono = false,
@@ -93,7 +99,7 @@ export function Dialog({
           {...testAttrs(testPart(target, 'title'))}
           className={styles.title}
         >
-          {title}
+          {heading ?? title}
         </span>
         {subject}
         {meta && (

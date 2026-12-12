@@ -73,6 +73,7 @@ import { createMcpToolset } from '../mcp/tools';
 import { createErrorLog } from '../errors/log';
 import { registerErrors } from '../features/errors';
 import { DEMO_DIR, DEMO_JIRA } from '../demo';
+import { placeDemoAvatars } from '../demo/avatars';
 import { DEMO_ME_ID, placeDemoDayOff, seedDemo } from '../demo/seed';
 import { demoJiraText } from '../demo/remote';
 import { registerDemoSeed } from '../demo/seed-command';
@@ -151,6 +152,8 @@ export function openAccount(base: AppBase): AccountContext {
     // is always the day before one (My work's handover notice).
     if (DEMO_DIR && context.settings.get('jira.account')?.id === DEMO_ME_ID)
       placeDemoDayOff(context.settings, isoDate(new Date()));
+    // The demo people's faces, in this folder's avatar cache at every launch.
+    if (DEMO_DIR) placeDemoAvatars(accounts.dataDir);
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.

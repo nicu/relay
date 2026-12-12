@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -10,6 +9,7 @@ import {
 } from '../../shared/avatars';
 import type { AppContext } from '../core/context';
 import { sniff } from '../attachments/bytes';
+import { avatarDir, avatarFile } from './avatar-file';
 import { DAY, type ReadCache } from '../sync/read-cache';
 import { errorMessage } from '../../shared/errors';
 
@@ -40,12 +40,10 @@ export function registerAvatars(
   context: AppContext,
   reads: ReadCache,
 ): AvatarsFeature {
-  const dir = path.join(context.accounts.dataDir, 'avatars');
+  const dir = avatarDir(context.accounts.dataDir);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
 
-  // Named by the URL's hash: never a path, whatever the URL holds.
-  const fileOf = (url: string) =>
-    path.join(dir, createHash('sha256').update(url).digest('hex'));
+  const fileOf = (url: string) => avatarFile(dir, url);
 
   // One download per avatar at a time, however many <img> ask for it.
   const loading = new Map<string, Promise<Uint8Array | null>>();

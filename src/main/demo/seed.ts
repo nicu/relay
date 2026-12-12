@@ -35,6 +35,7 @@ import { seedEvidenceTriage } from './evidence-triage';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
+import { demoAvatar } from './avatars';
 import {
   redactError,
   type ErrorResolution,
@@ -55,11 +56,24 @@ const projectOf = (key: string) => {
 };
 /** The demo's own user (Northwind's): whose day off it places. */
 export const DEMO_ME_ID = 'demo-me';
-const ME = { id: DEMO_ME_ID, name: 'Alex Morgan' };
-const PRIYA = { id: 'demo-priya', name: 'Priya Nair' };
-const TOM = { id: 'demo-tom', name: 'Tom Becker' };
-const SAM = { id: 'demo-sam', name: 'Sam Okafor' };
-type Person = typeof ME;
+type Person = { id: string; name: string; avatarUrl?: string };
+const ME: Person = {
+  id: DEMO_ME_ID,
+  name: 'Alex Morgan',
+  avatarUrl: demoAvatar('alex'),
+};
+const PRIYA: Person = {
+  id: 'demo-priya',
+  name: 'Priya Nair',
+  avatarUrl: demoAvatar('priya'),
+};
+const TOM: Person = {
+  id: 'demo-tom',
+  name: 'Tom Becker',
+  avatarUrl: demoAvatar('tom'),
+};
+// No picture: the demo keeps one face drawn as initials.
+const SAM: Person = { id: 'demo-sam', name: 'Sam Okafor' };
 const EMAIL = 'alex@northwind.example';
 
 const STATUS = {
@@ -549,6 +563,7 @@ function adf(text: string) {
 const user = (person: Person) => ({
   accountId: person.id,
   displayName: person.name,
+  ...(person.avatarUrl && { avatarUrls: { '48x48': person.avatarUrl } }),
 });
 
 /** The releases' ids, as the e2e fake Jira gives them. */

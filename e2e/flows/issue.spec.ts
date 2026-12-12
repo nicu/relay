@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
   choose,
+  comment,
   inboxRow,
   issueAssignee,
   issueCard,
@@ -84,6 +85,21 @@ test('Space peeks at an issue, a double click opens its page', async ({
   await expect(shownTab(page)).toContainText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
+});
+
+test('your own comment reads You, beside your own picture', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-112');
+  const mine = comment(page, 'Wired the CSV upload');
+  await expect(mine.getByTestId('comment-author')).toHaveText('You');
+  // The demo's face, from the avatar cache offline: named for you, not "You".
+  const face = mine.getByTestId('comment-avatar');
+  await expect(face).toHaveAccessibleName('Alex Morgan');
+  await expect
+    .poll(() => face.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test('the sidebar names the project, offline too', async ({ page }) => {

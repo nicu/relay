@@ -43,7 +43,7 @@ Then answer **why someone would do this**. What does the persona want at that mo
 
 A scenario uses only what's seeded, by its real keys and names. Read `src/main/demo/seed.ts`:
 
-- People: Alex Morgan (the demo's "me", `DEMO_ME_ID`), Priya Nair, Tom Becker, Sam Okafor.
+- People: Alex Morgan (the demo's "me", `DEMO_ME_ID`), Priya Nair, Tom Becker, Sam Okafor. Alex, Priya and Tom have pictures (`assets/demo-avatars/`, placed in the avatar cache at launch by `demo/avatars.ts`); Sam draws initials.
 - Projects (NW, SHIP), epics, issues with their keys, summaries, statuses, assignees and fix versions, versions (`VERSION_IDS`: 4.1, 4.2, 4.3, v4.2.0), worklogs, day plans, commits and Development.
 - The clock: every run is at `NOW` in `e2e/guides/shots.ts`, so "due in 4 working days" is fixed. Count from it.
 

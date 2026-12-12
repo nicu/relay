@@ -11,6 +11,7 @@ import { createIssueRepository } from '../db/issues';
 import { createSettings } from '../db/settings';
 import { createSyncStateRepository } from '../db/sync-state';
 import { toIssueRow } from '../jira/issues';
+import { demoAvatar } from './avatars';
 import { apiTokenSecret, type Secrets } from '../secrets';
 
 export const ACME_SITE = {
@@ -18,7 +19,11 @@ export const ACME_SITE = {
   url: 'https://acme-demo.atlassian.net',
   cloudId: 'demo-acme',
 };
-const ME = { id: 'demo-acme-me', name: 'Alex Morgan' };
+const ME = {
+  id: 'demo-acme-me',
+  name: 'Alex Morgan',
+  avatarUrl: demoAvatar('alex'),
+};
 const EMAIL = 'alex@acme.example';
 export const ACME_OWNER = ownerKey(ACME_SITE.url, ME.id);
 

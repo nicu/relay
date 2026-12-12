@@ -176,6 +176,11 @@ const MAIN_EXCEPTIONS = [
     why: 'writes the files the demo repository commits change',
   },
   {
+    file: 'src/main/demo/avatars.ts',
+    kind: 'file write',
+    why: "puts the demo people's faces in the avatar cache, as features/avatars.ts does",
+  },
+  {
     file: 'src/main/assistant/tools/run.ts',
     kind: 'child process',
     why: "the Assistant's read-only code tools in a linked repository",

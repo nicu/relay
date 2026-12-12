@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Database } from '../db/database';
 import { onWritten } from '../db/tables';
 import { isEqual } from '../../shared/equal';
+import { currentKey } from '../../shared/issue-key';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import {
   currentPage,
@@ -262,7 +263,20 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
       state.tabs.filter((t) => pageOf(t) === issuePage(key)).map((t) => t.id),
     );
 
-  const touch = (page: string) => save(touchRecent(state, page, Date.now()));
+  // Keys renamed (a new issue's local key, then Jira's): a window may ask
+  // for a page by the old key after the rename (it opened what Create
+  // returned while the outbox was already sending it), so that page is
+  // the issue's under its key now.
+  const renames: { from: string; to: string }[] = [];
+  const current = (page: string) => {
+    const key = issueOfPage(page);
+    return key ? issuePage(currentKey(key, renames)) : page;
+  };
+
+  const touch = (asked: string) => {
+    const page = current(asked);
+    save(touchRecent(state, page, Date.now()));
+  };
 
   return {
     now: () => state,
@@ -275,6 +289,7 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
       tab: Omit<NewTab, 'id'> & { quiet?: boolean },
       origin: TabsOrigin,
     ): { id: string } {
+      tab = { ...tab, page: current(tab.page) };
       const id = randomUUID();
       const name = issueOfPage(tab.page) ?? pageTitle(tab.page).title;
       change(
@@ -287,7 +302,8 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
     },
 
     /** Browsing within a tab: never an undo step. */
-    navigate(id: string, page: string) {
+    navigate(id: string, asked: string) {
+      const page = current(asked);
       save(touchRecent(navigateTab(state, id, page), page, Date.now()));
     },
 
@@ -305,6 +321,8 @@ export function createTabs({ db, data, settings, stores, record }: TabsDeps) {
      * undo step).
      */
     renameIssue(from: string, to: string) {
+      renames.push({ from, to });
+      if (renames.length > 20) renames.shift();
       save(renamePage(state, issuePage(from), issuePage(to)));
     },
 

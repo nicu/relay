@@ -1,5 +1,6 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
+import { currentKey } from '../../shared/issue-key';
 import { afterPublish } from '../../shared/new-issue';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueFields } from '../data/useIssueDetails';
@@ -9,6 +10,7 @@ import { useIssueCursor } from './useIssueCursor';
 import { setPeek, usePeek } from './usePeek';
 import type { Navigation } from './useNavigation';
 import { lookupIssue } from '../data/jiraReads';
+import { readStore } from './useStore';
 
 /**
  * The window's handlers for opening an issue: `issues.open` (its page, in
@@ -40,7 +42,10 @@ export function useIssueOpenCommands({
   // hold is looked up in Jira first (and kept a while); one Jira
   // doesn't have opens there. The epic of an issue it holds is known to
   // exist: its page fetches it.
-  useCommandHandler('issues.open', ({ key, tab, reveal }) => {
+  useCommandHandler('issues.open', ({ key: asked, tab, reveal }) => {
+    // A key Jira has renamed since it was handed out (a new issue opened
+    // after its create came back): the issue's key now.
+    const key = currentKey(asked, readStore('issues.renamed').recent);
     const showIssue = (key: string) => {
       if (tab) void navigation.openTab(issuePage(key), { quiet: reveal });
       else navigation.go(issuePage(key));

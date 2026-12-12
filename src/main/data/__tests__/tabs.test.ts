@@ -294,6 +294,22 @@ describe('tabs', () => {
     expect(state().recent[0].page).toBe('issue:NW-7');
   });
 
+  it('opens an issue asked for by the key it had before Jira renamed it', () => {
+    // Create returns the local key, and the outbox may rename it before the
+    // window's open or browse arrives.
+    const { tabs, pages, state, idOf } = setup();
+    tabs.open({ page: 'inbox' }, headless);
+    tabs.renameIssue('NEW-ABCD1234', 'NW-7');
+    tabs.navigate(idOf('inbox'), 'issue:NEW-ABCD1234');
+    expect(pages()).toEqual(['issue:NW-7']);
+    tabs.open({ page: 'issue:NEW-ABCD1234' }, headless);
+    expect(state().tabs.map((t) => t.history.at(-1))).toEqual([
+      'issue:NW-7',
+      'issue:NW-7',
+    ]);
+    expect(state().recent[0].page).toBe('issue:NW-7');
+  });
+
   it('forgets an issue gone for good: a tab left with no page closes', () => {
     const { tabs, pages, state, idOf } = setup();
     tabs.open({ page: 'issue:D-1' }, headless);

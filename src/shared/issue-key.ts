@@ -74,3 +74,17 @@ export function withoutKey(label: string, issueKey: string): string {
   );
   return stripped || label;
 }
+
+/**
+ * The key an issue has now, following the renames `issues.renamed` keeps
+ * (a new issue's or a draft's local key, then its Jira key). A key renamed
+ * to nothing (a draft discarded) stays as asked: there's nowhere to go.
+ */
+export function currentKey(
+  key: string,
+  renames: readonly { from: string; to: string | null }[],
+): string {
+  let now = key;
+  for (const { from, to } of renames) if (from === now && to) now = to;
+  return now;
+}

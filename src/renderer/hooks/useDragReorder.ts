@@ -2,6 +2,9 @@ import { useState, type DragEvent } from 'react';
 
 type Drop = { id: string; at: 'before' | 'after' } | null;
 
+/** The drag's own type: which row moves, read from the event, not state. */
+const REORDER = 'application/x-relay-reorder';
+
 /** What a reorderable row takes: its drag state and the native handlers. */
 export interface DragReorderRow {
   dragging: boolean;
@@ -34,33 +37,50 @@ export function useDragReorder(
     setDrop(null);
   };
 
+  // Where over a row the pointer is: its top half before it, else after.
+  const sideOf = (event: DragEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return !after || event.clientY < rect.top + rect.height / 2
+      ? ('before' as const)
+      : ('after' as const);
+  };
+  // The row being dragged: the event says, as a drop or a move may come
+  // before React has drawn the drag's start.
+  const movingOf = (event: DragEvent<HTMLDivElement>) =>
+    event.dataTransfer?.getData?.(REORDER) || drag;
+
   const rowProps = (id: string): DragReorderRow => ({
     dragging: drag === id,
     drop: drop?.id === id ? drop.at : null,
     onDragStart: (event) => {
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData('text/plain', id);
+      event.dataTransfer.setData(REORDER, id);
       setDrag(id);
     },
     onDragOver: (event) => {
-      if (!drag || drag === id) return;
+      const ours = !!drag || !!event.dataTransfer?.types?.includes(REORDER);
+      if (!ours || drag === id) return;
       event.preventDefault();
-      const rect = event.currentTarget.getBoundingClientRect();
-      const at =
-        !after || event.clientY < rect.top + rect.height / 2
-          ? 'before'
-          : 'after';
+      const at = sideOf(event);
       if (drop?.id !== id || drop.at !== at) setDrop({ id, at });
     },
     onDragLeave: () => {
       if (drop?.id === id) setDrop(null);
     },
+    // This row and where on it the drop happened, not the hint: the hint is
+    // state, and a drop right after the last move can read the one before.
     onDrop: (event) => {
       event.preventDefault();
-      if (drag && drop) {
-        const next = ids.filter((one) => one !== drag);
-        const target = next.indexOf(drop.id);
-        next.splice(drop.at === 'before' ? target : target + 1, 0, drag);
+      const moving = movingOf(event);
+      if (moving && moving !== id && ids.includes(moving)) {
+        const next = ids.filter((one) => one !== moving);
+        const target = next.indexOf(id);
+        next.splice(
+          sideOf(event) === 'before' ? target : target + 1,
+          0,
+          moving,
+        );
         onReorder(next);
       }
       clear();

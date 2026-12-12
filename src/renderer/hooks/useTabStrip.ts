@@ -86,13 +86,13 @@ export function useTabStrip(navigation: Navigation) {
         event.preventDefault();
         const moving = event.dataTransfer.getData(TAB_DRAG) || dragging;
         if (moving && moving !== id) {
-          const side =
-            hint?.id === id
-              ? hint.side
-              : dropSide(
-                  event.clientX,
-                  event.currentTarget.getBoundingClientRect(),
-                );
+          // Where the drop happened, not the hint: the hint is state, and a
+          // drop right after the last move can read the one before (the
+          // pointer crossed the tab's other half on its way).
+          const side = dropSide(
+            event.clientX,
+            event.currentTarget.getBoundingClientRect(),
+          );
           const ids = view.tabs.map((t) => t.id);
           const before =
             side === 'before' ? id : (ids[ids.indexOf(id) + 1] ?? null);

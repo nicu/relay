@@ -59,11 +59,27 @@ function dragOnto(after: boolean | undefined, from: string, to: string, y = 4) {
   fireEvent.dragStart(screen.getByTestId(from), { dataTransfer });
   dragOver(screen.getByTestId(to), y);
   const drop = screen.getByTestId(to).dataset.drop;
-  fireEvent.drop(screen.getByTestId(to));
+  // A drop happens where the last move was.
+  const event = createEvent.drop(screen.getByTestId(to));
+  Object.defineProperty(event, 'clientY', { value: y });
+  fireEvent(screen.getByTestId(to), event);
   return { drop, onReorder };
 }
 
 describe('useDragReorder', () => {
+  it('drops where the drop happens, not where the last move was', () => {
+    const onReorder = vi.fn();
+    render(<Rows onReorder={onReorder} />);
+    fireEvent.dragStart(screen.getByTestId('a'), { dataTransfer });
+    // Over c's bottom half, then dropped on its top half with no move
+    // between (a fast drop: the hint still says after).
+    dragOver(screen.getByTestId('c'), 16);
+    const event = createEvent.drop(screen.getByTestId('c'));
+    Object.defineProperty(event, 'clientY', { value: 4 });
+    fireEvent(screen.getByTestId('c'), event);
+    expect(onReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
+  });
+
   it('drops before a row from its top half', () => {
     const { drop, onReorder } = dragOnto(undefined, 'a', 'c', 4);
     expect(drop).toBe('before');

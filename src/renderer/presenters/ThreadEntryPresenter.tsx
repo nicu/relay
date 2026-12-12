@@ -19,7 +19,10 @@ import { ProsePresenter } from './ProsePresenter';
 import type { ThreadEntryBody } from '../view-models/activityEntry';
 
 interface ThreadEntryPresenterProps {
+  /** "You" for the user's own, else their name. */
   actor: string;
+  /** The person's own name, for their avatar's initials ("You" would draw YO). */
+  avatarName?: string;
   avatarUrl?: string;
   /** What they did: "commented", "changed the status to Done". */
   text: string;
@@ -65,6 +68,7 @@ interface ThreadEntryPresenterProps {
 /** One entry of a thread or of "What happened": who, what, when, what they wrote, and its menu. */
 export function ThreadEntryPresenter({
   actor,
+  avatarName,
   avatarUrl,
   text,
   time,
@@ -130,7 +134,7 @@ export function ThreadEntryPresenter({
         lead={
           <Avatar
             testId={testPart(target, 'avatar')}
-            name={actor}
+            name={avatarName ?? actor}
             src={avatarUrl}
             size="sm"
           />

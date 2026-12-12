@@ -52,6 +52,7 @@ export function WorklogEntryContainer({
   return (
     <ThreadEntryPresenter
       actor={mine ? 'You' : (worklog.author?.name ?? 'Someone')}
+      avatarName={worklog.author?.name}
       avatarUrl={worklog.author?.avatarUrl}
       text={`logged ${formatDuration(worklog.seconds)}`}
       time={`${formatDay(worklog.startedAt)}, ${formatClock(worklog.startedAt, timeFormat)}`}

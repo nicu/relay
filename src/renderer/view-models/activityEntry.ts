@@ -135,6 +135,7 @@ export function commentEntryView(
   const { comment } = entry;
   return {
     actor: entry.mine ? 'You' : (comment.author?.name ?? 'Someone'),
+    avatarName: comment.author?.name,
     avatarUrl: comment.author?.avatarUrl,
     text: 'commented',
     time: formatAge(comment.createdAt, now),
@@ -157,6 +158,7 @@ export function eventEntryView(
     : undefined;
   return {
     actor: eventActor(event),
+    avatarName: event.actor?.name,
     avatarUrl: event.actor?.avatarUrl,
     text: textChange?.text ?? eventText(event, entry.issueType),
     time: formatAge(event.at, now),
@@ -174,6 +176,7 @@ export function eventEntryView(
 /** "You accepted …": the Assistant's text taken into a field. */
 export const acceptedEntryView = (fieldName: string, me: Face | undefined) => ({
   actor: 'You',
+  avatarName: me?.name,
   avatarUrl: me?.avatarUrl,
   text: `accepted ${fieldName} from Assistant`,
   menuLabel: 'Event options',

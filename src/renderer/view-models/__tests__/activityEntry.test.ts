@@ -101,6 +101,12 @@ describe('commentEntryView', () => {
     expect(view({}, true).actor).toBe('You');
   });
 
+  it('keeps your name for the avatar, so its initials are yours, not YO', () => {
+    const own = view({ author: { id: 'me', name: 'Alex Morgan' } }, true);
+    expect(own.actor).toBe('You');
+    expect(own.avatarName).toBe('Alex Morgan');
+  });
+
   it('counts as edited only a minute after posting', () => {
     expect(view({ updatedAt: NOW + 59_000 }).edited).toBe(false);
     expect(view({ updatedAt: NOW + 60_000 }).edited).toBe(true);

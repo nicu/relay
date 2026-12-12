@@ -167,11 +167,14 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill('Empty price list copy');
   // Jira decides unless someone is named: you, so it's in My work.
-  await expect(page.getByTestId('new-issue-assignee')).toHaveText(/^Automatic/);
+  // Its name, not its text: the face before it draws initials.
+  await expect(page.getByTestId('new-issue-assignee')).toHaveAccessibleName(
+    /^Assignee: Automatic/,
+  );
   await page.getByTestId('new-issue-assignee').click();
   await pick(page, 'alex-morgan-you');
-  await expect(page.getByTestId('new-issue-assignee')).toHaveText(
-    'Alex Morgan (you)',
+  await expect(page.getByTestId('new-issue-assignee')).toHaveAccessibleName(
+    'Assignee: Alex Morgan (you)',
   );
   await page.getByTestId('new-issue-create').click();
   await expect(page.getByTestId('issue-title')).toHaveText(

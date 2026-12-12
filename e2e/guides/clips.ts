@@ -211,7 +211,8 @@ export interface Clip {
    * refers to beside the main thing: where a card will go, where a value
    * came from, a column, a menu. `label` tags it ("Next release"); `hold`
    * keeps it until `flash(null)`. Targets off screen are left out, never
-   * scrolled to (that would move the ring's subject).
+   * scrolled to (that would move the ring's subject); a row out of view in
+   * an open menu's list is scrolled into it, as that moves only the menu.
    */
   flash: (
     targets: Flashed | null,
@@ -506,16 +507,30 @@ async function flashOn(
   const marks = (
     await Promise.all(
       list.map(async (target) => {
+        // In a menu, popover or palette (the window's top layer, above any
+        // z-index), the flash goes in that layer, else the menu hides it.
+        const layer = await target
+          .evaluateHandle(
+            (element) => element.closest(':popover-open'),
+            undefined,
+            { timeout: 500 },
+          )
+          .catch(() => null);
+        // A row scrolled out of a long menu's list is brought into its view:
+        // that scrolls only the menu, never the page under the ring.
+        if (layer && (await layer.evaluate((found) => found !== null)))
+          await target
+            .evaluate(
+              (element) => element.scrollIntoView({ block: 'nearest' }),
+              undefined,
+              { timeout: 500 },
+            )
+            .catch(() => undefined);
         // A flash is a hint, never a step: what isn't there is left out.
         const box = await target
           .boundingBox({ timeout: 500 })
           .catch(() => null);
         if (!box) return null;
-        // In a menu, popover or palette (the window's top layer, above any
-        // z-index), the flash goes in that layer, else the menu hides it.
-        const layer = await target
-          .evaluateHandle((element) => element.closest(':popover-open'))
-          .catch(() => null);
         return { box, layer };
       }),
     )

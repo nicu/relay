@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PREVIEW_DAYS } from '../../shared/rules/check';
 import { saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
@@ -12,6 +13,8 @@ import { SaveImpactListContainer } from './SaveImpactListContainer';
  */
 export function RecheckInboxContainer({ onClose }: { onClose: () => void }) {
   const impact = useSaveImpact(undefined).data;
+  // The issues unticked: left as they are.
+  const [skip, setSkip] = useState<string[]>([]);
   const resort = useMutation('rulesResort');
   const title = 'Re-check Inbox';
   if (impact === undefined) {
@@ -33,19 +36,22 @@ export function RecheckInboxContainer({ onClose }: { onClose: () => void }) {
       />
     );
   }
-  // The issues as rails draw them: a dialog has room for them.
+  // The issues as rails draw them, each ticked to move or not.
+  const all = impact.comesInKeys.length + impact.leavesKeys.length;
+  const moving = all - skip.length;
   return (
     <ConfirmPresenter
       title={title}
-      detail={`${saveImpactText(impact)}.`}
-      confirmLabel="Apply"
+      detail={`${saveImpactText(impact)}. Untick what should stay as it is.`}
+      confirmLabel={moving === all ? 'Apply' : `Apply ${moving} of ${all}`}
+      canConfirm={moving > 0}
       onConfirm={() => {
-        void resort.run({});
+        void resort.run(skip.length > 0 ? { skip } : {});
         onClose();
       }}
       onCancel={onClose}
     >
-      <SaveImpactListContainer impact={impact} onOpen={onClose} />
+      <SaveImpactListContainer impact={impact} skip={skip} onSkip={setSkip} />
     </ConfirmPresenter>
   );
 }

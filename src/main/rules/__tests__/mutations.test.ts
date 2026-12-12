@@ -180,7 +180,7 @@ describe('rule list changes', () => {
       1,
     );
     const fresh = world.event('PAY-1');
-    const revert = step(mutations.rulesResort.undoable?.(undefined as never));
+    const revert = step(mutations.rulesResort.undoable?.({}));
     expect(world.level(decided.id)).toBe('needs_me');
     expect(world.level(fresh.id)).toBe('needs_me');
     void revert();
@@ -188,10 +188,31 @@ describe('rule list changes', () => {
     expect(world.level(fresh.id)).toBeUndefined();
   });
 
+  it('Re-check Inbox leaves the issues it skips as they are', () => {
+    const { world, mutations } = built([
+      changeRule({ id: 'inbox', then: [INBOX] }),
+    ]);
+    world.issue('PAY-1');
+    world.issue('PAY-2');
+    const picked = world.event('PAY-1');
+    const skipped = world.event('PAY-2');
+    world.rules.setLevels(
+      [picked, skipped].map((e) => ({
+        eventId: e.id,
+        level: 'hidden' as const,
+        ruleIds: [],
+      })),
+      1,
+    );
+    step(mutations.rulesResort.undoable?.({ skip: ['PAY-2'] }));
+    expect(world.level(picked.id)).toBe('needs_me');
+    expect(world.level(skipped.id)).toBe('hidden');
+  });
+
   it('nothing to do is no step', () => {
     const { mutations } = built([a]);
     expect(mutations.ruleToggle.undoable?.({ ids: ['x'] })).toBeNull();
-    expect(mutations.rulesResort.undoable?.(undefined as never)).toBeNull();
+    expect(mutations.rulesResort.undoable?.({})).toBeNull();
   });
 });
 

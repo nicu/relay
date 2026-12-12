@@ -360,3 +360,9 @@
 .folded .heading {
   margin-bottom: 0;
 }
+
+/* A rail row's tick, before its status. */
+.mark {
+  display: inline-flex;
+  flex: none;
+}

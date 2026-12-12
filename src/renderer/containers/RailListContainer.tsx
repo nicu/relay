@@ -28,6 +28,7 @@ export function RailListContainer<T>({
   onMenu,
   isSelectable,
   selected,
+  maxRows = RAIL_ROWS,
 }: {
   items: readonly T[];
   getKey: (item: T) => string;
@@ -39,6 +40,8 @@ export function RailListContainer<T>({
   /** Opens an item (`tab`: ⌘- or Ctrl-clicked, for a new tab); none for items that only show. */
   onOpen?: (item: T, how?: { tab: boolean }) => void;
   onMenu?: (item: T, at: MenuPoint | undefined) => void;
+  /** How many rows show before it scrolls (a dialog has room for more). */
+  maxRows?: number;
   /** Rows the cursor stops on; others only show (a group's name). */
   isSelectable?: (item: T) => boolean;
   /**
@@ -55,7 +58,7 @@ export function RailListContainer<T>({
   if (items.length === 0) return null;
   return (
     <BoundedListLayout
-      height={Math.min(items.length, RAIL_ROWS) * rowHeight}
+      height={Math.min(items.length, maxRows) * rowHeight}
       bleed
     >
       <VirtualListContainer<T>

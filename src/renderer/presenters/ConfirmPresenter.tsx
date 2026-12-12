@@ -13,6 +13,7 @@ export function ConfirmPresenter({
   title,
   detail,
   confirmLabel,
+  canConfirm = true,
   cancelLabel = 'Cancel',
   danger = false,
   closable = false,
@@ -27,6 +28,8 @@ export function ConfirmPresenter({
   title: string;
   detail: string;
   confirmLabel?: string;
+  /** False: the confirm shows but can't be pressed (nothing picked to do). */
+  canConfirm?: boolean;
   cancelLabel?: string;
   /** The confirm button reads as destructive. */
   danger?: boolean;
@@ -67,6 +70,7 @@ export function ConfirmPresenter({
             <Button
               testId={`${testId}-accept`}
               variant={danger ? 'danger' : 'primary'}
+              disabled={!canConfirm}
               onClick={onConfirm}
             >
               {confirmLabel}

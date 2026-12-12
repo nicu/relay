@@ -260,10 +260,11 @@ export const RULE_MUTATIONS = {
   /**
    * Re-check Inbox: re-decides the stored changes with the saved rules (no
    * side effects): what no rule sends to Inbox any more leaves it.
+   * `skip`: issue keys left as they are (unticked in its dialog).
    */
   rulesResort: mutation({
     access: 'setup',
-    input: z.object({}),
+    input: z.object({ skip: z.array(z.string()).optional() }),
   }),
   /** Copies a rule right below it, under `newId`. */
   ruleDuplicate: mutation({

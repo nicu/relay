@@ -117,25 +117,30 @@ export function createResort(deps: ResortDeps, gather: Gather) {
    * its stored level: what a rule now sends to Inbox comes in; what no rule
    * sends there any more (turned off, edited, deleted, or hidden or cleared
    * by one) leaves. `impact` is what that moves in Inbox; nothing moves until
-   * the user applies it.
+   * the user applies it. `skip`: issues left as they are (unticked in
+   * Re-check Inbox): their events keep their levels.
    */
   const resortPlan = (
     rules: Rule[] = repo.list(),
+    skip: readonly string[] = [],
   ): { changes: EventLevel[]; impact: SaveImpact } => {
     const me = deps.me();
     if (!me) return { changes: [], impact: NO_IMPACT };
     const current = repo.levels();
     const snap = snapshot();
+    const skipped = new Set(
+      snap.all.filter((e) => skip.includes(e.issueKey)).map((e) => e.id),
+    );
     const changes = changedLevels(
       classify(rules, me, snap.all, snap),
       (id) => current.get(id)?.level ?? 'hidden',
-    );
+    ).filter((change) => !skipped.has(change.eventId));
     if (changes.length === 0) return { changes, impact: NO_IMPACT };
     return { changes, impact: inboxImpact(gather.inboxInputs(), changes) };
   };
 
-  const resort = () => {
-    const { changes } = resortPlan();
+  const resort = (skip?: readonly string[]) => {
+    const { changes } = resortPlan(undefined, skip);
     if (changes.length > 0) repo.setLevels(changes, now());
   };
 

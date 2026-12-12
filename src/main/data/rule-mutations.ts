@@ -122,8 +122,11 @@ function listSteps({ rules: repo, service }: RuleDeps) {
 }
 
 /** Re-check Inbox's undo: the changes as decided now, so a redo writes the same ones. */
-function resortStep({ rules: repo, service }: RuleDeps): UndoPlan | null {
-  const { changes } = service.resortPlan();
+function resortStep(
+  { rules: repo, service }: RuleDeps,
+  skip?: readonly string[],
+): UndoPlan | null {
+  const { changes } = service.resortPlan(undefined, skip);
   if (changes.length === 0) return null;
   const ids = changes.map((c) => c.eventId);
   return {
@@ -269,8 +272,8 @@ export function createRuleMutations(deps: RuleDeps): RuleMutations {
         ),
     },
     rulesResort: {
-      run: () => service.resort(),
-      undoable: () => resortStep(deps),
+      run: ({ skip }) => service.resort(skip),
+      undoable: ({ skip }) => resortStep(deps, skip),
     },
     ruleAskDismiss: {
       run: ({ id }) => {

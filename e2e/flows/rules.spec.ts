@@ -9,6 +9,7 @@ import {
   press,
   ready,
   ruleAsks,
+  run,
   show,
   sidebarStatus,
   toast,
@@ -261,4 +262,36 @@ test('Testing instructions’ template is set where the condition is', async ({
   await expect
     .poll(async () => (await preferences(page)).testTemplate)
     .toBe('Steps to test:');
+});
+
+test('Re-check Inbox moves only the issues left ticked', async ({ page }) => {
+  await ready(page);
+  // Mentioned me off: its older mentions would leave Inbox on a re-check.
+  await show(page, 'rules');
+  await enabled(rule(page, 'Mentioned me')).click();
+  await page.getByTestId('save-impact-dismiss').click();
+  await show(page, 'inbox');
+  await expect(inboxRow(page, 'NW-118')).toBeVisible();
+
+  void run(page, 'rules.resort');
+  const dialog = page.getByTestId('confirm');
+  const issue = (key: string) =>
+    dialog.locator(`[data-testid="related-row"][data-issue-key="${key}"]`);
+  await expect(issue('NW-118')).toBeVisible();
+  const apply = page.getByTestId('confirm-accept');
+  await expect(apply).toHaveText('Apply');
+  // Unticked, NW-118 stays as it is.
+  await issue('NW-118').click();
+  await expect(apply).toContainText(' of ');
+  // A group's name ticks none of it, then all of it.
+  const leave = dialog.locator(
+    '[data-testid="save-impact-group"][data-group="Leave"]',
+  );
+  await leave.click();
+  await leave.click();
+  await expect(apply).toHaveText('Apply');
+  await issue('NW-118').click();
+  await apply.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(inboxRow(page, 'NW-118')).toBeVisible();
 });

@@ -221,6 +221,7 @@ export function RailField({
  */
 export function RailItem({
   testId,
+  mark,
   lead,
   prefix,
   label,
@@ -239,6 +240,8 @@ export function RailItem({
   nested,
 }: {
   testId?: TestId;
+  /** Before everything: its tick (a row to include or leave out). */
+  mark?: ReactNode;
   lead?: ReactNode;
   /** Before the label: an issue's key (`IssueKeyPresenter`). */
   prefix?: ReactNode;
@@ -283,6 +286,7 @@ export function RailItem({
       {(fold || nested) && (
         <TreeFold testId={testPart(target, 'fold')} fold={fold} label="where" />
       )}
+      {mark && <span className={styles.mark}>{mark}</span>}
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && <span className={styles.prefix}>{prefix}</span>}
       <span

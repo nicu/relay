@@ -180,7 +180,7 @@ A rule decides changes as they arrive. Changes that already arrived are re-decid
 - **The question**: only when something would move, above the Save button: "Also changes Inbox now: 3 come in, 1 leaves", with a checkbox **Apply to these** (off). Nothing would move: no question.
 - **Where it is asked**: the editor's Save, the "Hide changes like this" dialog's Create rule, and the Assistant's rule card. List actions (toggle, delete, reorder, import) apply to new changes only; the page's footer strip then offers the same question for them until it is answered or another change replaces it.
 - **Applying**: one undo step with the save (⌘Z restores the rule and the levels it changed). It never re-notifies, never drafts, never re-runs side effects, never undoes Done or Not mine.
-- **Re-check Inbox** (`rules.resort`, Rules → ⋯ and ⌘K) asks the same question for every rule at once: for repairs, or after list changes whose question was dismissed.
+- **Re-check Inbox** (`rules.resort`, Rules → ⋯ and ⌘K) asks the same question for every rule at once: for repairs, or after list changes whose question was dismissed. Its dialog lists the issues that come in and leave (`SaveImpactListContainer`), each ticked: untick one, or a group by its name, and it stays as it is (`rulesResort { skip }`: its events keep their levels); Apply says how many move (`Apply 8 of 12`).
 
 ## Rules for specific issues
 

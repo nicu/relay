@@ -77,6 +77,7 @@ export function GroupHeaderPresenter({
     const target = testId ?? 'rail-group';
     return (
       <div {...testAttrs(target)} className={styles.rail}>
+        {lead}
         <Text testId={testPart(target, 'title')} variant="sideHeading">
           {title}
         </Text>

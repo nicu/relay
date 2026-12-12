@@ -261,7 +261,9 @@ test('captures from the browser', async ({ page, clip }) => {
       'To open the Captures page, press ⌘K and type Captures.',
     );
     const row = (kind: string) =>
-      page.locator(`[data-testid="capture-row"][data-kind="${kind}"]`);
+      page
+        .locator(`[data-testid="capture-row"][data-kind="${kind}"]`)
+        .filter({ hasText: 'Harbor Hotel' });
     await clip.caption('Open the recording of the booking page.', {
       flash: row('recording'),
     });

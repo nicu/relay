@@ -1,0 +1,78 @@
+---
+title: 'Tutorial: testing a handover'
+description: 'Follow Sam, the tester, through handovers in Relay: find what a release has ready to test, pass an issue or send it back with what broke, file the bug you found, and attach the browser recording that shows it.'
+sidebar_label: 'Tutorial: testing a handover'
+---
+
+**Sam** tests what the Northwind team builds. When an issue is handed over, Sam checks it, then passes it or sends it back with what broke.
+
+This page follows Sam through a few handovers. Each short video shows one step and how Relay gets Sam there.
+
+## Setup
+
+There's nothing to set up for the first four videos. Relay copies your Jira issues to your computer, so you can read, comment and change them offline too; Relay sends the changes to Jira when it can.
+
+- To hear about a handover the moment it happens, ask for it on the issue: **Notify me when…** ([Inbox tutorial](inbox-tutorial.mdx#10-get-told-when-one-issue-moves)).
+- To record the browser while you test, connect Relay's Chrome extension: ⌘K › **Connect Chrome extension** ([Errors, captures and activity](diagnostics.mdx#captures)).
+
+## Everyday
+
+### 1. Find what's ready to test
+
+A release's page groups its issues by **Readiness**: how close each one is to done. **In review or QA** holds what's built and waiting for a tester.
+
+<Clip
+  name="testing/ready"
+  alt="Releases opened with G, then R, and 4.2's page from its group. The View menu groups it by Readiness; the In review or QA group lists NW-112."
+  caption="On a release's page, View › Grouping › Readiness. In review or QA is what's waiting for a tester."
+/>
+
+### 2. Pass it
+
+Say what you checked in a comment, then move the issue on. Whoever looks later knows what was covered.
+
+<Clip
+  name="testing/pass"
+  alt="NW-112, the supplier price list import: a comment lists what was tested, and the status chip moves it to Done."
+  caption="A comment with what was checked, then the status chip (S) to Done."
+/>
+
+### 3. Send it back with what broke
+
+When it fails, write the steps that show it, attach a screenshot, and move it back to **In Progress**. The developer sees all three together.
+
+<Clip
+  name="testing/send-back"
+  alt="Tom's NW-212, the warehouse status in the order header: a comment gives the steps, ⇧⌘U attaches a screenshot of the broken header, and the status chip moves it back to In Progress."
+  caption="Comment with the steps, attach the screenshot (⇧⌘U), and move it back to In Progress."
+/>
+
+### 4. File the bug you found
+
+A bug outside what was handed over gets an issue of its own. Link it to the story you found it in, so each points at the other.
+
+<Clip
+  name="testing/new-bug"
+  alt="⌘N opens New issue: a title, the type Bug and the Order tracking epic, then Create. ⌘L links the new bug to NW-212 as Relates to."
+  caption="⌘N for a new issue, then ⌘L to link it to the story it came from."
+/>
+
+## Little-known
+
+### 5. Attach what the browser saw
+
+Relay's Chrome extension records a page while you test it: its requests, the ones that failed, and the errors in the page's console. The **Captures** page keeps each recording, and **Attach to issue…** adds it to an issue.
+
+<Clip
+  name="testing/capture"
+  alt="The Captures page: Sam's recording of order 1042 shows the warehouse status request failing with a 500, and the console error behind it. Attach to issue adds it to NW-212, where it's listed under its files."
+  caption="Record with the extension, then Captures › Attach to issue… The failed request and the error travel with the bug."
+/>
+
+- A recording is kept on your computer only, until you attach it.
+- An AI app working in your browser keeps its recordings there too ([Tutorial: automation](automation-tutorial.mdx)).
+
+## Edge cases
+
+- **Offline:** the comment, the screenshot and the move wait on your computer and go to Jira, in order, once you're back online.
+- **A move Jira won't make** without more fields (a resolution, say) asks for them in a dialog first, so nothing is half sent.

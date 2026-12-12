@@ -41,7 +41,7 @@ How to make a clip, from working out the feature as a user to recording it: [cli
 | **Dana, freelancer**       | Bills hours to two clients | Timesheet, drafts, timers, invoice, work report, calendar days off          |
 | **Theo, tech lead**        | Lives in git and reviews   | Repos, signals, Assistant, Open in…, agents, skills, playbooks, standup     |
 | **Priya, product manager** | Runs epics and releases    | Projects, epics, releases, notes, bulk updates, triage, decisions, timeline |
-| **Sam, tester**            | Must not miss what matters | Inbox, rules, snooze, notifications, menu bar, offline                      |
+| **Sam, tester**            | Must not miss what matters | Inbox, rules, snooze, notifications, menu bar, offline, testing handovers   |
 | **Alex, power user**       | Keyboard only              | Tabs, ⌘P/⌘K, palette, shortcuts, views, search operators, MCP, plugins      |
 
 ## Inventory
@@ -116,6 +116,12 @@ Legend: 🎬 clip · 📷 shot.
 - Rules that ask: approve / dismiss the rule's change 🎬.
 - Little-known: run after sync; duplicate ⌘D; export / import; restore saved; draft a rule with the Assistant.
 - Edge: a rule that would hide everything (preview); conflicting rules; testing instructions field.
+
+### Testing a handover (Sam)
+
+- What's ready to test: a release by Readiness, In review or QA 🎬; pass with a comment, then Done 🎬.
+- Send back: comment the steps, attach a screenshot (⇧⌘U), back to In Progress 🎬; file the bug found, linked (⌘N, ⌘L) 🎬.
+- Little-known: a browser recording from the extension, attached from Captures 🎬.
 
 ### Notifications and menu bar (Sam)
 

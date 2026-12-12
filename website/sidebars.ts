@@ -45,6 +45,7 @@ const sidebars: SidebarsConfig = {
         'my-work-and-triage',
         'my-work-tutorial',
         'issue-tutorial',
+        'testing-tutorial',
         'views-and-filters',
         'projects-epics-releases',
         'epics-tutorial',

@@ -3,12 +3,15 @@ import { expect, test } from '../fake-jira';
 import { palette, press, ready, undo } from '../helpers';
 
 // The Captures page (docs/plans/browser-bridge.md › Captures): what the
-// browser bridge kept, one of each kind in the demo (src/main/demo/
-// captures.ts), the picked one in the right panel; deleting is an undo step.
+// browser bridge kept, in the demo (src/main/demo/captures.ts) one of each
+// kind of the Harbor Hotel booking page and a recording of Northwind's order
+// page, the picked one in the right panel; deleting is an undo step.
 
 const rows = (page: Page) => page.getByTestId('capture-row');
 const row = (page: Page, kind: string) =>
-  page.locator(`[data-testid="capture-row"][data-kind="${kind}"]`);
+  page
+    .locator(`[data-testid="capture-row"][data-kind="${kind}"]`)
+    .filter({ hasText: 'Harbor Hotel' });
 
 /** The Captures page, from the palette's Go To. */
 async function showCaptures(page: Page) {
@@ -24,7 +27,7 @@ test('captures list by kind, show in the panel, and delete as an undo step', asy
 }) => {
   await ready(page);
   await showCaptures(page);
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(4);
 
   // A recording: its findings in the panel, who took it among its facts.
   await row(page, 'recording').click();
@@ -52,13 +55,13 @@ test('captures list by kind, show in the panel, and delete as an undo step', asy
     .getByTestId('list-page-header-filter')
     .getByText('All', { exact: true })
     .click();
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(4);
 
   // ⌘⌫ deletes the picked one; ⌘Z brings it back.
   await row(page, 'video').click();
   await press(page, 'Mod+Backspace');
-  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page)).toHaveCount(3);
   await expect(row(page, 'video')).toHaveCount(0);
   await undo(page, /Delete capture/);
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(4);
 });

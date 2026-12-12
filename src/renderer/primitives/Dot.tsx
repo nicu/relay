@@ -10,15 +10,22 @@ export type DotTone = 'sel' | 'ok' | 'turn' | 'bad' | 'rev' | 'info' | 'muted';
  */
 export function Dot({
   tone = 'sel',
+  size = 'status',
   hidden,
 }: {
   tone?: DotTone | EpicTone;
+  /**
+   * `status`: a small live dot (Synced, unread). `swatch`: an epic's mark
+   * leading its chip, a property mark's size (`--mark-dot`), as the
+   * priority dot beside it.
+   */
+  size?: 'status' | 'swatch';
   /** Keeps the dot's space but draws nothing (an unread marker that is off). */
   hidden?: boolean;
 }) {
   return (
     <span
-      className={`${styles.dot} ${hidden ? styles.hidden : tones[typeof tone === 'number' ? `epic${tone}` : tone]}`}
+      className={`${styles.dot} ${size === 'swatch' ? styles.swatch : ''} ${hidden ? styles.hidden : tones[typeof tone === 'number' ? `epic${tone}` : tone]}`}
       aria-hidden="true"
     />
   );

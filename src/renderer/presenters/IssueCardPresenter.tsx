@@ -121,7 +121,7 @@ export function IssueCardPresenter({
                 variant="outlined"
                 shape="pill"
                 size="sm"
-                lead={<Dot tone={epic.tone} />}
+                lead={<Dot tone={epic.tone} size="swatch" />}
                 testId="issue-card-epic"
               >
                 {epic.name}

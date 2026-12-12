@@ -1,7 +1,7 @@
 .dot {
   flex: none;
-  width: var(--size-8);
-  height: var(--size-8);
+  width: var(--mark-dot);
+  height: var(--mark-dot);
   border-radius: var(--radius-round);
 }
 

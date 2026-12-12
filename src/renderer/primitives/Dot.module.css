@@ -6,6 +6,12 @@
   border-radius: var(--radius-round);
 }
 
+/* An epic's mark before its name: the priority dot's size beside it. */
+.swatch {
+  width: var(--mark-dot);
+  height: var(--mark-dot);
+}
+
 /* Tone colours come from tones.module.css. */
 .hidden {
   background: transparent;

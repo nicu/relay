@@ -90,7 +90,7 @@ export function PaletteListPresenter({
                     variant="outlined"
                     shape="pill"
                     size="sm"
-                    lead={<Dot tone={row.epic.tone} />}
+                    lead={<Dot tone={row.epic.tone} size="swatch" />}
                     testId="palette-item-epic"
 
                     title={row.epic.name}

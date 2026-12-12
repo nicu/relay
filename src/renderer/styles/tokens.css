@@ -306,6 +306,9 @@
      more grow it, and the last digit always ends this far in. */
   --badge-pad: calc((var(--badge-h) - 1ch) / 2);
   --dot: var(--size-4);
+  /* A property's mark before its name (an epic's colour, a priority, a due
+     date): Dot swatch, PropDot. */
+  --mark-dot: var(--size-8);
   --chip-h: var(--size-20);
   --check-box: var(--size-12);
   --check-ring: var(--stroke-thin);

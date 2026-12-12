@@ -161,7 +161,7 @@ export function IssueRowPresenter({
                 variant="outlined"
                 shape="pill"
                 size="sm"
-                lead={<Dot tone={epic.tone} />}
+                lead={<Dot tone={epic.tone} size="swatch" />}
                 testId="issue-row-epic"
               >
                 {epic.name}

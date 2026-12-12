@@ -123,6 +123,11 @@
   color: var(--faint);
 }
 
+/* A value's own mark (a type icon, a face, a dot): its own colours. */
+.lead {
+  display: inline-flex;
+}
+
 /* Its key hint on the accent: full ink, so it keeps 4.5:1. */
 .primary {
   --cap-edge: inset 0 0 0 var(--hairline) var(--on-sel-line);

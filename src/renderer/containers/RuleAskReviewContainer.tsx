@@ -31,7 +31,7 @@ export function RuleAskReviewContainer({
   return (
     <ReviewDialogPresenter
       testId="rule-ask-dialog"
-      title={`${ask.text} · ${ask.issueKey}`}
+      title={ask.text}
       meta={meta}
       note={ruleAskNote(ask.ruleName, ask.action)}
       noteTestId="rule-ask-note"

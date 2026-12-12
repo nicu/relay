@@ -1,3 +1,4 @@
+import { iconLead } from '../../view-models/menuLeads';
 import { listTally } from '../../../shared/batch';
 import { plural } from '../../../shared/format';
 import { noChoices } from '../../../shared/field-choices';
@@ -51,6 +52,7 @@ export async function fixVersionsMenuMany(
           edit(all ? { remove: [version.name] } : { add: [version.name] });
         return {
           label: version.name,
+          lead: iconLead('release'),
           checked: all,
           meta: count > 0 && !all ? `${count} of ${lists.length}` : undefined,
           toggle: change,

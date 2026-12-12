@@ -312,6 +312,8 @@ export interface FilterChoice {
   type?: string;
   priority?: string;
   person?: Face;
+  /** A project: the sidebar's board icon. */
+  project?: true;
   /**
    * A release's standing (shipped, left behind, current, next), its mark
    * and its day, and how many of its issues here are done.
@@ -360,6 +362,7 @@ function issueChoice(
       return {
         id: issue.projectKey,
         label: names.get(issue.projectKey) ?? issue.projectKey,
+        project: true,
       };
     case 'epic':
       return issue.epic

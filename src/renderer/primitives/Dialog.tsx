@@ -9,6 +9,11 @@ import styles from './Dialog.module.css';
 interface DialogProps {
   testId?: TestId;
   title: string;
+  /**
+   * What it's about, after the title: an issue's key with its type's icon
+   * (`IssueSubjectContainer`), never a key spelled into the title.
+   */
+  subject?: ReactNode;
   /** Quiet text after the title (a file name, a count). */
   meta?: string;
   /** The meta is a figure (a size): drawn in the mono face. */
@@ -29,6 +34,7 @@ interface DialogProps {
 export function Dialog({
   testId,
   title,
+  subject,
   meta,
   metaMono = false,
   closable = false,
@@ -89,6 +95,7 @@ export function Dialog({
         >
           {title}
         </span>
+        {subject}
         {meta && (
           <span
             {...testAttrs(testPart(target, 'meta'))}

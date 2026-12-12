@@ -201,7 +201,9 @@ test('log time by hand, delete it, undo', async ({ page, clip }) => {
       { flash: page.getByTestId('issue-header').first() },
     );
     await clip.keys('Mod+Shift+L');
-    await expect(page.getByTestId('log-time-title')).toContainText('NW-118');
+    await expect(
+      page.getByTestId('log-time').getByTestId('dialog-subject-key'),
+    ).toHaveText('NW-118');
     const duration = page.getByTestId('worklog-fields-duration');
     await clip.caption(
       'She types how long she worked, and a short note about what she did.',

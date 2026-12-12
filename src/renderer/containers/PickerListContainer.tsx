@@ -6,8 +6,10 @@ import {
   Avatar,
   PaletteHeading,
   PaletteItem,
+  StatusIcon,
   deriveTestId,
 } from '../primitives';
+import type { StatusKind } from '../../shared/workflow';
 import type { PickerGroupView } from '../view-models/ruleCondition';
 import {
   VirtualListContainer,
@@ -24,6 +26,8 @@ type PickerRow =
       meta?: string;
       /** Its avatar; `empty` for nobody (Unassigned), the same size. */
       person?: Face & { empty?: boolean };
+      /** Its status's icon. */
+      status?: StatusKind;
     };
 
 /**
@@ -150,13 +154,17 @@ export function PickerListContainer({
               active={state.focused}
               label={row.label}
               lead={
-                row.person && (
-                  <Avatar
-                    name={row.person.name}
-                    src={row.person.avatarUrl}
-                    empty={row.person.empty}
-                    size="sm"
-                  />
+                row.status ? (
+                  <StatusIcon kind={row.status} />
+                ) : (
+                  row.person && (
+                    <Avatar
+                      name={row.person.name}
+                      src={row.person.avatarUrl}
+                      empty={row.person.empty}
+                      size="sm"
+                    />
+                  )
                 )
               }
             />

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import type { WorklogFormValues } from '../../shared/worklog-form';
 import { Button, Dialog, Text, TextField } from '../primitives';
 import styles from './LogTimePresenter.module.css';
@@ -9,6 +9,7 @@ export type LogTimeValues = WorklogFormValues;
 /** Log time on an issue, change a worklog, or accept a draft: (its issue,) how long, when, and a note. */
 export function LogTimePresenter({
   title,
+  subject,
   issueTitle,
   values,
   error,
@@ -19,8 +20,10 @@ export function LogTimePresenter({
   onDelete,
   onCancel,
 }: {
-  /** "Log time on ONE-12", "Edit worklog on ONE-12". */
+  /** "Log time", "Edit worklog" (its issue is the `subject`). */
   title: string;
+  /** The issue it's about, after the title (`IssueSubjectContainer`). */
+  subject?: ReactNode;
   issueTitle?: string;
   values: LogTimeValues;
   /** Why it can't be saved as typed. */
@@ -44,6 +47,7 @@ export function LogTimePresenter({
     <Dialog
       testId="log-time"
       title={title}
+      subject={subject}
       meta={issueTitle}
       onDismiss={onCancel}
       footer={

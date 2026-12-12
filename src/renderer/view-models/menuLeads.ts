@@ -76,6 +76,7 @@ export function filterChoiceLead(choice: FilterChoice) {
   if (choice.epic) return dotLead({ epic: choice.epic });
   if (choice.type) return typeLead(issueTypeKind(choice.type), choice.type);
   if (choice.person) return personLead(choice.person, { size: 'xs' });
+  if (choice.project) return iconLead('board');
   const level = choice.priority && priorityLevel(choice.priority);
   if (level) return dotLead({ priority: level });
   return undefined;

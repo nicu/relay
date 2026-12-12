@@ -161,7 +161,7 @@ test('approving a rule’s move makes the move, from the review', async ({
   await expect(reviewStatus(page)).toHaveText(/1 to review/);
   // Its review opens by itself.
   await expect(page.getByTestId('rule-ask-dialog-title')).toHaveText(
-    'Move to Done · NW-220',
+    'Move to Done',
   );
   await expect(page.getByTestId('rule-ask-note')).toContainText(
     'The rule “Wants a Jira change” asks before changing Jira',

@@ -1,3 +1,4 @@
+import { iconLead } from '../../view-models/menuLeads';
 import { noChoices, sprintLabel } from '../../../shared/field-choices';
 import { readIssueFields } from '../../data/useIssueDetails';
 import { runCommand } from '../useCommands';
@@ -23,6 +24,7 @@ export async function sprintMenu(
     entries: [
       ...sprints.map((choice) => ({
         label: sprintLabel(choice),
+        lead: iconLead('clock'),
         checked: !many && choice.name === details.sprint,
         run: () => void setField({ key, field: 'sprint', value: choice.id }),
       })),

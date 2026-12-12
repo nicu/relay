@@ -1,8 +1,9 @@
 import { PREVIEW_DAYS } from '../../shared/rules/check';
-import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
+import { saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useSaveImpact } from '../data/useSaveImpact';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
+import { SaveImpactListContainer } from './SaveImpactListContainer';
 
 /**
  * Re-check Inbox (`rules.resort`, docs/rules.md › Saving: stored changes):
@@ -32,18 +33,19 @@ export function RecheckInboxContainer({ onClose }: { onClose: () => void }) {
       />
     );
   }
-  // The keys inline: a dialog has room for them.
-  const keys = saveImpactKeys(impact).split('\n').join('. ');
+  // The issues as rails draw them: a dialog has room for them.
   return (
     <ConfirmPresenter
       title={title}
-      detail={`${saveImpactText(impact)}. ${keys}.`}
+      detail={`${saveImpactText(impact)}.`}
       confirmLabel="Apply"
       onConfirm={() => {
         void resort.run({});
         onClose();
       }}
       onCancel={onClose}
-    />
+    >
+      <SaveImpactListContainer impact={impact} onOpen={onClose} />
+    </ConfirmPresenter>
   );
 }

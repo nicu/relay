@@ -36,7 +36,8 @@ import { keysIn } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
 import { statusGroups } from './ruleStatuses';
 import type { MouseEvent } from 'react';
-import type { Face } from '../../shared/data/models';
+import type { Face, StatusCategory } from '../../shared/data/models';
+import { statusKind, type StatusKind } from '../../shared/workflow';
 
 /** What the row's handlers do; the value is decided here. */
 export interface ConditionValueContext {
@@ -196,6 +197,7 @@ function userPicker(
         options: [...known.values()].map((user) => ({
           id: user.id,
           label: userName(user),
+          person: { name: userName(user) },
           checked: chosen.some((u) => u.id === user.id),
         })),
       },
@@ -214,6 +216,8 @@ function labelPicker(
   label: string,
   labels: Record<string, string>,
   chosen: string[],
+  /** Each option's status icon (a status category's). */
+  statusOf?: (id: string) => StatusKind,
 ): ConditionPickerView {
   return {
     label,
@@ -222,6 +226,7 @@ function labelPicker(
         options: Object.entries(labels).map(([id, text]) => ({
           id,
           label: text,
+          status: statusOf?.(id),
           checked: chosen.includes(id),
         })),
       },
@@ -279,7 +284,9 @@ export function conditionPicker(
     case 'role':
       return labelPicker(label, ROLE_LABELS, list as string[]);
     case 'category':
-      return labelPicker(label, CATEGORY_LABELS, list as string[]);
+      return labelPicker(label, CATEGORY_LABELS, list as string[], (id) =>
+        statusKind({ id, name: '', category: id as StatusCategory }),
+      );
     default:
       return textPicker(row, label, list as string[], context.platform);
   }
@@ -316,6 +323,8 @@ export interface PickerOptionView {
   meta?: string;
   /** People's options show their face. */
   person?: Face;
+  /** Statuses' options show their icon. */
+  status?: StatusKind;
 }
 export interface PickerGroupView {
   heading?: string;

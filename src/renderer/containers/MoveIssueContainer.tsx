@@ -1,3 +1,4 @@
+import { IssueSubjectContainer } from './IssueSubjectContainer';
 import { useEffect, useRef, useState } from 'react';
 import type { MoveAsks, MoveFieldValue } from '../../shared/data/models';
 import {
@@ -183,7 +184,8 @@ export function MoveIssueContainer({
 
   return (
     <MoveIssuePresenter
-      title={`Move ${key} to ${target.name}`}
+      title={`Move to ${target.name}`}
+      subject={<IssueSubjectContainer issueKey={key} />}
       issueTitle={details.data?.issue.summary}
       refusal={request.refusal}
       fields={fieldViews}

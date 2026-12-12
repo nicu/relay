@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button, CheckGroup, CheckRow, Dialog, Text } from '../primitives';
 import type {
   PlaybookPickView,
@@ -11,7 +12,7 @@ import styles from './PlaybookRunPresenter.module.css';
  */
 export function PlaybookRunPresenter({
   title,
-  meta,
+  subject,
   steps,
   stepsState,
   picks,
@@ -25,8 +26,8 @@ export function PlaybookRunPresenter({
 }: {
   /** `Start work`. */
   title: string;
-  /** The issue: `INS-242`. */
-  meta: string;
+  /** The issue it's about, after the title (`IssueSubjectContainer`). */
+  subject?: ReactNode;
   steps: PlaybookStepView[];
   /** The steps' tick, together: all, some or none. */
   stepsState: 'on' | 'some' | 'off';
@@ -44,8 +45,7 @@ export function PlaybookRunPresenter({
     <Dialog
       testId="playbook-run"
       title={title}
-      meta={meta}
-      metaMono
+      subject={subject}
       centered
       open
       closable

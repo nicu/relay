@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Button, Dialog, Text, TextField } from '../primitives';
 import styles from './DecisionDialogPresenter.module.css';
 
@@ -10,6 +10,7 @@ import styles from './DecisionDialogPresenter.module.css';
  */
 export function DecisionDialogPresenter({
   title,
+  subject,
   text,
   day,
   about,
@@ -21,8 +22,10 @@ export function DecisionDialogPresenter({
   onSave,
   onCancel,
 }: {
-  /** "Record decision on PAY-760". */
+  /** "Record decision" (its epic is the `subject`). */
   title: string;
+  /** The issue it's about, after the title (`IssueSubjectContainer`). */
+  subject?: ReactNode;
   text: string;
   /** `2026-11-12`. */
   day: string;
@@ -52,6 +55,7 @@ export function DecisionDialogPresenter({
     <Dialog
       testId="decision-dialog"
       title={title}
+      subject={subject}
       closable
       onDismiss={onCancel}
       footer={

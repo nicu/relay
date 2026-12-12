@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 import { Kbd } from './Kbd';
 import { Icon, type IconName } from './Icon';
 import { menuAnchor, type MenuPoint } from './menuAnchor';
@@ -33,8 +33,11 @@ interface ButtonProps {
   shortcut?: string;
   /** Trailing glyph (an outgoing link's arrow). */
   icon?: IconName;
-  /** Leading glyph (`📅 Schedule…`). */
-  lead?: IconName;
+  /**
+   * Leading glyph (`📅 Schedule…`), or what the value is drawn with
+   * elsewhere (a `pick`'s type icon, face or priority dot: `menuLeads`).
+   */
+  lead?: IconName | ReactElement;
   /** For buttons that open a menu or popover. */
   expanded?: boolean;
   /** Accessible name when the text alone is unclear. */
@@ -87,10 +90,12 @@ export function Button({
       title={title}
       onClick={onClick}
     >
-      {lead && (
+      {typeof lead === 'string' ? (
         <span className={styles.icon}>
           <Icon name={lead} size="xs" />
         </span>
+      ) : (
+        lead && <span className={styles.lead}>{lead}</span>
       )}
       {children}
       {shortcut && <Kbd>{shortcut}</Kbd>}

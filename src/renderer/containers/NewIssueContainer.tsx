@@ -18,8 +18,13 @@ import { useMentions } from '../hooks/useMentions';
 import { usePeopleMenu } from '../hooks/usePeopleMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
-import { priorityLevel } from '../../shared/workflow';
-import { dotLead, personLead } from '../view-models/menuLeads';
+import { issueTypeKind, priorityLevel } from '../../shared/workflow';
+import {
+  dotLead,
+  iconLead,
+  personLead,
+  typeLead,
+} from '../view-models/menuLeads';
 import { NewIssuePresenter } from '../presenters/NewIssuePresenter';
 import { RichTextEditor } from '../primitives';
 import type { NewIssueRequest } from '../view-models/dialogRequests';
@@ -160,6 +165,22 @@ export function NewIssueContainer({
       : assignee === null
         ? 'Unassigned'
         : personLabel(assignee);
+  // Each pick's value drawn as rows and menus draw it.
+  const assigneeLead =
+    assignee === 'automatic'
+      ? personLead(options?.defaultAssignee ?? { name: 'Automatic' }, {
+          size: 'xs',
+          empty: !options?.defaultAssignee,
+        })
+      : assignee === null
+        ? personLead({ name: 'Unassigned' }, { size: 'xs', empty: true })
+        : personLead(assignee, { size: 'xs' });
+  const typeOf = (t: { name: string }) =>
+    typeLead(issueTypeKind(t.name), t.name);
+  const priorityDot = (name: string) => {
+    const level = priorityLevel(name);
+    return level ? dotLead({ priority: level }) : undefined;
+  };
   const openAssignee = async () => {
     const people = await peopleMenu({
       label: 'Assign the new issue to',
@@ -189,10 +210,9 @@ export function NewIssueContainer({
     void priorityMenu.show(
       [
         ...choices.map((choice) => {
-          const level = priorityLevel(choice.name);
           return {
             label: choice.name,
-            lead: level ? dotLead({ priority: level }) : undefined,
+            lead: priorityDot(choice.name),
             checked: choice.id === priority?.id,
             run: () => setPriority(choice),
           };
@@ -246,6 +266,7 @@ export function NewIssueContainer({
   const versionRows = () =>
     (options?.versions ?? []).map((version) => ({
       label: version.name,
+      lead: iconLead('release'),
       checked: picked.current.versionIds.includes(version.id),
       toggle: () => toggleVersion(version.id),
       run: () => toggleVersion(version.id),
@@ -259,12 +280,14 @@ export function NewIssueContainer({
       project={{
         label: 'Project',
         value: projectKey ?? 'Project',
+        lead: 'board',
         open: projectMenu.open,
         buttonRef: projectMenu.buttonRef,
         onOpen: () =>
           void projectMenu.show(
             (options?.projects ?? []).map((key) => ({
               label: key,
+              lead: iconLead('board'),
               checked: key === projectKey,
               run: () => setProjectKey(key),
             })),
@@ -273,12 +296,14 @@ export function NewIssueContainer({
       type={{
         label: 'Type',
         value: type?.name ?? 'Type',
+        lead: type ? typeOf(type) : undefined,
         open: typeMenu.open,
         buttonRef: typeMenu.buttonRef,
         onOpen: () =>
           void typeMenu.show(
             (options?.types ?? []).map((t) => ({
               label: t.name,
+              lead: typeOf(t),
               checked: t.id === typeId,
               run: () => setTypeId(t.id),
             })),
@@ -289,6 +314,7 @@ export function NewIssueContainer({
           ? {
               label: 'Epic',
               value: epic?.summary ?? 'No epic',
+              lead: epic ? typeLead('epic', 'Epic', epic.key) : undefined,
               open: epicMenu.open,
               buttonRef: epicMenu.buttonRef,
               onOpen: () =>
@@ -313,6 +339,7 @@ export function NewIssueContainer({
       assignee={{
         label: 'Assignee',
         value: assigneeValue,
+        lead: assigneeLead,
         open: assigneeMenu.open,
         buttonRef: assigneeMenu.buttonRef,
         onOpen: () => void openAssignee(),
@@ -320,6 +347,7 @@ export function NewIssueContainer({
       priority={{
         label: 'Priority',
         value: priority?.name ?? 'Priority',
+        lead: priority ? priorityDot(priority.name) : undefined,
         open: priorityMenu.open,
         buttonRef: priorityMenu.buttonRef,
         onOpen: () => void openPriority(),
@@ -335,6 +363,7 @@ export function NewIssueContainer({
         options && options.versions.length > 0
           ? {
               label: 'Release',
+              lead: 'release',
               value:
                 versionNames.length > 0 ? versionNames.join(', ') : 'Release',
               open: releaseMenu.open,

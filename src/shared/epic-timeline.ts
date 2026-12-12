@@ -155,14 +155,14 @@ function lineStatus(line: StatusLine, projectKey: string) {
  */
 export function statusLineChoices(
   statuses: readonly IssueStatus[],
-): { key: string; name: string }[] {
+): { key: string; name: string; status: IssueStatus }[] {
   const seen = new Set<string>();
-  const choices: { key: string; name: string }[] = [];
+  const choices: { key: string; name: string; status: IssueStatus }[] = [];
   for (const status of statuses) {
     const key = status.name.trim().toLowerCase();
     if (status.category === 'done' || seen.has(key)) continue;
     seen.add(key);
-    choices.push({ key, name: status.name });
+    choices.push({ key, name: status.name, status });
   }
   return choices;
 }

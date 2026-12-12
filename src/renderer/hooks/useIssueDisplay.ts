@@ -1,3 +1,4 @@
+import { dotLead, statusLead } from '../view-models/menuLeads';
 import type { CalendarBy } from '../../shared/issue-calendar';
 import { useCallback, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
@@ -14,8 +15,10 @@ import {
 import {
   boardColumnChoices,
   columnKey,
+  columnMarker,
   projectsStatuses,
   shownBoardGroups,
+  statusKind,
   statusOrder,
   type IssueColumn,
 } from '../../shared/workflow';
@@ -122,7 +125,11 @@ export function useIssueDisplay(
       ? boardColumnChoices(
           display.grouping,
           projectsStatuses(boardIssues(), statuses.data ?? []),
-        ).map((column) => ({ title: column.title, key: columnKey(column) }))
+        ).map((column) => ({
+          title: column.title,
+          key: columnKey(column),
+          marker: columnMarker(column),
+        }))
       : [];
     // The burn-up's third line: a status before done, of these projects.
     const lineChoices =
@@ -182,7 +189,7 @@ export function useIssueDisplay(
               // unchecked one is left out, issues and all.
               label: 'Columns',
               submenu: () => [
-                ...columns.map(({ title, key }) => {
+                ...columns.map(({ title, key, marker }) => {
                   const change = () =>
                     void runCommand('issues.setDisplay', {
                       view: viewId,
@@ -191,6 +198,13 @@ export function useIssueDisplay(
                     });
                   return {
                     label: title,
+                    // Its column's mark, as the board's heading draws it.
+                    lead:
+                      marker.kind === 'status'
+                        ? statusLead(marker.status)
+                        : marker.kind === 'dot'
+                          ? dotLead({ tone: marker.tone })
+                          : undefined,
                     checked: !display.hiddenStatuses.includes(key),
                     toggle: change,
                     run: change,
@@ -226,8 +240,9 @@ export function useIssueDisplay(
                 ...(lineChoices.length > 0
                   ? [{ separator: true } as const]
                   : []),
-                ...lineChoices.map(({ key, name }) => ({
+                ...lineChoices.map(({ key, name, status }) => ({
                   label: name,
+                  lead: statusLead(statusKind(status)),
                   checked: display.burnupStatus === key,
                   run: () => setDisplay({ burnupStatus: key }),
                 })),

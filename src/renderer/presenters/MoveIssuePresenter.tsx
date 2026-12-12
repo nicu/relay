@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import type { WorklogFormValues } from '../../shared/worklog-form';
 import {
   Button,
@@ -19,6 +19,7 @@ import type { MoveFieldView } from '../view-models/moveIssue';
  */
 export function MoveIssuePresenter({
   title,
+  subject,
   issueTitle,
   refusal,
   fields,
@@ -31,8 +32,10 @@ export function MoveIssuePresenter({
   onCancel,
   onOpenInJira,
 }: {
-  /** "Move PAY-12 to Code Review". */
+  /** "Move to Code Review" (its issue is the `subject`). */
   title: string;
+  /** The issue it's about, after the title (`IssueSubjectContainer`). */
+  subject?: ReactNode;
   issueTitle?: string;
   /** Why Jira turned the move down before, when it did. */
   refusal?: string;
@@ -64,6 +67,7 @@ export function MoveIssuePresenter({
     <Dialog
       testId="move-issue"
       title={title}
+      subject={subject}
       meta={issueTitle}
       onDismiss={onCancel}
       footer={

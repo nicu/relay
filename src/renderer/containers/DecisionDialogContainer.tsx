@@ -1,3 +1,4 @@
+import { IssueSubjectContainer } from './IssueSubjectContainer';
 import { useState } from 'react';
 import {
   decidedOn,
@@ -51,7 +52,8 @@ export function DecisionDialogContainer({
 
   return (
     <DecisionDialogPresenter
-      title={`${request.mode === 'add' ? 'Record decision' : 'Edit decision'} on ${start.epicKey}`}
+      title={request.mode === 'add' ? 'Record decision' : 'Edit decision'}
+      subject={<IssueSubjectContainer issueKey={start.epicKey} />}
       text={text}
       day={day}
       about={about}

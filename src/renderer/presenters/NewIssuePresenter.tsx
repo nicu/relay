@@ -1,11 +1,13 @@
-import type { ReactNode, Ref } from 'react';
-import { Button, Dialog, Text, TextField } from '../primitives';
+import type { ReactElement, ReactNode, Ref } from 'react';
+import { Button, Dialog, Text, TextField, type IconName } from '../primitives';
 import styles from './NewIssuePresenter.module.css';
 
 /** One of the form's pickers: what it shows, and its menu button. */
 export interface NewIssuePick {
   label: string;
   value: string;
+  /** What the value is drawn with elsewhere: its type icon, face, dot. */
+  lead?: IconName | ReactElement;
   open: boolean;
   buttonRef: Ref<HTMLButtonElement>;
   onOpen: () => void;
@@ -62,6 +64,7 @@ export function NewIssuePresenter({
       testId={testId}
       size="control"
       variant="pick"
+      lead={p.lead}
       label={`${p.label}: ${p.value}`}
       buttonRef={p.buttonRef}
       expanded={p.open}

@@ -1,3 +1,4 @@
+import { typeLead } from '../view-models/menuLeads';
 import { epicsAtRisk } from '../../shared/project-roadmap';
 import { openIssues } from './openIssues';
 import { useCommandHandler } from './useCommands';
@@ -26,6 +27,7 @@ export function useEpicsAtRisk(projectKey: string) {
       void openMenu(
         rows.map(({ epic, weeksLate }) => ({
           label: epic.summary,
+          lead: typeLead('epic', 'Epic', epic.key),
           issueKey: epic.key,
           meta: `+${weeksLate} wk`,
           run: () => openIssues([epic.key]),

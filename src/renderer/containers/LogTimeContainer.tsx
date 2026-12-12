@@ -1,3 +1,4 @@
+import { IssueSubjectContainer } from './IssueSubjectContainer';
 import { useState } from 'react';
 import { isIssueKey } from '../../shared/issue-key';
 import {
@@ -88,28 +89,28 @@ export function LogTimeContainer({
   };
 
   const { draft, worklog } = request;
-  let title = `Log time on ${key}`;
+  let title = 'Log time';
   let submitLabel = 'Log time';
   let onDelete: (() => void) | undefined;
   if (timed) {
-    title = `Edit timer on ${key}`;
+    title = 'Edit timer';
     submitLabel = 'Save';
     onDelete = () => {
       onClose();
       void runCommand('worklogs.delete', { ids: [timed.id] });
     };
   } else if (addingTime) {
-    title = `Add timer time on ${key}`;
+    title = 'Add timer time';
     submitLabel = 'Add';
   } else if (draft) {
-    title = `Accept draft${isIssueKey(key) ? ` on ${key}` : ''}`;
+    title = 'Accept draft';
     submitLabel = 'Accept';
     onDelete = () => {
       onClose();
       void runCommand('worklogs.delete', { ids: [draft.id] });
     };
   } else if (worklog) {
-    title = `Edit worklog on ${key}`;
+    title = 'Edit worklog';
     submitLabel = 'Save';
     onDelete = () => {
       onClose();
@@ -120,6 +121,9 @@ export function LogTimeContainer({
   return (
     <LogTimePresenter
       title={title}
+      subject={
+        isIssueKey(key) ? <IssueSubjectContainer issueKey={key} /> : undefined
+      }
       issueTitle={
         (ownIssue ? details.data?.issue.summary : undefined) ??
         request.worklog?.issueSummary ??

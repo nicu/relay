@@ -3,6 +3,7 @@
 // Move to).
 
 import type { StatusRef } from '../../shared/rules/model';
+import { statusKind } from '../../shared/workflow';
 import {
   isChoice,
   nameKey,
@@ -22,6 +23,7 @@ export function statusGroups(
         ...choices.map((choice) => ({
           id: nameKey(choice.name),
           label: choice.name,
+          status: statusKind({ id: '', ...choice }),
           checked: chosen.some((s) => isChoice(s, choice)),
         })),
         ...missing.map((s) => ({

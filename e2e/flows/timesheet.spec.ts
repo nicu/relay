@@ -123,7 +123,9 @@ test('log time on an issue, see the block, delete it, undo', async ({
   await expect(page.getByTestId('issue-tabs-worklogs')).toHaveCount(0);
 
   await page.getByTestId('issue-header-log-time').click();
-  await expect(page.getByTestId('log-time-title')).toContainText('NW-118');
+  await expect(
+    page.getByTestId('log-time').getByTestId('dialog-subject-key'),
+  ).toHaveText('NW-118');
   await page.getByTestId('worklog-fields-duration').fill('2h 30m');
   await page.getByTestId('worklog-fields-comment').fill('Unknown-product copy');
   await page.getByTestId('log-time-submit').click();

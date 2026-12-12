@@ -1,4 +1,4 @@
-import { createElement, useRef } from 'react';
+import { useRef } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { UNASSIGNED, type EpicPerson } from '../../shared/epic-people';
 import { plural } from '../../shared/format';
@@ -13,8 +13,11 @@ import {
   type IssueFilters,
 } from '../../shared/issue-filters';
 import { useFilterContext } from '../data/useFilterContext';
-import { filterChoiceLead } from '../view-models/menuLeads';
-import { iconLead } from '../view-models/menuLeads';
+import {
+  filterChoiceLead,
+  iconLead,
+  personLead,
+} from '../view-models/menuLeads';
 import { nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -28,7 +31,7 @@ import {
   type FilterPillView,
 } from '../view-models/issueFilterBar';
 import type { IssueViewControls } from '../view-models/issuesView';
-import { Avatar, type IconName } from '../primitives';
+import type { IconName } from '../primitives';
 
 /** Each field's icon, in the menu and on its pill. */
 const ICONS: Record<FilterField, IconName> = {
@@ -174,12 +177,10 @@ export function IssueFilterBarContainer({
             id: person.id,
             label: personName(person),
             meta: String(person.count),
-            lead: createElement(Avatar, {
-              name: personName(person),
-              src: person.avatarUrl,
-              empty: person.id === UNASSIGNED,
-              size: 'xs',
-            }),
+            lead: personLead(
+              { name: personName(person), avatarUrl: person.avatarUrl },
+              { size: 'xs', empty: person.id === UNASSIGNED },
+            ),
           })),
           people.chosen,
           people.onToggle,

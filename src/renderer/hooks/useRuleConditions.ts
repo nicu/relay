@@ -112,7 +112,7 @@ export function useRuleConditions(
           key,
           issue
             ? candidates.row(issue, pick)
-            : { label: key, run: () => toggle(key) },
+            : { label: key, issueKey: key, run: () => toggle(key) },
         );
       }),
       ...candidates.issues

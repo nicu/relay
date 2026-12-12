@@ -2,6 +2,7 @@
 // while it shows in the sidebar, under Show all and Hide all. A checklist
 // menu, as View › Columns is: a box changes it and the menu stays open.
 
+import { iconLead } from './menuLeads';
 import type { ProjectArrangement } from '../../shared/projects';
 import type { MenuEntry } from '../hooks/useContextMenu';
 
@@ -41,6 +42,7 @@ export function projectChooserRows(
       const flip = () => setHidden([project.key], shown);
       return {
         label: project.name,
+        lead: iconLead('board'),
         meta: project.key === project.name ? undefined : project.key,
         metaMono: true,
         testId: `menu-item-project-${project.key}`,

@@ -1,3 +1,6 @@
+import { IssueSubjectContainer } from './IssueSubjectContainer';
+import { statusKind } from '../../shared/workflow';
+import { statusLead } from '../view-models/menuLeads';
 import { useEffect, useState } from 'react';
 import type { CommandResult } from '../../shared/commands';
 import type { IssueStatus } from '../../shared/data/models';
@@ -89,7 +92,7 @@ export function PlaybookRunContainer({
   return (
     <PlaybookRunPresenter
       title={playbook.name}
-      meta={plan.key}
+      subject={<IssueSubjectContainer issueKey={plan.key} />}
       steps={view.steps}
       stepsState={view.stepsState}
       picks={view.picks.map((pick) => ({
@@ -98,6 +101,7 @@ export function PlaybookRunContainer({
           void openMenu(
             pick.choices.map((status) => ({
               label: status.name,
+              lead: statusLead(statusKind(status)),
               checked: statuses[pick.stepId]?.id === status.id,
               run: () =>
                 setStatuses((now) => ({ ...now, [pick.stepId]: status })),

@@ -580,6 +580,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `settings.removeAllData` | main | no |  | Sign out and remove all data |
 | `settings.reset` | main | no |  | Reset all settings |
 | `settings.set` | main | no |  | Change setting |
+| `settings.setBackground` | main | no |  | Change background |
 | `settings.showDatabase` | main | no |  | Show database file |
 | `settings.showLogs` | main | no |  | Show log files |
 

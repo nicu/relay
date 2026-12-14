@@ -57,6 +57,18 @@ export const SETTINGS_COMMANDS = {
     title: 'Back to App',
     input: noInput,
   }),
+  /**
+   * Picks a mode's background (Dark's or Light's) and shows it: the theme
+   * turns to that mode unless it already shows it (themeForBackground).
+   */
+  'settings.setBackground': command({
+    host: 'main',
+    title: 'Change background',
+    input: z.object({
+      mode: z.enum(['dark', 'light']),
+      value: z.string(),
+    }),
+  }),
   /** Changes one preference; main normalises and applies it. */
   'settings.set': command({
     host: 'main',

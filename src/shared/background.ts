@@ -178,17 +178,29 @@ export const BACKGROUND_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
     { name: 'Pure black', value: '#000000' },
     { name: 'Midnight', value: '#08090a' },
     { name: 'Graphite', value: '#121213' },
-    { name: 'Forest', value: '#0c1510' },
+    // Lilac's dusk: a deep violet, the one with colour.
+    { name: 'Plum', value: '#15101c' },
   ],
   light: [
-    { name: 'White', value: '#ffffff' },
-    { name: 'Mist', value: '#f5f7fa' },
     { name: 'Paper', value: '#fbfbfc' },
-    { name: 'Cream', value: '#fbf8f1' },
-    { name: 'Sky', value: '#f3f8fe' },
-    { name: 'Sage', value: '#f4f7f2' },
+    // Pastels: the page tinted, its sidebar and panels a deeper tint.
+    { name: 'Blush', value: '#fdf1f1' },
+    { name: 'Mint', value: '#f0f9f3' },
+    { name: 'Lilac', value: '#f6f2fd' },
   ],
 };
+
+/**
+ * The theme after a mode's background is picked: that mode, so the pick
+ * shows; Match system stays while the system already shows it.
+ */
+export function themeForBackground(
+  theme: 'system' | 'light' | 'dark' | 'custom',
+  mode: BackgroundMode,
+  systemMode: BackgroundMode,
+) {
+  return theme === 'system' && systemMode === mode ? 'system' : mode;
+}
 
 /**
  * The custom window frame's colours (preference `frameBackground`): dark

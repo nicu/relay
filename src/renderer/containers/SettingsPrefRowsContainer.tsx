@@ -125,14 +125,15 @@ export function SettingsColourRowContainer(props: SettingsRowOf<'colour'>) {
 
 /**
  * A mode's background: its presets, each drawn as that mode's sidebar and
- * page. Any other colour is the Custom theme's.
+ * page; picking one shows that mode. Any other colour is the Custom theme's.
  */
 export function SettingsBackgroundRowContainer(
   props: SettingsRowOf<'background'>,
 ) {
   const { row, control, prefs } = props;
   const pref = BACKGROUND_PREF[control.mode];
-  const pick = (value: string) => void setPref(pref, value);
+  const pick = (value: string) =>
+    void runCommand('settings.setBackground', { mode: control.mode, value });
   return (
     <SettingsRowPresenter {...props}>
       <SeedPicker

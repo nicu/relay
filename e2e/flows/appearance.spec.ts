@@ -105,22 +105,27 @@ test('a background picked for each mode colours every surface, the window too, a
     0,
   );
 
-  // Light keeps its own: Cream's page.
+  // Light keeps its own: Blush's page.
   await themeCard(page, 'light').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => token(page, '--area')).toBe('#fbfbfc');
-  await page.getByTestId('background-picker-light-cream').click();
-  await expect.poll(() => token(page, '--area')).toBe('#fbf8f1');
+  await page.getByTestId('background-picker-light-blush').click();
+  await expect.poll(() => token(page, '--area')).toBe('#fdf1f1');
 
   // A restart opens on both.
   await app.close();
   const { app: again, page: next } = await relaunch(folder, env);
   try {
     await expect(next.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect.poll(() => token(next, '--area')).toBe('#fbf8f1');
+    await expect.poll(() => token(next, '--area')).toBe('#fdf1f1');
     await openAppearance(next);
-    await themeCard(next, 'dark').click();
-    await expect.poll(() => token(next, '--desk')).toBe('#000000');
+    // Picking a Dark background shows it: the theme turns Dark, and back.
+    await next.getByTestId('background-picker-dark-plum').click();
+    await expect(next.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => token(next, '--desk')).toBe('#15101c');
+    await next.getByTestId('background-picker-light-lilac').click();
+    await expect(next.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(() => token(next, '--area')).toBe('#f6f2fd');
   } finally {
     await again.close();
   }

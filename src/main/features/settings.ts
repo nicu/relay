@@ -1,4 +1,5 @@
-import { app } from 'electron';
+import { app, nativeTheme } from 'electron';
+import { themeForBackground } from '../../shared/background';
 import { topics, type Topic } from '../../shared/data/topics';
 import { COMMANDS } from '../../shared/commands';
 import {
@@ -158,6 +159,17 @@ export function registerSettings(
   commands.handle('settings.set', ({ key, value }) => {
     // Merged against the current value so quick changes never overwrite each other.
     save(normalize({ ...stores.get('app.preferences'), [key]: value }));
+  });
+
+  commands.handle('settings.setBackground', async ({ mode, value }, origin) => {
+    const key = mode === 'dark' ? 'darkBackground' : 'lightBackground';
+    save(normalize({ ...stores.get('app.preferences'), [key]: value }));
+    const theme = stores.get('app.theme');
+    const systemMode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+    const next = themeForBackground(theme, mode, systemMode);
+    if (next !== theme) {
+      await commands.run('app.setTheme', { theme: next }, origin.window);
+    }
   });
 
   commands.handle('issues.toggleThreadOrder', () =>

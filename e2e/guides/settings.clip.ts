@@ -160,10 +160,10 @@ test('themes', async ({ page, clip }) => {
     );
     await clip.click(themeCard(page, 'light'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await clip.click(page.getByTestId('background-picker-light-cream'));
-    await clip.caption('For daytime, a soft Cream background.', {
-      flash: page.getByTestId('background-picker-light-cream'),
-      label: 'Cream',
+    await clip.click(page.getByTestId('background-picker-light-blush'));
+    await clip.caption('For daytime, a soft Blush background.', {
+      flash: page.getByTestId('background-picker-light-blush'),
+      label: 'Blush',
     });
     await clip.beat();
     const contrast = page.getByTestId('slider-contrast');

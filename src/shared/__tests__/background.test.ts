@@ -16,6 +16,7 @@ import {
   parseHex,
   SURFACES,
   TEXT,
+  themeForBackground,
   toe,
   type BackgroundMode,
   type Oklch,
@@ -384,5 +385,14 @@ describe('surfaces before backgrounds', () => {
     expect(parseHex(' 0b1120 ')).toBe('#0b1120');
     expect(parseHex('#fff')).toBeNull();
     expect(parseHex('ink')).toBeNull();
+  });
+});
+
+describe('picking a background', () => {
+  it('shows its mode, keeping Match system while the system shows it', () => {
+    expect(themeForBackground('dark', 'light', 'dark')).toBe('light');
+    expect(themeForBackground('light', 'light', 'dark')).toBe('light');
+    expect(themeForBackground('system', 'light', 'light')).toBe('system');
+    expect(themeForBackground('system', 'dark', 'light')).toBe('dark');
   });
 });

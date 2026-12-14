@@ -49,7 +49,7 @@ export function WindowFrameContainer() {
   const typeOf = (key: string) => navigation.tabs.issues[key]?.type;
   const page = pageView(navigation.activeId, typeOf);
   const selection = useWindowSelection(page);
-  const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
+  const { shownIssue, scope, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
   const settings = useSettingsPage(
@@ -98,7 +98,7 @@ export function WindowFrameContainer() {
   useSearchShow(navigation.activeId);
   // A signal opened on a page with a peek: its issue, peeked at it.
   usePeekEvents(page.id, peekListView(page, viewLayout));
-  const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
+  const chatShown = useWindowChatControl({ page, assistantOn });
   // What the side panel shows (a release page: its release): the chat's
   // Chats menu lists the chats about it, and a new chat is about it.
   const panelKey =

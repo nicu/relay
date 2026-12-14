@@ -1,4 +1,3 @@
-import { useEffect, useEffectEvent } from 'react';
 import {
   chatAbout,
   issuesKey,
@@ -6,7 +5,6 @@ import {
   newChat,
 } from '../../shared/assistant-chat';
 import { currentPaletteSelection } from './usePaletteContext';
-import type { InboxItem } from '../../shared/data/inbox';
 import type { PageView } from '../../shared/pages';
 import {
   chatHasFocus,
@@ -33,17 +31,16 @@ import { tagNextNewChat } from './useNewChatTag';
  * chat about a subject, or ⌘J (a new chat about the rows ticked, when
  * several are; else the chat as it was, its box focused; folded away when
  * focus is in it already). `assistant.new` off the page,
- * Minimise and Close, and an Inbox item with a draft to review showing its
- * chat. Moving the chat to its other size is the page's
- * (`AssistantChatContainer`) and the window chat's (`useChatCommands`).
+ * Minimise and Close. Nothing else swaps the chat shown or opens it: an
+ * Inbox item's draft opens its chat only from its Open chat. Moving the
+ * chat to its other size is the page's (`AssistantChatContainer`) and the
+ * window chat's (`useChatCommands`).
  */
 export function useWindowChatControl({
   page,
-  inboxItem,
   assistantOn,
 }: {
   page: PageView;
-  inboxItem: InboxItem | undefined;
   assistantOn: boolean;
 }): boolean {
   const state = useAssistantChat();
@@ -122,16 +119,6 @@ export function useWindowChatControl({
   );
   useCommandHandler('assistant.minimize', hideChat, shown);
   useCommandHandler('assistant.close', closeChat, shown);
-
-  // An Inbox item with an Assistant draft to review shows that chat, once
-  // as the cursor lands on it; focus stays in the Inbox.
-  const review = inboxItem?.ask?.review;
-  const showReview = useEffectEvent(() => {
-    if (!review || !assistantOn) return;
-    showChat({ conversationId: review.conversationId });
-  });
-  // Once per item, not each time the panel changes.
-  useEffect(() => showReview(), [inboxItem?.id, review?.conversationId]);
 
   return shown;
 }

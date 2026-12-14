@@ -5,14 +5,15 @@ import {
   chatRunsView,
   nextAnswered,
 } from '../view-models/chatRuns';
-import { useAssistantChat } from './useAssistantChat';
+import { reopenRuns } from '../../shared/assistant-chat';
+import { updateAssistantChat, useAssistantChat } from './useAssistantChat';
 import { useStore } from './useStore';
 
 /**
  * The status bar's runs (docs/assistant.md › Where it shows): the chats
  * the Assistant is answering in, waiting on you in, or has an answer you
- * haven't seen in, each its title and mark; the one the floating chat
- * shows; and `seen`, an answer dismissed unopened.
+ * haven't seen in, each its title and mark, but those closed with ×; the
+ * one the floating chat shows; and `seen`, an answer dismissed unopened.
  */
 export function useChatRuns(shown: boolean) {
   const chat = useAssistantChat();
@@ -42,11 +43,16 @@ export function useChatRuns(shown: boolean) {
     // then see no chat finish.
     const was = before.current;
     setAnswered((now) => nextAnswered(now, was, answering, shownId));
+    // A closed chat answering again (a rule's turn, a follow-up): its tab
+    // comes back.
+    const started = new Set([...answering].filter((id) => !was.has(id)));
+    if (started.size > 0)
+      updateAssistantChat((now) => reopenRuns(now, started));
     before.current = answering;
   }, [answering, shownId]);
 
   return {
-    runs: chatRunsView({ chats, turns, answered }),
+    runs: chatRunsView({ chats, turns, answered, closed: chat.closed }),
     /** The run on: the chat the floating chat shows. */
     active: shownId,
     /** An answer marked seen without opening its chat. */

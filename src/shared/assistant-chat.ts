@@ -32,6 +32,11 @@ export interface AssistantChatState {
    * shows it; another selection, or ✦, brings one back.
    */
   dismissed: string | null;
+  /**
+   * Chats closed here (×): no status bar tab, whatever they wait on, until
+   * shown again or a new answer starts in them. Chats still lists them.
+   */
+  closed: readonly string[];
 }
 
 export const CHAT_START: AssistantChatState = {
@@ -39,6 +44,7 @@ export const CHAT_START: AssistantChatState = {
   conversationId: null,
   newScope: null,
   dismissed: null,
+  closed: [],
 };
 
 /** Shows a stored conversation (a run, a Chats pick, the page's chat coming back). */
@@ -49,6 +55,7 @@ export const showConversation = (
   ...state,
   conversationId,
   newScope: null,
+  closed: state.closed.filter((id) => id !== conversationId),
 });
 
 /** New chat: nothing asked yet, about `newScope` (none: the page's). */
@@ -84,6 +91,28 @@ export function closeShown(
 ): AssistantChatState {
   if (state.conversationId !== conversationId) return state;
   return { ...newChat(state), open: false };
+}
+
+/**
+ * × on the chat shown: it leaves the panel and its status bar tab too,
+ * even with a question or a draft waiting; Chats keeps it.
+ */
+export function closeChatShown(state: AssistantChatState): AssistantChatState {
+  const id = state.conversationId;
+  if (!id) return { ...state, open: false };
+  return {
+    ...closeShown(state, id),
+    closed: [...state.closed.filter((one) => one !== id), id],
+  };
+}
+
+/** A new answer started in these chats: their tabs come back. */
+export function reopenRuns(
+  state: AssistantChatState,
+  started: ReadonlySet<string>,
+): AssistantChatState {
+  if (!state.closed.some((id) => started.has(id))) return state;
+  return { ...state, closed: state.closed.filter((id) => !started.has(id)) };
 }
 
 /**

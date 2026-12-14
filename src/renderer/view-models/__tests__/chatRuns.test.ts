@@ -37,6 +37,16 @@ describe('the status bar’s runs', () => {
     expect(run.mark).toBe('needsYou');
   });
 
+  it('leaves out a chat closed with ×, even with a draft or question waiting', () => {
+    const runs = chatRunsView({
+      chats: [chat('c1', 'One', true), chat('c2', 'Two')],
+      turns: { t1: MockTurn({ conversationId: 'c2', state: 'waiting' }) },
+      answered: new Set(),
+      closed: ['c1', 'c2'],
+    });
+    expect(runs).toEqual([]);
+  });
+
   it('has none while the chats load', () => {
     expect(
       chatRunsView({ chats: undefined, turns: {}, answered: new Set() }),

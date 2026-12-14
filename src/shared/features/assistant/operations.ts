@@ -445,7 +445,7 @@ export const ASSISTANT_COMMANDS = {
     },
     input: noInput,
   }),
-  /** Closes the floating chat (×); the chat stays in Chats. */
+  /** Closes the floating chat (×) and its status bar tab; the chat stays in Chats. */
   'assistant.close': command({
     host: 'window',
     title: 'Close Assistant',

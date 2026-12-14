@@ -1,6 +1,6 @@
 import {
   CHAT_START,
-  closeShown,
+  closeChatShown,
   newChat,
   showConversation,
   type AssistantChatState,
@@ -115,16 +115,13 @@ function giveFocusBack(hadFocus: boolean, fallback: string) {
 }
 
 /**
- * Closes the floating chat (×; the chat stays in Chats, the next ⌘J is a
- * new chat); focus in it goes back where it was before.
+ * Closes the floating chat (×): its status bar tab goes too, whatever it
+ * waits on; the chat stays in Chats, the next ⌘J is a new chat. Focus in
+ * it goes back where it was before.
  */
 export function closeChat() {
   const hadFocus = chatHasFocus();
-  updateAssistantChat((now) =>
-    now.conversationId
-      ? closeShown(now, now.conversationId)
-      : { ...now, open: false },
-  );
+  updateAssistantChat(closeChatShown);
   giveFocusBack(hadFocus, 'window-frame-main');
 }
 

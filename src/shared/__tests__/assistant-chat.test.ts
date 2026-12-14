@@ -6,6 +6,7 @@ import {
   chatScopeKey,
   chatStarted,
   chatTrail,
+  closeChatShown,
   closeShown,
   dropContext,
   issuesKey,
@@ -13,6 +14,7 @@ import {
   keyIssues,
   keyScope,
   newChat,
+  reopenRuns,
   showConversation,
 } from '../assistant-chat';
 
@@ -41,6 +43,25 @@ describe('the chat shown', () => {
       open: false,
       conversationId: null,
     });
+  });
+});
+
+describe('closing with ×', () => {
+  it('closes the chat and its run, until it shows again or answers again', () => {
+    const closed = closeChatShown({ ...shown, open: true });
+    expect(closed).toMatchObject({
+      open: false,
+      conversationId: null,
+      closed: ['c1'],
+    });
+    expect(showConversation(closed, 'c1').closed).toEqual([]);
+    expect(reopenRuns(closed, new Set(['c2']))).toBe(closed);
+    expect(reopenRuns(closed, new Set(['c1'])).closed).toEqual([]);
+  });
+
+  it('a new chat just folds', () => {
+    const fresh = { ...CHAT_START, open: true };
+    expect(closeChatShown(fresh)).toMatchObject({ open: false, closed: [] });
   });
 });
 

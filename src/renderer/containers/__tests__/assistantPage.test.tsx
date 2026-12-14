@@ -200,7 +200,6 @@ describe('the window’s chat', () => {
   function Window({ pageKey = 'A-1' }: { pageKey?: string | null }) {
     const shown = useWindowChatControl({
       page: pageView('my-work', () => undefined),
-      inboxItem: undefined,
       assistantOn: true,
     });
     return (
@@ -379,6 +378,22 @@ describe('the window’s chat', () => {
     await waitFor(() =>
       expect(context()).toHaveAttribute('data-context', 'A-1 and A-2'),
     );
+  });
+
+  it('× closes a chat waiting on you, its tab too', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Drafted' });
+    answerChats(
+      [MockChatSummary({ conversation: detail.conversation, hasDraft: true })],
+      detail,
+    );
+    open({ conversationId: 'c1' });
+    renderApp(<Window />);
+    await waitFor(() => expect(runs()).toEqual(['Drafted']));
+    await act(async () => {
+      await runCommand('assistant.close', undefined);
+    });
+    expect(screen.queryByTestId('assistant-float')).toBeNull();
+    expect(runs()).toEqual([]);
   });
 
   it('opens a new chat about a subject, its context pinned', async () => {

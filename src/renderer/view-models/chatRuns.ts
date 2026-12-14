@@ -23,21 +23,25 @@ export interface ChatRunView {
  * The status bar's runs (docs/assistant.md › Where it shows): every chat
  * the Assistant is answering in, waiting on you in (a question, a draft
  * to review), or has an answer you haven't seen yet, in the chats' order.
- * A quiet chat isn't one; Chats lists them all.
+ * A quiet chat isn't one, nor a closed one; Chats lists them all.
  */
 export function chatRunsView({
   chats,
   turns,
   answered,
+  closed = [],
 }: {
   /** The chats that can be runs (`ConversationFilter.runs`), newest first; undefined while loading. */
   chats: readonly ConversationSummary[] | undefined;
   turns: Record<string, AssistantTurn> | undefined;
   /** Chats with an answer that came while they weren't shown. */
   answered: ReadonlySet<string>;
+  /** Chats closed with × (`AssistantChatState.closed`): no run. */
+  closed?: readonly string[];
 }): ChatRunView[] {
   return (chats ?? []).flatMap((row) => {
     const { id } = row.conversation;
+    if (closed.includes(id)) return [];
     const mark: ChatMark | null =
       chatState(turns, id, row.hasDraft) ??
       (answered.has(id) ? 'answered' : null);

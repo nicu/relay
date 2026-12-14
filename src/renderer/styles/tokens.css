@@ -127,6 +127,18 @@
   --line-base-loose: 20px;
   /* A title wrapped onto several lines (an issue's). */
   --line-title-tight: 24px;
+  /*
+   * Reading text: what a person reads rather than scans (a description, a
+   * comment, a chat message, the editor writing one) and an issue's or
+   * epic's title over it, a size or two above the UI's, as Linear's.
+   */
+  --text-read: 14px;
+  --line-read: 22px;
+  --text-read-heading: 16px;
+  --line-read-heading: 24px;
+  --text-read-title: 22px;
+  --line-read-title: 30px;
+  --line-read-title-tight: 28px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
@@ -777,6 +789,13 @@
   --line-nano: 12px;
   --line-base-loose: 18px;
   --line-title-tight: 22px;
+  --text-read: 13px;
+  --line-read: 20px;
+  --text-read-heading: 15px;
+  --line-read-heading: 22px;
+  --text-read-title: 20px;
+  --line-read-title: 28px;
+  --line-read-title-tight: 26px;
   --row-h: 26px;
   --icon-row: 14px;
   --icon-disclosure: 12px;
@@ -810,6 +829,13 @@
   --line-nano: 14px;
   --line-base-loose: 22px;
   --line-title-tight: 26px;
+  --text-read: 15px;
+  --line-read: 24px;
+  --text-read-heading: 17px;
+  --line-read-heading: 24px;
+  --text-read-title: 24px;
+  --line-read-title: 32px;
+  --line-read-title-tight: 30px;
   --row-h: 30px;
   --icon-row: 16px;
   --icon-disclosure: 14px;
@@ -843,6 +869,13 @@
   --line-nano: 14px;
   --line-base-loose: 22px;
   --line-title-tight: 28px;
+  --text-read: 16px;
+  --line-read: 26px;
+  --text-read-heading: 18px;
+  --line-read-heading: 26px;
+  --text-read-title: 26px;
+  --line-read-title: 34px;
+  --line-read-title-tight: 32px;
   --row-h: 32px;
   --icon-row: 16px;
   --icon-disclosure: 14px;
@@ -876,6 +909,13 @@
   --line-nano: 16px;
   --line-base-loose: 26px;
   --line-title-tight: 32px;
+  --text-read: 18px;
+  --line-read: 28px;
+  --text-read-heading: 20px;
+  --line-read-heading: 28px;
+  --text-read-title: 28px;
+  --line-read-title: 36px;
+  --line-read-title-tight: 36px;
   --row-h: 36px;
   --icon-row: 18px;
   --icon-disclosure: 16px;

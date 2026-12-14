@@ -15,8 +15,8 @@
 }
 
 .page {
-  font-size: var(--text-title);
-  line-height: var(--line-title);
+  font-size: var(--text-read-title);
+  line-height: var(--line-read-title);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }

@@ -14,8 +14,8 @@
   background: var(--chat-bubble-bg);
   box-shadow: var(--raised);
   color: var(--text);
-  font-size: var(--text-base);
-  line-height: var(--line-base);
+  font-size: var(--text-read);
+  line-height: var(--line-read);
   overflow-wrap: anywhere;
 }
 

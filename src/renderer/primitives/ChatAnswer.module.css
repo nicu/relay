@@ -6,8 +6,8 @@
   background: transparent;
   box-shadow: 0 0 0 var(--hairline) transparent;
   color: var(--text);
-  font-size: var(--text-base);
-  line-height: var(--line-base-loose);
+  font-size: var(--text-read);
+  line-height: var(--line-read);
 }
 
 .roomy {

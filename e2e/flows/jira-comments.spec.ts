@@ -229,6 +229,10 @@ test('a comment edited while it waits to be sent keeps its editor as Jira’s co
   ).toHaveCount(0);
   await expect(editor).toContainText('Design signed off');
 
+  // Back in it at the end, as a person would: the swap to Jira's copy may
+  // have moved focus for a moment.
+  await editor.click();
+  await page.keyboard.press('End');
   await page.keyboard.type(' the copy');
   await page.getByTestId('text-edit-save').click();
   const id = inJira(jira, 'NW-118').comments.at(-1)?.id;

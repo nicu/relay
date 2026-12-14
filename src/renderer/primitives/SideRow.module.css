@@ -197,6 +197,9 @@
      past the sidebar's edge. */
   gap: var(--sp-8);
   padding: 0 var(--sp-8);
+  /* The rows' clear edge at its sides, so its toggle ends in the counts'
+     column. */
+  border-inline: var(--hairline) solid transparent;
   border-radius: var(--radius-md);
 }
 

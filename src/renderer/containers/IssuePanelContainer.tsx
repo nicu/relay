@@ -187,8 +187,8 @@ function IssueWithDetails({
           page={page}
         />
       }
-      // Every chip under the title, at both sizes.
-      labels={labels && <IssueLabelsPresenter view={labels} />}
+      // The chips under the title: a peek's; the page's rail has its details.
+      labels={!page && labels && <IssueLabelsPresenter view={labels} />}
       // The place's own reason, then whom it blocks, wherever it's shown.
       reason={
         <>

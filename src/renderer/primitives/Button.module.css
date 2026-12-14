@@ -7,7 +7,8 @@
   justify-content: center;
   gap: var(--sp-4);
   border: 0;
-  border-radius: var(--radius-md);
+  /* A pill, as Linear's; a select (`pick`) keeps its corners. */
+  border-radius: var(--radius-round);
   white-space: nowrap;
 }
 
@@ -32,7 +33,6 @@
 .md {
   height: var(--size-28);
   padding: 0 var(--sp-16);
-  border-radius: var(--radius-md);
   font-size: var(--text-base);
   line-height: var(--line-base);
 }
@@ -40,19 +40,28 @@
 .control {
   height: var(--size-28);
   padding: 0 var(--sp-12);
-  border-radius: var(--radius-md);
   font-size: var(--text-base);
   line-height: var(--line-base);
 }
 
-.default {
-  background: var(--widget);
-  box-shadow: var(--raised);
+/* As Linear's: a step over the page, a light edge and a shade under it;
+   a step more under the pointer, its icon coming forward. */
+.default,
+.raised,
+.raisedDanger {
+  background: var(--control-fill);
+  box-shadow: var(--raised-pick);
   color: var(--text);
 }
 
-.default:hover:not(:disabled) {
-  background: var(--widget-hi);
+.default:hover:not(:disabled),
+.raised:hover:not(:disabled),
+.raisedDanger:hover:not(:disabled) {
+  background: var(--control-fill-hi);
+}
+
+.button:hover:not(:disabled) .icon {
+  color: var(--text);
 }
 
 .primary {
@@ -85,9 +94,8 @@
   color: var(--text);
 }
 
-.raised,
-.raisedDanger,
 .pick {
+  border-radius: var(--radius-md);
   background: var(--widget);
   box-shadow: var(--raised-pick);
   color: var(--text);
@@ -102,8 +110,6 @@
   color: var(--bad);
 }
 
-.raised:hover:not(:disabled),
-.raisedDanger:hover:not(:disabled),
 .pick:hover:not(:disabled) {
   background: var(--widget-hi);
 }
@@ -143,7 +149,7 @@
 .split {
   display: inline-flex;
   flex: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-round);
   white-space: nowrap;
 }
 

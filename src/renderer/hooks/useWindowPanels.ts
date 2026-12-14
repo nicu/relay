@@ -53,7 +53,9 @@ export function useWindowPanels(
   const [peekOpen, setPeeking] = usePeek(page.id);
   // A peek left open shows again once the page has a list to peek from.
   const peeking = peekOpen && peekable;
-  const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
+  // An issue's page always shows its rail: its details live there alone.
+  const railOpen =
+    rail === 'issue' ? true : rail ? (panelsOpen[rail] ?? true) : false;
   // A split page's item: shown unless hidden, kept per page (Triage, Inbox…).
   const split = layout === 'split';
   const [splitsShown, setSplitsShown] = usePersistentState<
@@ -108,11 +110,17 @@ export function useWindowPanels(
       if (peeking) setPeeking(false);
       setRailOpen(split ? !splitShown : !inspectorOpen);
     },
-    rail !== null || split,
+    (rail !== null && rail !== 'issue') || split,
   );
   useCommandHandler('view.showSidePanel', () => setRailOpen(true));
   // That toggle: the peek, on the row under the cursor.
   useCommandHandler('view.togglePeek', () => setPeeking(!peeking), peekToggles);
+
+  // What the toolbar's toggle opens: none on an issue's page (its rail
+  // always shows).
+  let toggles: 'rail' | 'peek' | null = null;
+  if (rail !== 'issue' && (rail || split)) toggles = 'rail';
+  else if (peekToggles) toggles = 'peek';
 
   // A narrow window gives the page the room: the sidebar as its rail.
   const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));
@@ -128,12 +136,7 @@ export function useWindowPanels(
      * What the page's toolbar toggle opens: its rail, else the peek of a
      * page that has one, else nothing (a split page's item always shows).
      */
-    inspectorToggles:
-      rail || split
-        ? ('rail' as const)
-        : peekToggles
-          ? ('peek' as const)
-          : null,
+    inspectorToggles: toggles,
     /**
      * What the rail toggle reads as: a split page's choice (pressed while
      * kept shown, even with nothing in its list), else whether it shows.

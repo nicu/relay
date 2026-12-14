@@ -9,8 +9,11 @@ import type { StatusAction } from '../view-models/plugins';
  */
 export function StatusActionsPresenter({
   actions,
+  size = 'sm',
 }: {
   actions: readonly StatusAction[];
+  /** `pill` beside Details' status pill; `sm` beside a chip. */
+  size?: 'sm' | 'pill';
 }) {
   return actions.map((action) => (
     <ToolButton
@@ -22,7 +25,7 @@ export function StatusActionsPresenter({
       }}
       icon={action.icon}
       label={action.running ? `${action.title}…` : action.title}
-      size="sm"
+      size={size}
       disabled={action.disabled || action.running}
       onClick={action.onRun}
     />

@@ -236,7 +236,11 @@
   --raised-pick:
     var(--raised), 0 var(--hairline) var(--size-4) var(--pick-shade);
   --sunken: inset 0 0 0 var(--hairline) var(--wline);
-  --raised-accent: none;
+  /* An accent fill (a primary button), as Linear's: a lighter edge of its
+     own colour and the same shade under it as any button. */
+  --raised-accent:
+    inset 0 0 0 var(--hairline) oklch(from var(--sel) calc(l + 0.1) c h),
+    0 var(--hairline) var(--size-4) var(--pick-shade);
   /* Smaller: a segment or tab that's on, a chip (`-only`: nothing where
      the others have no edge); a well a control sits in (a segmented
      group, a switch's track); a switch's knob. */
@@ -931,6 +935,10 @@
 }
 
 :root[data-theme='dark'] {
+  /* A button or a pill, as Linear's: a step over the page, a step more
+     under the pointer. */
+  --control-fill: var(--card);
+  --control-fill-hi: var(--widget);
   --settings-input-bg: var(--area);
   --bg-lr: var(--bg-dark-lr);
   /* The window's frame: the sidebar's own tone, or a step under it while
@@ -1122,6 +1130,9 @@
 }
 
 :root[data-theme='light'] {
+  /* White on the page, a grey under the pointer. */
+  --control-fill: var(--card);
+  --control-fill-hi: var(--widget-hi);
   --settings-input-bg: var(--region);
   --bg-lr: var(--bg-light-lr);
   --pick-shade: rgba(0, 0, 0, 0.08);
@@ -1281,6 +1292,9 @@
 
 /* Clay (preference `clay`): rounder all round, the radius scale alone. */
 :root[data-clay='on'] {
+  /* Clay's raised plate, as before. */
+  --control-fill: var(--widget);
+  --control-fill-hi: var(--widget-hi);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;

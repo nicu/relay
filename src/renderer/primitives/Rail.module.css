@@ -84,19 +84,21 @@
   align-items: center;
 }
 
-/* A value that opens its menu: the same text, a hover around it. */
+/* A value that opens its menu: a pill, as Linear's properties and the
+   chips under a peek's title: a step over the page, a light edge and a
+   shade under it, a step more under the pointer. */
 .fieldButton {
-  margin: 0 calc(-1 * var(--sp-4));
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-8);
   border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
+  border-radius: var(--radius-round);
+  background: var(--control-fill);
+  box-shadow: var(--raised-pick);
   font: inherit;
   text-align: left;
 }
 
 .fieldButton:hover {
-  background: var(--hover-control);
+  background: var(--control-fill-hi);
 }
 
 /* Fills its virtual row; the list bleeds into the section's side padding

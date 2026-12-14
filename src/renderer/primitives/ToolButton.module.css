@@ -7,7 +7,8 @@
   height: var(--size-28);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
+  /* Its hover and pressed fills round, as Linear's. */
+  border-radius: var(--radius-round);
   background: transparent;
   color: var(--muted);
 }
@@ -24,7 +25,6 @@
 .sm {
   width: var(--size-20);
   height: var(--size-20);
-  border-radius: var(--radius-sm);
   color: var(--faint);
 }
 
@@ -36,7 +36,7 @@
 
 .header {
   width: var(--size-28);
-  height: var(--size-24);
+  height: var(--size-28);
 }
 
 .round {
@@ -49,6 +49,22 @@
 
 .round:hover:not(:disabled) {
   background: var(--hover-control);
+}
+
+/* As tall as a value's pill (its line and padding), round: a step over the
+   page, a light edge and a shade under it, a step more under the pointer. */
+.pill {
+  box-sizing: content-box;
+  width: var(--line-base);
+  height: var(--line-base);
+  padding: var(--sp-2);
+  border-radius: var(--radius-round);
+  background: var(--control-fill);
+  box-shadow: var(--raised-pick);
+}
+
+.pill:hover:not(:disabled) {
+  background: var(--control-fill-hi);
 }
 
 .button[aria-expanded='true'] {

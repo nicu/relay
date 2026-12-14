@@ -18,11 +18,14 @@ interface ToolButtonProps {
   tone?: 'pin';
   /**
    * `md`: 28×28 (toolbars, an Assistant answer's footer tools). `header`:
-   * 28×24 (a panel header's actions). `bar`: the title bar's row, 26×24.
+   * 28×28 too (a panel header's actions), its hover a circle as every
+   * size's, as Linear's. `bar`: the title bar's row, 26×24.
    * `sm`: a 20×20 inline button (an event's ⋯ menu). `round`: a row-tall
    * circle on a soft fill (the sidebar header's Search and New issue).
+   * `pill`: a round pill as tall as a value's pill beside it (Details'
+   * status actions), filled and edged as Linear's.
    */
-  size?: 'md' | 'header' | 'sm' | 'round' | 'bar';
+  size?: 'md' | 'header' | 'sm' | 'round' | 'bar' | 'pill';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -38,12 +41,13 @@ const SIZE_CLASS = {
   sm: `${styles.button} ${styles.sm}`,
   round: `${styles.button} ${styles.round}`,
   bar: `${styles.button} ${styles.bar}`,
+  pill: `${styles.button} ${styles.pill}`,
 };
 
 function glyphSize(size: keyof typeof SIZE_CLASS) {
   if (size === 'sm') return 'sm';
   if (size === 'bar') return 'row';
-  if (size === 'header' || size === 'round') return 'sm';
+  if (size === 'header' || size === 'round' || size === 'pill') return 'sm';
   return 'md';
 }
 

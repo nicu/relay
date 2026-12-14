@@ -17,7 +17,7 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldRowView[] }) {
           onClick={field.editing ? undefined : field.onChange}
           actions={
             field.editing ? null : field.actions ? (
-              <StatusActionsPresenter actions={field.actions} />
+              <StatusActionsPresenter actions={field.actions} size="pill" />
             ) : (
               field.opens?.map((open) => (
                 <ToolButton

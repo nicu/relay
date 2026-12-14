@@ -315,11 +315,13 @@ test.describe('an issue', () => {
     await page.keyboard.press('Space');
     await read();
     for (const panel of panels) expect(panel).toEqual(panels[0]);
-    // Its own page has the same chips under its title, never in its header.
+    // Its own page has none under its title: its rail's Details have them.
     await openIssue(page, 'NW-118');
     const head = page.getByTestId('issue-panel-header');
-    await expect(head.getByTestId('issue-status')).toBeVisible();
-    await expect(head.getByTestId('issue-assignee')).toBeVisible();
+    await expect(head.getByTestId('issue-status')).toHaveCount(0);
+    const details = page.getByTestId('issue-details');
+    await expect(details.getByTestId('issue-status')).toBeVisible();
+    await expect(details.getByTestId('issue-assignee')).toBeVisible();
     await expect(
       page.getByTestId('issue-header').getByTestId('issue-status'),
     ).toHaveCount(0);
@@ -800,9 +802,10 @@ test.describe('the frame of a page', () => {
     await openIssue(page, 'NW-118');
     const main = page.getByTestId('window-frame-main');
     const full = await header(main);
+    // Its own page: its fields in the rail, none under its title.
     await expect(
       main.getByTestId('issue-panel-header').getByTestId('issue-status'),
-    ).toBeVisible();
+    ).toHaveCount(0);
     for (const place of [peek, split, full])
       expect(place.component).toBe(inbox.component);
     for (const place of [peek, full])

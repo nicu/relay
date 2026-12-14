@@ -137,16 +137,18 @@ export const issueCard = (page: Page, key: string) =>
   ofIssue(page, 'issue-card', key);
 
 /**
- * What the issue shown says about itself: its title and its chips under
- * it, at both sizes.
+ * What the issue shown says about itself: its title, and its fields as
+ * chips under it (a peek's, Inbox's) or its rail's Details (its own page),
+ * the same test id either way (`fieldTestId`).
  */
 export const issueHead = (page: Page) => page.getByTestId('issue-panel-header');
-export const issueStatus = (page: Page) =>
-  issueHead(page).getByTestId('issue-status');
-export const issueAssignee = (page: Page) =>
-  issueHead(page).getByTestId('issue-assignee');
-export const issuePriority = (page: Page) =>
-  issueHead(page).getByTestId('issue-priority');
+const issueField = (page: Page, id: string) =>
+  page.locator(
+    `[data-testid="issue-panel-header"] [data-testid="${id}"], [data-testid="issue-details"] [data-testid="${id}"]`,
+  );
+export const issueStatus = (page: Page) => issueField(page, 'issue-status');
+export const issueAssignee = (page: Page) => issueField(page, 'issue-assignee');
+export const issuePriority = (page: Page) => issueField(page, 'issue-priority');
 
 export const toast = (page: Page) => page.getByTestId('toast-message');
 

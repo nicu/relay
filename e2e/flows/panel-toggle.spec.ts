@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, relaunch, test } from '../app';
+import { expect, test } from '../app';
 import {
   group,
   issueRow,
@@ -115,49 +115,23 @@ test('My work shows nothing beside it until a peek: its toggle, Space, Esc', asy
   await expect(panel(page)).toHaveCount(0);
 });
 
-test('an issue page’s rail toggles with ⌘I and its header’s toggle, through a restart', async ({
-  app,
+test('an issue page always shows its rail: no toggle, ⌘K and ⌘I leave it', async ({
   page,
-  folder,
 }) => {
   await ready(page);
   await openIssue(page, 'NW-220');
   await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
     'Details',
   );
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
-  // Here ⌘K offers it.
+  await expect(toggle(page)).toHaveCount(0);
+  // ⌘K doesn't offer it here, and ⌘I changes nothing.
   await palette(page, 'Show/hide side panel');
-  await expect(toggleRow(page)).toHaveCount(1);
+  await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
-
-  // The header's toggle hides it; ⌘I shows it again, and hides it.
-  await toggle(page).click();
-  await expect(panel(page)).toHaveCount(0);
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await press(page, 'Mod+I');
   await expect(panel(page)).toBeVisible();
-  await press(page, 'Mod+I');
-  await expect(panel(page)).toHaveCount(0);
-
-  // Another issue's page keeps it hidden: one state for every issue's.
   await openIssue(page, 'NW-118');
-  await expect(panel(page)).toHaveCount(0);
-
-  // A restart keeps it.
-  await app.close();
-  const { app: again, page: next } = await relaunch(folder);
-  try {
-    // It opens where it was left: on NW-118's page.
-    await expect(next.getByTestId('issue-header-key')).toHaveText('NW-118');
-    await expect(panel(next)).toHaveCount(0);
-    await expect(toggle(next)).toHaveAttribute('aria-pressed', 'false');
-    // Inbox's item still shows: its side has no toggle.
-    await show(next, 'inbox');
-    await expect(panel(next)).toBeVisible();
-  } finally {
-    await again.close();
-  }
+  await expect(panel(page)).toBeVisible();
 });
 
 test('Releases keeps its releases beside it, a peek over them; a release’s page only a peek', async ({

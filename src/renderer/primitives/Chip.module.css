@@ -64,6 +64,22 @@
   background: var(--hover-control);
 }
 
+/* A chip that's a button (a field to change, a filter): a pill as
+   Linear's, a step over the page with a light edge, a step more under the
+   pointer. */
+.outlined.pressable {
+  border-radius: var(--radius-round);
+}
+
+.outlined.pressable:not(.on) {
+  background: var(--control-fill);
+  box-shadow: var(--raised-pick);
+}
+
+.outlined.pressable:not(.on):hover {
+  background: var(--control-fill-hi);
+}
+
 .pressable:focus-visible,
 .remove:focus-visible,
 .active {

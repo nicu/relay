@@ -228,7 +228,9 @@ test('glass window', async ({ page, clip }) => {
 test('font size', async ({ page, clip }) => {
   await ready(page);
   await show(page, 'myWork');
-  const sizes = page.getByRole('radiogroup', { name: 'Font size' });
+  const sizes = page.locator(
+    '[data-testid="settings-select"][data-label="Font size"]',
+  );
 
   await clip.record('settings/font-size', async () => {
     await clip.caption(
@@ -237,13 +239,14 @@ test('font size', async ({ page, clip }) => {
     await clipAppearance(page, clip);
     await clip.spotlight(settingRow(page, 'appearance.fontSize'));
     await clip.caption(
-      'In Settings, under Appearance, Font size offers two sizes, 12 and 14.',
+      'In Settings, under Appearance, Font size offers five sizes, from Smaller to Larger.',
     );
     await clip.spotlight(null);
-    await clip.click(sizes.getByRole('radio', { name: '14' }));
+    await clip.click(sizes);
+    await clip.click(page.getByTestId('menu-item-large'));
     await expect(page.locator('html')).toHaveAttribute('data-font-size', '14');
     await clip.caption(
-      'At 14, every page in Relay grows with it, lists and all.',
+      'At Large, every page in Relay grows with it, lists and all.',
       { flash: sizes, label: 'Font size' },
     );
     await clip.beat();

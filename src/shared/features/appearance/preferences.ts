@@ -10,6 +10,10 @@ import {
 } from '../../background';
 import { bool, level, oneOf, preference } from '../../preferences';
 
+/** The text sizes, base px: Smaller, Small, Default, Large, Larger. */
+export const FONT_SIZES = [11, 12, 13, 14, 16] as const;
+export type FontSize = (typeof FONT_SIZES)[number];
+
 const SEED = '#5e6ad2';
 
 /**
@@ -133,12 +137,12 @@ export const APPEARANCE_PREFERENCES = {
     onceAppWide: true,
     read: (value, { fallback }) => bool(value, fallback),
   }),
-  fontSize: preference<12 | 14>({
-    default: 12,
+  // Linear's five steps: Smaller, Small, Default, Large, Larger.
+  fontSize: preference<FontSize>({
+    default: 13,
     scope: 'account',
     onceAppWide: true,
-    // 13 (before 12 became the default) reads as 12.
-    read: (value, { fallback }) => oneOf(value, [12, 14] as const, fallback),
+    read: (value, { fallback }) => oneOf(value, FONT_SIZES, fallback),
   }),
   sidebarEpics: preference<boolean>({
     default: true,

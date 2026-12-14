@@ -90,9 +90,10 @@
   --radius-round: 999px;
 
   /*
-   * Type. Base text size follows the preference fontSize (12 · 14, set as
-   * data-font-size on <html>); these are the 12px values (the mockups are
-   * drawn at 13), and the `data-font-size='14'` block restates them at 14.
+   * Type. Base text size follows the preference fontSize, Linear's five
+   * steps (Smaller 11 · Small 12 · Default 13 · Large 14 · Larger 16, set as
+   * data-font-size on <html>); these are the 12px values, and each
+   * `data-font-size` block below restates them, with the rows sized to them.
    * Drawn for 1x: whole-pixel sizes, and each size its own whole-pixel line
    * (--line-*, even, so text and icons centre on the same pixel). A rule
    * that sets a font size sets its line with it; never a ratio.
@@ -218,6 +219,10 @@
      an accent fill raised (a primary button). A hairline; soft
      light-and-shade with Clay on. */
   --raised: inset 0 0 0 var(--hairline) var(--wline);
+  /* A select (Settings' and the pickers'): raised, with a soft shade under
+     it, as Linear's. */
+  --raised-pick:
+    var(--raised), 0 var(--hairline) var(--size-4) var(--pick-shade);
   --sunken: inset 0 0 0 var(--hairline) var(--wline);
   --raised-accent: none;
   /* Smaller: a segment or tab that's on, a chip (`-only`: nothing where
@@ -753,6 +758,72 @@
   }
 }
 
+:root[data-font-size='11'] {
+  --text-base: 11px;
+  --text-display: 24px;
+  --text-title: 18px;
+  --text-subtitle: 13px;
+  --text-heading: 11px;
+  --text-small: 10px;
+  --text-micro: 9px;
+  --text-nano: 8px;
+  --line-display: 32px;
+  --line-title: 26px;
+  --line-subtitle: 18px;
+  --line-heading: 16px;
+  --line-base: 16px;
+  --line-small: 14px;
+  --line-micro: 12px;
+  --line-nano: 12px;
+  --line-base-loose: 18px;
+  --line-title-tight: 22px;
+  --row-h: 26px;
+  --icon-row: 14px;
+  --icon-disclosure: 12px;
+  --list-row-h: 33px;
+  --group-header-h: 29px;
+  --key-char-w: 7px;
+  --inbox-row-h: 46px;
+  --text-avatar-sm: 8px;
+  --text-avatar-xs: 6px;
+  --side-swatch: 8px;
+  --side-disclosure: 12px;
+  --entry-row-min-h: 39px;
+}
+
+:root[data-font-size='13'] {
+  --text-base: 13px;
+  --text-display: 28px;
+  --text-title: 21px;
+  --text-subtitle: 15px;
+  --text-heading: 13px;
+  --text-small: 12px;
+  --text-micro: 11px;
+  --text-nano: 10px;
+  --line-display: 36px;
+  --line-title: 28px;
+  --line-subtitle: 20px;
+  --line-heading: 20px;
+  --line-base: 20px;
+  --line-small: 16px;
+  --line-micro: 14px;
+  --line-nano: 14px;
+  --line-base-loose: 22px;
+  --line-title-tight: 26px;
+  --row-h: 30px;
+  --icon-row: 16px;
+  --icon-disclosure: 14px;
+  --list-row-h: 38px;
+  --group-header-h: 34px;
+  --key-char-w: 8px;
+  --inbox-row-h: 54px;
+  --text-avatar-sm: 10px;
+  --text-avatar-xs: 7px;
+  --side-swatch: 10px;
+  --side-disclosure: 14px;
+  --entry-row-min-h: 44px;
+}
+
 :root[data-font-size='14'] {
   --text-base: 14px;
   --text-display: 30px;
@@ -784,6 +855,39 @@
   --side-swatch: 10px;
   --side-disclosure: 14px;
   --entry-row-min-h: 47px;
+}
+
+:root[data-font-size='16'] {
+  --text-base: 16px;
+  --text-display: 34px;
+  --text-title: 26px;
+  --text-subtitle: 18px;
+  --text-heading: 16px;
+  --text-small: 15px;
+  --text-micro: 13px;
+  --text-nano: 12px;
+  --line-display: 42px;
+  --line-title: 34px;
+  --line-subtitle: 24px;
+  --line-heading: 24px;
+  --line-base: 24px;
+  --line-small: 20px;
+  --line-micro: 18px;
+  --line-nano: 16px;
+  --line-base-loose: 26px;
+  --line-title-tight: 32px;
+  --row-h: 36px;
+  --icon-row: 18px;
+  --icon-disclosure: 16px;
+  --list-row-h: 47px;
+  --group-header-h: 43px;
+  --key-char-w: 10px;
+  --inbox-row-h: 66px;
+  --text-avatar-sm: 11px;
+  --text-avatar-xs: 9px;
+  --side-swatch: 12px;
+  --side-disclosure: 16px;
+  --entry-row-min-h: 53px;
 }
 
 :root[data-theme='dark'] {
@@ -873,6 +977,7 @@
       max(0, c + 0.0063 * min(1, c / 0.002)) h
   );
   --wline: rgba(255, 255, 255, 0.07);
+  --pick-shade: rgba(0, 0, 0, 0.4);
   --pop: oklch(
     from var(--bg-lr)
       calc(
@@ -979,6 +1084,7 @@
 :root[data-theme='light'] {
   --settings-input-bg: var(--region);
   --bg-lr: var(--bg-light-lr);
+  --pick-shade: rgba(0, 0, 0, 0.08);
   --frame: oklch(
     from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
   );
@@ -1384,6 +1490,8 @@
     -1px -1px 3px rgba(255, 255, 255, 0.8),
     1px 2px 4px oklch(from var(--clay-shade) l c h / 0.18);
   --raised-sm-only: var(--raised-sm);
+  /* Clay's own light and shade already lift it. */
+  --raised-pick: var(--raised);
   --well:
     inset 1px 2px 4px oklch(from var(--clay-shade) l c h / 0.16),
     inset -1px -1px 3px rgba(255, 255, 255, 0.7);
@@ -1576,6 +1684,8 @@
     -1px -1px 3px oklch(from var(--clay-light) l c h / 0.05),
     1px 2px 4px rgba(0, 0, 0, 0.4);
   --raised-sm-only: var(--raised-sm);
+  /* Clay's own light and shade already lift it. */
+  --raised-pick: var(--raised);
   --well:
     inset 1px 2px 4px rgba(0, 0, 0, 0.4),
     inset -1px -1px 3px oklch(from var(--clay-light) l c h / 0.04);

@@ -46,7 +46,7 @@ Every row of the Settings window (docs/settings.md), section by section, as `SET
 | `appearance.frameOpacity` | Window frame › Frame opacity | slider | `frameOpacity` | `"glass"` |
 | `appearance.glassPage` | Window frame › Glass page | toggle | `glassPage` | `"glass"` |
 | `appearance.windowFrame` | Window frame › Title bar | select | `windowFrame` | `"linux"` |
-| `appearance.fontSize` | Interface › Font size | segmented | `fontSize` |  |
+| `appearance.fontSize` | Interface › Font size | select | `fontSize` |  |
 | `appearance.sidebarEpics` | Interface › Show projects and epics in the sidebar | toggle | `sidebarEpics` |  |
 
 ### Keyboard (`keyboard`)

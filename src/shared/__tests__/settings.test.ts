@@ -378,10 +378,13 @@ describe('settings saved while skills were recipes', () => {
   });
 });
 
-describe('settings saved at font size 13', () => {
-  it('reads it as 12, the default, and keeps 14', () => {
-    expect(normalizePreferences({ fontSize: 13 }).fontSize).toBe(12);
-    expect(normalizePreferences({ fontSize: 14 }).fontSize).toBe(14);
+describe('font size', () => {
+  it('is one of the five presets, Default (13) else', () => {
+    expect(normalizePreferences({}).fontSize).toBe(13);
+    for (const size of [11, 12, 13, 14, 16]) {
+      expect(normalizePreferences({ fontSize: size }).fontSize).toBe(size);
+    }
+    expect(normalizePreferences({ fontSize: 15 }).fontSize).toBe(13);
   });
 });
 

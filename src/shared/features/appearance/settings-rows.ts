@@ -183,13 +183,17 @@ export const APPEARANCE_ROWS = [
     order: 10,
     id: 'appearance.fontSize',
     label: 'Font size',
+    description: 'The size of text across the app.',
     control: {
-      type: 'segmented',
+      type: 'select',
       pref: 'fontSize',
-      options: [12, 14].map((n) => ({
-        label: String(n),
-        value: n,
-      })),
+      options: [
+        { label: 'Smaller', value: 11 },
+        { label: 'Small', value: 12 },
+        { label: 'Default', value: 13 },
+        { label: 'Large', value: 14 },
+        { label: 'Larger', value: 16 },
+      ],
     },
   }),
   settingRow({

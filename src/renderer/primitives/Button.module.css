@@ -89,8 +89,13 @@
 .raisedDanger,
 .pick {
   background: var(--widget);
-  box-shadow: var(--raised);
+  box-shadow: var(--raised-pick);
   color: var(--text);
+}
+
+/* Its menu open: the accent ring round it, as Linear's. */
+.pick[aria-expanded='true'] {
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }
 
 .raisedDanger {

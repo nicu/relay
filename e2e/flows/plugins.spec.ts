@@ -97,7 +97,7 @@ test('Invoice’s Work report: a plugin’s button on the Timesheet shows the mo
   await shownPdf(app, page, 4);
 });
 
-test('Export folds into ⋯ first, its items rows of the ⋯ menu, set apart', async ({
+test('Export folds into ⋯ first, a row whose submenu is its items', async ({
   app,
   page,
 }) => {
@@ -119,15 +119,11 @@ test('Export folds into ⋯ first, its items rows of the ⋯ menu, set apart', a
   await expect(stashed.getByTestId('week-header-export')).toHaveCount(1);
   // The ⋯ takes room as it comes, so Drafts may go with it; View stays.
   await expect(stashed.getByTestId('week-header-view')).toHaveCount(0);
-  // Both of Invoice's actions are rows of the ⋯ menu itself.
+  // Both of Invoice's actions are in Export's submenu, as its own menu.
   await more.click();
+  await expect(page.getByTestId('menu-item-make-invoice')).toHaveCount(0);
+  await page.getByTestId('menu-item-export').hover();
   await expect(page.getByTestId('menu-item-make-invoice')).toBeVisible();
-  // Export's rows together: a separator ends them (none starts them, first).
-  await expect(
-    page.locator(
-      '[data-testid="menu-item-make-work-report"] + [role="separator"]',
-    ),
-  ).toHaveCount(1);
   await pick(page, 'make-work-report');
   await shownPdf(app, page, 1);
 });

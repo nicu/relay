@@ -76,10 +76,13 @@
   gap: var(--sp-8);
 }
 
+/* One item's buttons (a draft's 🗑 and Publish) stand apart, as the row's
+   labelled ones do: a round hover never meets its neighbour's fill. */
 .item {
   display: inline-flex;
   flex: none;
   align-items: center;
+  gap: var(--sp-4);
 }
 
 /* The folded actions: mounted out of sight at the ⋯, so their menu rows

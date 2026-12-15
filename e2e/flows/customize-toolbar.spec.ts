@@ -11,6 +11,7 @@ import {
   paletteRun,
   pick,
   ready,
+  show,
   undo,
 } from '../helpers';
 
@@ -62,4 +63,25 @@ test('an issue’s header keeps Copy link in its ⋯ until it’s ticked in Cust
   await expect(
     page.getByTestId('menu-item-toolbar-issue-copyLink'),
   ).toBeVisible();
+});
+
+test('a folded View is a submenu of the ⋯, not a row that opens a second menu', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  const header = page.getByTestId('issues-view-header').first();
+  await expect(header.getByTestId('issue-view-controls-display')).toBeVisible();
+
+  // Kept in the ⋯ (Customize toolbar).
+  await paletteRun(page, 'customize toolbar');
+  await page.getByTestId('menu-item-toolbar-issues-display').click();
+  await page.keyboard.press('Escape');
+  await expect(header.getByTestId('issue-view-controls-display')).toBeHidden();
+
+  // Its row opens View's rows beside it; the ⋯ stays open.
+  await header.getByTestId('issues-view-header-more').click();
+  await page.getByTestId('menu-item-view').hover();
+  await expect(page.getByTestId('menu-item-grouping')).toBeVisible();
+  await expect(page.getByTestId('menu-item-new-issue')).toBeVisible();
 });

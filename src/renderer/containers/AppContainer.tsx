@@ -1,14 +1,18 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { usePeople } from '../data/usePeople';
-import { closeMenu, requestMenu } from '../hooks/menuHost';
+import { captureMenu, closeMenu, requestMenu } from '../hooks/menuHost';
 import { useKeymap } from '../hooks/useKeymap';
 import { useMouseNavigation } from '../hooks/useMouseNavigation';
 import { useOnlineSignal } from '../hooks/useOnlineSignal';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
-import { HeaderMenuContext, MentionNamesContext } from '../primitives';
+import {
+  HeaderMenuContext,
+  MentionNamesContext,
+  type HeaderMenuEntry,
+} from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { IssuePreviewContainer } from './IssuePreviewContainer';
 import { MenuHostContainer } from './MenuHostContainer';
@@ -16,11 +20,14 @@ import { SetupContainer } from './SetupContainer';
 import { TooltipContainer } from './TooltipContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
-// A header's ⋯ opens its folded actions in the window's menu host.
+// A header's ⋯ opens its folded actions in the window's menu host; a
+// folded button's own menu is a submenu of it (`captureMenu`).
 const headerMenu = {
   open: (entries: Parameters<typeof requestMenu>[0], at: Element) =>
     requestMenu(entries, { element: at }),
   close: closeMenu,
+  capture: (press: () => void) =>
+    captureMenu(press) as HeaderMenuEntry[] | null,
 };
 
 /**

@@ -20,6 +20,29 @@ export interface MenuRequest {
 
 const open = createLocalStore<MenuRequest | null>(null);
 let nextId = 1;
+// While `captureMenu` presses something: where the menu it opens goes.
+let capturing: { entries: MenuEntry[]; options: MenuOptions }[] | null = null;
+
+/**
+ * The rows a press would open as a menu, without opening it (a header's ⋯
+ * shows a folded View as a submenu of its own); null when it opens none,
+ * or one whose rows come from a field or are read in pages (History),
+ * which a submenu can't hold. The press must open its menu at once, as a
+ * menu button's click does.
+ */
+export function captureMenu(press: () => void): MenuEntry[] | null {
+  const caught: { entries: MenuEntry[]; options: MenuOptions }[] = [];
+  capturing = caught;
+  try {
+    press();
+  } finally {
+    capturing = null;
+  }
+  const menu = caught[0];
+  if (!menu) return null;
+  const { pages, find, field } = menu.options;
+  return pages || find || field ? null : menu.entries;
+}
 
 /**
  * Opens a menu (one at a time: a new one closes the open one). Resolves
@@ -31,6 +54,15 @@ export function requestMenu(
   anchor: FloatingAnchor,
   options: MenuOptions = {},
 ): Promise<void> {
+  if (capturing) {
+    capturing.push({
+      entries: entriesOn(entries, (id, params) =>
+        commandOn(readStore('app.preferences').modules, id, params),
+      ),
+      options,
+    });
+    return Promise.resolve();
+  }
   open.get()?.close();
   const returnFocus = holdFocus();
   return new Promise((resolve) => {

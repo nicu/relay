@@ -33,19 +33,25 @@ export type HeaderMenuEntry =
       enabled?: boolean;
       /** The shortcut, shown at the row's end. */
       meta?: string;
-      submenu?: () => HeaderMenuEntry[];
+      submenu?: () => HeaderMenuEntry[] | Promise<HeaderMenuEntry[]>;
       run: () => void;
     }
-  | { separator: true };
+  | { separator: true }
+  | { header: string };
 
 /**
  * Opens a header's overflow menu under its ⋯; resolves once it has closed.
- * The app gives it the window's menu host.
+ * `capture`: the rows a press would open as a menu, without opening it
+ * (null when it opens none), so a folded button that drops a menu is a
+ * submenu of the ⋯'s. The app gives it the window's menu host.
  */
 export const HeaderMenuContext = createContext<{
   open: (entries: HeaderMenuEntry[], at: Element) => Promise<void>;
   close: () => void;
-}>({ open: async () => {}, close: () => {} });
+  capture: (press: () => void) => HeaderMenuEntry[] | null;
+}>({ open: async () => {}, close: () => {}, capture: () => null });
+
+type Capture = (press: () => void) => HeaderMenuEntry[] | null;
 
 /**
  * A view's 40px header strip with a hairline under it. `dense`: the detail
@@ -228,8 +234,12 @@ export function HeaderBar({
   );
 }
 
-/** A folded item's menu rows, read from what it draws (`data-icon`, too). */
-function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
+/**
+ * A folded item's menu rows, read from what it draws (`data-icon`, too). A
+ * button that drops a menu (a `HeaderMenu`, View) is a row whose submenu is
+ * that menu, never a row that opens a second one.
+ */
+function entriesOf(item: HTMLElement, capture: Capture): HeaderMenuEntry[] {
   const nameOf = (element: HTMLElement) =>
     element.getAttribute('aria-label') || element.textContent?.trim() || '';
   const leadOf = (element: HTMLElement) => {
@@ -259,16 +269,14 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
       },
     ];
   }
-  // A HeaderMenu's own button stays out: its items are rows of their own.
+  // A HeaderMenu: its button's row, its items the submenu.
+  const trigger = item.querySelector<HTMLButtonElement>(
+    '[data-fold-trigger] button',
+  );
   const buttons = [
     ...item.querySelectorAll<HTMLButtonElement>('button'),
   ].filter((button) => !button.closest('[data-fold-trigger]'));
-  if (buttons.length === 0) {
-    return item.querySelector('[role="separator"]')
-      ? [{ separator: true }]
-      : [];
-  }
-  const rows: HeaderMenuEntry[] = buttons.map((button) => {
+  const rowOf = (button: HTMLButtonElement): HeaderMenuEntry => {
     const pressed = button.getAttribute('aria-pressed');
     return {
       label: nameOf(button),
@@ -278,19 +286,48 @@ function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
       meta: button.dataset.shortcut,
       run: () => button.click(),
     };
+  };
+  if (trigger) {
+    return [
+      {
+        label: nameOf(trigger),
+        lead: leadOf(trigger),
+        enabled: !trigger.disabled,
+        submenu: () => buttons.map(rowOf),
+        run: () => {},
+      },
+    ];
+  }
+  if (buttons.length === 0) {
+    return item.querySelector('[role="separator"]')
+      ? [{ separator: true }]
+      : [];
+  }
+  return buttons.map((button) => {
+    const row = rowOf(button);
+    const popup = button.getAttribute('aria-haspopup');
+    // Its menu's rows as a press would open them; read again each time the
+    // submenu opens, so they show the data as it is then.
+    const menu =
+      popup && popup !== 'false' && !button.disabled
+        ? capture(() => button.click())
+        : null;
+    return menu && 'label' in row
+      ? {
+          ...row,
+          checked: undefined,
+          submenu: () => capture(() => button.click()) ?? [],
+          run: () => {},
+        }
+      : row;
   });
-  // A HeaderMenu's rows (Export's) belong together: a separator each side
-  // (`tidy` drops one at either end or twice in a row).
-  return item.querySelector('[data-fold-trigger]')
-    ? [{ separator: true }, ...rows, { separator: true }]
-    : rows;
 }
 
 /**
  * The folded items' rows, in the bar's order, with a separator where an
  * item's `group` differs from the one before it.
  */
-function stashEntries(stash: HTMLElement): HeaderMenuEntry[] {
+function stashEntries(stash: HTMLElement, capture: Capture): HeaderMenuEntry[] {
   let group: string | undefined;
   return [...stash.children].flatMap((child, index) => {
     const item = child as HTMLElement;
@@ -298,7 +335,7 @@ function stashEntries(stash: HTMLElement): HeaderMenuEntry[] {
     group = item.dataset.group;
     return [
       ...(changed ? [{ separator: true } as const] : []),
-      ...entriesOf(item),
+      ...entriesOf(item, capture),
     ];
   });
 }
@@ -325,8 +362,8 @@ export interface HeaderMenuItem {
 
 /**
  * A header button that drops a menu of `items` under itself (the
- * Timesheet's Export). Folded into the ⋯, its items are rows of the ⋯'s own
- * menu, not a submenu. Each item is a real button too, out of sight, so the
+ * Timesheet's Export). Folded into the ⋯, it's a row whose submenu is its
+ * items. Each item is a real button too, out of sight, so the
  * ⋯ and tests press the same thing the menu does.
  */
 export function HeaderMenu({
@@ -526,7 +563,7 @@ export function ToolbarItems({
     const button = buttonRef.current;
     if (!stash || !button) return;
     const entries = tidy([
-      ...stashEntries(stash),
+      ...stashEntries(stash, headerMenu.capture),
       ...configureEntries(configure),
     ]);
     setOpen(true);
@@ -726,7 +763,10 @@ function useFold(
     const stash = stashRef.current;
     const button = moreButtonRef.current;
     if (!stash || !button) return;
-    const entries = tidy([...stashEntries(stash), ...extra]);
+    const entries = tidy([
+      ...stashEntries(stash, headerMenu.capture),
+      ...extra,
+    ]);
     setOpen(true);
     void headerMenu.open(entries, button).finally(() => setOpen(false));
   };

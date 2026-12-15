@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '../app';
-import { ready, resize, show } from '../helpers';
+import { openIssue, ready, resize, show } from '../helpers';
 
 /** How far a row's count ends from the row's own right edge. */
 const inset = async (row: Locator, count: Locator) => {
@@ -119,4 +119,39 @@ test('a group header stays at the top while its rows scroll under it', async ({
   expect(scrolled).toBe(60);
   expect(await at()).toBe(before);
   await expect(header.getByTestId('group-header-title')).toHaveText(title!);
+});
+
+test("a narrow issue page shortens its trail's names and keeps its toolbar in reach", async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await expect(page.getByTestId('issue-rail')).toBeVisible();
+  const header = page.getByTestId('issue-header').first();
+  const epic = header.getByTestId('issue-header-epic');
+  const inside = async (part: Locator) => {
+    const [bar, box] = [
+      (await header.boundingBox())!,
+      (await part.boundingBox())!,
+    ];
+    return box.x >= bar.x && box.x + box.width <= bar.x + bar.width + 0.5;
+  };
+
+  for (const width of [1400, 900, 700]) {
+    await resize(app, page, width, 800);
+    // The ⋯ and the last button shown stay whole inside the bar, so every
+    // action is one click away.
+    const more = header.getByTestId('issue-header-more');
+    await expect(more).toBeVisible();
+    expect(await inside(more)).toBe(true);
+    expect(await inside(header.locator('[data-fold]:visible').last())).toBe(
+      true,
+    );
+  }
+  // Narrow, the epic's name gives way to "…" before the toolbar does.
+  expect(
+    await epic.evaluate((text) => text.scrollWidth > text.clientWidth),
+  ).toBe(true);
+  await expect(header.getByTestId('issue-header-key')).toBeVisible();
 });

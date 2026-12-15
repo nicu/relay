@@ -28,13 +28,24 @@
   white-space: nowrap;
 }
 
-/* The title: its truncating text gives way first. */
+/* The title: its truncating text gives way first. Still too wide with
+   every action folded, it scrolls sideways under a fade at the side with
+   more, and the actions keep their room. */
 .lead {
+  composes: fade from './scrollStrip.module.css';
   display: flex;
   flex: 0 1 auto;
   align-items: center;
+  align-self: stretch;
   gap: inherit;
   min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.lead::-webkit-scrollbar {
+  display: none;
 }
 
 /* The tabs keep their width while actions can still fold; then they

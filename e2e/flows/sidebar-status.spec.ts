@@ -150,7 +150,7 @@ test('the header switches accounts, searches and starts a new issue', async ({
   const switcher = page.getByTestId('account-switcher');
   // The site's name and mark, its whole host in the tooltip.
   await expect(switcher).toHaveAttribute(
-    'title',
+    'data-tooltip',
     /^127\.0\.0\.1:\d+ · Switch account$/,
   );
   await expect(switcher).toContainText('127.0.0.1');

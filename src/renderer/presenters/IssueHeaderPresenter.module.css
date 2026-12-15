@@ -31,8 +31,9 @@
   flex: none;
 }
 
-/* The trail. Its names give way down to their least, never past it (the
-   key never does), so nothing is ever drawn over the key. */
+/* The trail. Its names give way down to their least (the key never does);
+   the bar measures that least and folds its actions for it. Past it the
+   bar's title fades at its edge, never over the toolbar (HeaderBar). */
 .title {
   display: flex;
   align-items: center;
@@ -42,5 +43,4 @@
 
 .title > .crumbs {
   flex: 0 1 auto;
-  min-width: min-content;
 }

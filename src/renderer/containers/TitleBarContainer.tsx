@@ -88,6 +88,7 @@ export function TitleBarContainer({
         <TabStripPresenter
           {...stripGroups(strip.tabs)}
           closeLabel={strip.closeLabel}
+          closeShortcut={strip.closeShortcut}
           newShortcut={shortcutFor('tabs.new')}
           onSelect={strip.onSelect}
           onClose={strip.onClose}

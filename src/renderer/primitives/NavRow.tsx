@@ -58,7 +58,7 @@ export function NavRow({
       className={className}
       aria-current={active ? 'page' : undefined}
       aria-label={compact ? label : undefined}
-      title={compact ? label : undefined}
+      data-tooltip={compact ? label : undefined}
       onClick={onSelect}
     >
       <span

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptSpot } from '../floatingPlace';
+import { keptSpot, tooltipSpot } from '../floatingPlace';
 
 const room = { w: 1000, h: 800 };
 
@@ -40,5 +40,32 @@ describe('a float that stays put', () => {
     expect(
       keptSpot({ left: 300, top: 100 }, { width: 400, height: 900 }, room, 8),
     ).toEqual({ left: 300, top: 8, maxHeight: 784 });
+  });
+});
+
+describe('a tooltip by its control', () => {
+  const size = { width: 120, height: 28 };
+
+  it('is centred under its control', () => {
+    const rect = { left: 400, right: 440, top: 100, bottom: 124 };
+    expect(tooltipSpot(rect, size, room, 6, 8)).toEqual({
+      left: 360,
+      top: 130,
+    });
+  });
+
+  it('goes over its control when there is no room below', () => {
+    const rect = { left: 400, right: 440, top: 770, bottom: 794 };
+    expect(tooltipSpot(rect, size, room, 6, 8)).toEqual({
+      left: 360,
+      top: 736,
+    });
+  });
+
+  it('slides in from the window’s edges', () => {
+    const left = { left: 0, right: 24, top: 10, bottom: 34 };
+    expect(tooltipSpot(left, size, room, 6, 8).left).toBe(8);
+    const right = { left: 980, right: 1000, top: 10, bottom: 34 };
+    expect(tooltipSpot(right, size, room, 6, 8).left).toBe(872);
   });
 });

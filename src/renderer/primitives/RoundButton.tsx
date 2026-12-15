@@ -22,7 +22,7 @@ export function RoundButton({
       type="button"
       className={styles.button}
       aria-label={label}
-      title={label}
+      data-tooltip={label}
       onClick={onClick}
     >
       <Icon name={icon} size="sm" />

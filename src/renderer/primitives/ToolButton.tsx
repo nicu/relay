@@ -82,7 +82,7 @@ export function ToolButton({
       aria-expanded={popup ? !!expanded : undefined}
       aria-label={label}
       aria-pressed={pressed}
-      title={shortcut ? `${label}  ${shortcut}` : label}
+      data-tooltip={label}
       data-shortcut={shortcut}
       data-icon={icon}
       onClick={onClick}

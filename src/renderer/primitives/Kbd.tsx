@@ -9,14 +9,17 @@ interface KbdProps {
    * key cap on a soft fill (command palette).
    */
   variant?: 'outline' | 'cap';
+  /** Its key is held down now (a tooltip's shortcut, lighting as it's pressed). */
+  lit?: boolean;
   children: ReactNode;
 }
 
-export function Kbd({ testId, variant = 'outline', children }: KbdProps) {
+export function Kbd({ testId, variant = 'outline', lit, children }: KbdProps) {
   return (
     <kbd
       {...testAttrs(testId)}
       className={variant === 'cap' ? styles.cap : styles.kbd}
+      data-lit={lit || undefined}
     >
       {children}
     </kbd>

@@ -13,6 +13,7 @@ import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { IssuePreviewContainer } from './IssuePreviewContainer';
 import { MenuHostContainer } from './MenuHostContainer';
 import { SetupContainer } from './SetupContainer';
+import { TooltipContainer } from './TooltipContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
 // A header's ⋯ opens its folded actions in the window's menu host.
@@ -25,7 +26,7 @@ const headerMenu = {
 /**
  * Root of every window: theme (its colours too) and font size, keyboard shortcuts
  * and mouse back / forward, scrollbars shown as on macOS, the names an
- * `@Name` in text may end at (`MentionNamesContext`),
+ * `@Name` in text may end at (`MentionNamesContext`), the tooltips,
  * then the window's screen.
  */
 export function AppContainer() {
@@ -58,6 +59,7 @@ export function AppContainer() {
       <>
         <SetupContainer />
         <MenuHostContainer />
+        <TooltipContainer />
       </>
     );
   return (
@@ -67,6 +69,7 @@ export function AppContainer() {
         <CommandPaletteContainer />
         <MenuHostContainer />
         <IssuePreviewContainer />
+        <TooltipContainer />
       </MentionNamesContext.Provider>
     </HeaderMenuContext.Provider>
   );

@@ -56,9 +56,7 @@ export function GhostButton({
         .filter(Boolean)
         .join(' ')}
       aria-label={iconOnly ? label : undefined}
-      title={
-        shortcut ? `${name}  ${shortcut}` : iconOnly || title ? name : undefined
-      }
+      data-tooltip={shortcut || iconOnly || title ? name : undefined}
       data-shortcut={shortcut}
       data-icon={icon}
       aria-haspopup={popup}

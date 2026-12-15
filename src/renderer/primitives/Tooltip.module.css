@@ -1,0 +1,46 @@
+/* A tooltip: the popover itself, on the menus' frosted glass, out of the
+   pointer's way. Placed by script (left, top). */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: max-content;
+  max-width: var(--tooltip-max-w);
+  margin: 0;
+  padding: var(--sp-4) var(--sp-8);
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--palette-bg);
+  box-shadow: var(--elev-2);
+  color: var(--text);
+  -webkit-backdrop-filter: var(--palette-blur);
+  backdrop-filter: var(--palette-blur);
+  font-size: var(--text-base);
+  line-height: var(--line-base);
+  font-weight: var(--weight-regular);
+  white-space: normal;
+  pointer-events: none;
+  animation: global(fade-in) var(--dur-fast) var(--ease-out);
+}
+
+/* A label and its keys, or keys then what they do. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.keys {
+  display: inline-flex;
+  flex: none;
+  gap: var(--sp-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    animation: none;
+  }
+}

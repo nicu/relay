@@ -124,7 +124,7 @@ export function RailSection({
               type="button"
               className={styles.foldButton}
               aria-expanded={!folded}
-              title={folded ? `Show ${title}` : `Hide ${title}`}
+              data-tooltip={folded ? `Show ${title}` : `Hide ${title}`}
               onClick={() => folds.toggle(foldId, foldedByDefault)}
             >
               {heading}
@@ -143,7 +143,9 @@ export function RailSection({
                 type="button"
                 className={styles.action}
                 aria-label={action.icon ? action.label : undefined}
-                title={action.title ?? (action.icon ? action.label : undefined)}
+                data-tooltip={
+                  action.title ?? (action.icon ? action.label : undefined)
+                }
                 onClick={action.onClick}
               >
                 {action.icon ? (

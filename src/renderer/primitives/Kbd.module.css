@@ -32,3 +32,10 @@
   line-height: var(--line-small);
   letter-spacing: var(--tracking-keys);
 }
+
+/* Its key held down: the cap lights, in the text's colour. */
+.kbd[data-lit],
+.cap[data-lit] {
+  background: var(--key-cap-lit-bg);
+  color: var(--text);
+}

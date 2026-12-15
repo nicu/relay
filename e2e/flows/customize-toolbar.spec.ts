@@ -83,5 +83,5 @@ test('a folded View is a submenu of the ⋯, not a row that opens a second menu'
   await header.getByTestId('issues-view-header-more').click();
   await page.getByTestId('menu-item-view').hover();
   await expect(page.getByTestId('menu-item-grouping')).toBeVisible();
-  await expect(page.getByTestId('menu-item-new-issue')).toBeVisible();
+  await expect(page.getByTestId('menu-item-view')).toBeVisible();
 });

@@ -26,6 +26,11 @@ interface ToolButtonProps {
    * status actions), filled and edged as Linear's.
    */
   size?: 'md' | 'header' | 'sm' | 'round' | 'bar' | 'pill';
+  /**
+   * Filled and edged as a pill beside it, not only on hover (More fields'
+   * ⋯ by the Link chip); every `pill` is.
+   */
+  raised?: boolean;
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -41,7 +46,7 @@ const SIZE_CLASS = {
   sm: `${styles.button} ${styles.sm}`,
   round: `${styles.button} ${styles.round}`,
   bar: `${styles.button} ${styles.bar}`,
-  pill: `${styles.button} ${styles.pill}`,
+  pill: `${styles.button} ${styles.pill} ${styles.raised}`,
 };
 
 function glyphSize(size: keyof typeof SIZE_CLASS) {
@@ -63,6 +68,7 @@ export function ToolButton({
   quiet,
   tone,
   size = 'md',
+  raised,
   popup,
   expanded,
   buttonRef,
@@ -72,6 +78,7 @@ export function ToolButton({
     SIZE_CLASS[size],
     tone && styles[tone],
     quiet && styles.quiet,
+    raised && styles.raised,
     enter && styles.enter,
   ]
     .filter(Boolean)

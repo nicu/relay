@@ -4,6 +4,7 @@ import {
   Icon,
   PropDotMark,
   SyncMark,
+  ToolButton,
   type SyncMarkView,
 } from '../primitives';
 import type { IssueLabelsView } from '../view-models/issuePanel';
@@ -189,14 +190,14 @@ export function IssueLabelsPresenter({
         </Chip>
       )}
       {onMore && (
-        <Chip
-          variant="outlined"
+        <ToolButton
           testId="issue-more-fields"
-          title="More fields"
+          icon="more"
+          label="More fields"
+          size="sm"
+          raised
           onClick={onMore}
-        >
-          <Icon name="more" size="sm" />
-        </Chip>
+        />
       )}
     </div>
   );

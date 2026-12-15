@@ -81,10 +81,12 @@ export function attachHeld(
  */
 export function detachFiles(deps: IssueWriteContext, files: AttachedFile[]) {
   for (const { issueKey, target, file, op } of files.splice(0).reverse()) {
-    if (op !== null && deps.outbox.cancel(op)) {
-      deps.files.release(target, file);
-      continue;
-    }
+    // Held before its upload goes: a file no op or hold names is swept
+    // from disk, and redo would attach one that's gone.
+    deps.files.release(target, file);
+    if (op !== null && deps.outbox.cancel(op)) continue;
+    // Jira has it (or may): not held, removed there.
+    deps.files.take(target);
     deps.outbox.enqueue({
       issueKey,
       kind: 'attachment.delete',

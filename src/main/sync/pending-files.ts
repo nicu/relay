@@ -43,7 +43,7 @@ export interface PendingFileStore extends PendingFiles {
   release(localId: string, file: HeldFile): void;
   /** Where it is on disk; null for anything but a local id. */
   pathOf(localId: string): string | null;
-  /** Removes the files no waiting op names (at launch). */
+  /** Removes the files no waiting op names and none holds (`sweepSoon`). */
   sweep(keep: ReadonlySet<string>): void;
   /** Keeps a copy of a file for its undo step's redo, on disk. */
   keepForUndo(localId: string, bytes: Uint8Array): void;
@@ -139,5 +139,35 @@ export function createPendingFiles(attachmentsDir: string): PendingFileStore {
           rmSync(path.join(dir, name), { force: true });
       }
     },
+  };
+}
+
+/** How long the outbox stays still before its files are swept. */
+export const SWEEP_DELAY = 10_000;
+
+/**
+ * Sweeps pending files once the outbox has been still for `delay`, never
+ * inside a change: a step that drops an op and then holds its file again
+ * (undo) is whole by then. `keep` names the files waiting ops upload.
+ */
+export function sweepSoon(
+  files: Pick<PendingFileStore, 'sweep'>,
+  keep: () => Iterable<string>,
+  delay = SWEEP_DELAY,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    clearTimeout(timer);
+    timer = undefined;
+  };
+  return {
+    schedule() {
+      stop();
+      timer = setTimeout(() => {
+        timer = undefined;
+        files.sweep(new Set(keep()));
+      }, delay);
+    },
+    stop,
   };
 }

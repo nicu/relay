@@ -635,6 +635,31 @@ describe('files', () => {
       expect(h.ops()).toHaveLength(2);
     });
 
+    it('undo holds it again before its upload goes, so no sweep takes it', () => {
+      const h = setup();
+      hold(h);
+      h.seedDetails('NW-1', 'Before');
+      const { plan, revert } = h.undoStep(h.m.issueSetField, {
+        key: 'NW-1',
+        field: 'description',
+        value: showing(FILE_ID),
+      });
+      // Dropping an op sweeps (once the outbox is still): the file must be
+      // held by then.
+      const cancel = h.outbox.cancel.bind(h.outbox);
+      let heldWhenDropped: boolean | null = null;
+      vi.spyOn(h.outbox, 'cancel').mockImplementation((id) => {
+        heldWhenDropped = h.held.has(FILE_ID);
+        return cancel(id);
+      });
+      revert();
+      expect(heldWhenDropped).toBe(true);
+      expect(h.held.has(FILE_ID)).toBe(true);
+      plan.apply();
+      expect(h.ops().map((op) => op.kind)).toEqual(['attachment.add', 'field']);
+      expect(h.held.has(FILE_ID)).toBe(false);
+    });
+
     it('undo removes what Jira already took', async () => {
       const h = setup({ online: true });
       hold(h);

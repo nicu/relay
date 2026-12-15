@@ -18,7 +18,7 @@ import {
   type TransitionSet,
 } from '../jira/transitions';
 import { Outbox } from '../sync/outbox';
-import type { PendingFileStore } from '../sync/pending-files';
+import { sweepSoon, type PendingFileStore } from '../sync/pending-files';
 import { CachedFailure } from '../sync/read-cache';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
@@ -224,13 +224,19 @@ export function registerOutbox(
     );
   };
 
+  // Leftover files (held ones forgotten at quit) go soon after launch too.
+  const sweep = sweepSoon(files, () => outbox.fileTargets());
+  context.scope.add(() => sweep.stop());
+  sweep.schedule();
+
   publish = () => {
     const status = outbox.status();
     stores.set('outbox', status);
     keep();
     // Files whose op is gone (sent, discarded) don't wait on disk; drafts'
-    // wait for Publish, held ones for their text.
-    files.sweep(new Set(outbox.fileTargets()));
+    // wait for Publish, held ones for their text. Once the outbox is still,
+    // never mid-change (an undo drops an upload, then holds its file).
+    sweep.schedule();
     const now = new Set(status.entries.filter(isRefused).map((e) => e.id));
     const fresh = status.entries.find((e) => isRefused(e) && !failed.has(e.id));
     failed = now;

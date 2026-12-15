@@ -200,15 +200,15 @@ export function replyComment(
     : lastByOther(comments, isMine);
 }
 
-/** The composer's placeholder: whom it replies to, else what it's for. */
+/**
+ * The composer's placeholder: whom the reply box answers, else that the box
+ * at the end comments on the issue (it mentions nobody; ⌥R replies).
+ */
 export function composerPlaceholder(
   issueKey: string,
   replying: string | undefined,
-  /** Inbox's item: the last person to comment, as a reply goes to them. */
-  lastAuthor: string | undefined,
 ) {
-  if (replying) return `Replying to ${replying}…`;
-  return lastAuthor
-    ? `Reply to ${firstName(lastAuthor)}…`
+  return replying
+    ? `Replying to ${replying}…`
     : `Comment on ${keyInText(issueKey)}…`;
 }

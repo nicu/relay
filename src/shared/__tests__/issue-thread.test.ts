@@ -251,20 +251,10 @@ describe('replying', () => {
 
 describe('composerPlaceholder', () => {
   it('says whom it replies to first', () => {
-    expect(composerPlaceholder('A-1', 'Ana', 'Bo Lee')).toBe(
-      'Replying to Ana…',
-    );
+    expect(composerPlaceholder('A-1', 'Ana')).toBe('Replying to Ana…');
   });
 
-  it('offers to reply to the last person', () => {
-    expect(composerPlaceholder('A-1', undefined, 'Bo Lee')).toBe(
-      'Reply to Bo…',
-    );
-  });
-
-  it('else comments on the issue', () => {
-    expect(composerPlaceholder('A-1', undefined, undefined)).toBe(
-      'Comment on A-1…',
-    );
+  it('else comments on the issue, mentioning nobody', () => {
+    expect(composerPlaceholder('A-1', undefined)).toBe('Comment on A-1…');
   });
 });

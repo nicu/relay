@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { IssueComment } from '../../shared/data/models';
 import {
   composerPlaceholder,
-  lastByOther,
   replyComment,
   replyTarget,
 } from '../../shared/issue-thread';
@@ -144,13 +143,7 @@ export function useIssueComposer({
     /** The props of the box's `RichTextEditor`. */
     editor: {
       initial: draft?.key === issueKey ? draft.doc : adfToEditor(null),
-      placeholder: composerPlaceholder(
-        issueKey,
-        undefined,
-        // Every issue view alike: whom a reply would answer, the last
-        // person who isn't you.
-        lastByOther(comments, mine)?.author?.name,
-      ),
+      placeholder: composerPlaceholder(issueKey, undefined),
       editorRef: editor,
       onChange: (doc: RichNode) => setDraft({ key: issueKey, doc }),
       onSubmit: send,
@@ -164,7 +157,7 @@ export function useIssueComposer({
       id: replying.id,
       editor: {
         initial: replyDraft ?? adfToEditor(null),
-        placeholder: composerPlaceholder(issueKey, replying.to, undefined),
+        placeholder: composerPlaceholder(issueKey, replying.to),
         editorRef: replyEditor,
         onChange: (doc: RichNode) => {
           setReplyDraft(doc);

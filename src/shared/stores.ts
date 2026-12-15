@@ -168,6 +168,12 @@ export interface StoreMap {
    * for the turns they started.
    */
   'assistant.turns': Record<string, AssistantTurn>;
+  /**
+   * Chats whose status bar tab was closed with ×, kept across restarts:
+   * no tab until shown again or a new answer starts in them
+   * (`assistant.closeRun`, `assistant.openRun`, shared/assistant-chat.ts).
+   */
+  'assistant.closedRuns': readonly string[];
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
   /** Every Jira account the app knows, in the switcher's order. */
@@ -229,6 +235,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   outbox: true,
   'sync.status': true,
   'assistant.turns': true,
+  'assistant.closedRuns': true,
   'errors.unseen': true,
   accounts: true,
   'accounts.switching': true,

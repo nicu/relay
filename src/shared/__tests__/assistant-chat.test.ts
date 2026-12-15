@@ -14,7 +14,9 @@ import {
   keyIssues,
   keyScope,
   newChat,
-  reopenRuns,
+  CLOSED_RUNS_KEPT,
+  closeRun,
+  openRuns,
   showConversation,
 } from '../assistant-chat';
 
@@ -47,21 +49,32 @@ describe('the chat shown', () => {
 });
 
 describe('closing with ×', () => {
-  it('closes the chat and its run, until it shows again or answers again', () => {
-    const closed = closeChatShown({ ...shown, open: true });
-    expect(closed).toMatchObject({
+  it('folds the panel to a new chat', () => {
+    expect(closeChatShown({ ...shown, open: true })).toMatchObject({
       open: false,
       conversationId: null,
-      closed: ['c1'],
     });
-    expect(showConversation(closed, 'c1').closed).toEqual([]);
-    expect(reopenRuns(closed, new Set(['c2']))).toBe(closed);
-    expect(reopenRuns(closed, new Set(['c1'])).closed).toEqual([]);
   });
 
   it('a new chat just folds', () => {
     const fresh = { ...CHAT_START, open: true };
-    expect(closeChatShown(fresh)).toMatchObject({ open: false, closed: [] });
+    expect(closeChatShown(fresh)).toMatchObject({ open: false });
+  });
+
+  it('closes its run until it shows again or answers again', () => {
+    const closed = closeRun(['c2'], 'c1');
+    expect(closed).toEqual(['c2', 'c1']);
+    expect(closeRun(closed, 'c2')).toEqual(['c1', 'c2']);
+    expect(openRuns(closed, new Set(['c3']))).toBe(closed);
+    expect(openRuns(closed, new Set(['c1']))).toEqual(['c2']);
+  });
+
+  it('keeps only the newest closed runs', () => {
+    let closed: readonly string[] = [];
+    for (let n = 0; n <= CLOSED_RUNS_KEPT; n++)
+      closed = closeRun(closed, `c${n}`);
+    expect(closed).toHaveLength(CLOSED_RUNS_KEPT);
+    expect(closed[0]).toBe('c1');
   });
 });
 

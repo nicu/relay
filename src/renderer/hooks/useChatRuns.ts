@@ -5,8 +5,8 @@ import {
   chatRunsView,
   nextAnswered,
 } from '../view-models/chatRuns';
-import { reopenRuns } from '../../shared/assistant-chat';
-import { updateAssistantChat, useAssistantChat } from './useAssistantChat';
+import { runCommand } from './useCommands';
+import { useAssistantChat } from './useAssistantChat';
 import { useStore } from './useStore';
 
 /**
@@ -18,6 +18,8 @@ import { useStore } from './useStore';
 export function useChatRuns(shown: boolean) {
   const chat = useAssistantChat();
   const turns = useStore('assistant.turns');
+  // Closed with × (saved); a new answer reopens it in main.
+  const closed = useStore('assistant.closedRuns');
   const shownId = shown ? chat.conversationId : null;
 
   const [answered, setAnswered] = useState<ReadonlySet<string>>(
@@ -43,16 +45,17 @@ export function useChatRuns(shown: boolean) {
     // then see no chat finish.
     const was = before.current;
     setAnswered((now) => nextAnswered(now, was, answering, shownId));
-    // A closed chat answering again (a rule's turn, a follow-up): its tab
-    // comes back.
-    const started = new Set([...answering].filter((id) => !was.has(id)));
-    if (started.size > 0)
-      updateAssistantChat((now) => reopenRuns(now, started));
     before.current = answering;
   }, [answering, shownId]);
+  // Shown again: its tab comes back.
+  const shownClosed = !!shownId && (closed ?? []).includes(shownId);
+  useEffect(() => {
+    if (shownClosed && shownId)
+      void runCommand('assistant.openRun', { conversationId: shownId });
+  }, [shownClosed, shownId]);
 
   return {
-    runs: chatRunsView({ chats, turns, answered, closed: chat.closed }),
+    runs: chatRunsView({ chats, turns, answered, closed }),
     /** The run on: the chat the floating chat shows. */
     active: shownId,
     /** An answer marked seen without opening its chat. */

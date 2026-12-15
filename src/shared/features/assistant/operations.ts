@@ -456,6 +456,22 @@ export const ASSISTANT_COMMANDS = {
     },
     input: noInput,
   }),
+  /**
+   * A chat's status bar tab goes, whatever it waits on, and stays gone
+   * across restarts until the chat shows again or a new answer starts in
+   * it (× on the floating chat).
+   */
+  'assistant.closeRun': command({
+    host: 'main',
+    title: 'Close the chat’s tab',
+    input: z.object({ conversationId: z.string() }),
+  }),
+  /** A closed chat's status bar tab comes back (it shows again). */
+  'assistant.openRun': command({
+    host: 'main',
+    title: 'Show the chat’s tab',
+    input: z.object({ conversationId: z.string() }),
+  }),
   /** × on a new chat's context: the chat starts about nothing in particular. */
   'assistant.dropContext': command({
     host: 'window',

@@ -92,6 +92,7 @@ function answerChats(
 beforeEach(() => {
   globalThis.fakeBridge.setPreferences({ assistant });
   globalThis.fakeBridge.setStore('assistant.turns', {});
+  globalThis.fakeBridge.setStore('assistant.closedRuns', []);
   // No chat open and none being started (a new chat outlives its test).
   const { result, unmount } = renderHook(() => useConversationCursor());
   act(() => result.current[1]({ current: null, composing: false }));
@@ -386,14 +387,24 @@ describe('the window’s chat', () => {
       [MockChatSummary({ conversation: detail.conversation, hasDraft: true })],
       detail,
     );
+    // Main keeps closed runs (saved, so they stay closed after a restart).
+    let closed: string[] = [];
+    globalThis.fakeBridge.onCommand(
+      'assistant.closeRun',
+      ({ conversationId }: { conversationId: string }) => {
+        closed = [...closed, conversationId];
+        globalThis.fakeBridge.setStore('assistant.closedRuns', closed);
+      },
+    );
     open({ conversationId: 'c1' });
     renderApp(<Window />);
     await waitFor(() => expect(runs()).toEqual(['Drafted']));
     await act(async () => {
       await runCommand('assistant.close', undefined);
     });
+    expect(closed).toEqual(['c1']);
     expect(screen.queryByTestId('assistant-float')).toBeNull();
-    expect(runs()).toEqual([]);
+    await waitFor(() => expect(runs()).toEqual([]));
   });
 
   it('opens a new chat about a subject, its context pinned', async () => {

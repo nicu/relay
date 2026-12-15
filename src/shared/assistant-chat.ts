@@ -32,11 +32,6 @@ export interface AssistantChatState {
    * shows it; another selection, or ✦, brings one back.
    */
   dismissed: string | null;
-  /**
-   * Chats closed here (×): no status bar tab, whatever they wait on, until
-   * shown again or a new answer starts in them. Chats still lists them.
-   */
-  closed: readonly string[];
 }
 
 export const CHAT_START: AssistantChatState = {
@@ -44,7 +39,6 @@ export const CHAT_START: AssistantChatState = {
   conversationId: null,
   newScope: null,
   dismissed: null,
-  closed: [],
 };
 
 /** Shows a stored conversation (a run, a Chats pick, the page's chat coming back). */
@@ -55,7 +49,6 @@ export const showConversation = (
   ...state,
   conversationId,
   newScope: null,
-  closed: state.closed.filter((id) => id !== conversationId),
 });
 
 /** New chat: nothing asked yet, about `newScope` (none: the page's). */
@@ -94,25 +87,37 @@ export function closeShown(
 }
 
 /**
- * × on the chat shown: it leaves the panel and its status bar tab too,
- * even with a question or a draft waiting; Chats keeps it.
+ * × on the chat shown: it leaves the panel (its status bar tab goes too:
+ * `assistant.closeRun`); Chats keeps it.
  */
 export function closeChatShown(state: AssistantChatState): AssistantChatState {
   const id = state.conversationId;
   if (!id) return { ...state, open: false };
-  return {
-    ...closeShown(state, id),
-    closed: [...state.closed.filter((one) => one !== id), id],
-  };
+  return closeShown(state, id);
 }
 
-/** A new answer started in these chats: their tabs come back. */
-export function reopenRuns(
-  state: AssistantChatState,
-  started: ReadonlySet<string>,
-): AssistantChatState {
-  if (!state.closed.some((id) => started.has(id))) return state;
-  return { ...state, closed: state.closed.filter((id) => !started.has(id)) };
+/** How many closed runs are kept: the newest. */
+export const CLOSED_RUNS_KEPT = 200;
+
+/**
+ * Chats whose status bar tab was closed with × (store
+ * `assistant.closedRuns`, saved): no tab, whatever they wait on, until
+ * shown again or a new answer starts in them. Chats still lists them.
+ */
+export function closeRun(
+  closed: readonly string[],
+  id: string,
+): readonly string[] {
+  return [...closed.filter((one) => one !== id), id].slice(-CLOSED_RUNS_KEPT);
+}
+
+/** These chats' tabs come back (shown again, a new answer started). */
+export function openRuns(
+  closed: readonly string[],
+  ids: ReadonlySet<string>,
+): readonly string[] {
+  if (!closed.some((id) => ids.has(id))) return closed;
+  return closed.filter((id) => !ids.has(id));
 }
 
 /**

@@ -115,6 +115,8 @@ export interface SettingsMap {
   'inbox.display': InboxDisplay;
   /** How each view shows (store `views`, shared/view-state.ts). */
   views: ViewStates;
+  /** Chats whose status bar tab was closed with × (store `assistant.closedRuns`). */
+  'assistant.closedRuns': readonly string[];
   /** Upgrades to the built-in rules already applied (rules/service.ts). */
   'rules.upgrades': string[];
   /** When each schedule rule last ran (epoch ms), by rule id. */

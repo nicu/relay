@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MockChatSummary, MockTurn } from '../../../test/conversations';
+import { chatsStarted } from '../../../shared/assistant';
 import { answeringIds, chatRunsView, nextAnswered } from '../chatRuns';
 
 const chat = (id: string, title: string, hasDraft = false) =>
@@ -61,5 +62,19 @@ describe('the status bar’s runs', () => {
     // Shown as it finished, or shown later: seen.
     expect([...nextAnswered(new Set(), before, now, 'c1')]).toEqual([]);
     expect([...nextAnswered(new Set(['c1']), now, now, 'c1')]).toEqual([]);
+  });
+
+  it('names the chats a new answer started in, which reopens a closed tab', () => {
+    const waiting = {
+      t1: MockTurn({ conversationId: 'c1', state: 'waiting' }),
+    };
+    const both = {
+      ...waiting,
+      t2: MockTurn({ id: 't2', conversationId: 'c2' }),
+    };
+    expect([...chatsStarted(waiting, both)]).toEqual(['c2']);
+    // Still answering, or done: nothing new started.
+    expect([...chatsStarted(both, both)]).toEqual([]);
+    expect([...chatsStarted(both, waiting)]).toEqual([]);
   });
 });

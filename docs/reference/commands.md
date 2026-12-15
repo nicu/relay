@@ -66,6 +66,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.changeRepoAnswer` | main | no |  | Change repository |
 | `assistant.changeTargetAnswer` | main | no |  | Change issue |
 | `assistant.close` | window | no |  | Close Assistant |
+| `assistant.closeRun` | main | no |  | Close the chat’s tab |
 | `assistant.deleteChat` | window | no | `Mod+Backspace` | Delete chat |
 | `assistant.deleteFloatChat` | window | no |  | Delete chat |
 | `assistant.discardReplyDraftSelected` | window | no | `Mod+Shift+Backspace` | Discard reply draft |
@@ -79,6 +80,7 @@ Every command (docs/commands.md), by the part of its id before the dot: where it
 | `assistant.new` | window | no | `Mod+N` | New chat |
 | `assistant.open` | window | no | `Mod+J` | Open the Assistant |
 | `assistant.openChatInAgent` | window | no |  | Open this chat in another app |
+| `assistant.openRun` | main | no |  | Show the chat’s tab |
 | `assistant.pickRepositoryFolder` | main | no |  | Change repository folder… |
 | `assistant.postAnswer` | main | no |  | Post answer as comment |
 | `assistant.regenerate` | main | no |  | Regenerate |

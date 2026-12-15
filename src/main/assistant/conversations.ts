@@ -10,7 +10,8 @@
 
 import path from 'node:path';
 import { BrowserWindow, utilityProcess } from 'electron';
-import type { TurnOrigin } from '../../shared/assistant';
+import { chatsStarted, type TurnOrigin } from '../../shared/assistant';
+import { closeRun, openRuns } from '../../shared/assistant-chat';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
 import type { Queries } from '../data/queries';
@@ -38,6 +39,17 @@ export function registerConversations(
 ) {
   const { commands, stores, secrets } = context;
   stores.define('assistant.turns', {});
+  // Closed runs (×), saved with the account: a new answer starting in one
+  // brings its tab back, wherever it started from.
+  stores.define(
+    'assistant.closedRuns',
+    context.settings.get('assistant.closedRuns') ?? [],
+  );
+  const saveClosed = (closed: readonly string[]) => {
+    if (closed === stores.get('assistant.closedRuns')) return;
+    context.settings.set('assistant.closedRuns', closed);
+    stores.set('assistant.closedRuns', closed);
+  };
 
   const { queries } = deps;
 
@@ -79,7 +91,12 @@ export function registerConversations(
     db: context.db,
     turnsCell: {
       get: () => stores.get('assistant.turns'),
-      set: (turns) => stores.set('assistant.turns', turns),
+      set: (turns) => {
+        const started = chatsStarted(stores.get('assistant.turns'), turns);
+        stores.set('assistant.turns', turns);
+        if (started.size > 0)
+          saveClosed(openRuns(stores.get('assistant.closedRuns'), started));
+      },
     },
     prefs: () => stores.get('app.preferences'),
     apiKey: (provider) => secrets.get(apiKeySecret(provider)) ?? undefined,
@@ -100,6 +117,14 @@ export function registerConversations(
   const { asks, chats, drafts, generateField, questions, runner, targets } =
     engine;
 
+  commands.handle('assistant.closeRun', ({ conversationId }) =>
+    saveClosed(closeRun(stores.get('assistant.closedRuns'), conversationId)),
+  );
+  commands.handle('assistant.openRun', ({ conversationId }) =>
+    saveClosed(
+      openRuns(stores.get('assistant.closedRuns'), new Set([conversationId])),
+    ),
+  );
   commands.handle('agents.logHandoff', (params) => chats.logHandoff(params));
   commands.handle('assistant.startChat', (params, { window }) => {
     const started = asks.start(params);

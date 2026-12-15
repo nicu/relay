@@ -320,6 +320,28 @@ export function chatState(
   return hasDraft ? 'needsYou' : null;
 }
 
+/** The chats answering now (a turn queued or running). */
+export function answeringChats(
+  turns: Record<string, AssistantTurn> | undefined,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const turn of Object.values(turns ?? {})) {
+    if (turn.state === 'queued' || turn.state === 'running') {
+      ids.add(turn.conversationId);
+    }
+  }
+  return ids;
+}
+
+/** The chats a new answer started in, from one `assistant.turns` to the next. */
+export function chatsStarted(
+  before: Record<string, AssistantTurn> | undefined,
+  after: Record<string, AssistantTurn> | undefined,
+): Set<string> {
+  const was = answeringChats(before);
+  return new Set([...answeringChats(after)].filter((id) => !was.has(id)));
+}
+
 /** The conversation's turn in progress (queued or running), if any. */
 export function activeTurnOf(
   turns: Record<string, AssistantTurn> | undefined,

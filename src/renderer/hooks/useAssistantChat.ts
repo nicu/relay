@@ -6,6 +6,7 @@ import {
   type AssistantChatState,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
+import { runCommand } from './useCommands';
 
 export type { AssistantScope } from '../../shared/pages';
 export { ruleScope, scopeIssueOf } from '../../shared/pages';
@@ -116,11 +117,13 @@ function giveFocusBack(hadFocus: boolean, fallback: string) {
 
 /**
  * Closes the floating chat (×): its status bar tab goes too, whatever it
- * waits on; the chat stays in Chats, the next ⌘J is a new chat. Focus in
+ * waits on, across restarts (`assistant.closeRun`); the chat stays in Chats, the next ⌘J is a new chat. Focus in
  * it goes back where it was before.
  */
 export function closeChat() {
   const hadFocus = chatHasFocus();
+  const id = state.get().conversationId;
+  if (id) void runCommand('assistant.closeRun', { conversationId: id });
   updateAssistantChat(closeChatShown);
   giveFocusBack(hadFocus, 'window-frame-main');
 }

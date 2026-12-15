@@ -1,4 +1,5 @@
 import {
+  answeringChats,
   chatState,
   type AssistantTurn,
   type ChatState,
@@ -36,7 +37,7 @@ export function chatRunsView({
   turns: Record<string, AssistantTurn> | undefined;
   /** Chats with an answer that came while they weren't shown. */
   answered: ReadonlySet<string>;
-  /** Chats closed with × (`AssistantChatState.closed`): no run. */
+  /** Chats closed with × (store `assistant.closedRuns`): no run. */
   closed?: readonly string[];
 }): ChatRunView[] {
   return (chats ?? []).flatMap((row) => {
@@ -50,17 +51,7 @@ export function chatRunsView({
 }
 
 /** The chats answering now (a turn queued or running). */
-export function answeringIds(
-  turns: Record<string, AssistantTurn> | undefined,
-): Set<string> {
-  const ids = new Set<string>();
-  for (const turn of Object.values(turns ?? {})) {
-    if (turn.state === 'queued' || turn.state === 'running') {
-      ids.add(turn.conversationId);
-    }
-  }
-  return ids;
-}
+export const answeringIds = answeringChats;
 
 /**
  * After the turns change: the chats whose answer just finished (answering

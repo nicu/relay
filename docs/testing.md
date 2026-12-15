@@ -30,7 +30,7 @@ Main's database rows have hand-written builders in `src/test/rows.ts`, with plai
 
 ## End to end (Playwright, `e2e/`)
 
-The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed. Only the Jira flows put it online, against a fake Jira (below).
+The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed. Only the Jira flows put it online, against a fake Jira (below). Its windows ignore the computer's own mouse (`RELAY_DEMO_MOUSE=off`, set by `e2e/app.ts`): only Playwright's reaches them, so your cursor, or another test's window opening on top, can't take away a hover a test set and the control it reveals.
 
 The helpers (`e2e/helpers.ts`, `e2e/app.ts`), so no spec keeps a copy:
 

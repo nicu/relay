@@ -49,6 +49,15 @@ export const DEMO_FRAME = DEMO_DIR
   ? FRAMES.find((frame) => frame === process.env.RELAY_DEMO_FRAME)
   : undefined;
 
+/**
+ * RELAY_DEMO_MOUSE=off (only with RELAY_DEMO; e2e sets it): windows ignore
+ * the computer's own mouse. Playwright's reaches the page all the same, but
+ * a real cursor over a test window, or another test's window opening over
+ * it, would take away the hover a test set, and what it reveals.
+ */
+const DEMO_NO_MOUSE =
+  DEMO_DIR !== null && process.env.RELAY_DEMO_MOUSE === 'off';
+
 const replace = (target: object, name: string, value: unknown) =>
   Object.defineProperty(target, name, {
     value,
@@ -68,6 +77,10 @@ export function prepareDemo() {
   const start = demoNow(process.env.RELAY_DEMO_NOW);
   if (start !== null) shiftClock(start, globalThis);
   app.setPath('userData', DEMO_DIR);
+  if (DEMO_NO_MOUSE)
+    app.on('browser-window-created', (_event, win) =>
+      win.setIgnoreMouseEvents(true),
+    );
   const allows = demoAllows(DEMO_JIRA ? [DEMO_JIRA] : []);
   try {
     // Offline unless there's the fake to reach; a test may say otherwise.

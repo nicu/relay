@@ -41,7 +41,14 @@ function launch(
       ...(motion === 'reduce' ? ['--force-prefers-reduced-motion'] : []),
       ...switches,
     ],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
+    env: {
+      ...process.env,
+      RELAY_DEMO_JIRA: '',
+      RELAY_DEMO: folder,
+      // Only Playwright's mouse: yours can't undo a test's hover.
+      RELAY_DEMO_MOUSE: 'off',
+      ...env,
+    },
     // The system's light or dark, as a person's app follows it: Playwright
     // says light unless told. A test about themes sets its own.
     colorScheme: null,

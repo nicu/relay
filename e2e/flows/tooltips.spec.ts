@@ -15,8 +15,13 @@ test('a toolbar button’s tooltip names it and lights its keys as they’re hel
     .first()
     .getByTestId('issue-header-log-time');
   const tooltip = page.getByTestId('tooltip');
-  await logTime.hover();
-  await expect(tooltip).toBeVisible();
+  // The page may still be settling (a scroll moving the button) as the
+  // pointer arrives, so it rests again until the tooltip shows.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await logTime.hover();
+    await expect(tooltip).toBeVisible({ timeout: 1500 });
+  }).toPass();
   await expect(tooltip).toContainText('Log time');
 
   // ⇧⌘L on macOS, Ctrl Shift L elsewhere: one cap per key.

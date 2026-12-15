@@ -174,7 +174,17 @@ export function useTooltip(): { target: TooltipTarget | null; held: HeldKeys } {
       hovered = null;
       hide();
     };
-    const onScroll = () => {
+    // A scroll that moves the control (a list it's in, the page) hides it;
+    // one elsewhere (a thread scrolling to its end as it loads) doesn't.
+    const onScroll = (event: Event) => {
+      const control = shown.get()?.element ?? wanted;
+      if (!control) return;
+      const scroller = event.target;
+      if (scroller instanceof Node && !scroller.contains(control)) return;
+      hide();
+    };
+    // The wheel is the user scrolling: it hides it, wherever it turns.
+    const onWheel = () => {
       if (shown.get() || wanted) hide();
     };
 
@@ -189,7 +199,7 @@ export function useTooltip(): { target: TooltipTarget | null; held: HeldKeys } {
     window.addEventListener('keyup', onKeyUp, capture);
     window.addEventListener('blur', onBlur);
     window.addEventListener('scroll', onScroll, passive);
-    window.addEventListener('wheel', onScroll, passive);
+    window.addEventListener('wheel', onWheel, passive);
     return () => {
       hide();
       window.removeEventListener('pointerover', onPointerOver, passive);
@@ -204,7 +214,7 @@ export function useTooltip(): { target: TooltipTarget | null; held: HeldKeys } {
       window.removeEventListener('keyup', onKeyUp, capture);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('scroll', onScroll, passive);
-      window.removeEventListener('wheel', onScroll, passive);
+      window.removeEventListener('wheel', onWheel, passive);
     };
   }, []);
 

@@ -1,6 +1,7 @@
+import { hoverDelay } from '../view-models/tooltip';
 import { createLocalStore, useLocalStore } from './localStore';
 
-/** The issue key in text the pointer rests on, and where it is. */
+/** The issue key (in text, a row, an epic's chip) the pointer rests on, and where it is. */
 export interface IssuePreviewTarget {
   key: string;
   element: Element;
@@ -13,6 +14,13 @@ const HIDE_AFTER_MS = 150;
 
 const shown = createLocalStore<IssuePreviewTarget | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** When the last preview went: the next shows at once just after (`hoverDelay`). */
+let hiddenAt: number | undefined;
+
+const hide = () => {
+  if (shown.get()) hiddenAt = performance.now();
+  shown.set(null);
+};
 
 const later = (ms: number, then: () => void) => {
   clearTimeout(timer);
@@ -20,12 +28,13 @@ const later = (ms: number, then: () => void) => {
 };
 
 /**
- * The pointer on an issue key in text (`element`), or off it (null): its
- * preview shows after a rest, and hides a moment after it leaves.
+ * The pointer on an issue key (`element`), or off it (null): its preview
+ * shows after a rest, at once while moving from one to the next as
+ * tooltips do, and hides a moment after it leaves.
  */
 export function previewIssue(key: string, element: Element | null) {
   if (!element) {
-    later(HIDE_AFTER_MS, () => shown.set(null));
+    later(HIDE_AFTER_MS, hide);
     return;
   }
   const now = shown.get();
@@ -33,16 +42,19 @@ export function previewIssue(key: string, element: Element | null) {
     clearTimeout(timer);
     return;
   }
-  later(SHOW_AFTER_MS, () => shown.set({ key, element }));
+  const delay = now
+    ? 0
+    : hoverDelay(performance.now(), hiddenAt, SHOW_AFTER_MS);
+  later(delay, () => shown.set({ key, element }));
 }
 
 /** The pointer on the preview itself: it stays; off it, it goes. */
 export const holdPreview = () => clearTimeout(timer);
-export const releasePreview = () => later(HIDE_AFTER_MS, () => shown.set(null));
+export const releasePreview = () => later(HIDE_AFTER_MS, hide);
 /** Gone now: a click, a key, the window losing focus. */
 export function closePreview() {
   clearTimeout(timer);
-  shown.set(null);
+  hide();
 }
 
 /** The issue previewed in this window, if any. */

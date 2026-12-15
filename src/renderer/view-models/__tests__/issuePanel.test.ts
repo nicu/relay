@@ -159,6 +159,15 @@ describe('issueLabelsView', () => {
     );
   });
 
+  it('keeps what previews the epic on its chip', () => {
+    const onPreview = () => undefined;
+    const epic = { name: 'Supplier portal', tone: 1 as const, onPreview };
+    expect(issueLabelsView({ status, epic }).epic).toMatchObject({
+      name: 'Supplier portal',
+      onPreview,
+    });
+  });
+
   it('says You on your own chip, naming you in the tooltip', () => {
     const me = { ...ana, isMe: true };
     expect(issueLabelsView({ status, assignee: me }).assignee).toMatchObject({

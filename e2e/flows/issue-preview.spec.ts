@@ -58,3 +58,26 @@ test('Escape closes an issue’s preview', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('issue-preview')).toHaveCount(0);
 });
+
+// An issue's epic chip previews the epic, as a key does: its header, title
+// and how far along it is, as its page draws it; a hover card, no tooltip.
+test('resting on an issue’s epic chip previews the epic and its progress', async ({
+  page,
+}) => {
+  await openIssue(page, 'NW-118');
+  const chip = page.getByTestId('issue-epic').first();
+  await expect(chip).not.toHaveAttribute('data-tooltip');
+  await restOn(page, chip);
+  const preview = page.getByTestId('issue-preview');
+  await expect(preview.getByTestId('issue-header-key')).toContainText('NW-100');
+  await expect(preview.getByTestId('issue-preview-title')).toContainText(
+    'Supplier portal',
+  );
+  await expect(preview.getByTestId('epic-progress-label')).toContainText(
+    /\d+%/,
+  );
+  // A hover card, so no tooltip over it.
+  await expect(page.getByTestId('tooltip')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+});

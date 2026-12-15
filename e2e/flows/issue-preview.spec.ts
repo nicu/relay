@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../app';
-import { issueRow, openIssue, ready, show } from '../helpers';
+import { inboxRow, issueRow, openIssue, ready, show } from '../helpers';
 
 /**
  * Rests the pointer on `key` until its preview shows. The page may still
@@ -64,8 +64,10 @@ test('Escape closes an issue’s preview', async ({ page }) => {
 test('resting on an issue’s epic chip previews the epic and its progress', async ({
   page,
 }) => {
-  await openIssue(page, 'NW-118');
-  const chip = page.getByTestId('issue-epic').first();
+  // A peek keeps the chips under its title (an issue's page has Details').
+  await ready(page);
+  await inboxRow(page, 'NW-118').click();
+  const chip = page.getByTestId('issue-panel-header').getByTestId('issue-epic');
   await expect(chip).not.toHaveAttribute('data-tooltip');
   await restOn(page, chip);
   const preview = page.getByTestId('issue-preview');

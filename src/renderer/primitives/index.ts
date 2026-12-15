@@ -98,6 +98,12 @@ export {
 } from './Palette';
 export { Popover } from './Popover';
 export {
+  Tooltip,
+  type TooltipCap,
+  type TooltipPart,
+  type TooltipRow,
+} from './Tooltip';
+export {
   Prose,
   ProseChip,
   ProseCode,

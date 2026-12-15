@@ -16,6 +16,8 @@ interface TabStripPresenterProps {
   /** The rest, in order. */
   tabs: StripTabView[];
   closeLabel: string;
+  /** ⌘W, for the ×'s tooltip. */
+  closeShortcut?: string;
   /** ⌘T, for the +'s tooltip. */
   newShortcut?: string;
   onSelect: (id: string) => void;
@@ -35,6 +37,7 @@ export function TabStripPresenter({
   pinned,
   tabs,
   closeLabel,
+  closeShortcut,
   newShortcut,
   onSelect,
   onClose,
@@ -63,6 +66,7 @@ export function TabStripPresenter({
       active={tab.active}
       pinned={tab.pinned}
       closeLabel={closeLabel}
+      closeShortcut={closeShortcut}
       onSelect={() => onSelect(tab.id)}
       onClose={tab.closable ? () => onClose(tab.id) : undefined}
       onMenu={(at) => onMenu(tab.id, at)}

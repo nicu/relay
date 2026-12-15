@@ -46,7 +46,7 @@ export function SwitcherButton({
       aria-haspopup="menu"
       aria-expanded={expanded}
       aria-label={fit ? undefined : (title ?? label)}
-      title={title ?? label}
+      data-tooltip={title ?? label}
       onClick={onClick}
     >
       {mark}

@@ -753,6 +753,80 @@ export function bindingLabel(binding: string, platform: Platform) {
   return bindingKeys(binding, platform).join(platform === 'macos' ? '' : ' ');
 }
 
+/** macOS's modifier glyphs, each a cap of its own in a label. */
+const MAC_MODIFIERS = '⌃⌥⇧⌘';
+
+/**
+ * A shortcut's label (`bindingLabel`, `acceleratorLabel`) back into its
+ * caps: `⇧⌘,` is `['⇧', '⌘', ',']`, `Ctrl Shift C` is `['Ctrl', 'Shift', 'C']`.
+ */
+export function labelKeys(label: string): string[] {
+  const text = label.trim();
+  if (!text) return [];
+  if (/\s/.test(text) && text !== ' ') return text.split(/\s+/);
+  const caps: string[] = [];
+  let rest = text;
+  while (rest.length > 1 && MAC_MODIFIERS.includes(rest[0])) {
+    caps.push(rest[0]);
+    rest = rest.slice(1);
+  }
+  return [...caps, rest];
+}
+
+/** The keys held down now: modifiers, and the others by name (`heldKeyName`). */
+export interface HeldKeys {
+  meta: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
+  /** Bindings' names for them: `c`, `,`, `enter`, `arrowup`, `space`. */
+  keys: string[];
+}
+
+export const NO_KEYS_HELD: HeldKeys = {
+  meta: false,
+  ctrl: false,
+  alt: false,
+  shift: false,
+  keys: [],
+};
+
+/**
+ * A key pressed, by the name a binding gives it: its physical key first
+ * (⇧ turns `,` into `<`, ⌥ `c` into `ç` on macOS), else what it types.
+ */
+export function heldKeyName(press: { key: string; code?: string }) {
+  const named = keyFromCode(press.code);
+  if (named) return named;
+  return press.key === ' ' ? 'space' : press.key.toLowerCase();
+}
+
+/** Each modifier's caps, on every platform, and what holds it. */
+const MODIFIER_CAPS: Record<string, keyof Omit<HeldKeys, 'keys'>> = {
+  '⌘': 'meta',
+  '⌃': 'ctrl',
+  Ctrl: 'ctrl',
+  '⌥': 'alt',
+  Alt: 'alt',
+  '⇧': 'shift',
+  Shift: 'shift',
+};
+
+/** A cap's key by the name a binding gives it (`↵` and `Enter` are `enter`). */
+function capKeyName(cap: string) {
+  const named = Object.entries(KEY_GLYPHS).find(([, glyphs]) =>
+    glyphs.includes(cap),
+  )?.[0];
+  return named ?? cap.toLowerCase();
+}
+
+/** Whether a cap's key is held now: `⌘` while ⌘ is, `,` while `,` is. */
+export function capHeld(cap: string, held: HeldKeys) {
+  const modifier = MODIFIER_CAPS[cap];
+  if (modifier) return held[modifier];
+  return held.keys.includes(capKeyName(cap));
+}
+
 /**
  * Copy with keys in it, each drawn for the platform: `{Mod+Z}` reads `⌘Z`
  * on macOS and `Ctrl Z` elsewhere (docs/copy.md › Platform text). Copy never

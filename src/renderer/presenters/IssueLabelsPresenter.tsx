@@ -117,6 +117,7 @@ export function IssueLabelsPresenter({
           testId="issue-epic"
 
           title={epic.title}
+          onPreview={epic.onPreview}
           mark={syncMark(epic.mark, 'issue-epic-mark')}
           onClick={epic.onClick}
         >

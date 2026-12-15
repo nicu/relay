@@ -64,7 +64,7 @@ export function Segmented<V extends string>({
           role="radio"
           aria-checked={option.value === value}
           aria-label={option.icon ? option.label : undefined}
-          title={option.icon || fill ? option.label : undefined}
+          data-tooltip={option.icon || fill ? option.label : undefined}
           data-icon={option.icon}
           className={[
             styles.segment,

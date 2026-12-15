@@ -26,7 +26,7 @@ export function CaptionButton({
         destructive ? `${styles.button} ${styles.close}` : styles.button
       }
       aria-label={label}
-      title={label}
+      data-tooltip={label}
       onClick={onClick}
     >
       <Icon name={icon} size="xs" />

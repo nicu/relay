@@ -124,7 +124,7 @@ export function RailSection({
               type="button"
               className={styles.foldButton}
               aria-expanded={!folded}
-              title={folded ? `Show ${title}` : `Hide ${title}`}
+              data-tooltip={folded ? `Show ${title}` : `Hide ${title}`}
               onClick={() => folds.toggle(foldId, foldedByDefault)}
             >
               {heading}
@@ -143,7 +143,9 @@ export function RailSection({
                 type="button"
                 className={styles.action}
                 aria-label={action.icon ? action.label : undefined}
-                title={action.title ?? (action.icon ? action.label : undefined)}
+                data-tooltip={
+                  action.title ?? (action.icon ? action.label : undefined)
+                }
                 onClick={action.onClick}
               >
                 {action.icon ? (
@@ -167,6 +169,7 @@ export function RailField({
   testId,
   label,
   title,
+  onPreview,
   onClick,
   actions,
   children,
@@ -175,6 +178,11 @@ export function RailField({
   label: string;
   /** The value's tooltip when it is a button ("Change status"). */
   title?: string;
+  /**
+   * The pointer resting on the value (`element`) or leaving it (null): a
+   * hover card of what it names (the epic's preview).
+   */
+  onPreview?: (element: Element | null) => void;
   /** Set when the value can change here: a button with a hover. */
   onClick?: () => void;
   /** Buttons after the value (open a fix version's release). */
@@ -182,6 +190,12 @@ export function RailField({
   children: ReactNode;
 }) {
   const target = testId ?? deriveTestId('rail-field', label);
+  const hover = onPreview && {
+    onMouseEnter: (event: { currentTarget: Element }) =>
+      onPreview(event.currentTarget),
+    onMouseLeave: () => onPreview(null),
+    onMouseDown: () => onPreview(null),
+  };
   return (
     <div {...testAttrs(target)} className={styles.field}>
       <span
@@ -195,7 +209,8 @@ export function RailField({
           {...testAttrs(testPart(target, 'value'))}
           type="button"
           className={`${styles.fieldValue} ${styles.fieldButton}`}
-          title={title}
+          data-tooltip={title}
+          {...hover}
           onClick={onClick}
         >
           {children}
@@ -204,6 +219,7 @@ export function RailField({
         <span
           {...testAttrs(testPart(target, 'value'))}
           className={styles.fieldValue}
+          {...hover}
         >
           {children}
         </span>

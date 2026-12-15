@@ -87,7 +87,7 @@ export function Button({
       aria-label={label}
       aria-haspopup={pick ? 'menu' : undefined}
       aria-expanded={pick ? !!expanded : expanded}
-      title={title}
+      data-tooltip={title}
       onClick={onClick}
     >
       {typeof lead === 'string' ? (
@@ -122,7 +122,7 @@ export function Button({
         aria-label={menu.label}
         aria-haspopup="menu"
         aria-expanded={!!menu.expanded}
-        title={menu.label}
+        data-tooltip={menu.label}
         onClick={(event) => {
           event.stopPropagation();
           // Under the whole pill, lined up with the action it changes.

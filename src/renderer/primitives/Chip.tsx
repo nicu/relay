@@ -27,8 +27,13 @@ interface ChipProps {
   mono?: boolean;
   /** The keyboard is on it while focus stays elsewhere (⌘P's Tab). */
   active?: boolean;
-  /** Tooltip ("Assignee", "Priority"). */
+  /** Tooltip ("Assignee", "Priority"); none when it previews. */
   title?: string;
+  /**
+   * The pointer resting on it (`element`) or leaving it (null): a hover
+   * card of what it names (an epic's preview) shows instead of a tooltip.
+   */
+  onPreview?: (element: Element | null) => void;
   /** Its element's id (a menu dropping from it). */
   id?: string;
   /** Set when it does something: a button with a hover. */
@@ -61,6 +66,7 @@ export function Chip({
   mono = false,
   active = false,
   title,
+  onPreview,
   id,
   onClick,
   pressed,
@@ -82,6 +88,13 @@ export function Chip({
   ]
     .filter(Boolean)
     .join(' ');
+  const tooltip = onPreview ? undefined : title;
+  const hover = onPreview && {
+    onMouseEnter: (event: { currentTarget: Element }) =>
+      onPreview(event.currentTarget),
+    onMouseLeave: () => onPreview(null),
+    onMouseDown: () => onPreview(null),
+  };
   const content = (
     <>
       {lead}
@@ -99,7 +112,8 @@ export function Chip({
         type="button"
         id={ownId}
         className={part}
-        title={title}
+        data-tooltip={tooltip}
+        {...hover}
         aria-pressed={popup ? undefined : pressed}
         aria-haspopup={popup}
         aria-expanded={popup ? !!pressed : undefined}
@@ -112,7 +126,12 @@ export function Chip({
     return (
       <span id={id} className={`${className} ${styles.removable}`}>
         {button(`${styles.part} ${styles.pressable}`) ?? (
-          <span {...testAttrs(target)} className={styles.part} title={title}>
+          <span
+            {...testAttrs(target)}
+            className={styles.part}
+            data-tooltip={tooltip}
+            {...hover}
+          >
             {content}
           </span>
         )}
@@ -121,7 +140,7 @@ export function Chip({
           type="button"
           className={styles.remove}
           aria-label={removeLabel}
-          title={removeLabel}
+          data-tooltip={removeLabel}
           onClick={onRemove}
         >
           <Icon name="close" size="xs" />
@@ -131,7 +150,13 @@ export function Chip({
   }
   return (
     button(`${className} ${styles.pressable}`, id) ?? (
-      <span {...testAttrs(target)} id={id} className={className} title={title}>
+      <span
+        {...testAttrs(target)}
+        id={id}
+        className={className}
+        data-tooltip={tooltip}
+        {...hover}
+      >
         {content}
       </span>
     )

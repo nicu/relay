@@ -117,7 +117,7 @@ export function Dialog({
             data-close
             className={styles.close}
             aria-label="Close"
-            title="Close"
+            data-tooltip="Close"
             onClick={onDismiss}
           >
             <Icon name="close" size="sm" />

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../app';
-import { openIssue, ready, show } from '../helpers';
+import { issueRow, openIssue, ready, show } from '../helpers';
 
 /**
  * Rests the pointer on `key` until its preview shows. The page may still
@@ -57,4 +57,47 @@ test('Escape closes an issue’s preview', async ({ page }) => {
   await restOn(page, page.getByTestId('issue-row-key-link').first());
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('issue-preview')).toHaveCount(0);
+});
+
+// An issue's epic chip previews the epic, as a key does: its header, title
+// and how far along it is, as its page draws it; a hover card, no tooltip.
+test('resting on an issue’s epic chip previews the epic and its progress', async ({
+  page,
+}) => {
+  await openIssue(page, 'NW-118');
+  const chip = page.getByTestId('issue-epic').first();
+  await expect(chip).not.toHaveAttribute('data-tooltip');
+  await restOn(page, chip);
+  const preview = page.getByTestId('issue-preview');
+  await expect(preview.getByTestId('issue-header-key')).toContainText('NW-100');
+  await expect(preview.getByTestId('issue-preview-title')).toContainText(
+    'Supplier portal',
+  );
+  await expect(preview.getByTestId('epic-progress-label')).toContainText(
+    /\d+%/,
+  );
+  // A hover card, so no tooltip over it.
+  await expect(page.getByTestId('tooltip')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+});
+
+// The epic previews the same from a row's pill and the details' Epic value.
+test('a row’s epic pill and the details’ Epic preview the epic', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  const preview = page.getByTestId('issue-preview');
+  await restOn(page, issueRow(page, 'NW-118').getByTestId('issue-row-epic'));
+  await expect(preview.getByTestId('issue-header-key')).toContainText('NW-100');
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+
+  await openIssue(page, 'NW-118');
+  const value = page.getByTestId('issue-rail').getByTestId('issue-epic-value');
+  await expect(value).toContainText('Supplier portal');
+  await expect(value).not.toHaveAttribute('data-tooltip');
+  await restOn(page, value);
+  await expect(preview.getByTestId('issue-header-key')).toContainText('NW-100');
 });

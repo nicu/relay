@@ -135,7 +135,7 @@ export function SideRow({
           tabIndex={-1}
           className={action.icon ? styles.iconAction : styles.action}
           aria-label={action.icon ? action.label : undefined}
-          title={action.icon ? action.label : undefined}
+          data-tooltip={action.icon ? action.label : undefined}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
@@ -184,7 +184,7 @@ export function SideRow({
       data-issue-key={issueKey}
       data-marked={(marked && !active) || undefined}
       className={className}
-      title={tooltip ?? (compact ? label : undefined)}
+      data-tooltip={tooltip ?? (compact ? label : undefined)}
       data-tab-group={anchor}
       {...drag}
     >
@@ -251,7 +251,7 @@ export function SideRow({
           tabIndex={-1}
           className={styles.close}
           aria-label={closeLabel ?? `Close ${label}`}
-          title={closeLabel}
+          data-tooltip={closeLabel}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();

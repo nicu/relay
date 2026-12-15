@@ -112,6 +112,9 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
                 {...row.issue}
                 keyChars={keyChars}
                 keyLink={linkFor(row.issue.issueKey)}
+                epicPreview={
+                  row.issue.epic && linkFor(row.issue.epic.key).onPreview
+                }
                 selected={state.selected}
                 focused={state.focused}
               />

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useStoredEpicProgress } from '../data/useEpicPage';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -15,21 +16,25 @@ import {
 import { useIssueHeader } from '../hooks/useIssueHeader';
 import { useIssueLabels } from '../hooks/useIssueLabels';
 import { IssueHeaderPresenter } from '../presenters/IssueHeaderPresenter';
+import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssuePreviewPresenter } from '../presenters/IssuePreviewPresenter';
 import { ProsePresenter } from '../presenters/ProsePresenter';
+import { epicProgressView } from '../view-models/epicPage';
 import { markdownBlocks } from '../view-models/prose';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { Popover, Text } from '../primitives';
 import { commentEntryView } from '../view-models/activityEntry';
 import { plural } from '../../shared/format';
+import { issueTypeKind } from '../../shared/workflow';
 
 /**
  * The window's issue preview: hovering a key in text (a comment, a
  * description, an answer, a banner) for a moment shows that issue in a
- * frosted popover by it (`previewIssue`): the top of its peek, drawn by the
- * same parts: its header, title and chips (each opens its field's menu, as
- * there), its description and its latest comment. It reads the issue's details, never marks it seen. One per
+ * frosted popover by it (`previewIssue`), as does resting on an issue's
+ * epic chip: the top of its peek, drawn by the same parts: its header,
+ * title and chips (each opens its field's menu, as there), an epic's
+ * progress as its page draws it, its description and its latest comment. It reads the issue's details, never marks it seen. One per
  * window, mounted beside the menus.
  */
 export function IssuePreviewContainer() {
@@ -76,7 +81,15 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
       }}
     />
   );
-  const labels = useIssueLabels(target.key, details?.issue, details);
+  const chips = useIssueLabels(target.key, details?.issue, details);
+  // Its epic's chip doesn't preview again from inside a preview.
+  const labels = chips && {
+    ...chips,
+    epic: chips.epic && { ...chips.epic, onPreview: undefined },
+  };
+  // An epic: how far along it is, from what's stored (no Jira request).
+  const isEpic = issueTypeKind(details?.issue.type) === 'epic';
+  const progress = useStoredEpicProgress(target.key, isEpic).data;
   // While it's read (a key not opened yet): the key, and the loader under it.
   const phase = useLoaderVisible(read.status === 'loading' && !details);
   if (!details) {
@@ -121,6 +134,13 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
         header={header}
         title={issue.summary}
         chips={labels && <IssueLabelsPresenter view={labels} />}
+        progress={
+          isEpic &&
+          progress &&
+          progress.total > 0 && (
+            <EpicProgressPresenter {...epicProgressView(progress)} />
+          )
+        }
         comments={plural(comments.length, 'comment')}
         latest={
           latest && (

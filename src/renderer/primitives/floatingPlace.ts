@@ -30,3 +30,29 @@ export function keptSpot(
     ? { left, top }
     : { left, top, maxHeight: Math.max(0, room.h - edge - top) };
 }
+
+/**
+ * Where a tooltip goes for an anchor at `rect`: centred under it, `gap`
+ * below, or over it when there's no room below; slid sideways to stay
+ * `edge` inside the window.
+ */
+export function tooltipSpot(
+  rect: { left: number; top: number; right: number; bottom: number },
+  size: { width: number; height: number },
+  room: { w: number; h: number },
+  gap: number,
+  edge: number,
+): { left: number; top: number } {
+  const centre = (rect.left + rect.right) / 2;
+  const left = Math.round(
+    Math.max(
+      edge,
+      Math.min(centre - size.width / 2, room.w - edge - size.width),
+    ),
+  );
+  const below = rect.bottom + gap;
+  const fitsBelow = below + size.height <= room.h - edge;
+  const above = rect.top - gap - size.height;
+  const top = fitsBelow || above < edge ? below : above;
+  return { left, top: Math.round(Math.max(edge, top)) };
+}

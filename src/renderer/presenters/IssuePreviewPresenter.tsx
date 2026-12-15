@@ -6,6 +6,7 @@ import styles from './IssuePreviewPresenter.module.css';
  * An issue key's preview in a popover: its side panel's toolbar, fixed at
  * the top (`header`: the key, status, timer, tools and the way out); under
  * it, scrolling, its full title, its chips as its panel draws them (`chips`),
+ * an epic's progress as its page draws it (`progress`),
  * its description as its page draws it (`description`), and its latest
  * comment as its thread does (`latest`, with how many there are).
  */
@@ -13,6 +14,7 @@ export function IssuePreviewPresenter({
   header,
   title,
   chips,
+  progress,
   description,
   latest,
   comments,
@@ -26,6 +28,8 @@ export function IssuePreviewPresenter({
   title?: string;
   /** Status, assignee, priority, epic, Blocked by: the panel's chips. */
   chips?: ReactNode;
+  /** An epic's progress by status, as its page draws it. */
+  progress?: ReactNode;
   /** The description drawn; a quiet line when there's none. */
   description?: ReactNode;
   /** The description is still being fetched: this, by a small spinner. */
@@ -58,6 +62,7 @@ export function IssuePreviewPresenter({
             {title}
           </Text>
           {chips}
+          {progress}
           {readingDescription ? (
             <div className={styles.reading}>
               <Spinner

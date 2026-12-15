@@ -32,7 +32,9 @@ export interface IssueSummaryProps {
   statusName?: string;
   /** A subtask's parent key, shown as `› KEY`. */
   parentKey?: string;
-  epic?: { name: string; tone: EpicTone };
+  epic?: { key: string; name: string; tone: EpicTone };
+  /** Resting on its epic's pill previews the epic (`useIssueLinks`' `onPreview`). */
+  epicPreview?: (element: Element | null) => void;
   /** Time since the last update; hidden when absent. */
   age?: string;
   /** Longest key in the list, in characters, so titles line up. */
@@ -79,6 +81,7 @@ export function IssueRowPresenter({
   statusName,
   parentKey,
   epic,
+  epicPreview,
   age,
   keyChars = 0,
   selected,
@@ -163,6 +166,7 @@ export function IssueRowPresenter({
                 size="sm"
                 lead={<Dot tone={epic.tone} size="swatch" />}
                 testId="issue-row-epic"
+                onPreview={epicPreview}
               >
                 {epic.name}
               </Chip>

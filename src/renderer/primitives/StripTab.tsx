@@ -26,6 +26,8 @@ interface StripTabProps {
   /** Icon only, its own narrow width. */
   pinned?: boolean;
   closeLabel: string;
+  /** Its keys, for the ×'s tooltip (`⌘W`). */
+  closeShortcut?: string;
   /** A click: `newTab` when ⌘ / Ctrl was held. */
   onSelect: () => void;
   /** Its × and middle-click; none: it doesn't close (the only tab). */
@@ -47,6 +49,7 @@ export function StripTab({
   active,
   pinned,
   closeLabel,
+  closeShortcut,
   onSelect,
   onClose,
   onMenu,
@@ -67,7 +70,7 @@ export function StripTab({
       role="tab"
       aria-selected={active}
       aria-label={pinned ? `${label} (pinned)` : label}
-      title={tooltip ?? label}
+      data-tooltip={tooltip ?? label}
       className={className}
       draggable={!!drag}
       onDragStart={drag?.onDragStart}
@@ -103,7 +106,8 @@ export function StripTab({
           data-testid="strip-tab-close"
           className={styles.close}
           aria-label={closeLabel}
-          title={closeLabel}
+          data-tooltip={closeLabel}
+          data-shortcut={closeShortcut}
           tabIndex={-1}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => {

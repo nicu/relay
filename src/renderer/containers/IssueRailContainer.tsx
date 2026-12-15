@@ -1,6 +1,7 @@
 import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand, useCommandOffered } from '../hooks/useCommands';
+import { previewIssue } from '../hooks/useIssuePreview';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
 import { useStatusActions } from '../hooks/useStatusActions';
@@ -52,6 +53,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
           : undefined,
         offScreen: offScreen[issueKeyProject(data.issue.key)],
         statusActions,
+        preview: (key) => (element) => previewIssue(key, element),
         versions: releases?.some((release) =>
           release.projects.includes(issueKeyProject(data.issue.key)),
         ),

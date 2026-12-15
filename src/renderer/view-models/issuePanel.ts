@@ -162,7 +162,12 @@ export interface IssueLabelsInput {
   assigneeRole?: string;
   /** `level` colours the dot; a custom priority has none. */
   priority?: { name: string; level?: PriorityLevel };
-  epic?: { name: string; tone: EpicTone };
+  /** `onPreview`: resting on its chip previews the epic (`previewIssue`). */
+  epic?: {
+    name: string;
+    tone: EpicTone;
+    onPreview?: (element: Element | null) => void;
+  };
   sprint?: string;
   /** The due day, shown as a target (`Target 14 Nov`, an epic's). */
   target?: string;
@@ -203,7 +208,11 @@ export interface IssueLabelsView {
   };
   assignee?: LabelChip & { name: string; person?: Face };
   priority?: LabelChip & { name: string; level?: PriorityLevel };
-  epic?: LabelChip & { name: string; tone: EpicTone };
+  epic?: LabelChip & {
+    name: string;
+    tone: EpicTone;
+    onPreview?: (element: Element | null) => void;
+  };
   sprint?: LabelChip & { name: string };
   target?: string;
   fixVersions: string[];

@@ -1,4 +1,5 @@
 .button {
+  composes: clearEdge from './clearEdge.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6,7 +7,6 @@
   width: var(--size-28);
   height: var(--size-28);
   padding: 0;
-  border: 0;
   /* Its hover and pressed fills round, as Linear's. */
   border-radius: var(--radius-round);
   background: transparent;
@@ -54,6 +54,8 @@
 /* As tall as a value's pill (its line and padding), round: a step over the
    page, a light edge and a shade under it, a step more under the pointer. */
 .pill {
+  /* Sized by its content, as tall as the value's pill: no edge to add. */
+  border: 0;
   box-sizing: content-box;
   width: var(--line-base);
   height: var(--line-base);

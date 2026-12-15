@@ -1,0 +1,10 @@
+/*
+ * A clear edge, as a menu's row: a transparent hairline round the box and
+ * its fill kept inside it, so two lit things side by side (a hovered
+ * button by a filled one, the selection by a hovered row) never merge
+ * into one block. Its size stays (border-box). `composes: clearEdge from …`.
+ */
+.clearEdge {
+  border: var(--hairline) solid transparent;
+  background-clip: padding-box;
+}

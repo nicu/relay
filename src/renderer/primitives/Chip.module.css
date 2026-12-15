@@ -7,7 +7,8 @@
   max-width: 100%;
   height: var(--chip-h);
   padding: 0 var(--sp-8);
-  border: 0;
+  /* None, or a button's clear edge (`pressable`); a split chip's parts
+     meet (`.part`). */
   border-radius: var(--radius-md);
   color: var(--muted);
   font: inherit;
@@ -55,6 +56,10 @@
 
 /* A button chip: its ink comes forward under the pointer; an outlined one
    fills, as a control does. */
+.pressable {
+  composes: clearEdge from './clearEdge.module.css';
+}
+
 .pressable:hover {
   color: var(--text);
 }

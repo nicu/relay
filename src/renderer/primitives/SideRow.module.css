@@ -1,4 +1,5 @@
 .row {
+  composes: clearEdge from './clearEdge.module.css';
   position: relative;
   display: flex;
   align-items: center;
@@ -6,12 +7,7 @@
   height: 100%;
   margin: 0 var(--sp-8);
   padding: 0 var(--sp-8);
-  /* A clear edge, as a menu's row (Palette's item): fills stop a hair
-     short, so two lit rows in a row (the selection, one hovered or marked)
-     never merge into one block. */
-  border: var(--hairline) solid transparent;
   border-radius: var(--radius-md);
-  background-clip: padding-box;
   /* Unselected rows recede; hover and the selection bring them forward. */
   color: var(--muted);
   font-size: var(--text-base);

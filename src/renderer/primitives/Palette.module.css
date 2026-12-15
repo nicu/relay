@@ -73,6 +73,7 @@
 }
 
 .item {
+  composes: clearEdge from './clearEdge.module.css';
   display: flex;
   /* Its height holds in a list cut short (a menu's max height): rows
      scroll, never squeeze. */
@@ -81,10 +82,6 @@
   align-items: center;
   gap: var(--sp-8);
   height: var(--row-h);
-  /* A clear edge: fills stop a hair short, so two chosen or lit rows in a
-     row never merge into one block. */
-  border: var(--hairline) solid transparent;
-  background-clip: padding-box;
   padding: 0 var(--row-pad-x);
   border-radius: var(--radius-md);
   color: var(--text);

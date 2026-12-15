@@ -1,4 +1,10 @@
-import { Avatar, PropDotMark, SyncMark, testPart } from '../primitives';
+import {
+  Avatar,
+  PropDotMark,
+  RailFieldText,
+  SyncMark,
+  testPart,
+} from '../primitives';
 import type { FieldRowView } from '../view-models/issueRail';
 
 /** A field's value: its avatar or dot, the text, and its sync mark. */
@@ -15,7 +21,7 @@ export function FieldValuePresenter({ field }: { field: FieldRowView }) {
       ) : (
         field.dot && <PropDotMark dot={field.dot} />
       )}
-      {field.value}
+      <RailFieldText>{field.value}</RailFieldText>
       {field.mark && (
         <SyncMark testId={testPart(field.testId, 'mark')} {...field.mark} />
       )}

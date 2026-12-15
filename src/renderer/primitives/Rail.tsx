@@ -164,6 +164,14 @@ export function RailSection({
   );
 }
 
+/**
+ * A field value's words (`RailField`'s children): cut with an ellipsis
+ * when the value is narrower than them, its mark and dot kept whole.
+ */
+export function RailFieldText({ children }: { children: ReactNode }) {
+  return <span className={styles.pillText}>{children}</span>;
+}
+
 /** `Status   ● Changes requested`: a field's label and value. */
 export function RailField({
   testId,

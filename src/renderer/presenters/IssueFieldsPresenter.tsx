@@ -14,6 +14,7 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldRowView[] }) {
           key={field.label}
           label={field.label}
           title={field.title}
+          onPreview={field.editing ? undefined : field.onPreview}
           onClick={field.editing ? undefined : field.onChange}
           actions={
             field.editing ? null : field.actions ? (

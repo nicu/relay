@@ -197,6 +197,7 @@ export function IssueBoardContainer({
                 selected={state.selected}
                 focused={state.focused}
                 keyLink={linkFor(issue.issueKey)}
+                epicPreview={issue.epic && linkFor(issue.epic.key).onPreview}
                 drag={moves.cardDrag(issue.issueKey, group.id)}
               />
             )}

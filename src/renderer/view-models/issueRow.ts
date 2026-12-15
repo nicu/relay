@@ -80,7 +80,8 @@ export interface IssueViewItem {
   /** Jira's name for its status ("Ready to test - DEV"). */
   statusName?: string;
   parentKey?: string;
-  epic?: { name: string; tone: EpicTone };
+  /** Its epic: `key` previews it on hover. */
+  epic?: { key: string; name: string; tone: EpicTone };
   age?: string;
   /** What an epic's issues also carry (the epic page): PR, points, assignee. */
   pullRequest?: string;
@@ -178,7 +179,9 @@ export function toViewItem(
     issueKey: key,
     title: summary,
     parentKey: issue.parent?.key,
-    epic: issue.epic ? epicView(issue.epic) : undefined,
+    epic: issue.epic
+      ? { key: issue.epic.key, ...epicView(issue.epic) }
+      : undefined,
     age: formatAge(issue.updatedAt, now),
     pullRequest: issue.pullRequest,
     points: points === undefined ? undefined : formatPoints(points),

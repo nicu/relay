@@ -192,6 +192,30 @@ describe('issueFieldViews', () => {
     expect(opened).toEqual(['FE - 3.8.3']);
   });
 
+  it('the epic’s value previews the epic, with no tooltip of its own', () => {
+    const data = details({
+      issue: MockIssue({
+        status: { id: '1', name: 'To Do', category: 'new' },
+        epic: { key: 'NW-100', summary: 'Supplier portal' },
+      }),
+      epicChoices: [{ key: 'NW-100', summary: 'Supplier portal' }],
+    });
+    const previewed: (string | null)[] = [];
+    const fields = issueFieldViews(data, {
+      ...actions(),
+      preview: (key) => (element) => previewed.push(element && key),
+    });
+    const epic = field(fields, 'Epic');
+    epic?.onPreview?.({} as Element);
+    expect(previewed).toEqual(['NW-100']);
+    expect(fieldRows(fields).find((row) => row.label === 'Epic')?.title).toBe(
+      undefined,
+    );
+    expect(field(issueFieldViews(data, actions()), 'Epic')?.onPreview).toBe(
+      undefined,
+    );
+  });
+
   it('a field its screen lacks shows, and offers no change', () => {
     const data = details({ dueDate: '2026-11-30' });
     const fields = issueFieldViews(data, {

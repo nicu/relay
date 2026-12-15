@@ -26,6 +26,7 @@ export function IssueCardPresenter({
   statusName,
   parentKey,
   epic,
+  epicPreview,
   age,
   selected,
   focused,
@@ -115,14 +116,19 @@ export function IssueCardPresenter({
             </span>
           )}
           {epic && (
-            // Gives way to the age and assignee, its name ellipsized.
-            <span className={styles.shrinks} title={epic.name}>
+            // Gives way to the age and assignee, its name ellipsized: the
+            // whole of it in its preview, or a tooltip without one.
+            <span
+              className={styles.shrinks}
+              data-tooltip={epicPreview ? undefined : epic.name}
+            >
               <Chip
                 variant="outlined"
                 shape="pill"
                 size="sm"
                 lead={<Dot tone={epic.tone} size="swatch" />}
                 testId="issue-card-epic"
+                onPreview={epicPreview}
               >
                 {epic.name}
               </Chip>

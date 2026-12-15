@@ -48,6 +48,8 @@ export interface FieldView {
   opens?: { name: string; onOpen: () => void }[];
   /** Plugins' buttons beside it (the status's, slot `issue.status`). */
   actions?: StatusAction[];
+  /** Resting on the value previews what it names (the epic), in place of a tooltip. */
+  onPreview?: (element: Element | null) => void;
   /** Being edited in place (labels, a date, points): the field instead of the value. */
   editing?: {
     value: string;
@@ -293,6 +295,8 @@ export interface FieldActions {
    * empty Fix version; unknown shows it.
    */
   versions?: boolean;
+  /** What previews an issue by its key on hover (the epic's row): `previewIssue`. */
+  preview?: (key: string) => (element: Element | null) => void;
 }
 
 /** A row's change, unless the issue's screen lacks its field. */
@@ -424,6 +428,7 @@ export function issueFieldViews(
     offScreen,
     statusActions,
     versions,
+    preview,
   }: FieldActions,
 ): FieldView[] {
   const changed = data.pendingFields.fields;
@@ -473,6 +478,9 @@ export function issueFieldViews(
             value: epic ? epic.name : 'None',
             dot: epic ? { epic: epic.tone } : undefined,
             mark: syncMarkView('epic', changed.epic),
+            ...(issue.epic && preview
+              ? { onPreview: preview(issue.epic.key) }
+              : {}),
             ...when(can.epic, 'issues.changeEpic'),
           },
         ]
@@ -590,5 +598,6 @@ export const fieldRows = (fields: readonly FieldView[]): FieldRowView[] =>
   fields.map((field) => ({
     ...field,
     testId: fieldTestId(field.label),
-    title: fieldActionTitle(field),
+    // A value that previews has no tooltip: its preview says more.
+    title: field.onPreview ? undefined : fieldActionTitle(field),
   }));

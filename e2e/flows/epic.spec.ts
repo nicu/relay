@@ -231,7 +231,9 @@ test('deselecting leaves the window’s chat as it was', async ({
   // open (only Esc in the chat folds it).
   // The board by its keys: the floating chat lies over the layout switch.
   await press(page, 'Mod+Alt+B');
-  await issueCard(page, 'NW-112').click();
+  // Near its left edge: the floating chat, its text a reading size, covers
+  // the column's right side.
+  await issueCard(page, 'NW-112').click({ position: { x: 16, y: 16 } });
   const column = page
     .getByTestId('board-column')
     .filter({ has: issueCard(page, 'NW-112') });

@@ -401,24 +401,30 @@ test.describe('an issue', () => {
 
   test('every way to its status menu shows the same menu', async ({ page }) => {
     await ready(page);
+    // Its page: Details' status.
     await openIssue(page, 'NW-118');
+    await page
+      .getByTestId('issue-details')
+      .getByTestId('issue-status-value')
+      .click();
+    const fromDetails = await menuRows(page);
+    expect(fromDetails).toContain('menu-item-in-review');
+    await press(page, 'Escape');
 
+    // A peek's chip under its title, and the row's key.
+    await show(page, 'myWork');
+    await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
     await page
       .getByTestId('issue-panel-header')
       .getByTestId('issue-status')
       .click();
-    const fromChip = await menuRows(page);
-    expect(fromChip).toContain('menu-item-in-review');
+    expect(await menuRows(page)).toEqual(fromDetails);
     await press(page, 'Escape');
-
-    await page.getByTestId('issue-details').getByTestId('issue-status').click();
-    expect(await menuRows(page)).toEqual(fromChip);
     await press(page, 'Escape');
-
-    await show(page, 'myWork');
     await issueRow(page, 'NW-118').click();
     await press(page, 'Alt+S');
-    expect(await menuRows(page)).toEqual(fromChip);
+    expect(await menuRows(page)).toEqual(fromDetails);
   });
 
   test('an epic’s status chip opens its status menu', async ({ page }) => {

@@ -138,13 +138,14 @@ export const issueCard = (page: Page, key: string) =>
 
 /**
  * What the issue shown says about itself: its title, and its fields as
- * chips under it (a peek's, Inbox's) or its rail's Details (its own page),
- * the same test id either way (`fieldTestId`).
+ * chips under it (a peek's, Inbox's) or its rail's Details (its own page):
+ * there the row's value, the button that opens the field's menu
+ * (`fieldTestId` and `-value`).
  */
 export const issueHead = (page: Page) => page.getByTestId('issue-panel-header');
 const issueField = (page: Page, id: string) =>
   page.locator(
-    `[data-testid="issue-panel-header"] [data-testid="${id}"], [data-testid="issue-details"] [data-testid="${id}"]`,
+    `[data-testid="issue-panel-header"] [data-testid="${id}"], [data-testid="issue-details"] [data-testid="${id}-value"]`,
   );
 export const issueStatus = (page: Page) => issueField(page, 'issue-status');
 export const issueAssignee = (page: Page) => issueField(page, 'issue-assignee');

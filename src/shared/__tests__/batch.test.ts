@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  batchAlongNote,
+  batchChoiceMeta,
   batchMoveChoices,
   batchNotice,
   editedList,
@@ -26,7 +28,12 @@ const issue = (
   key: string,
   moves: MoveCandidate['moves'],
   at: IssueStatus = TODO,
-): MoveCandidate => ({ key, status: at, moves });
+  routes?: MoveCandidate['routes'],
+): MoveCandidate => ({ key, status: at, moves, ...(routes && { routes }) });
+
+// A workflow walked in steps: Design → Build → In Review.
+const DESIGN = status('6', 'Design');
+const BUILD = status('7', 'Build');
 
 describe('moving several issues', () => {
   it('moves each by its own workflow, to the status of that name', () => {
@@ -71,6 +78,30 @@ describe('moving several issues', () => {
     ]);
   });
 
+  it('walks the route of one no move takes there, the others moving straight', () => {
+    expect(
+      planBatchMove(
+        [
+          issue('ONE-1', [REVIEW], BUILD),
+          issue('ONE-2', [BUILD], DESIGN, [{ to: REVIEW, via: [BUILD] }]),
+        ],
+        REVIEW,
+      ),
+    ).toEqual([
+      { key: 'ONE-1', do: 'move', statusId: '3' },
+      { key: 'ONE-2', do: 'move', statusId: '3', via: [BUILD] },
+    ]);
+  });
+
+  it('prefers a move over a route to the same status', () => {
+    expect(
+      planBatchMove(
+        [issue('ONE-1', [REVIEW], BUILD, [{ to: REVIEW, via: [DESIGN] }])],
+        REVIEW,
+      ),
+    ).toEqual([{ key: 'ONE-1', do: 'move', statusId: '3' }]);
+  });
+
   it('offers every status one of them can reach, once by name, with how many can', () => {
     expect(
       batchMoveChoices([
@@ -81,6 +112,22 @@ describe('moving several issues', () => {
     ).toEqual([
       { ...REVIEW, count: 2 },
       { ...DONE, count: 1 },
+    ]);
+  });
+
+  it('offers what only a route reaches after the moves, saying how many walk one', () => {
+    expect(
+      batchMoveChoices([
+        issue('ONE-1', [REVIEW], BUILD),
+        issue('ONE-2', [BUILD], DESIGN, [
+          { to: REVIEW, via: [BUILD] },
+          { to: DONE, via: [BUILD, REVIEW] },
+        ]),
+      ]),
+    ).toEqual([
+      { ...REVIEW, count: 2, routed: 1 },
+      { ...BUILD, count: 1 },
+      { ...DONE, count: 1, routed: 1 },
     ]);
   });
 
@@ -106,6 +153,28 @@ describe('a list field on several issues', () => {
       { value: 'ui', count: 2 },
       { value: 'bug', count: 1 },
     ]);
+  });
+});
+
+describe('a batch move’s words', () => {
+  it('says beside a status how many can, and how many walk a route', () => {
+    expect(batchChoiceMeta({ ...REVIEW, count: 4, routed: 1 }, 4)).toBe(
+      '1 along its route',
+    );
+    expect(batchChoiceMeta({ ...REVIEW, count: 3, routed: 2 }, 4)).toBe(
+      '3 of 4 · 2 along its route',
+    );
+    expect(batchChoiceMeta({ ...REVIEW, count: 4 }, 4)).toBeUndefined();
+  });
+
+  it('names the moved issues that walked a route', () => {
+    expect(batchAlongNote(['ONE-1', 'ONE-2'], ['ONE-2'])).toBe(
+      ' (ONE-2 along its route)',
+    );
+    expect(batchAlongNote(['A', 'B', 'C'], ['A', 'B', 'C'])).toBe(
+      ' (3 issues along their routes)',
+    );
+    expect(batchAlongNote(['ONE-1'], ['ONE-9'])).toBe('');
   });
 });
 
@@ -163,6 +232,45 @@ describe('dropping several cards on a column', () => {
         { ...QA, count: 1 },
       ],
     });
+  });
+
+  it('takes a card only a route leads there to where the others go', () => {
+    expect(
+      planColumnMoveMany(
+        [
+          issue('ONE-1', [REVIEW], BUILD),
+          issue('ONE-2', [BUILD], DESIGN, [
+            { to: REVIEW, via: [BUILD] },
+            { to: QA, via: [BUILD, REVIEW] },
+          ]),
+        ],
+        review,
+        columns,
+      ),
+    ).toEqual({
+      moving: ['ONE-1', 'ONE-2'],
+      // QA is only ONE-2's route: not a choice of its own.
+      choices: [{ ...REVIEW, count: 2, routed: 1 }],
+    });
+  });
+
+  it('offers the routes’ statuses when only routes lead there, the namesake first', () => {
+    const inReview = status('8', 'In review');
+    expect(
+      planColumnMoveMany(
+        [
+          issue('ONE-1', [BUILD], DESIGN, [
+            { to: QA, via: [BUILD] },
+            { to: inReview, via: [BUILD, QA] },
+          ]),
+        ],
+        review,
+        columns,
+      ).choices,
+    ).toEqual([
+      { ...inReview, count: 1, routed: 1 },
+      { ...QA, count: 1, routed: 1 },
+    ]);
   });
 
   it('offers nothing when no workflow leads there', () => {

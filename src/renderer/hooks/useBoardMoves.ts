@@ -167,8 +167,9 @@ export function useBoardMoves(
 
   /**
    * Moves several cards into the column of group `group`: each to a status
-   * of it its workflow leads to (`planColumnMoveMany`), those in it already
-   * staying; a menu opens `at` when the column has several such statuses.
+   * of it its workflow leads to, along its route when no move does
+   * (`planColumnMoveMany`), those in it already staying; a menu opens `at`
+   * when the column has several such statuses.
    */
   const moveManyTo = async (
     keys: readonly string[],
@@ -182,13 +183,15 @@ export function useBoardMoves(
     if (!ordered || !target) return;
     const read = await Promise.all(
       keys.map(async (key) => {
-        const [details, choices] = await Promise.all([
+        const [details, choices, routed] = await Promise.all([
           readIssueFields(key),
           runCommand('issues.transitions', { key }),
+          runCommand('issues.routes', { key }),
         ]);
         if (!details || !choices) return [];
         const moves = choices.state === 'ready' ? choices.moves : choices.state;
-        return [{ key, status: details.issue.status, moves }];
+        const routes = routed?.routes ?? [];
+        return [{ key, status: details.issue.status, moves, routes }];
       }),
     );
     const { moving, choices } = planColumnMoveMany(

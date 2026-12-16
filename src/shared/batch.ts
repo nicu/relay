@@ -5,7 +5,9 @@
 import type { IssueStatus, MoveAsks } from './data/models';
 import { movesUnknown } from './field-choices';
 import { plural } from './format';
+import { orderRoutes, type StatusRoute } from './status-routes';
 import {
+  columnHolding,
   planColumnMove,
   sameStatusIdOrName,
   type IssueColumn,
@@ -38,26 +40,39 @@ export interface MoveCandidate {
   status: IssueStatus;
   /** Its workflow's moves from there; else why they aren't known. */
   moves: readonly IssueStatus[] | 'waiting' | 'offline' | 'failed';
+  /**
+   * The statuses only a route reaches from there (`issues.routes`,
+   * docs/plans/playbooks.md › Status routes): walked when no move leads
+   * there directly.
+   */
+  routes?: readonly StatusRoute[];
 }
 
 /** What a batch move does with one issue. */
 export type BatchMoveStep =
-  | { key: string; do: 'move'; statusId: string }
+  | {
+      key: string;
+      do: 'move';
+      statusId: string;
+      /** Several moves away: the statuses passed through, in order. */
+      via?: IssueStatus[];
+    }
   | { key: string; do: 'already' }
   | { key: string; do: 'cannot'; reason: string };
 
 /**
  * A move of several issues whose workflows may differ: each goes to the
  * status of that name its own workflow leads to (the id where it has it,
- * else the one of the same name, another project's), stays where it already
- * is, or can't (no such move from where it is, or its moves aren't known
- * now); one that can't never holds the others back.
+ * else the one of the same name, another project's), walks its route there
+ * when no move leads there directly, stays where it already is, or can't
+ * (no move or route from where it is, or its moves aren't known now); one
+ * that can't never holds the others back.
  */
 export function planBatchMove(
   issues: readonly MoveCandidate[],
   to: { id?: string; name: string },
 ): BatchMoveStep[] {
-  return issues.map(({ key, status, moves }) => {
+  return issues.map(({ key, status, moves, routes = [] }) => {
     if (sameStatusIdOrName(to, status)) return { key, do: 'already' };
     if (typeof moves === 'string') {
       return { key, do: 'cannot', reason: movesUnknown(moves) };
@@ -65,8 +80,12 @@ export function planBatchMove(
     const move =
       moves.find((one) => one.id === to.id) ??
       moves.find((one) => sameStatusIdOrName({ name: to.name }, one));
-    return move
-      ? { key, do: 'move', statusId: move.id }
+    if (move) return { key, do: 'move', statusId: move.id };
+    const route =
+      routes.find((one) => one.to.id === to.id) ??
+      routes.find((one) => sameStatusIdOrName({ name: to.name }, one.to));
+    return route
+      ? { key, do: 'move', statusId: route.to.id, via: [...route.via] }
       : {
           key,
           do: 'cannot',
@@ -79,39 +98,76 @@ export function planBatchMove(
 export interface BatchMoveChoice extends IssueStatus {
   /** The selected issues that can move there. */
   count: number;
+  /** How many of those walk a route there; absent when none does. */
+  routed?: number;
 }
+
+/**
+ * A choice's row, beside its status: `3 of 4` when not all can,
+ * `1 along its route` when some walk one; undefined when all go directly.
+ */
+export function batchChoiceMeta(
+  choice: BatchMoveChoice,
+  total: number,
+): string | undefined {
+  const parts = [
+    ...(choice.count < total ? [`${choice.count} of ${total}`] : []),
+    ...(choice.routed ? [`${choice.routed} along its route`] : []),
+  ];
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+/** How a batch step's issues got there, counted: those walking a route. */
+const counted = (
+  issues: readonly MoveCandidate[],
+  to: IssueStatus,
+): { count: number; routed?: number } => {
+  const steps = planBatchMove(issues, to).filter((step) => step.do === 'move');
+  const routed = steps.filter((step) => step.via?.length).length;
+  return { count: steps.length, ...(routed > 0 ? { routed } : {}) };
+};
 
 /**
  * Where a selection can move: every status at least one of them can move to
  * (by name, so two projects' "In Review" are one choice), in the order its
- * issues list them, with how many of them can. A status every one is
- * already in is left out.
+ * issues list them, then those only a route reaches, fewest moves first;
+ * with how many of them can, and how many of those along a route. A status
+ * every one is already in is left out.
  */
 export function batchMoveChoices(
   issues: readonly MoveCandidate[],
 ): BatchMoveChoice[] {
   const choices: BatchMoveChoice[] = [];
+  const offer = (to: IssueStatus) => {
+    if (choices.some((one) => sameStatusIdOrName({ name: to.name }, one)))
+      return;
+    const { count, routed } = counted(issues, to);
+    if (count > 0)
+      choices.push({ ...to, count, ...(routed ? { routed } : {}) });
+  };
   for (const { moves } of issues) {
-    if (typeof moves === 'string') continue;
-    for (const move of moves) {
-      if (choices.some((one) => sameStatusIdOrName({ name: move.name }, one)))
-        continue;
-      const count = planBatchMove(issues, move).filter(
-        (step) => step.do === 'move',
-      ).length;
-      if (count > 0) choices.push({ ...move, count });
-    }
+    if (typeof moves !== 'string') moves.forEach(offer);
   }
+  const routes = orderRoutes(
+    issues.flatMap(({ moves, routes = [] }) =>
+      typeof moves === 'string' ? [] : routes,
+    ),
+  );
+  for (const route of routes) offer(route.to);
   return choices;
 }
 
 /**
  * Several cards dropped on a board's column: those already in it stay; the
- * others move to a status of that column their workflow leads to. `choices`:
- * those statuses, once by name, with how many can go to each (one: it's
- * made; several: the user picks; none: nothing can go). `moving`: the keys
- * the pick is made for, those that can't saying why when `issues.moveMany`
- * runs them.
+ * others move to a status of that column their workflow leads to, or walk
+ * their route to one when no move leads there (docs/plans/playbooks.md ›
+ * Status routes). `choices`: those statuses, once by name, with how many
+ * can go to each and how many of those along a route (one: it's made;
+ * several: the user picks; none: nothing can go). A card only a route
+ * takes there goes where the others go; when every card needs a route, its
+ * statuses are the choices, the column's namesake first, then the fewest
+ * moves. `moving`: the keys the pick is made for, those that can't saying
+ * why when `issues.moveMany` runs them.
  */
 export function planColumnMoveMany(
   issues: readonly MoveCandidate[],
@@ -119,24 +175,38 @@ export function planColumnMoveMany(
   columns: readonly IssueColumn[],
 ): { moving: string[]; choices: BatchMoveChoice[] } {
   const moving: string[] = [];
-  const choices: BatchMoveChoice[] = [];
-  for (const { key, status, moves } of issues) {
+  const offered: IssueStatus[] = [];
+  const offer = (to: IssueStatus) => {
+    if (!offered.some((one) => sameStatusIdOrName({ name: to.name }, one)))
+      offered.push(to);
+  };
+  const routed: StatusRoute[] = [];
+  for (const { key, status, moves, routes = [] } of issues) {
     const plan =
       typeof moves === 'string'
         ? null
         : planColumnMove(status, moves, target, columns);
     if (plan?.state === 'here') continue;
     moving.push(key);
-    if (plan?.state !== 'one' && plan?.state !== 'several') continue;
-    const fits = plan.state === 'one' ? [plan.to] : plan.to;
-    for (const to of fits) {
-      const same = choices.find((one) =>
-        sameStatusIdOrName({ name: to.name }, one),
+    if (plan?.state === 'one') offer(plan.to);
+    else if (plan?.state === 'several') plan.to.forEach(offer);
+    else if (plan?.state === 'none')
+      routed.push(
+        ...routes.filter(
+          (route) => columnHolding(route.to, columns) === target,
+        ),
       );
-      if (same) same.count += 1;
-      else choices.push({ ...to, count: 1 });
-    }
   }
+  // Only a route goes there for every card: its statuses are the choices.
+  if (offered.length === 0)
+    orderRoutes(routed, target.title).forEach((route) => offer(route.to));
+  const picking = issues.filter(({ key }) => moving.includes(key));
+  const choices = offered.flatMap((to): BatchMoveChoice[] => {
+    const { count, routed: along } = counted(picking, to);
+    return count > 0
+      ? [{ ...to, count, ...(along ? { routed: along } : {}) }]
+      : [];
+  });
   return { moving, choices };
 }
 
@@ -190,6 +260,21 @@ export function batchNotice(
     parts.push(`${keys} ${asks.length === 1 ? 'needs' : 'need'} more to move.`);
   }
   return parts.length > 0 ? parts.join(' ') : null;
+}
+
+/**
+ * ` (ONE-2 along its route)`, after a batch move's done line: the moved
+ * keys (`sent`) that walk a route there (`along`); empty when none does.
+ */
+export function batchAlongNote(
+  sent: readonly string[],
+  along: readonly string[],
+): string {
+  const walked = sent.filter((key) => along.includes(key));
+  if (walked.length === 0) return '';
+  const who =
+    walked.length > 2 ? plural(walked.length, 'issue') : walked.join(' and ');
+  return ` (${who} along ${walked.length === 1 ? 'its route' : 'their routes'})`;
 }
 
 /** How several issues are named in an undo step: `ONE-1` alone, else `3 issues`. */

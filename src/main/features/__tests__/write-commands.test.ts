@@ -772,6 +772,42 @@ describe('changing several issues at once', () => {
     });
   });
 
+  it('walks the route of one no move takes there, saying so when done', async () => {
+    const approved = MockIssueStatus({ id: 's9', name: 'Approved' });
+    const built = MockIssueStatus({ id: 's3', name: 'Built' });
+    const { run, batches, commandsRan } = setup({
+      transitions: (key) => ({
+        state: 'ready',
+        moves: key === 'A-1' ? [built] : [approved],
+      }),
+      routes: { routes: [{ to: built, via: [approved] }] },
+    });
+    const outcome = await run('issues.moveMany', {
+      keys: ['A-1', 'B-1'],
+      to: { id: 's3', name: 'Built' },
+    });
+
+    expect(batches[0]).toMatchObject({
+      calls: [
+        { mutation: 'issueTransition', params: { key: 'A-1', statusId: 's3' } },
+        {
+          mutation: 'issueTransition',
+          params: { key: 'B-1', statusId: 's3', via: [approved] },
+        },
+      ],
+      step: { done: 'Moved 2 issues to Built (B-1 along its route)' },
+    });
+    // A route's screens aren't read ahead: the walk sends what each wants.
+    expect(
+      commandsRan.filter(
+        (one) =>
+          one.id === 'issues.moveAsks' &&
+          (one.params as { key: string }).key === 'B-1',
+      ),
+    ).toEqual([]);
+    expect(outcome).toMatchObject({ changed: ['A-1', 'B-1'], refused: [] });
+  });
+
   it('leaves a move whose screen wants more for the window, unmade', async () => {
     const to = MockIssueStatus({ id: 's2', name: 'In Review' });
     const asks = {

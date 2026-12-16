@@ -1,4 +1,8 @@
-import { batchMoveChoices, type BatchMoveChoice } from '../../../shared/batch';
+import {
+  batchChoiceMeta,
+  batchMoveChoices,
+  type BatchMoveChoice,
+} from '../../../shared/batch';
 import type { IssueStatus } from '../../../shared/data/models';
 import { movesUnknown, statusGroups } from '../../../shared/field-choices';
 import { plural } from '../../../shared/format';
@@ -136,7 +140,8 @@ export async function statusMenu(
 
 /**
  * A status several issues can move to, as a menu row: how many of them can,
- * when not all; the pick moves every one that can (`issues.moveMany`).
+ * when not all, and how many walk a route there (`batchChoiceMeta`); the
+ * pick moves every one that can (`issues.moveMany`).
  */
 export function moveManyRow(
   keys: readonly string[],
@@ -145,7 +150,7 @@ export function moveManyRow(
   return {
     label: to.name,
     lead: statusLead(statusKind(to)),
-    meta: to.count < keys.length ? `${to.count} of ${keys.length}` : undefined,
+    meta: batchChoiceMeta(to, keys.length),
     run: () =>
       void changeMany('issues.moveMany', {
         keys: [...keys],
@@ -156,21 +161,25 @@ export function moveManyRow(
 
 /**
  * Where a selection can move: each status any of them can reach by its own
- * workflow (`batchMoveChoices`), grouped as one issue's are, with how many
- * can when not all; a pick moves every one that can (`issues.moveMany`).
+ * workflow (`batchMoveChoices`), grouped as one issue's are, then those
+ * only a route reaches under **Further, along their routes**; with how many
+ * can when not all, and how many walk a route; a pick moves every one that
+ * can (`issues.moveMany`).
  */
 export async function statusMenuMany(
   keys: readonly string[],
 ): Promise<FieldMenu | null> {
   const read = await Promise.all(
     keys.map(async (key) => {
-      const [details, choices] = await Promise.all([
+      const [details, choices, routed] = await Promise.all([
         readIssueFields(key),
         runCommand('issues.transitions', { key }),
+        runCommand('issues.routes', { key }),
       ]);
       if (!details || !choices) return [];
       const moves = choices.state === 'ready' ? choices.moves : choices.state;
-      return [{ key, status: details.issue.status, moves }];
+      const routes = routed?.routes ?? [];
+      return [{ key, status: details.issue.status, moves, routes }];
     }),
   );
   const candidates = read.flat();
@@ -181,14 +190,20 @@ export async function statusMenuMany(
       typeof one.moves === 'string',
   );
   const row = (to: BatchMoveChoice) => moveManyRow(keys, to);
+  // Further: statuses every one that can reaches only along its route.
+  const further = choices.filter((one) => one.routed === one.count);
+  const direct = choices.filter((one) => !further.includes(one));
   return {
     entries: [
-      ...statusGroups(choices).flatMap((group) => [
+      ...statusGroups(direct).flatMap((group) => [
         { header: group.title },
         ...group.moves.map((to) =>
-          row(choices.find((one) => one.id === to.id) ?? { ...to, count: 0 }),
+          row(direct.find((one) => one.id === to.id) ?? { ...to, count: 0 }),
         ),
       ]),
+      ...(further.length > 0
+        ? [{ header: 'Further, along their routes' }, ...further.map(row)]
+        : []),
       ...(unknown
         ? [
             ...(choices.length > 0 ? [{ separator: true } as const] : []),

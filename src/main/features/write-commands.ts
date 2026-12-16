@@ -7,6 +7,7 @@ import { runQuery, type Queries } from '../data/queries';
 import type { RulesRepository } from '../db/rules';
 import type { Outbox } from '../sync/outbox';
 import {
+  batchAlongNote,
   batchName,
   editedList,
   planBatchMove,
@@ -496,9 +497,10 @@ export function registerWriteCommands(
     },
   );
 
-  // Each issue by its own workflow (`planBatchMove`); one whose screen wants
-  // more comes back unmade, for a window's dialog or another `issues.move`
-  // with what it names.
+  // Each issue by its own workflow (`planBatchMove`); one no move takes
+  // there walks its route, as `issues.move` does, queued as one change; one
+  // whose screen wants more comes back unmade, for a window's dialog or
+  // another `issues.move` with what it names.
   commands.handle(
     'issues.moveMany',
     async ({ keys, to }, origin): Promise<BatchMoveOutcome> => {
@@ -508,14 +510,14 @@ export function registerWriteCommands(
           all.map(async (key) => {
             const fields = runQuery(queries, 'issueFields', { key }).data;
             if (!fields) return [];
-            const read = await commands.run(
-              'issues.transitions',
-              { key },
-              origin.window,
-            );
+            const [read, routed] = await Promise.all([
+              commands.run('issues.transitions', { key }, origin.window),
+              commands.run('issues.routes', { key }, origin.window),
+            ]);
             const moves =
               read?.state === 'ready' ? read.moves : (read?.state ?? 'failed');
-            return [{ key, status: fields.issue.status, moves }];
+            const routes = routed?.routes ?? [];
+            return [{ key, status: fields.issue.status, moves, routes }];
           }),
         )
       ).flat();
@@ -529,7 +531,12 @@ export function registerWriteCommands(
           if (step.do === 'cannot') {
             return [{ key, call: { error: step.reason } }];
           }
-          const { statusId } = step;
+          const { statusId, via } = step;
+          // Along its route: the outbox walks it in Jira (`walkTo`).
+          if (via?.length) {
+            const params = { key, statusId, via };
+            return [{ key, call: { mutation: 'issueTransition', params } }];
+          }
           const read = await commands.run(
             'issues.moveAsks',
             { key, statusId },
@@ -553,12 +560,15 @@ export function registerWriteCommands(
           ];
         }),
       );
+      const along = steps.flatMap((step) =>
+        step.do === 'move' && step.via?.length ? [step.key] : [],
+      );
       const outcome = await batch(
         planned.flat(),
         { kind: 'transition', target: 'status' },
         (sent) => ({
           label: `Move ${batchName(sent)} to ${to.name}`,
-          done: `Moved ${batchName(sent)} to ${to.name}`,
+          done: `Moved ${batchName(sent)} to ${to.name}${batchAlongNote(sent, along)}`,
         }),
         origin,
       );

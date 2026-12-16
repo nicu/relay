@@ -681,7 +681,9 @@ export const ISSUE_EDIT_COMMANDS = {
   /**
    * Moves several issues to a status, each by its own workflow
    * (`planBatchMove`): the moves that need nothing more are made, one undo
-   * step; those whose screen wants more come back in `asks`, unmade.
+   * step; one no move takes there walks its route (docs/plans/playbooks.md
+   * › Status routes), queued as one change; those whose screen wants more
+   * come back in `asks`, unmade.
    */
   'issues.moveMany': command({
     host: 'main',

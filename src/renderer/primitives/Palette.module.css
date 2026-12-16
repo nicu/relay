@@ -309,6 +309,17 @@
   flex: none;
 }
 
+/* A row whose label is what's picked (a route's status): the label stays
+   whole, up to the row's width, and the trailing part shortens instead. */
+.metaYields > .label {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.metaYields > .trailing {
+  flex: 0 1 auto;
+}
+
 .meta {
   /* A long one (a route's `via …`) ellipsizes rather than squeeze the
      label to nothing; its whole text is its tooltip. */

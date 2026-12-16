@@ -2,7 +2,12 @@ import { batchMoveChoices, type BatchMoveChoice } from '../../../shared/batch';
 import type { IssueStatus } from '../../../shared/data/models';
 import { movesUnknown, statusGroups } from '../../../shared/field-choices';
 import { plural } from '../../../shared/format';
-import { routeVia, type StatusRoute } from '../../../shared/status-routes';
+import {
+  orderRoutes,
+  routePath,
+  routeSummary,
+  type StatusRoute,
+} from '../../../shared/status-routes';
 import { statusKind } from '../../../shared/workflow';
 import { readIssueFields } from '../../data/useIssueDetails';
 import { runCommand } from '../useCommands';
@@ -49,10 +54,20 @@ export async function moveIssueAlong(key: string, statusId: string) {
   }
 }
 
-/** A status reached by a route, as a menu row: what it passes through beside it. */
-export const routeRow = (key: string, route: StatusRoute): MenuEntry => ({
+/**
+ * A status reached by a route from `from`, as a menu row: the status whole,
+ * beside it how many moves and the first stop (`3 moves · via Approved`),
+ * the whole walk in its tooltip.
+ */
+export const routeRow = (
+  key: string,
+  from: IssueStatus,
+  route: StatusRoute,
+): MenuEntry => ({
   label: route.to.name,
-  meta: routeVia([...route.via, route.to]),
+  meta: routeSummary(route),
+  metaTitle: routePath(from, route),
+  metaYields: true,
   lead: statusLead(statusKind(route.to)),
   run: () => void moveIssueAlong(key, route.to.id),
 });
@@ -76,8 +91,8 @@ export async function statusMenu(
   if (!details || !choices) return null;
   const current = details.issue.status;
   // Further: statuses only a route reaches, after the moves Jira lists.
-  const routes = (routed?.routes ?? []).filter(
-    (route) => !only || only(route.to),
+  const routes = orderRoutes(
+    (routed?.routes ?? []).filter((route) => !only || only(route.to)),
   );
   const row = (to: IssueStatus): MenuEntry => {
     const now = to.id === current.id;
@@ -99,7 +114,7 @@ export async function statusMenu(
             ...(routes.length > 0
               ? [
                   { header: 'Further, along its route' },
-                  ...routes.map((route) => routeRow(key, route)),
+                  ...routes.map((route) => routeRow(key, current, route)),
                 ]
               : []),
           ]

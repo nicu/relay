@@ -86,8 +86,38 @@ export function routeStatuses(
     : null;
 }
 
-/** `via Refined, Ready, Planned`: the statuses a route passes through. */
-export function routeVia(route: readonly IssueStatus[]): string {
-  const between = route.slice(0, -1).map((status) => status.name);
-  return between.length > 0 ? `via ${between.join(', ')}` : '';
+/**
+ * A route's row, shortly: `3 moves · via Refined`, how many moves and the
+ * first status passed through (the whole walk is `routePath`).
+ */
+export function routeSummary(route: StatusRoute): string {
+  const moves = route.via.length + 1;
+  const count = `${moves} ${moves === 1 ? 'move' : 'moves'}`;
+  const [first] = route.via;
+  return first ? `${count} · via ${first.name}` : count;
+}
+
+/** `Backlog → Refined → Ready`: the whole walk, from where it is. */
+export function routePath(from: IssueStatus, route: StatusRoute): string {
+  return [from, ...route.via, route.to]
+    .map((status) => status.name)
+    .join(' → ');
+}
+
+/**
+ * Routes in the order offered: the one to a status named as `namesake`
+ * (a board column's title, any case) first, then fewest moves; else as given.
+ */
+export function orderRoutes(
+  routes: readonly StatusRoute[],
+  namesake?: string,
+): StatusRoute[] {
+  const named = (route: StatusRoute) =>
+    namesake !== undefined &&
+    route.to.name.toLocaleLowerCase() === namesake.toLocaleLowerCase()
+      ? 0
+      : 1;
+  return [...routes].sort(
+    (a, b) => named(a) - named(b) || a.via.length - b.via.length,
+  );
 }

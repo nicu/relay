@@ -31,6 +31,13 @@ export type MenuEntry =
       meta?: string;
       /** `meta` in mono: rows of the same shape line up (a commit's time and sha). */
       metaMono?: boolean;
+      /** `meta`'s tooltip, when it says more than `meta` (a route's whole walk). */
+      metaTitle?: string;
+      /**
+       * The label stays whole and `meta` shortens instead (a route's row:
+       * the status is what's picked, `via …` only explains it).
+       */
+      metaYields?: boolean;
       /**
        * Drawn right after the label, before the check and `meta` (a chat's
        * state in History: `ChatStatePresenter`).

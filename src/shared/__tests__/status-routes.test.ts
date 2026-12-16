@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { IssueStatus } from '../data/models';
 import {
+  orderRoutes,
+  routePath,
   routeStatuses,
-  routeVia,
+  routeSummary,
   statusRoutes,
   type StatusEdge,
 } from '../status-routes';
@@ -57,8 +60,51 @@ describe('statusRoutes', () => {
         },
       ],
     ]);
-    const route = routeStatuses(['approved', 'construction'], named);
-    expect(route && routeVia(route)).toBe('via Approved');
+    expect(routeStatuses(['approved', 'construction'], named)).toEqual([
+      named.get('approved'),
+      named.get('construction'),
+    ]);
     expect(routeStatuses(['approved', 'unknown'], named)).toBeNull();
+  });
+});
+
+const status = (name: string): IssueStatus => ({
+  id: name.toLowerCase(),
+  name,
+  category: 'indeterminate',
+});
+
+describe('a route as offered', () => {
+  const route = {
+    to: status('Construction'),
+    via: [status('Approved'), status('Engineering')],
+  };
+
+  it('says how many moves and where it goes first; the whole walk apart', () => {
+    expect(routeSummary(route)).toBe('3 moves · via Approved');
+    expect(routeSummary({ to: status('Done'), via: [] })).toBe('1 move');
+    expect(routePath(status('To Do'), route)).toBe(
+      'To Do → Approved → Engineering → Construction',
+    );
+  });
+
+  it('puts the column’s namesake first, then the shortest', () => {
+    const inProgress = { to: status('In Progress'), via: [status('Backlog')] };
+    const engineering = {
+      to: status('Engineering'),
+      via: [status('Approved')],
+    };
+    const ordered = orderRoutes(
+      [route, engineering, inProgress],
+      'In progress',
+    );
+    expect(ordered.map((each) => each.to.name)).toEqual([
+      'In Progress',
+      'Engineering',
+      'Construction',
+    ]);
+    expect(
+      orderRoutes([route, engineering]).map((each) => each.to.name),
+    ).toEqual(['Engineering', 'Construction']);
   });
 });

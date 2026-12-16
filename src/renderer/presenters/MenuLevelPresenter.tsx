@@ -103,6 +103,8 @@ export function MenuLevelPresenter({
         path={row.path}
         meta={row.meta}
         metaMono={row.metaMono}
+        metaTitle={row.metaTitle}
+        metaYields={row.metaYields}
         status={row.status}
         keys={row.keys}
         active={row.active}

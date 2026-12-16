@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { planColumnMoveMany } from '../../shared/batch';
 import { plural } from '../../shared/format';
+import { orderRoutes } from '../../shared/status-routes';
 import {
   columnHolding,
   planColumnMove,
@@ -128,14 +129,19 @@ export function useBoardMoves(
     const plan = planColumnMove(current, choices.moves, target, ordered);
     if (plan.state === 'none') {
       // Several moves away: its route into the column, offered to pick.
-      const routes = (
-        (await runCommand('issues.routes', { key }))?.routes ?? []
-      ).filter((route) => columnHolding(route.to, ordered) === target);
+      // The column's namesake first (In Progress for In progress), so ↵
+      // does the obvious; then the fewest moves.
+      const routes = orderRoutes(
+        ((await runCommand('issues.routes', { key }))?.routes ?? []).filter(
+          (route) => columnHolding(route.to, ordered) === target,
+        ),
+        target.title,
+      );
       if (routes.length > 0) {
         void openMenu(
           [
-            { header: `Along its route to ${target.title}` },
-            ...routes.map((route) => routeRow(key, route)),
+            { header: `No direct move to ${target.title} · pick a route` },
+            ...routes.map((route) => routeRow(key, current, route)),
           ],
           at ?? menuOrigin(),
           { label: `Move ${key} to ${target.title}` },

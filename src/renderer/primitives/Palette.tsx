@@ -206,6 +206,8 @@ export function PaletteItem({
   excerpt,
   meta,
   metaMono,
+  metaTitle,
+  metaYields,
   aside,
   mark,
   status,
@@ -241,6 +243,10 @@ export function PaletteItem({
   meta?: string;
   /** `meta` in mono, so rows of the same shape line up (`15:02 · a93dcf8`). */
   metaMono?: boolean;
+  /** `meta`'s tooltip, when it says more (a route's whole walk); else `meta`. */
+  metaTitle?: string;
+  /** The label stays whole; `meta` shortens instead (a route's `via …`). */
+  metaYields?: boolean;
   /** Drawn before `meta` (an epic's `Label`). */
   aside?: ReactNode;
   /** Before `meta`: the issue has a tab (a dot) or is pinned (a star). */
@@ -288,6 +294,7 @@ export function PaletteItem({
     menu && styles.menuItem,
     checked && styles.chosen,
     excerpt && styles.tall,
+    metaYields && styles.metaYields,
     active && styles.active,
     disabled && styles.disabled,
   ].filter(Boolean);
@@ -378,7 +385,7 @@ export function PaletteItem({
               className={
                 metaMono ? `${styles.meta} ${styles.mono}` : styles.meta
               }
-              title={meta}
+              title={metaTitle ?? meta}
             >
               {meta}
             </span>

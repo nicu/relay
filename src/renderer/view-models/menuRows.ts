@@ -372,6 +372,8 @@ export function menuRowViews({
         path: path || undefined,
         meta: entry.meta,
         metaMono: entry.metaMono,
+        metaTitle: entry.metaTitle,
+        metaYields: entry.metaYields,
         status: entry.status,
         keys: accelerator
           ? bindingKeys(fromAccelerator(accelerator), platform)
@@ -405,6 +407,8 @@ export type MenuRowView =
       path?: string;
       meta?: string;
       metaMono?: boolean;
+      metaTitle?: string;
+      metaYields?: boolean;
       status?: ReactNode;
       keys: string[];
       active: boolean;
